@@ -1165,7 +1165,7 @@
           </div>
           ${recipesHtml}
           ${ltoGlobalNames.length ? `<div style="font-size:12px;color:#8ad3ff;">⚡ 提示：<strong>${esc(ltoGlobalNames.join("、"))}</strong> 位于「27 件全局限时特惠池」，<strong>全 31 位英雄</strong>（含斧王、火枪等非常规池英雄）均有概率在商店「限时特惠槽」直接刷出！${usingLtoFallback ? "（下方已自动按「常规池 + 限时特惠」为你列出可组合英雄）" : ""}</div>` : ""}
-          ${hasMageSlayer ? `<div style="font-size:12px;color:var(--green);">💡 <strong>实测跨池黑科技</strong>：除下列 9 位常规池稳出英雄外，其余 22 位英雄若在「限时特惠槽」买到全局池里的<strong>猎鹰战刃</strong>，点开猎鹰战刃的合成树（亲王短匕）同样可以解锁购买<strong>原版法师克星</strong>！</div>` : ""}
+          ${hasMageSlayer ? `<div style="font-size:12px;color:var(--hot);">⚠️ <strong>7026 热修提示</strong>：终局 Boss 现已不受法师克星逃课减伤影响！但 7026 已将 -40% 法克被动补回<strong>亲王短刀</strong>，在 1~3 幕清法系精英怪依然实用（其余 22 英雄在限时特惠买到猎鹰战刃后仍可跨池点出亲王短刀；打终局 Boss 建议改砸大炮/奥术师护甲）。</div>` : ""}
           ${heroesHtml}
         </div>
       `;
@@ -1472,46 +1472,46 @@
         tips: "吃玛尔斯「庆功宴」收益最高的顶级炮台！进 Boss 房先站进玛尔斯竞技场，趁清小怪瞬间叠满炽魂 + 多层庆功宴百分比攻击力，再对着科里奥克奇/真身倾泻大炮暴击；真身双倍滚轮逼近时直接大吹风自保或大推推拉身位。"
       },
       gyrocopter: {
-        shortTag: "✈️ 全能法克/炮台双修 · 可买法师克星",
+        shortTag: "✈️ 7026新增金箍棒 · 全屏清怪顶级炮台",
         souvenirs: ["火箭装置", "燃油阵列", "僚机徽章"],
-        items: ["item_mage_slayer", "item_greater_crit", "item_dc_vindicators_axe", "item_satanic", "item_wind_waker", "item_dc_ballista"],
-        gems: "法克流必把「装备基础属性 +%」全砸给原版法师克星（千万别合亲王短刀！）；零法克炮台流则把基础属性宝石全砸大炮或 7020 新古董复仇者之斧。",
-        tips: "高射火炮全屏 AOE 清小怪极快，完美触发玛尔斯竞技场「庆功宴」叠攻！若走法克流，自己高攻速挂 debuff 或把叠满宝石的法克直接共享给莉娜/风行，木偶王全套法伤瞬间变刮痧。"
+        items: ["item_greater_crit", "item_dc_vindicators_axe", "item_monkey_king_bar", "item_satanic", "item_wind_waker", "item_dc_ballista"],
+        gems: "【7026 自养】基础属性宝石全砸代达罗斯之殇（大炮）或复仇者之斧；7026 商店新加金箍棒。若前 3 幕法系精英压力大可出亲王短刀过渡，但打 Boss 务必留格子给大炮与撒旦！",
+        tips: "高射火炮全屏 AOE 清小怪极快，完美触发玛尔斯竞技场「庆功宴」叠攻！7026 新增金箍棒进一步拉高物理穿透，单人自养打难 8~10 火力依然极猛。"
       },
       sniper: {
         shortTag: "🎯 超远射程炮台 · 弹鼓无脑站撸",
         souvenirs: ["弹鼓", "短管枪筒", "高射炮弹"],
         items: ["item_greater_crit", "item_dc_ballista", "item_satanic", "item_hurricane_pike", "item_wind_waker", "item_black_king_bar"],
-        gems: "「装备基础属性 +%」集中砸代达罗斯之殇（大炮）；弩炮/大吹风补「物品额外充能 +1」；技能石优先瞄准攻速与爆头伤害。",
+        gems: "【7026 自养】基础属性宝石集中砸代达罗斯之殇（大炮）；弩炮/大吹风补「物品额外充能 +1」（停在传说即可）；技能石优先瞄准攻速与爆头伤害。",
         tips: "超远攻击距离让他在玛尔斯盾墙后方极其安逸地输出，开「弹鼓」叠满攻速后配合玛尔斯大招杀怪加攻，Boss 血条融化极快；注意留大推推与大吹风躲真身贴脸滚轮与紫线。"
       },
       windrunner: {
-        shortTag: "🌪️ 远程法克+全局风行光环 · 双流派通吃",
+        shortTag: "🌪️ 全局风行闪避光环 · 高攻速远程炮台",
         souvenirs: ["散射棱镜", "带刃箭羽", "晴风细绳"],
-        items: ["item_mage_slayer", "item_greater_crit", "item_dc_ballista", "item_hurricane_pike", "item_wind_waker", "item_octarine_core"],
-        gems: "法克流主砸原版法师克星基础属性（绝不合亲王短刀）；副砸集中火力冷却/伤害与大吹风额外充能。",
-        tips: "集中火力超高攻速是全游最稳定的远程法克挂件，「带刃箭羽」还能把风行变成全队闪避光环大幅拉高容错，配合玛尔斯庆功宴打爆发同样一流。"
+        items: ["item_greater_crit", "item_dc_ballista", "item_hurricane_pike", "item_wind_waker", "item_octarine_core", "item_dc_princes_knife"],
+        gems: "【7026 自养】基础属性宝石全砸大炮；副堆集中火力冷却/伤害与大吹风额外充能 +1。前 3 幕可顺手合亲王短刀（7026 含变羊+法克被动）控精英怪，打 Boss 主靠大炮爆发。",
+        tips: "「带刃箭羽」把风行变成全队全局闪避光环大幅拉高容错，集中火力极速点射配合玛尔斯「庆功宴」叠攻或双炮台速推都极其强力。"
       },
       muerta: {
-        shortTag: "👻 法克炮台 · 越界无视物免暴力清场",
+        shortTag: "👻 7026单带之王 · 越界无视物免暴力融Boss",
         souvenirs: ["越界行者之衣", "神枪手燧发枪", "无休之弹"],
-        items: ["item_mage_slayer", "item_greater_crit", "item_mjollnir", "item_hurricane_pike", "item_wind_waker", "item_octarine_core"],
-        gems: "法克流全砸原版法师克星基础属性；技能石主拿神枪在手触发率、越界持续时间与冷却缩减。",
-        tips: "既能买法师克星又自带顶级弹跳爆发，开越界自带飞行移速躲地形极强；站在玛尔斯大招里清完一波小怪直接延长越界时间 + 叠满庆功宴攻击力。"
+        items: ["item_greater_crit", "item_mjollnir", "item_dc_ballista", "item_hurricane_pike", "item_wind_waker", "item_octarine_core"],
+        gems: "【7026 野排神核】基础属性宝石全砸大炮/大雷锤；技能石主拿神枪在手触发率、越界持续时间与冷却缩减。前 3 幕缺控可补亲王短刀，Boss 战纯靠越界暴力融化！",
+        tips: "单人自养打 Boss 速度最快的远程大核之一！开越界自带飞行移速躲地形和滚轮极强；站在玛尔斯大招里清完小怪直接延长越界时间 + 叠满庆功宴攻击力。"
       },
       snapfire: {
         shortTag: "🔥 散射铁手炮台 · 饼干救队友+高爆清场",
         souvenirs: ["散射铁手", "翻糖饼干", "自动火炮"],
         items: ["item_greater_crit", "item_dc_ballista", "item_satanic", "item_hurricane_pike", "item_wind_waker", "item_black_king_bar"],
-        gems: "「装备基础属性 +%」集中喂大炮；霹雳铁手次数/减甲宝石优先度极高；补大吹风额外充能。",
+        gems: "【7026 自养】基础属性宝石全砸大炮；霹雳铁手次数宝石优先度极高；补大吹风额外充能 +1。",
         tips: "拿「散射铁手」后普攻同时轰 3 个目标，配合玛尔斯大招清怪叠攻速度极快；「翻糖饼干」还能在危急时刻把队友顶出滚轮轨道并回血。"
       },
       mirana: {
-        shortTag: "🌙 团队隐身魔抗+远程物理炮台",
+        shortTag: "🌙 团队隐身魔抗+高机动远程物理炮台",
         souvenirs: ["旭日箭袋", "月行者鞍座", "唤星者之视"],
         items: ["item_greater_crit", "item_dc_ballista", "item_satanic", "item_hurricane_pike", "item_wind_waker", "item_butterfly"],
-        gems: "大炮主吃「装备基础属性 +%」；跳跃充能与星落冷却石提升机动与清杂效率。",
-        tips: "「月行者鞍座」落地给周围队友套隐身 +20% 魔抗，本身高机动极难死；注意白虎商店买不到法师克星，走法克流需由 1 号位队友出法克后共享给她或队友挂。"
+        gems: "【7026 自养】大炮主吃基础属性宝石；跳跃充能与星落冷却石提升机动与清杂效率。",
+        tips: "「月行者鞍座」落地给周围队友套隐身 +20% 魔抗，本身高机动极难死；7026 零法克环境下不再受商店无原版法克限制，安心自养大炮和弩炮站桩输出即可。"
       },
       axe: {
         shortTag: "🪓 难8实测最硬前排 · 仅3死吃10.7万伤",
@@ -1542,11 +1542,11 @@
         tips: "7026 最大赢家！大招引导新增减益免疫不怕被打断，「脉冲星爆」落地直接翻倍辰星破晓层数并齐射 8~12 把飞锤，「闪光重锤」期间可放星破天惊，「太阳能电池」蓝耗降至 25，商店还新加金箍棒！"
       },
       spirit_breaker: {
-        shortTag: "🐂 法克+奥术甲双持前排 · 无限连环重击",
+        shortTag: "🐂 奥术甲强控前排 · 无限连环重击+亲王短刀",
         souvenirs: ["沉重骰子", "位面转移护手", "统帅华服"],
-        items: ["item_mage_slayer", "item_dc_arcanists_armor", "item_octarine_core", "item_wind_waker", "item_shivas_guard", "item_black_king_bar"],
-        gems: "全游极少数能同时直出「法师克星」与「奥术师护甲」的英雄！法克流先喂法克基础属性，零法克流给奥术甲上额外充能 +1。",
-        tips: "极度灵活的功能前排！冲锋打断精英怪关键施法，「位面转移护手」大招后 6 秒虚无仍能普攻安全挂法克，兼具控制、抗伤与双核团队装。"
+        items: ["item_dc_arcanists_armor", "item_octarine_core", "item_wind_waker", "item_shivas_guard", "item_black_king_bar", "item_dc_princes_knife"],
+        gems: "【7026 推荐】主给奥术师护甲镶「物品额外充能 +1（传说）」+「主动强化（30~105%）」；前 3 幕可顺带出亲王短刀群体变羊+法克控精英怪。",
+        tips: "极度灵活的功能前排！冲锋打断精英怪关键施法，「位面转移护手」大招后 6 秒虚无仍能普攻安全清怪，还能直出奥术师护甲扛起全队防线。"
       },
       largo: {
         shortTag: "🐸 难8实测12万治疗核盾 · 7026主动宝石再加强",
@@ -1591,53 +1591,53 @@
         tips: "7020 顶级新辅助！拿「诅咒口哨」后尖啸直接给队友群奶 + 40% 物理与魔法双吸血，让炮台不用出撒旦也能瞬间吸满，还能直出奥术师护甲与大鞋。"
       },
       hoodwink: {
-        shortTag: "🐿️ 远程法克神辅/副核 · 满屏种树自动控场",
+        shortTag: "🐿️ 满屏种树控场副核 · 亲王短刀清精英专家",
         souvenirs: ["种子连发器", "强盗之网", "针叶铁蒺藜"],
-        items: ["item_mage_slayer", "item_greater_crit", "item_dc_ballista", "item_wind_waker", "item_octarine_core", "item_guardian_greaves"],
-        gems: "法克流把「装备基础属性 +%」全喂给原版法师克星（绝不合亲王短刀！）；副堆爆栗弹跳次数与网冷却。",
-        tips: "「种子连发器」普攻自动弹爆栗，全屏挂法师克星减伤极其轻松！本身还能顺带出卫士胫甲与大吹风，兼具控制、破法与副核输出。"
+        items: ["item_greater_crit", "item_dc_ballista", "item_wind_waker", "item_octarine_core", "item_guardian_greaves", "item_dc_princes_knife"],
+        gems: "【7026 自养】基础属性宝石给大炮；副堆爆栗弹跳次数与网冷却。前 3 幕出亲王短刀（7026 补回法克被动+群变羊）弹射清法系精英极强，打 Boss 主打输出与大鞋救场。",
+        tips: "「种子连发器」普攻自动弹爆栗清场极其丝滑，还能顺带出卫士胫甲与大吹风，兼具控场、清杂与副核爆发。"
       },
       arc_warden: {
-        shortTag: "⚡ 双倍磁场+双倍法克/物品 · 上限极高",
+        shortTag: "⚡ 双倍叠加磁场+双倍主动道具 · 后期大核",
         souvenirs: ["双倍泡泡", "调谐核心", "爆火幽魂"],
-        items: ["item_mage_slayer", "item_greater_crit", "item_dc_ballista", "item_hurricane_pike", "item_wind_waker", "item_satanic"],
-        gems: "法克流全砸原版法师克星基础属性（本体+分身双重覆盖，且绝不合亲王短刀！）；炮台装优先大炮与弩炮。",
-        tips: "「双倍泡泡」两层磁场攻速可叠加，本体和无惩罚分身双倍放磁场罩住炮台队友，还能双倍开主动道具，后期爆发与功能性直接溢出。"
+        items: ["item_greater_crit", "item_dc_ballista", "item_hurricane_pike", "item_wind_waker", "item_satanic", "item_dc_princes_knife"],
+        gems: "【7026 自养】基础属性宝石全砸大炮；分身 100% 继承装备与强化宝石，自养收益直接翻倍！",
+        tips: "「双倍泡泡」两层磁场攻速可叠加，本体和无惩罚分身双倍放磁场罩住队友炮台，还能双倍开大吹风/撒旦，7026 单人自养体系下上限极高。"
       },
       marci: {
-        shortTag: "🥊 法克+奥术甲全能双持 · 团队175%共享护盾",
+        shortTag: "🥊 奥术甲全能副核 · 团队175%共享护盾",
         souvenirs: ["皇家护卫肩带", "风暴束衣", "弹跳之靴"],
-        items: ["item_mage_slayer", "item_dc_arcanists_armor", "item_black_king_bar", "item_satanic", "item_greater_crit", "item_wind_waker"],
-        gems: "同时能直出法师克星与奥术师护甲！法克流主喂法克基础属性，也可顺带给奥术师护甲上额外充能 +1。",
-        tips: "「皇家护卫肩带」把护卫术变成 400 码团队光环（175% 护盾共享 + 友军打队长自动续盾）！怒拳破超高攻速挂法克极快，还能补奥术甲，顶级万能拼图。"
+        items: ["item_dc_arcanists_armor", "item_black_king_bar", "item_satanic", "item_greater_crit", "item_wind_waker", "item_dc_princes_knife"],
+        gems: "【7026 自养】奥术师护甲上「额外充能 +1」+「主动强化（30~105%）」；输出装主喂大炮基础属性宝石。",
+        tips: "「皇家护卫肩带」把护卫术变成 400 码团队光环（175% 护盾共享 + 友军打队长自动续盾）！兼具高爆发、团队大盾与奥术甲，顶级万能拼图。"
       },
       void_spirit: {
-        shortTag: "🌀 法克+全队异化躲滚轮急救包",
-        souvenirs: ["裂隙急救包", "跨维度之刃", "回荡手套"],
-        items: ["item_mage_slayer", "item_octarine_core", "item_wind_waker", "item_greater_crit", "item_satanic", "item_black_king_bar"],
-        gems: "法克流全砸原版法师克星基础属性；技能石主拿异化冷却与共鸣脉冲护盾值。",
-        tips: "「裂隙急救包」堪称神技——异化直接把周围甚至远处队友拉进 1.5 秒无敌灵扉并传送+治疗，木偶王真身放绝杀滚轮时一键全队躲避！"
+        shortTag: "🌀 7026史诗加强(3~5连分裂) + 全队异化躲滚轮",
+        souvenirs: ["跨维度之刃", "裂隙急救包", "回荡手套"],
+        items: ["item_greater_crit", "item_octarine_core", "item_wind_waker", "item_satanic", "item_black_king_bar", "item_dc_princes_knife"],
+        gems: "【7026 大加强】「跨维度之刃」基础由 1→3 次分裂攻击，专属宝石再 +1/+2 次（最高 5 连分裂！）必拿！大炮吃基础属性宝石。",
+        tips: "7026 清场能力暴涨！同时「裂隙急救包」异化能直接把周围甚至远处队友拉进 1.5 秒无敌灵扉并传送+治疗，木偶王真身双倍滚轮时一键全队躲避！"
       },
       kez: {
-        shortTag: "🦅 极速连斩法克核 · 全伤招架+团队渡鸦隐身",
+        shortTag: "🦅 极速连斩大核 · 全伤招架+团队渡鸦隐身",
         souvenirs: ["能手之爪", "隼影护符", "共鸣打刀"],
-        items: ["item_mage_slayer", "item_greater_crit", "item_satanic", "item_black_king_bar", "item_wind_waker", "item_butterfly"],
-        gems: "法克流全砸原版法师克星基础属性；大炮吃次级基础属性宝石，技能石堆猛禽之舞与渡鸦冷却。",
-        tips: "「能手之爪」全类型伤害招架+50%吸血让他近战极其耐打，「隼影护符」把渡鸦之纱加成扩散给全队，高攻速贴脸挂满法克。"
+        items: ["item_greater_crit", "item_satanic", "item_black_king_bar", "item_wind_waker", "item_butterfly", "item_dc_princes_knife"],
+        gems: "【7026 自养】基础属性宝石集中砸大炮，技能石堆猛禽之舞与渡鸦冷却。",
+        tips: "「能手之爪」全类型伤害招架+50%吸血让他近战极其耐打，「隼影护符」把渡鸦之纱加成扩散给全队，极速连斩自养爆发极强。"
       },
       troll_warlord: {
-        shortTag: "🪓 狂暴攻速战神 · 吃玛尔斯庆功宴直接劈死Boss",
+        shortTag: "🪓 7026单人自养战神 · 免死站撸劈死Boss",
         souvenirs: ["迷幻盐", "狂暴乐队", "狂战士器具"],
         items: ["item_greater_crit", "item_satanic", "item_dc_ballista", "item_black_king_bar", "item_wind_waker", "item_butterfly"],
-        gems: "「装备基础属性 +%」集中砸代达罗斯之殇；战斗专注持续时间与热血战魂层数宝石优先。",
-        tips: "「迷幻盐」大招期间杀人疯狂续时间（最高 +200%），全程免死站撸；切远程吃玛尔斯「庆功宴」叠攻，打单挑 Boss 的秒伤极其恐怖。"
+        gems: "【7026 单带首选】基础属性宝石集中砸代达罗斯之殇；战斗专注持续时间与热血战魂层数宝石优先。",
+        tips: "「迷幻盐」大招期间杀人疯狂续时间（最高 +200%），全程免死站撸，是不靠法克也能单人自养融化 Boss 的天花板；切远程吃玛尔斯「庆功宴」叠攻更离谱。"
       },
       ursa: {
-        shortTag: "🐻 怒意狂击叠伤怪物 · 激怒减伤硬扛Boss",
+        shortTag: "🐻 怒意狂击叠伤怪物 · 激怒80%减伤硬扛Boss",
         souvenirs: ["熊童军肩带", "横行之爪", "利爪撕碎者"],
         items: ["item_greater_crit", "item_satanic", "item_black_king_bar", "item_wind_waker", "item_butterfly", "item_skadi"],
-        gems: "激怒冷却/持续与怒意狂击伤害宝石拉满，大炮吃基础属性宝石。",
-        tips: "「熊童军肩带」召唤 3 只无敌小熊疯狂帮叠怒意狂击，配合法克流队友把 Boss 法伤降成刮痧后，拍拍熊开大贴脸几秒融化木偶王。"
+        gems: "【7026 自养】激怒冷却/持续与怒意狂击伤害宝石拉满，大炮吃基础属性宝石。",
+        tips: "「熊童军肩带」召唤 3 只无敌小熊疯狂帮叠怒意狂击，配合自身激怒高额减伤 + 队友奥术师护甲兜底，开大贴脸几秒融化木偶王。"
       },
       kunkka: {
         shortTag: "⚓ 幽灵船全队45%延迟减伤 · 团战容错副轴",
@@ -1714,61 +1714,61 @@
           }
         ]
       },
-      mage_slayer: {
-        id: "mage_slayer",
-        name: "法师克星 / 亲王短刀流（⚠️ 含 7026 热修实况提醒）",
-        bannerTitle: "⚠️ 【7026 热修重大变动】亲王短刀重获法克被动，但终局 Boss & 共享养装已遭限制！",
+      pub_double_dps: {
+        id: "pub_double_dps",
+        name: "7026新解 · 双炮台 + 破晓/双盾暴力速推流（野排自养）",
+        bannerTitle: "⚔️ 【7026 野排/无玛尔斯解法】法克失效+禁传装后，靠双核自养爆发 + 双奥术甲照样速推！",
         bannerDesc:
-          "<strong>12-11（7026）两大实锤变动</strong>：① <code>item_dc_princes_knife</code>（亲王短刀）正式补回了 <strong>-40% 法伤减免 & 35/s 物理持续伤</strong>（三项均吃基础属性宝石强化，不再必须卡原版法克）；② <strong>但 7026 已禁止把装备扔给队友共享/代敲</strong>，且玩家实测<strong>终局 Boss 对法克减伤已受热修限制</strong>！目前法克/亲王短刀仍非常适合<strong>清小关精英怪与前 3 幕过渡</strong>，但冲难 5~10 打木偶王真身强烈推荐同时配<strong>玛尔斯 + 奥术师护甲</strong>（或直接切左侧零法克流）！",
+          "7026 禁止传装代敲且终局 Boss 不吃法克减伤后，野排很难凑齐极品配合——这套<strong>双暴力自养核 + 7026 史诗加强破晓辰星 + 双奥术师护甲</strong>专为野排/散排打造：<strong>两个输出各自把基础属性砸满大炮/越界/迷幻盐</strong>，前排与辅助各出 1 件<strong>奥术师护甲（7026 主动石涨至 30~105%！）</strong>轮流套盾，哪怕没有玛尔斯也能靠极速压血线 + 全员吹风 BKB 稳穿难 5~8！<em>（注：亲王短刀 7026 虽补回法克被动，仅建议 1~3 幕打法系精英怪过渡，打终局 Boss 务必优先大炮与保命件！）</em>",
         pills: [
-          { text: "🗡️ 7026 亲王短刀已补回 -40% 法克被动", cls: "ok" },
-          { text: "⚠️ 终局 Boss 实测受限 + 禁止传装给队友", cls: "" },
-          { text: "🔥 3 号位务必配玛尔斯 A 杖叠攻打真身", cls: "" },
-          { text: "🛡️ 4 号位补双充能奥术师护甲兜底", cls: "ok" }
+          { text: "💥 双核各自养大炮 · 野排零依赖传装", cls: "ok" },
+          { text: "☀️ 破晓辰星 7026 大招魔免+双倍层数+金箍棒", cls: "" },
+          { text: "🛡️ 前排+辅助双奥术师护甲（主动石30~105%）", cls: "ok" },
+          { text: "⚠️ 终局 Boss 不吃法克 · 亲王短刀仅前期过渡", cls: "" }
         ],
         presets: [
-          { label: "🔮 难5~8全能王（直升机+莉娜+玛尔斯+朗戈）", team: ["gyrocopter", "lina", "mars", "largo"] },
-          { label: "🏹 双远程安逸流（风行者+狙击手+伐木机+贝格）", team: ["windrunner", "sniper", "shredder", "bex"] },
-          { label: "⚡ 物理暴力逃课（琼英碧灵+巨魔+玛尔斯+神谕）", team: ["muerta", "troll_warlord", "mars", "oracle"] }
+          { label: "⚔️ 野排双核王（琼英碧灵+巨魔+破晓+朗戈）", team: ["muerta", "troll_warlord", "dawnbreaker", "largo"] },
+          { label: "✈️ 7026加强版（矮人直升机+虚无之灵+破晓+神谕）", team: ["gyrocopter", "void_spirit", "dawnbreaker", "oracle"] },
+          { label: "🏹 超远暴力推（莉娜+狙击手+伐木机+贝格至友）", team: ["lina", "sniper", "shredder", "bex"] }
         ],
         slots: [
           {
-            role: "位 1 · 法克工具人 / 破法核（必选 9 人池）",
-            hint: "以下 9 位是全游唯一商店能买【法师克星】的英雄！合出法克立刻锁死不升级亲王短刀，优先选远程高攻速位。",
-            primary: ["gyrocopter", "windrunner", "hoodwink", "muerta"],
-            alts: ["arc_warden", "marci", "spirit_breaker", "void_spirit", "kez"]
+            role: "位 1 · 单带大核（7026 自养爆发王）",
+            hint: "选自身数值够暴力、不吃队友养就能独立打穿 Boss 的大核（奶绿/巨魔/莉娜/直升机/狙击手）。",
+            primary: ["muerta", "troll_warlord", "lina", "gyrocopter"],
+            alts: ["sniper", "windrunner", "arc_warden", "ursa"]
           },
           {
-            role: "位 2 · 爆发主炮台 / Boss 终结者",
-            hint: "法克把 Boss 伤害削成刮痧后，你需要一个极致输出的炮台尽快打穿木偶王与精英怪（也可以由 1 号位把法克共享给他挂！）。",
-            primary: ["lina", "sniper", "troll_warlord"],
-            alts: ["gyrocopter", "muerta", "windrunner", "snapfire", "ursa", "mirana"]
+            role: "位 2 · 副核爆发 / 清场功能位",
+            hint: "补足第二套独立 Boss 火力或极速清杂（7026 虚无之灵跨维度之刃 3~5 连分裂大加强，且急救包能全队躲滚轮！）。",
+            primary: ["void_spirit", "lina", "sniper", "gyrocopter"],
+            alts: ["snapfire", "windrunner", "troll_warlord", "kez", "hoodwink", "mirana"]
           },
           {
-            role: "位 3 · 强控叠攻 / 铁壁前排",
-            hint: "首选玛尔斯（大招杀怪全队叠 +25% 攻击力+回血，极大缩短 Boss 战）；也可用斧王/伐木机/破晓稳稳顶住前排。",
-            primary: ["mars", "axe", "shredder"],
-            alts: ["dawnbreaker", "legion_commander", "dark_seer", "kunkka"]
+            role: "位 3 · 7026 加强前排 / 第一件奥术甲",
+            hint: "首选 7026 史诗级加强的破晓辰星（大招魔免+脉冲星爆双倍层数+金箍棒+直出奥术甲！），也可用玛尔斯/斧王/伐木机平替。",
+            primary: ["dawnbreaker", "mars", "axe", "shredder"],
+            alts: ["legion_commander", "spirit_breaker", "marci", "kunkka"]
           },
           {
-            role: "位 4 · 奶盾辅助 / 奥术甲双保险",
-            hint: "防止高难精英词缀（爆裂尸体/炸弹）和偷装备宝箱翻车，补齐奥术师护甲/卫士胫甲/大吹风兜底。",
-            primary: ["largo", "bex", "oracle"],
-            alts: ["dazzle", "keeper_of_the_light", "crystal_maiden", "marci"]
+            role: "位 4 · 奶盾辅 / 第二件奥术师护甲兜底",
+            hint: "与 3 号位组成「双奥术师护甲」接力防线（7026 主动石涨至 30~105%），配大吹风/大鞋保双核站桩输出！",
+            primary: ["largo", "oracle", "bex"],
+            alts: ["dazzle", "keeper_of_the_light", "crystal_maiden", "dark_seer"]
           }
         ],
         phases: [
           {
-            title: "① 法克制作、强化与共享铁律",
-            text: "1 号位第 1~2 幕尽快攒出原版【法师克星 (3,100g)】（配方：坚韧球 + 抗魔斗篷 + 攻击之爪 + 淬毒之珠），立刻停止升级亲王短刀！全队把「装备基础属性 +%」宝石全给法克持有者；如果 1 号位是近战（如白牛/玛西/凯），进 Boss 房前可以直接把叠满宝石的法克拖到地上共享给远程炮台佩戴！"
+            title: "① 7026 野排单人自养与过渡铁律",
+            text: "由于 7026 禁止传装代敲，开局第 1 幕 50g 低价刷新各凹各的核心纪念品（巨魔迷幻盐、奶绿越界、破晓脉冲星爆、虚无跨维度之刃）。前 1~3 幕若法系精英压力大，9 人池英雄可顺手出亲王短刀（7026 已补回法克被动+群羊）过渡，但珍贵的基础属性宝石请全部留给大炮！"
           },
           {
-            title: "② 防翻车红线：偷装备宝箱 & 高难精英",
-            text: "法克只能减免法术伤害，不能防物理重击和机制杀！遇到「偷装备宝箱」千万远离别让法克被偷走；打爆裂尸体/美杜莎石化/炸弹精英怪时靠 3 号位嘲讽/控场 + 4 号位奥术师护甲兜底，全队备好风之杖。"
+            title: "② 终局战 1：双核压血 + 破晓/前排吃招",
+            text: "双核各自卡安全距离输出快速把一阶段压进变身；破晓辰星大招现在引导期全程减益免疫，队友血危直接全图飞降控场+群奶+双倍层数反打，3/4 号位错峰交第一轮奥术师护甲稳血线。"
           },
           {
-            title: "③ Boss 双阶段挂满 debuff 站撸收割",
-            text: "无论是科里奥克奇一阶段还是木偶王真身二阶段（含双倍金色滚轮！），只要远程法克手全程保持普攻不断 debuff（持续 3 秒），Boss 的法伤基本归零！如果队里有玛尔斯，开大把小怪圈死给全队叠满「庆功宴」攻击力，2 分钟内轻松无伤带走！"
+            title: "③ 终局战 2：双奥术甲 + 全员吹风 BKB 硬穿真身",
+            text: "终局 Boss 不吃法克减伤！真身双倍滚轮来袭时：① 3/4 号位接力拍双充能奥术师护甲（7026 主动石加强至 30~105%，额外充能停传说 +1 即可）；② 全员吹风移动无敌穿滚轮 + BKB 免疫紫瓶/聚光灯；③ 队友进箱子后，箱子破开钻出的带装备小兵务必第一时间集火打死拿回装备！"
           }
         ]
       }
@@ -1852,30 +1852,30 @@
             : "当前未选玛尔斯：缺少大招庆功宴叠加攻击力与瞬间回血，Boss 战时间会拉长。"
         },
         {
-          title: "🛡️ 奥术师护甲直出池",
+          title: "🛡️ 奥术师护甲直出池（7026核心）",
           status: arcCarriers.length >= 2 ? "ok" : (arcCarriers.length === 1 ? "ok" : "miss"),
           badge: arcCarriers.length ? `${arcCarriers.length} 人可买 ✓` : "缺护甲位！",
           val: arcCarriers.length
-            ? `可直出：${arcCarriers.map((s) => HERO_MAP[s]?.cn || s).join("、")}（建议至少 1 人镶额外充能 +1）`
-            : "当前无直出奥术师护甲英雄！零法克体系务必在第 3/4 位补朗戈/斧王/神谕/伐木机等。"
+            ? `可直出：${arcCarriers.map((s) => HERO_MAP[s]?.cn || s).join("、")}（7026 主动石涨至 30~105%，停传说充能+1即可）`
+            : "当前无直出奥术师护甲英雄！7026 零法克环境务必补朗戈/斧王/破晓/神谕/伐木机等。"
         },
         {
-          title: "🔮 法师克星覆盖检测",
-          status: msCarriers.length ? "ok" : (cbState.arch === "mage_slayer" ? "miss" : "warn"),
-          badge: msCarriers.length ? `${msCarriers.length} 人可买 ✓` : (cbState.arch === "mage_slayer" ? "缺法克英雄！" : "零法克模式"),
-          val: msCarriers.length
-            ? `可买原版法克：${msCarriers.map((s) => HERO_MAP[s]?.cn || s).join("、")}（记得绝不合亲王短刀！）`
-            : (cbState.arch === "mage_slayer"
-                ? "法克流至少需在 1 号位选 1 名 9 人法克池英雄（直升机/风行/小松鼠/小枪等）！"
-                : "零法克硬顶配置：靠双充能奥术师护甲 + 全队风之杖 + 玛尔斯庆功宴正面打穿！")
+          title: "☀️ 7026 版本加强 & 过渡控制",
+          status: (picked.some((s) => ["dawnbreaker", "void_spirit", "gyrocopter"].includes(s)) || msCarriers.length) ? "ok" : "warn",
+          badge: picked.some((s) => ["dawnbreaker", "void_spirit"].includes(s)) ? "吃满7026红利 ✓" : "稳健配置",
+          val: picked.some((s) => ["dawnbreaker", "void_spirit"].includes(s))
+            ? `已选 7026 史诗加强位（破晓/虚无之灵）！前 3 幕若需法系减伤可顺手用亲王短刀过渡（终局 Boss 不吃法克）。`
+            : (msCarriers.length
+                ? `可买 7026 新版亲王短刀（1~3幕清法系精英过渡）：${msCarriers.map((s) => HERO_MAP[s]?.cn || s).join("、")}（打 Boss 仍靠大炮+奥术甲！）`
+                : "纯零法克硬顶配置：靠单人自养大炮 + 双充能奥术师护甲 + 全员风之杖 BKB 正面打穿！")
         },
         {
-          title: "💥 远程炮台 Boss 火力",
+          title: "💥 远程/单带 Boss 火力",
           status: turrets.length >= 1 ? "ok" : "miss",
           badge: turrets.length ? `${turrets.length} 名核心 ✓` : "缺爆发炮台！",
           val: turrets.length
-            ? `主力输出：${turrets.map((s) => HERO_MAP[s]?.cn || s).join("、")}（全队装备基础属性宝石优先喂其大炮）`
-            : "当前缺少远程高 DPS 炮台，建议在第 2 位补莉娜 / 直升机 / 狙击手 / 风行者。"
+            ? `主力输出：${turrets.map((s) => HERO_MAP[s]?.cn || s).join("、")}（7026 单人自养：自己攒基础属性宝石全砸大炮）`
+            : "当前缺少高 DPS 核心，建议补莉娜 / 琼英碧灵 / 巨魔 / 直升机 / 狙击手。"
         }
       ];
       $("cb-synergy").innerHTML = synCards.map((c) => `
@@ -1901,8 +1901,8 @@
           dynamicTip = "⚡ 检测到前 3 位还缺【奥术师护甲】核心盾位，下面推荐的 4 号位全部可商店直出奥术师护甲！";
         } else if (cbState.arch === "mars_turret" && hasMars && cbState.activeSlot === 1) {
           dynamicTip = "🔥 已锁定玛尔斯！下面为你优先推荐最能吃满「庆功宴」杀怪加攻击力爆发的远程炮台与平替：";
-        } else if (cbState.arch === "mage_slayer" && msCarriers.length && cbState.activeSlot === 2) {
-          dynamicTip = `🔮 已由【${HERO_MAP[msCarriers[0]]?.cn}】解决法师克星！第 3 位强烈推荐补【玛尔斯】吃大招杀怪加攻，或选硬前排保排：`;
+        } else if (cbState.arch === "pub_double_dps" && !arcCarriers.length && cbState.activeSlot >= 2) {
+          dynamicTip = "🛡️ 7026 终局 Boss 不吃法克，下面优先推荐可直出【奥术师护甲】的前排/核盾英雄（破晓辰星 7026 大加强强烈推荐！）：";
         }
       }
 
@@ -1924,7 +1924,7 @@
             const extraBadges = [];
             if (cand.tier === "t0") extraBadges.push(`<span class="cb-tier-badge t0">⭐ 首选</span>`);
             else extraBadges.push(`<span class="cb-tier-badge alt">🔄 平替</span>`);
-            if (MAGE_SLAYER_HEROES.has(cand.slug)) extraBadges.push(`<span class="cb-tier-badge alt" style="color:#d8b2ff;border-color:rgba(216,178,255,0.4);">法克</span>`);
+            if (["dawnbreaker", "void_spirit"].includes(cand.slug)) extraBadges.push(`<span class="cb-tier-badge alt" style="color:#ffba94;border-color:rgba(255,186,148,0.45);">7026加强</span>`);
             if (ARCANIST_HEROES.has(cand.slug)) extraBadges.push(`<span class="cb-tier-badge alt" style="color:#9ae5ad;border-color:rgba(154,229,173,0.4);">奥术甲</span>`);
             return `
               <button class="cb-pick-card ${isSel ? "selected" : ""} ${isUsed ? "used-elsewhere" : ""}" data-cb-pick="${cand.slug}" ${isUsed ? "disabled" : ""}>
