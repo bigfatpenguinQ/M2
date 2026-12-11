@@ -1458,11 +1458,11 @@
     // Verified per-hero high-difficulty build profiles (100% matched to catalog.json shop & relic pools)
     const HERO_GUIDES = {
       mars: {
-        shortTag: "🔥 大招庆功宴叠攻+回血核心",
+        shortTag: "🔥 大招庆功宴叠攻+回血核心（7028小削仍强）",
         souvenirs: ["大角斗场", "全面谴戒", "军团战旗"],
         items: ["item_ultimate_scepter", "item_wind_waker", "item_octarine_core", "item_dc_quickening_charm", "item_black_king_bar", "item_dc_arcanists_armor"],
-        gems: "【A 杖必出】优先镶嵌「大角斗场 +1 墙 / +2s 持续」（传说）+「热血竞技场冷却 / 庆功宴击杀加攻回血」+「风之杖 物品额外充能 +1」。",
-        tips: "绝对战术核心！出 A 杖后，大招竞技场内每死 1 个敌人，全队场内友军 100% 满额共享回复 20% 血蓝 + 叠加 +25% 攻击力（10秒，可无限叠）！配合「大角斗场」2~3 层同心盾墙叠加效果，团战主动把小怪/木偶兵圈进大招，让炮台站墙内杀小怪直接叠满核弹攻击力+狂回血，容错与爆发双拉满。"
+        gems: "【A 杖必出】7028 移除了「大角斗场」传说石 +1 盾墙，现在优先拿「大角斗场 +1/+2s 持续」+「热血竞技场冷却 / 庆功宴击杀加攻回血」+「风之杖 额外充能 +1」。",
+        tips: "虽然 7028 大招冷却 +5s（55/50/45s）且大角斗场不能叠 3 墙，但出 A 杖后竞技场内每死 1 个敌人全队 100% 共享回复 20% 血蓝 + 无限叠加 +25% 攻击力依然是全游第一爆发/容错引擎！（注意 7028 明确队长可穿墙不被击退，靠玲珑心拉满大招覆盖率。）"
       },
       lina: {
         shortTag: "💥 远程核弹炮台 · 难8实测33.8万Boss伤",
@@ -1472,11 +1472,11 @@
         tips: "吃玛尔斯「庆功宴」收益最高的顶级炮台！进 Boss 房先站进玛尔斯竞技场，趁清小怪瞬间叠满炽魂 + 多层庆功宴百分比攻击力，再对着科里奥克奇/真身倾泻大炮暴击；真身双倍滚轮逼近时直接大吹风自保或大推推拉身位。"
       },
       gyrocopter: {
-        shortTag: "✈️ 7026新增金箍棒 · 全屏清怪顶级炮台",
+        shortTag: "✈️ 7028升格守卫之眼+金箍棒 · 全屏顶级炮台",
         souvenirs: ["火箭装置", "燃油阵列", "僚机徽章"],
-        items: ["item_greater_crit", "item_dc_vindicators_axe", "item_monkey_king_bar", "item_satanic", "item_wind_waker", "item_dc_ballista"],
-        gems: "【7026 自养】基础属性宝石全砸代达罗斯之殇（大炮）或复仇者之斧；7026 商店新加金箍棒。若前 3 幕法系精英压力大可出亲王短刀过渡，但打 Boss 务必留格子给大炮与撒旦！",
-        tips: "高射火炮全屏 AOE 清小怪极快，完美触发玛尔斯竞技场「庆功宴」叠攻！7026 新增金箍棒进一步拉高物理穿透，单人自养打难 8~10 火力依然极猛。"
+        items: ["item_greater_crit", "item_dc_vindicators_axe", "item_watchers_gaze", "item_monkey_king_bar", "item_satanic", "item_wind_waker"],
+        gems: "【7028 自养】基础属性宝石全砸代达罗斯之殇（大炮）或正义之斧；7028 黯灭直接升格为专属古董「守卫之眼」（破 Boss 65 护甲神器！），7026 还新加金箍棒。",
+        tips: "高射火炮全屏 AOE 清小怪极快，完美触发玛尔斯竞技场「庆功宴」叠攻！7026+7028 连续补强金箍棒与守卫之眼，单人自养打难 8~10 破甲火力拉满。"
       },
       sniper: {
         shortTag: "🎯 超远射程炮台 · 弹鼓无脑站撸",
@@ -1535,11 +1535,11 @@
         tips: "强攻自带强驱散（瞬间解精英怪控制/减益）和高额攻速回血，完美奶炮台；「石堂城护手」让全队攻击都有概率触发勇气之霎反击，兼顾前排坦度与团队增伤。"
       },
       dawnbreaker: {
-        shortTag: "☀️ 7026史诗大加强 · 大招魔免+双倍层数+奥术甲",
+        shortTag: "☀️ 7026+7028二连大加强 · 魔免+降蓝耗+守卫之眼",
         souvenirs: ["脉冲星爆", "闪光重锤", "太阳能电池"],
-        items: ["item_dc_arcanists_armor", "item_guardian_greaves", "item_shivas_guard", "item_assault", "item_satanic", "item_monkey_king_bar"],
-        gems: "奥术师护甲镶「物品额外充能 +1」+「主动强化（7026 涨至 30~105%）」；「脉冲星爆」7026 新增飞锤数 +2/+4 宝石必拿！",
-        tips: "7026 最大赢家！大招引导新增减益免疫不怕被打断，「脉冲星爆」落地直接翻倍辰星破晓层数并齐射 8~12 把飞锤，「闪光重锤」期间可放星破天惊，「太阳能电池」蓝耗降至 25，商店还新加金箍棒！"
+        items: ["item_dc_arcanists_armor", "item_watchers_gaze", "item_assault", "item_guardian_greaves", "item_satanic", "item_monkey_king_bar"],
+        gems: "秘术师铠甲镶「额外充能 +1（停传说）」+「主动强化（30~105%）」；「脉冲星爆」飞锤数 +2/+4 宝石必拿！",
+        tips: "7026+7028 最大赢家！大招引导全程减益免疫、全技能大幅降蓝耗（星破天惊90/锤子80~110/大招125~225），7028 还把黯灭直接升格为「守卫之眼」破 Boss 65 护甲，兼顾最硬前排、奶盾与破甲！"
       },
       spirit_breaker: {
         shortTag: "🐂 奥术甲强控前排 · 无限连环重击+亲王短刀",
@@ -1556,11 +1556,11 @@
         tips: "前期靠「无底食道」吃怪叠永久力量与护盾极其能抗，带队稳渡 1~2 幕；打 Boss 时全程跟紧炮台，卡着木偶王放双倍滚轮/全屏魔法弹幕前 1 秒连拍双层奥术师护甲 + 瑞斯图尔的奉献，团队几乎不掉血。"
       },
       oracle: {
-        shortTag: "🔮 虚妄保核+魔免反伤 · 直出奥术师护甲",
-        souvenirs: ["虚妄先知的手稿", "命运纺织者的丝线", "织焰者的火花"],
+        shortTag: "🔮 7028全面大加强 · 900码反伤+短CD气运+秘术甲",
+        souvenirs: ["命运纺织者的丝线", "织焰者的火花", "命运之轮"],
         items: ["item_dc_arcanists_armor", "item_guardian_greaves", "item_wind_waker", "item_octarine_core", "item_shivas_guard", "item_pipe"],
-        gems: "奥术师护甲优先镶「物品额外充能 +1」+「主动强化」；技能石优先虚妄之诺冷却与持续时间。",
-        tips: "手握全游最强单保大招「虚妄之诺」+「命运敕令」100% 魔抗（配丝线还能 300% 魔法反伤），零法克体系下直接保着炮台在 Boss 技能雨里硬站桩输出！"
+        gems: "秘术师铠甲优先镶「额外充能 +1（停传说，且与队友错峰开不叠加）」+「主动强化（30~105%）」；7028 丝线反伤石涨至 150%、火花石涨至 40%！",
+        tips: "7028 大幅强化！气运之末 CD 降为 9/8/7/6s，「命运纺织者的丝线」反伤范围扩至 900 码、「织焰者的火花」触发威力升至 90%、「命运之轮」暴击 35%（爆伤石 +200%），又能直出秘术师铠甲+苍洋魔杖保核！"
       },
       dazzle: {
         shortTag: "💜 薄葬防暴毙+全体护盾 · 直出奥术师护甲",
@@ -1584,11 +1584,11 @@
         tips: "「霜冻吊坠」实现全图冰霜新星给队友无缝套冰盾，「微型冰屋」可对队友放回血冰封，配合奥术师护甲双盾保炮台非常舒适。"
       },
       bex: {
-        shortTag: "🐙 7020新英雄 · 尖啸全队40%双吸血+奥术甲",
+        shortTag: "🐙 7028升格朱红长袍 · 尖啸40%双吸血+秘术甲",
         souvenirs: ["诅咒口哨", "鲸吞宝珠", "繁殖裹布"],
-        items: ["item_dc_arcanists_armor", "item_guardian_greaves", "item_octarine_core", "item_wind_waker", "item_shivas_guard", "item_ristuls_devotion"],
-        gems: "奥术师护甲镶「物品额外充能 +1」；尖啸治疗/吸血与大招持续时间宝石优先。",
-        tips: "7020 顶级新辅助！拿「诅咒口哨」后尖啸直接给队友群奶 + 40% 物理与魔法双吸血，让炮台不用出撒旦也能瞬间吸满，还能直出奥术师护甲与大鞋。"
+        items: ["item_dc_arcanists_armor", "item_dc_vermillion_robe", "item_guardian_greaves", "item_octarine_core", "item_wind_waker", "item_ristuls_devotion"],
+        gems: "秘术师铠甲镶「额外充能 +1（停传说）」+「主动强化（30~105%）」；尖啸治疗/吸血与大招持续时间宝石优先。",
+        tips: "顶级新辅助！拿「诅咒口哨」后尖啸直接给队友群奶 + 40% 双吸血；7028 辉耀直接升格为「朱红长袍」（25% 闪避+主动全格挡普攻），直出秘术师铠甲+大鞋稳如泰山。"
       },
       hoodwink: {
         shortTag: "🐿️ 满屏种树控场副核 · 亲王短刀清精英专家",
@@ -1598,11 +1598,11 @@
         tips: "「种子连发器」普攻自动弹爆栗清场极其丝滑，还能顺带出卫士胫甲与大吹风，兼具控场、清杂与副核爆发。"
       },
       arc_warden: {
-        shortTag: "⚡ 双倍叠加磁场+双倍主动道具 · 后期大核",
-        souvenirs: ["双倍泡泡", "调谐核心", "爆火幽魂"],
-        items: ["item_greater_crit", "item_dc_ballista", "item_hurricane_pike", "item_wind_waker", "item_satanic", "item_dc_princes_knife"],
-        gems: "【7026 自养】基础属性宝石全砸大炮；分身 100% 继承装备与强化宝石，自养收益直接翻倍！",
-        tips: "「双倍泡泡」两层磁场攻速可叠加，本体和无惩罚分身双倍放磁场罩住队友炮台，还能双倍开大吹风/撒旦，7026 单人自养体系下上限极高。"
+        shortTag: "⚡ 7028史诗加强(分身+6s/泡泡+50) · 顶级双倍大核",
+        souvenirs: ["调谐核心", "双倍泡泡", "爆火幽魂"],
+        items: ["item_greater_crit", "item_dc_ballista", "item_watchers_gaze", "item_hurricane_pike", "item_wind_waker", "item_satanic"],
+        gems: "【7028 大加强】「调谐核心」分身额外持续由 +3s 翻倍至 +6s！基础属性宝石全砸大炮/守卫之眼，分身 100% 继承装备与强化宝石，自养收益直接翻倍！",
+        tips: "7028 全线暴涨！「双倍泡泡」基础 +50 攻/+50 攻距且两层磁场攻速叠加，本体和超长持续分身双倍罩住队友炮台+双倍开大吹风/撒旦，7028 单人自养天花板之一！"
       },
       marci: {
         shortTag: "🥊 奥术甲全能副核 · 团队175%共享护盾",
@@ -1924,7 +1924,7 @@
             const extraBadges = [];
             if (cand.tier === "t0") extraBadges.push(`<span class="cb-tier-badge t0">⭐ 首选</span>`);
             else extraBadges.push(`<span class="cb-tier-badge alt">🔄 平替</span>`);
-            if (["dawnbreaker", "void_spirit"].includes(cand.slug)) extraBadges.push(`<span class="cb-tier-badge alt" style="color:#ffba94;border-color:rgba(255,186,148,0.45);">7026加强</span>`);
+            if (["dawnbreaker", "arc_warden", "oracle", "void_spirit"].includes(cand.slug)) extraBadges.push(`<span class="cb-tier-badge alt" style="color:#ffba94;border-color:rgba(255,186,148,0.45);">7028加强</span>`);
             if (ARCANIST_HEROES.has(cand.slug)) extraBadges.push(`<span class="cb-tier-badge alt" style="color:#9ae5ad;border-color:rgba(154,229,173,0.4);">奥术甲</span>`);
             return `
               <button class="cb-pick-card ${isSel ? "selected" : ""} ${isUsed ? "used-elsewhere" : ""}" data-cb-pick="${cand.slug}" ${isUsed ? "disabled" : ""}>
