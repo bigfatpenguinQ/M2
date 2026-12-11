@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>迷幻奇境 · 7022 全量强化、古董与英雄装备图鉴 | Dota 2 暗黑狂欢</title>
+  <title>迷幻奇境 · 7026 全量强化、古董与高难配队图鉴 | Dota 2 暗黑狂欢</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -13,7 +13,7 @@
       <a class="brand" href="#top">
         <span class="brand-mark">✷</span>
         <span>迷幻奇境 · 全量图鉴</span>
-        <span class="brand-ver">7022 · 2026-12-10</span>
+        <span class="brand-ver">7026 · 2026-12-11</span>
       </a>
       <nav class="nav">
         <a href="#comp-builder" style="color:var(--gold);font-weight:700;">⚔️ 高难配队器</a>
@@ -21,7 +21,7 @@
         <a href="#shop-matrix">🛒 英雄装备池</a>
         <a href="#difficulty-guide">🔥 难5 &amp; 阿哈利姆</a>
         <a href="#boss-guide">👑 木偶王攻略</a>
-        <a href="#patch7020">🆕 7022 热修</a>
+        <a href="#patch7020">🆕 7026 热修</a>
       </nav>
       <div class="top-actions">
         <button class="icon-pill-btn top-join-pill" data-open-wechat title="扫码加入 M2 微信开黑群 / 进入 KOOK 语音房">💬 扫码进群</button>
@@ -37,16 +37,18 @@
   <section class="hero" id="top">
     <div class="wrap hero-grid">
       <div>
-        <div class="kicker">DOTA 2 · 暗黑狂欢第二幕下半段 · CLIENT 7022 本地实况解包</div>
-        <h1>迷幻奇境<br /><em>7022 全量图鉴</em></h1>
+        <div class="kicker">DOTA 2 · 暗黑狂欢第二幕下半段 · CLIENT 7026（12-11 热修实况解包）</div>
+        <h1>迷幻奇境<br /><em>7026 全量图鉴</em></h1>
         <p class="hero-sub">
-          直读本地最新客户端 <code>7022</code>（含 7020 大更 + 7021/7022 热修）VPK 图标与官方简中文本，全量收录 <strong id="hero-total-cnt">1,187</strong> 条强化、古董、纪念品、奇遇、高难精英词缀与永久升级；全部 <strong>1,360</strong> 张游戏原版高清图标站内秒开，内置 <strong>7016 → 7022 逐项旧→新对比</strong>、多级配方跳转与同屏对比。
+          直读本地最新客户端 <code>7026</code>（含 7020 大更 + 12月11日 <strong>7026 紧急热修</strong>）VPK 图标与官方简中文本，全量收录 <strong id="hero-total-cnt">1,187</strong> 条强化、古董、纪念品、奇遇、高难精英词缀与永久升级；全部 <strong>1,360</strong> 张游戏原版高清图标站内秒开，内置 <strong>7016 → 7026 逐项旧→新对比</strong>、难 5+ 互动配队器与多级配方跳转。
         </p>
         <div class="hero-actions">
           <a class="btn-primary" href="#comp-builder">⚔️ 难5+/疯魔通关配队器</a>
-          <button class="btn-ghost" id="cta-patch">✨ 7020–7022 改动 (<span id="cta-patch-cnt">305</span>)</button>
+          <a class="btn-ghost" href="#patch7020" style="border-color:rgba(255,130,120,.55);color:#ffb3a7;">🚨 12-11 7026 热修全解包</a>
+          <button class="btn-ghost" id="cta-hero-skills">✦ 按英雄查技能</button>
           <a class="btn-ghost" href="#shop-matrix">🛒 英雄能买啥装备</a>
           <button class="btn-ghost" id="cta-antiques">🏺 古董合成树</button>
+          <button class="btn-ghost" id="cta-patch">✨ 7020–7026 改动 (<span id="cta-patch-cnt">330</span>)</button>
           <a class="btn-ghost" href="#boss-guide">👑 木偶王 &amp; 真身攻略</a>
           <button class="btn-ghost" id="cta-relics">🧙 31 英雄全池</button>
         </div>
@@ -77,8 +79,8 @@
 
       <div class="spotlight">
         <div class="spotlight-head">
-          <span class="spotlight-title">🔥 2026-12-10（7020–7022）版本核心亮点</span>
-          <span class="badge b-new">已同步至最新 7022 热修</span>
+          <span class="spotlight-title">🔥 2026-12-11（7020–7026）版本核心亮点</span>
+          <span class="badge b-new">已同步至最新 7026 热修</span>
         </div>
         <ul class="spotlight-list" id="spotlight-list"></ul>
         <div class="spotlight-foot">
@@ -114,10 +116,10 @@
       </div>
       <div class="scope-cell">
         <div class="scope-num green" id="st-diff">—</div>
-        <div class="scope-label">7020–7022 新增 / 改动条目</div>
+        <div class="scope-label">7020–7026 新增 / 改动条目</div>
       </div>
       <div class="scope-cell">
-        <div class="scope-num" style="font-size:16px;padding-top:4px;">客户端快照 7022</div>
+        <div class="scope-num" style="font-size:16px;padding-top:4px;">客户端快照 7026</div>
         <div class="scope-label">本地 VPK 原图 · 对比基准 <code>7016</code></div>
       </div>
     </div>
@@ -978,18 +980,37 @@
     </div>
   </section>
 
-  <!-- 7020-7022 Patch Details, Hotfixes, Reroll Calculator & Boss Meta -->
+  <!-- 7020-7026 Patch Details, Hotfixes, Reroll Calculator & Boss Meta -->
   <section class="sec" id="patch7020">
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <div class="kicker">PATCH 7020–7022 HOTFIXES · HERO OVERRIDES · CALCULATOR</div>
-          <h2>🆕 7021/7022 最新热修、英雄/装备奇境魔改、水人新形态与刷新计算器</h2>
+          <div class="kicker">PATCH 7020–7026 HOTFIXES · HERO OVERRIDES · CALCULATOR</div>
+          <h2>🆕 12-11 7026 紧急热修、英雄/装备奇境魔改、水人新形态与刷新计算器</h2>
         </div>
-        <span class="badge b-new">已同步至 ClientVersion 7022 (c0aed141f6)</span>
+        <span class="badge b-new">已同步至 ClientVersion 7026 (b1a9fda475)</span>
       </div>
 
-      <!-- Brand-New 7021/7022 Hotfixes & Hero/Stage/Achievement Updates -->
+      <!-- Brand-New 7026 Hotfix Full Breakdown (2026-12-11) -->
+      <div class="meta-card" style="margin-bottom:16px;border-color:rgba(255,140,120,.5);background:linear-gradient(135deg,rgba(46,20,30,.92),rgba(24,16,36,.94));">
+        <h3 style="color:#ffba94;">🚨 7026 紧急热修全解包（2026-12-11 09:54 · Commit <code>b1a9fda475</code>）</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-top:8px;">
+          <ul style="margin:0;padding-left:18px;line-height:1.72;">
+            <li><strong>🚫 禁止给队友传递/代敲装备（单人自养时代！）</strong>：服务端新增 <code>#dota_hud_error_target_cant_take_items</code>，彻底封死把核心大炮/法克扔给队友敲孔镶宝石或共享佩戴的“养大哥”玩法！现在每位玩家必须<strong>自买、自敲、自养</strong>。</li>
+            <li><strong>🗡️ 亲王短刀重获法克被动 + 终局 Boss 实测提醒</strong>：<code>item_dc_princes_knife</code> 正式补回原版法克 <code>-40%</code> 技能伤害减免与 <code>35/s</code> 物理持续伤（3s，三项均吃基础属性宝石强化）；但大量玩家实测今日热修后<strong>终局 Boss 对法克减伤已受限制</strong>，冲高难强烈推荐切用上方<strong>零法克·玛尔斯炮台护甲流</strong>！</li>
+            <li><strong>💎 物品主动强化宝石全面加强</strong>：<code>item_active_bonus_pct</code> 由 <code>25/50/75/100%</code> 涨至 <strong><code>30/55/80/105%</code></strong>，直接利好<strong>奥术师护甲</strong>全队纯粹护盾！<em>（注：玩家实测「物品额外充能」目前最多仅生效 2 层，停在传说 +1 即可，勿浪费钱升远古 +2）</em></li>
+            <li><strong>🛒 限时特惠池 &amp; 疯狂爬层真相</strong>：<strong>邪异净化工具</strong>刷出权重由 <code>3 → 5</code>（更好洗诅咒！），物品 <code>62→63</code>、纪念品 <code>15→13</code>；另查底层 <code>m_flAscensionReducedScalingFactor = 0.333</code>，<strong>疯魔 6 以后每升 1 级怪物仅多 +2% 伤 / +3% 血</strong>（难 8→难 10 只多 4% 伤 / 6% 血，无层数上限）！</li>
+          </ul>
+          <ul style="margin:0;padding-left:18px;line-height:1.72;">
+            <li><strong>☀️ 破晓辰星史诗级全面加强</strong>：大招<strong>天光现世</strong>引导期间获得<strong>减益免疫</strong>；「闪光重锤」落地期间现在可放<strong>星破天惊</strong>；「脉冲星爆」落地直接<strong>翻倍「辰星破晓」最大层数</strong>且专属宝石新增 <code>+2/+4</code> 把飞锤；「太阳能电池」耗蓝由 <code>75 → 25</code>；商店大件新增<strong>金箍棒</strong>！</li>
+            <li><strong>✈️ 矮人直升机加强</strong>：商店大件新增<strong>金箍棒</strong>（<code>item_monkey_king_bar</code>）。</li>
+            <li><strong>🟣 虚无之灵「跨维度之刃」大加强</strong>：太虚之径后分裂由 <code>1 次 → 3 次攻击</code>，专属宝石可再加 <code>+1/+2</code> 次（最高 5 连分裂！）。</li>
+            <li><strong>🔥 通用纪念品 &amp; 装备强化</strong>：「狂战士之血」回血 <code>3%→4%</code>（宝石 <code>3/4</code>）、血耗惩罚 <code>2×→1.5×</code>、灼烧传说石 <code>12→18</code>；昆卡「船长舵轮」风暴持续宝石 <code>2/3s → 1/2s</code>；伐木机「生命锯链」施放即给自身护盾；<strong>阿托斯(100伤)/缚灵索(200伤)</strong> 新增穿透魔法伤害（10s CD）并接入主动宝石；<strong>陨星锤 &amp; 锻星炉</strong> 全属性与主动正式接入宝石强化！</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Previous 7021/7022 Hotfixes & Hero/Stage/Achievement Updates -->
       <div class="meta-grid" style="margin-bottom:16px;">
         <div class="meta-card" style="border-color:rgba(125,227,154,.35);">
           <h3>🔥 7021 &amp; 7022 最新热修（2026-12-10）</h3>
@@ -1169,7 +1190,7 @@
         </div>
       </div>
       <p style="margin:0 0 6px;color:var(--muted);">
-        <strong>数据与美术来源</strong>：本地 Dota 2 <code>pak01_dir.vpk</code> 实时提取 1,360 张官方原版高清图标与简中文本（<code>abilities_schinese.txt</code> / <code>items_schinese.txt</code> / <code>dark_carnival_game_mode_schinese.txt</code> / <code>addon_schinese.txt</code>）+ <code>GameTracking-Dota2</code> <code>c0aed141f6</code>（7022）对比 <code>5cecce2188</code>（7016）精确 Diff。
+        <strong>数据与美术来源</strong>：本地 Dota 2 <code>pak01_dir.vpk</code> 实时提取 1,360 张官方原版高清图标与简中文本（<code>abilities_schinese.txt</code> / <code>items_schinese.txt</code> / <code>dark_carnival_game_mode_schinese.txt</code> / <code>addon_schinese.txt</code>）+ <code>GameTracking-Dota2</code> <code>b1a9fda475</code>（7026）对比 <code>5cecce2188</code>（7016）精确 Diff。
       </p>
       <p style="margin:0;">
         公开图鉴站点：<code>dota2midway.site</code>（备用：<code>bigfatpenguinq.github.io/M2</code>）· 随 Dota 2 客户端热修持续同步更新。

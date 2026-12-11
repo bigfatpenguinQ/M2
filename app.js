@@ -803,6 +803,7 @@
     $("cta-patch").addEventListener("click", () => { state.category = ""; state.hero = ""; state.q = ""; state.entryId = ""; state.patchOnly = true; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); });
     $("cta-antiques").addEventListener("click", () => { state.category = "antique"; state.hero = ""; state.q = ""; state.entryId = ""; state.patchOnly = false; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); });
     $("cta-relics").addEventListener("click", () => { state.category = "relic"; state.hero = ""; state.q = ""; state.entryId = ""; state.patchOnly = false; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); });
+    if ($("cta-hero-skills")) $("cta-hero-skills").addEventListener("click", () => { state.category = "hero"; state.q = ""; state.entryId = ""; state.patchOnly = false; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); $("hero-select").focus(); });
     if ($("nav-antiques")) $("nav-antiques").addEventListener("click", (ev) => { ev.preventDefault(); $("cta-antiques").click(); });
     document.querySelectorAll("[data-quick]").forEach((el) => {
       el.addEventListener("click", (ev) => { ev.preventDefault(); applyQuick(el.dataset.quick); });
@@ -1467,7 +1468,7 @@
         shortTag: "💥 远程核弹炮台 · 难8实测33.8万Boss伤",
         souvenirs: ["隐燃之魂", "最亮核心", "龙翼"],
         items: ["item_greater_crit", "item_dc_ballista", "item_satanic", "item_hurricane_pike", "item_wind_waker", "item_treads_of_ermacor"],
-        gems: "【全队喂宝石】全队把刷到的「装备基础属性 +%」（稀世/传说）集中砸到莉娜的大炮上（实测可叠 +275%）；弩炮与撒旦优先镶「物品额外充能 +1」。",
+        gems: "【7026 单人自养】不能给队友敲装备后，莉娜自己攒钱把所有「装备基础属性 +%」宝石集中砸到大炮上；弩炮与撒旦镶「物品额外充能 +1」（停在传说即可，勿升远古）。",
         tips: "吃玛尔斯「庆功宴」收益最高的顶级炮台！进 Boss 房先站进玛尔斯竞技场，趁清小怪瞬间叠满炽魂 + 多层庆功宴百分比攻击力，再对着科里奥克奇/真身倾泻大炮暴击；真身双倍滚轮逼近时直接大吹风自保或大推推拉身位。"
       },
       gyrocopter: {
@@ -1534,11 +1535,11 @@
         tips: "强攻自带强驱散（瞬间解精英怪控制/减益）和高额攻速回血，完美奶炮台；「石堂城护手」让全队攻击都有概率触发勇气之霎反击，兼顾前排坦度与团队增伤。"
       },
       dawnbreaker: {
-        shortTag: "☀️ 7020新英雄 · 全图大招救场+奥术甲",
+        shortTag: "☀️ 7026史诗大加强 · 大招魔免+双倍层数+奥术甲",
         souvenirs: ["脉冲星爆", "闪光重锤", "太阳能电池"],
-        items: ["item_dc_arcanists_armor", "item_guardian_greaves", "item_shivas_guard", "item_assault", "item_satanic", "item_black_king_bar"],
-        gems: "奥术师护甲镶「物品额外充能 +1」；天光现世冷却/治疗与熠熠生辉宝石优先。",
-        tips: "7020 超强新前排！大招全图飞降晕怪+群体奶血，配「脉冲星爆」落地 8 方向飞锤清场极猛；可直出奥术师护甲与卫士胫甲，是玛尔斯外的顶级团队容错副轴。"
+        items: ["item_dc_arcanists_armor", "item_guardian_greaves", "item_shivas_guard", "item_assault", "item_satanic", "item_monkey_king_bar"],
+        gems: "奥术师护甲镶「物品额外充能 +1」+「主动强化（7026 涨至 30~105%）」；「脉冲星爆」7026 新增飞锤数 +2/+4 宝石必拿！",
+        tips: "7026 最大赢家！大招引导新增减益免疫不怕被打断，「脉冲星爆」落地直接翻倍辰星破晓层数并齐射 8~12 把飞锤，「闪光重锤」期间可放星破天惊，「太阳能电池」蓝耗降至 25，商店还新加金箍棒！"
       },
       spirit_breaker: {
         shortTag: "🐂 法克+奥术甲双持前排 · 无限连环重击",
@@ -1548,10 +1549,10 @@
         tips: "极度灵活的功能前排！冲锋打断精英怪关键施法，「位面转移护手」大招后 6 秒虚无仍能普攻安全挂法克，兼具控制、抗伤与双核团队装。"
       },
       largo: {
-        shortTag: "🐸 难8实测12万治疗核盾 · 双充能奥术甲专家",
+        shortTag: "🐸 难8实测12万治疗核盾 · 7026主动宝石再加强",
         souvenirs: ["无底食道", "跺脚节拍器", "绝唱乐谱"],
         items: ["item_dc_arcanists_armor", "item_ristuls_devotion", "item_guardian_greaves", "item_wind_waker", "item_octarine_core", "item_shivas_guard"],
-        gems: "【本流派灵魂！】奥术师护甲务必镶嵌「物品额外充能 +1（传说）」+「物品主动技能 +25%」，大招期间两层群盾无缝顶穿真身二阶段！",
+        gems: "【7026 再加强！】奥术师护甲自己镶嵌「物品额外充能 +1（传说即可，实测最多生效 2 层勿升远古）」+「物品主动强化（7026 已涨至 30/55/80/105%!）」，两层群盾更厚！",
         tips: "前期靠「无底食道」吃怪叠永久力量与护盾极其能抗，带队稳渡 1~2 幕；打 Boss 时全程跟紧炮台，卡着木偶王放双倍滚轮/全屏魔法弹幕前 1 秒连拍双层奥术师护甲 + 瑞斯图尔的奉献，团队几乎不掉血。"
       },
       oracle: {
@@ -1657,73 +1658,73 @@
     const ARCHETYPES = {
       mars_turret: {
         id: "mars_turret",
-        name: "零法克 · 玛尔斯 + 炮台 + 奥术护甲硬顶流",
-        bannerTitle: "🛡️ 为什么【玛尔斯】是零法克难 8 通关的绝对核心？（本地解包实锤）",
+        name: "7026热修首选 · 零法克玛尔斯炮台护甲流（单人自养版）",
+        bannerTitle: "🛡️ 【7026 热修版本答案】为什么玛尔斯 + 炮台 + 奥术护甲是当前高难最稳解法？",
         bannerDesc:
-          "哪怕全队<strong>1 件法师克星都不出</strong>（我们难 8 Match 9132744869 实测 0 法克通关！），只要核心锁死 <strong>玛尔斯（A 杖 + 纪念品「大角斗场」）</strong>：大招「热血竞技场」内<strong>每阵亡 1 个敌人</strong>，玛尔斯与<strong>场内所有友军（100% 满额共享）</strong>立刻回复 <strong>20% 最大血蓝</strong> + 获得<strong>可无限叠加的 +25% 攻击力</strong>（持续 10 秒，专属宝石再加 +10~25% 攻）！再由炮台站大招里顺手杀小怪直接叠出海啸级攻击力打核弹爆发+超高容错，辅以 <strong>双充能奥术师护甲</strong> 硬吃真身双倍滚轮即可正面打穿！",
+          "<strong>12-11（7026）热修已禁止向队友传递/代敲装备</strong>，且玩家实测终局 Boss 法克减伤已受限制！而这套 <strong>零法克·单人自养硬顶流</strong> 反而吃到了 7026 红利（<strong>物品主动强化宝石涨至 30~105%</strong>，奥术师护甲群盾更厚！）：核心锁死 <strong>玛尔斯（4200g A 杖 100% 自带，不用抽！+ 纪念品「大角斗场」）</strong>，大招「热血竞技场」内<strong>每阵亡 1 个敌人</strong>，场内全体友军 100% 共享回复 <strong>20% 最大血蓝</strong> + <strong>无限叠加 +25% 攻击力</strong>，让自养大炮的炮台照样打出核弹爆发+高容错，辅以双充能奥术师护甲硬顶真身！",
         pills: [
-          { text: "🔥 玛尔斯 A 杖：杀怪全队 +25% 攻（可叠加）+ 20% 血蓝", cls: "" },
-          { text: "🏛️ 大角斗场：2~3 层盾墙加成叠加", cls: "" },
-          { text: "🛡️ 必配：奥术师护甲 + 额外充能 +1", cls: "ok" },
-          { text: "💥 全队基础属性宝石全喂炮台大炮", cls: "ok" }
+          { text: "🔥 7026 单人自养首选 · 不吃法克", cls: "ok" },
+          { text: "⚔️ 玛尔斯 A 杖：杀怪全队 +25% 攻(可叠) + 20% 血蓝", cls: "" },
+          { text: "🛡️ 7026 主动石涨至 30~105% · 奥术甲停传说充能+1即可", cls: "ok" },
+          { text: "☀️ 破晓辰星 7026 大招魔免+双倍层数成顶级前排平替", cls: "" }
         ],
         presets: [
           { label: "🏆 难8实测原班（玛尔斯+莉娜+斧王+朗戈）", team: ["mars", "lina", "axe", "largo"] },
-          { label: "✈️ 高爆变阵（玛尔斯+直升机+伐木机+神谕）", team: ["mars", "gyrocopter", "shredder", "oracle"] },
-          { label: "☀️ 新英雄版（玛尔斯+狙击手+破晓+贝格至友）", team: ["mars", "sniper", "dawnbreaker", "bex"] }
+          { label: "☀️ 7026加强版（玛尔斯+直升机+破晓+朗戈）", team: ["mars", "gyrocopter", "dawnbreaker", "largo"] },
+          { label: "🎯 远程稳推版（玛尔斯+狙击手+伐木机+神谕）", team: ["mars", "sniper", "shredder", "oracle"] }
         ],
         slots: [
           {
             role: "位 1 · 核心引擎（大招叠攻+回血）",
-            hint: "强烈首选玛尔斯（独一档 A 杖「庆功宴」杀怪加攻+回血，炮台爆发与容错双核心）；实在没选再用其他团战轴心平替。",
+            hint: "强烈首选玛尔斯（4200g A 杖 100% 自带「庆功宴」杀怪加攻+回血，无需靠运气抽！）；7026 破晓辰星史诗加强后也是顶级平替。",
             primary: ["mars"],
             alts: ["dawnbreaker", "kunkka", "dark_seer"]
           },
           {
-            role: "位 2 · 远程核弹炮台（吃叠攻打Boss）",
-            hint: "站在玛尔斯竞技场内清小怪叠满攻击力，全队把「装备基础属性 +%」宝石喂给炮台大炮，直接压崩 Boss 两阶段。",
+            role: "位 2 · 远程核弹炮台（自养大炮吃叠攻）",
+            hint: "7026 禁止队友代敲后，炮台自己攒钱把基础属性宝石全砸大炮，站玛尔斯竞技场内杀小怪叠加海量攻击力压崩 Boss。",
             primary: ["lina", "gyrocopter", "sniper"],
             alts: ["windrunner", "muerta", "snapfire", "mirana", "troll_warlord"]
           },
           {
             role: "位 3 · 前排硬肉（拉仇恨/聚怪进圈）",
-            hint: "顶在炮台前方嘲讽锁怪、吃精英爆发，把小怪聚进玛尔斯竞技场给炮台当叠攻充电宝，同时补团队光环/副盾。",
-            primary: ["axe", "shredder", "dawnbreaker"],
+            hint: "顶在炮台前方嘲讽锁怪、吃精英爆发，把小怪聚进玛尔斯大招给炮台当叠攻充电宝；7026 破晓辰星大招魔免+双倍层数极强！",
+            primary: ["axe", "dawnbreaker", "shredder"],
             alts: ["legion_commander", "spirit_breaker", "marci", "kunkka"]
           },
           {
             role: "位 4 · 前期辅 / 奥术师护甲核盾",
-            hint: "以下全部英雄商店均可直出【奥术师护甲 (8,250g)】！务必镶嵌「物品额外充能 +1（传说）」+「主动强化 +25%」硬顶真身爆发。",
+            hint: "以下全部英雄商店均可直出【奥术师护甲 (8,250g)】！7026 主动强化石涨至 30~105%，自己镶「额外充能 +1（传说即可）」+「主动强化」硬顶真身！",
             primary: ["largo", "oracle", "bex"],
             alts: ["dazzle", "keeper_of_the_light", "crystal_maiden", "dark_seer"]
           }
         ],
         phases: [
           {
-            title: "① 1~2 幕发育与宝石分配铁律",
-            text: "前期靠 4 号位（朗戈/贝格/神谕）和 3 号位前排稳线；第 1 幕刷新仅 50g 多找核心纪念品（玛尔斯必找「大角斗场」）。全队刷到的「装备基础属性 +%」宝石全部扔给 2 号位炮台的大炮，「物品额外充能 +1」优先给 4 号位奥术师护甲 + 全队风之杖！"
+            title: "① 7026 单人自养发育与宝石避坑",
+            text: "7026 禁止把装备扔给队友代敲后，四个人各自管好自己的核心装：2 号位炮台把刷到的「装备基础属性 +%」全砸自己大炮；4 号位辅助自己给奥术师护甲镶「额外充能 +1」+「主动强化（已涨至 30~105%）」；⚠️避坑：额外充能最多只生效 2 层，停在传说 +1 即可，别花钱升远古 +2！"
           },
           {
             title: "② 终局战 1：科里奥克奇一阶段",
-            text: "玛尔斯第一时间开 A 杖竞技场把 Boss 与刷出的小怪一起框住——炮台站进圈内顺手清掉小怪，立刻触发多层「庆功宴」（每次杀怪全队 +25% 攻击力 & 回 20% 血蓝），伤害直接翻倍！前排拉住外围精英，4 号位卡 Boss 弹幕开第 1 层奥术师护甲保炮台站桩速压。"
+            text: "玛尔斯第一时间开 A 杖竞技场把 Boss 与刷出的小怪一起框住——炮台站进圈内顺手清掉小怪，立刻触发多层「庆功宴」（每次杀怪全队 +25% 攻击力 & 回 20% 血蓝），哪怕单人自养大炮伤害也直接翻倍！4 号位卡 Boss 弹幕开第 1 层奥术师护甲保炮台站桩速压。"
           },
           {
             title: "③ 终局战 2：木偶王真身狂暴（THE ENCORE）",
-            text: "二阶段全屏双倍金色滚轮 + 紫线爆发无视 BKB！不要硬吃滚轮：先拍第 1 层奥术师护甲抗前排爆发 → 滚轮贴脸瞬间直接开【风之杖】飞天硬穿 → 落地马上接第 2 层充能奥术师护甲 + 玛尔斯竞技场杀小怪瞬间把全队血蓝抬满并叠满攻击力，两轮爆发直接收割！"
+            text: "二阶段双倍金色滚轮 + 紫线无视 BKB！先拍第 1 层奥术师护甲抗前排爆发 → 滚轮贴脸开【风之杖】飞天硬穿 → 落地接第 2 层奥术师护甲 + 玛尔斯大招杀怪回血叠攻；若队友被关箱子，箱子破开钻出带装备的小兵必须第一时间集火打死拿回装备！"
           }
         ]
       },
       mage_slayer: {
         id: "mage_slayer",
-        name: "法师克星逃课速通流（难 5 ~ 难 8+ 最省心）",
-        bannerTitle: "🔮 为什么【法师克星流】是难 5+ 冲榜与带萌新最稳的逃课解法？",
+        name: "法师克星 / 亲王短刀流（⚠️ 含 7026 热修实况提醒）",
+        bannerTitle: "⚠️ 【7026 热修重大变动】亲王短刀重获法克被动，但终局 Boss & 共享养装已遭限制！",
         bannerDesc:
-          "全队锁定 <strong>9 位商店可买亲王短刀的英雄</strong> 之一，合出 <strong>原版法师克星 (3,100g)</strong> 后<strong>千万不要合成亲王短刀（合成会丢失 40% 法术减伤被动！）</strong>，把全队「装备基础属性 +%」宝石砸满法师克星（实测可叠至接近 100% 法术减伤，<strong>连真身金色滚轮也吃满原版法克减伤！</strong>），甚至可以把法克直接<strong>共享扔给攻速最快的远程炮台</strong>挂 debuff！若 3 号位再搭 <strong>玛尔斯</strong>，还能同步白嫖大招杀怪叠攻 + 回血，既不掉血又秒 Boss！",
+          "<strong>12-11（7026）两大实锤变动</strong>：① <code>item_dc_princes_knife</code>（亲王短刀）正式补回了 <strong>-40% 法伤减免 & 35/s 物理持续伤</strong>（三项均吃基础属性宝石强化，不再必须卡原版法克）；② <strong>但 7026 已禁止把装备扔给队友共享/代敲</strong>，且玩家实测<strong>终局 Boss 对法克减伤已受热修限制</strong>！目前法克/亲王短刀仍非常适合<strong>清小关精英怪与前 3 幕过渡</strong>，但冲难 5~10 打木偶王真身强烈推荐同时配<strong>玛尔斯 + 奥术师护甲</strong>（或直接切左侧零法克流）！",
         pills: [
-          { text: "🔮 原版法克 + 基础属性宝石 ≈ 法伤归零", cls: "ok" },
-          { text: "⚠️ 绝对不要合成亲王短刀！", cls: "" },
-          { text: "🤝 可直接把法克扔给高攻速远程队友共享", cls: "ok" },
-          { text: "🔥 3 号位配玛尔斯 = 逃课 + 叠攻双倍快乐", cls: "" }
+          { text: "🗡️ 7026 亲王短刀已补回 -40% 法克被动", cls: "ok" },
+          { text: "⚠️ 终局 Boss 实测受限 + 禁止传装给队友", cls: "" },
+          { text: "🔥 3 号位务必配玛尔斯 A 杖叠攻打真身", cls: "" },
+          { text: "🛡️ 4 号位补双充能奥术师护甲兜底", cls: "ok" }
         ],
         presets: [
           { label: "🔮 难5~8全能王（直升机+莉娜+玛尔斯+朗戈）", team: ["gyrocopter", "lina", "mars", "largo"] },
