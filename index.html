@@ -423,11 +423,11 @@
           <div style="font-size:12.5px;color:var(--muted);display:grid;gap:7px;line-height:1.55;">
             <div><strong>触发路径（实测核实）：</strong>必须 <strong>疯魔：6（Insanity: 6，内部索引 <code>Asc 5</code>）及以上</strong>（前五难度刷新率 <code>0%</code>）→ 第 1 关（1-1）休息室 <code>25%</code> 遇<strong>拉比克</strong>买 <strong>500g 阿哈利姆之书（留着别吃！）</strong>→ 第 13 关（3-3）<strong>100% 必定回访</strong>献书或 4200g 神杖 → 存活队友同踩 2×2 压力板 <code>6.1s</code> 传送直入 <code>combat_15_aghanim</code>（<strong>直接跳过科里奥克奇</strong>）！</div>
             <div class="boss-nums">
-              基础面板：<strong>150,000 血</strong> · <strong>65 护甲</strong> · <strong>35% 魔抗</strong> · <strong>1,500–1,750 平A攻击力</strong>（与木偶王不同，阿哈利姆平A极痛！）· <strong>450 高移速</strong>
+              基础面板：<strong>150,000 血</strong> · <strong>65+2/级 护甲</strong>（难6为 <code>75→77</code> 甲）· <strong>35%+6%/级 魔抗</strong>（难6开场 <code>65%</code>，半血升1级达 <strong><code>71%</code></strong>！）· 本体 <code>NO_ATTACK</code>（召唤小傀儡 1,225 平A）· <strong>450 高移速</strong>
             </div>
             <div><strong>核心技能组：</strong>法杖激光射线（<code>staff_beams</code>）、瞬移闪现（<code>blink</code>）、法术长矛（<code>spear</code>）、召唤传送门出 <code>Shard Golem</code>（1900血 / 25甲 / 1225攻）、<strong>偷取技能（<code>spell_swap</code>，打碎 10 血法术碎片取回技能）</strong>、以及<strong>结晶复活机制</strong>（队友阵亡被封进结晶，打碎结晶立即复活！）。</div>
             <div class="boss-counter">
-              <strong>✅ 应对要点：</strong>阿哈利姆全部技能均<strong>不穿 BKB</strong>，但拥有 1750 高额平 A 与按普攻次数算血的 12~24 次法术碎片！详见下方 <a href="#aghanim-guide">🔮 阿哈利姆全 8 技能完整攻略 →</a>
+              <strong>✅ 应对要点：</strong>阿哈利姆全部技能均<strong>不穿 BKB</strong>，但疯魔高难魔抗线性暴涨（每级 +6%，难6半血 71%、难10半血 95%），高难优先<strong>物理破甲 + 高攻速秒拆 0 甲结晶</strong>！详见下方 <a href="#aghanim-guide">🔮 阿哈利姆全 8 技能完整攻略 →</a>
             </div>
           </div>
         </div>
@@ -465,12 +465,12 @@
             <div class="bk">基础血量（随难度大幅缩放；真身战分两阶段切血）</div>
           </div>
           <div class="boss-stat-box">
-            <div class="bv" style="color:var(--red);">65 护甲</div>
-            <div class="bk">约 80% 物理减伤！物理核必须配强破甲</div>
+            <div class="bv" style="color:var(--red);">65 + 2/级</div>
+            <div class="bk">每级难度 +2 甲（难6=75甲 / 难10=83甲 ≈82~84%减伤）</div>
           </div>
           <div class="boss-stat-box">
-            <div class="bv" style="color:var(--blue);">35% + 缩放</div>
-            <div class="bk">基础魔抗（7020 高难额外魔抗大幅提升）</div>
+            <div class="bv" style="color:var(--blue);">35% + 6%/级</div>
+            <div class="bk">每级难度 +6% 魔抗！难6达 65%+，难10逼近 90%+</div>
           </div>
           <div class="boss-stat-box">
             <div class="bv" style="color:var(--green);">0 平A</div>
@@ -827,24 +827,73 @@
             <div class="bk">基础血量（随难度与无尽等级缩放）</div>
           </div>
           <div class="boss-stat-box">
-            <div class="bv" style="color:var(--red);">65 护甲</div>
-            <div class="bk">约 80% 物理减伤！与木偶王同级高甲</div>
+            <div class="bv" style="color:var(--red);">65 + 2/级</div>
+            <div class="bk">难6进房 75 甲 → 半血升1级 77 甲（约 82% 物理减伤）</div>
           </div>
           <div class="boss-stat-box">
-            <div class="bv" style="color:var(--blue);">35% + 缩放</div>
-            <div class="bk">基础魔抗 + 高难 Boss 额外魔抗</div>
+            <div class="bv" style="color:var(--blue);">35% + 6%/级</div>
+            <div class="bk">难6进房 65% → 半血 71%！难10半血高达 95% 魔抗</div>
           </div>
           <div class="boss-stat-box">
-            <div class="bv" style="color:var(--hot);">1500–1750</div>
-            <div class="bk">超高物理平A！不能只防技能不防普攻</div>
+            <div class="bv" style="color:var(--hot);">0 / 1,225</div>
+            <div class="bk">本体无平A（<code>NO_ATTACK</code>），召唤小傀儡 1,225 物理攻</div>
           </div>
           <div class="boss-stat-box">
             <div class="bv" style="color:var(--violet);">20% → 75%</div>
-            <div class="bk">状态抗性（6档：20/28/36/44/52/75%）</div>
+            <div class="bk">状态抗性（疯魔 6+ 满级 75% 状态抗性！）</div>
           </div>
           <div class="boss-stat-box">
             <div class="bv" style="color:var(--green);">450 移速</div>
             <div class="bk">高移速 + 3秒 CD 2500速高频闪现</div>
+          </div>
+        </div>
+
+        <!-- Binary-Verified Insanity Boss Armor & Magic Resistance Scaling Table -->
+        <div class="meta-card" style="margin-top:4px;padding:14px 16px;border-color:rgba(126,200,255,0.35);background:rgba(12,15,26,0.82);">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <strong style="font-size:13.5px;color:var(--blue);">⚠️ 疯魔高难隐藏真相：Boss 每级 +6% 魔抗 &amp; 半血再升 1 级（木偶王 / 阿哈利姆同公式）</strong>
+            <span class="badge b-chg">服务端 libserver 实测核实</span>
+          </div>
+          <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted);line-height:1.6;">
+            终局 Boss 进房时会按当前难度调用 <code>CreatureLevelUp(AscensionLevel)</code>（每级 <code>ArmorGain +2</code> / <code>MagicResistGain +6%</code>），且阿哈利姆在 <strong>≤50% 血量时会原地再升 1 级</strong>！护甲收益非线性衰减（75→85 甲仅多 2% 减伤），而<strong>魔抗是线性硬加</strong>，导致高疯魔阶段纯法系伤害断崖下跌：
+          </p>
+          <div style="overflow-x:auto;">
+            <table class="boss-elite-table">
+              <thead>
+                <tr>
+                  <th>难度档位</th>
+                  <th>进房护甲 → 半血护甲</th>
+                  <th>进房魔抗 → 半血魔抗</th>
+                  <th>高难输出选型建议</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>难 6（疯魔 6）</strong></td>
+                  <td><code>75 → 77</code>（约 82% 减伤）</td>
+                  <td><strong style="color:var(--hot);">65% → 71%</strong></td>
+                  <td>魔抗已超 70%！法核必须带高强化圣斧 + 希瓦，物理队带守卫之眼破甲。</td>
+                </tr>
+                <tr>
+                  <td><strong>难 7（疯魔 7）</strong></td>
+                  <td><code>77 → 79</code></td>
+                  <td><strong style="color:var(--hot);">71% → 77%</strong></td>
+                  <td>魔法减伤逼近物理减伤，裸法伤明显变慢。</td>
+                </tr>
+                <tr>
+                  <td><strong>难 8（疯魔 8）</strong></td>
+                  <td><code>79 → 81</code></td>
+                  <td><strong style="color:var(--red);">77% → 83%</strong></td>
+                  <td><strong>魔法减伤反超物理！</strong>推荐物理炮台+守卫之眼/黯灭/强袭，或玛尔斯叠攻。</td>
+                </tr>
+                <tr>
+                  <td><strong>难 10（疯魔 10）</strong></td>
+                  <td><code>83 → 85</code>（约 83.6% 减伤）</td>
+                  <td><strong style="color:var(--red);">89% → 95%</strong></td>
+                  <td><strong>高疯魔 Boss 魔抗接近免疫！</strong>首选物理破甲流 / 纯粹伤害，法核需极限减魔抗。</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
