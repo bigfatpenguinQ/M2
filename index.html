@@ -12,63 +12,72 @@
     <div class="wrap top-inner">
       <a class="brand" href="#top">
         <span class="brand-mark">✷</span>
-        <span>迷幻奇境 · 全量图鉴</span>
-        <span class="brand-ver">7029 · 2026-12-12</span>
+        <span>迷幻奇境图鉴</span>
+        <span class="brand-ver">7029</span>
       </a>
-      <nav class="nav">
-        <a href="#comp-builder" style="color:var(--gold);font-weight:700;">⚔️ 高难配队器</a>
+      <nav class="nav" aria-label="主导航">
+        <a href="#comp-builder">高难配队</a>
         <a href="#catalog">查图鉴</a>
-        <a href="#shop-matrix">🛒 英雄装备池</a>
-        <a href="#difficulty-guide">🔥 难5 &amp; 阿哈利姆</a>
-        <a href="#boss-guide">👑 木偶王攻略</a>
-        <a href="#patch7020">🆕 7029 热修</a>
+        <a href="#shop-matrix">装备池</a>
+        <a href="#difficulty-guide">难度机制</a>
+        <a href="#boss-guide">木偶王</a>
+        <a href="#aghanim-guide">阿哈利姆</a>
+        <a href="#patch7020">7029热修</a>
       </nav>
       <div class="top-actions">
-        <button class="icon-pill-btn top-join-pill" data-open-wechat title="扫码加入 M2 微信开黑群 / 进入 KOOK 语音房">💬 扫码进群</button>
-        <button class="icon-pill-btn" id="toggle-en" aria-pressed="false" title="显示或隐藏英文原名与英文说明对照">中 / EN</button>
+        <button class="icon-pill-btn top-join-pill" data-open-wechat title="扫码加入 M2 微信开黑群 / 进入 KOOK 语音房">💬 进群</button>
+        <button class="icon-pill-btn" id="toggle-en" aria-pressed="false" title="显示或隐藏英文原名与英文说明对照">EN</button>
         <button class="icon-pill-btn tray-btn" id="open-tray" title="打开本局收藏的古董/纪念品/宝石">
-          ★ 构筑收藏 <span class="tray-count" id="tray-count">0</span>
+          ★ 收藏 <span class="tray-count" id="tray-count">0</span>
         </button>
       </div>
     </div>
+    <nav class="mobile-subnav" aria-label="快捷导航">
+      <a href="#comp-builder">高难配队</a>
+      <a href="#catalog">查图鉴</a>
+      <a href="#shop-matrix">装备池</a>
+      <a href="#difficulty-guide">难度机制</a>
+      <a href="#boss-guide">木偶王</a>
+      <a href="#aghanim-guide">阿哈利姆</a>
+      <a href="#patch7020">7029热修</a>
+    </nav>
   </header>
 
   <!-- Hero Banner -->
   <section class="hero" id="top">
     <div class="wrap hero-grid">
-      <div>
-        <div class="kicker">DOTA 2 · 暗黑狂欢第二幕下半段 · CLIENT 7029（12-12 热修实况解包）</div>
-        <h1>迷幻奇境<br /><em>7029 全量图鉴</em></h1>
+      <div class="hero-left">
+        <div class="kicker">DOTA 2 暗黑狂欢第二幕 · CLIENT 7029 实况解包</div>
+        <h1>迷幻奇境 <em>全量图鉴</em></h1>
         <p class="hero-sub">
-          直读本地最新客户端 <code>7029</code>（含 7020 大更 + 12-11 7026 + 12-12 <strong>7028/7029 连环热修</strong>）VPK 图标与官方简中文本，全量收录 <strong id="hero-total-cnt">1,187</strong> 条强化、古董、纪念品、奇遇、高难精英词缀与永久升级；全部 <strong>1,360</strong> 张游戏原版高清图标站内秒开，内置 <strong>7016 → 7029 逐项旧→新对比</strong>、难 5+ 互动配队器与多级配方跳转。
+          直读客户端 <code>7029</code> 官方简中文本与 <strong>1,360</strong> 张 VPK 原版高清图标，全量收录 <strong id="hero-total-cnt">1,187</strong> 条强化、古董、纪念品与精英词缀，内置 <strong>7016 → 7029 逐项对比</strong> 与高难 4 人互动配队器。
         </p>
-        <div class="hero-actions">
-          <a class="btn-primary" href="#comp-builder">⚔️ 难5+/疯魔通关配队器</a>
-          <a class="btn-ghost" href="#patch7020" style="border-color:rgba(255,130,120,.55);color:#ffb3a7;">🚨 12-12 7029 热修全解包</a>
-          <button class="btn-ghost" id="cta-hero-skills">✦ 按英雄查技能</button>
-          <a class="btn-ghost" href="#shop-matrix">🛒 英雄能买啥装备</a>
-          <button class="btn-ghost" id="cta-antiques">🏺 古董合成树</button>
-          <button class="btn-ghost" id="cta-patch">✨ 7020–7029 改动 (<span id="cta-patch-cnt">333</span>)</button>
-          <a class="btn-ghost" href="#boss-guide">👑 木偶王 &amp; 真身攻略</a>
-          <button class="btn-ghost" id="cta-relics">🧙 31 英雄全池</button>
+        <div class="hero-primary-cta">
+          <a class="btn-primary" href="#comp-builder">⚔️ 难5+ / 疯魔配队器</a>
+          <button class="btn-ghost" id="cta-hero-skills">✦ 按英雄查技能与强化</button>
+          <a class="btn-ghost btn-hotfix" href="#patch7020">⚡ 7029 热修解包</a>
+        </div>
+        <div class="hero-quick-links">
+          <a class="hero-mini-link" href="#shop-matrix">🛒 装备池</a>
+          <button class="hero-mini-link" id="cta-antiques">🏺 古董树</button>
+          <button class="hero-mini-link" id="cta-patch">✨ 改动 (<span id="cta-patch-cnt">333</span>)</button>
+          <a class="hero-mini-link" href="#boss-guide">👑 木偶王</a>
+          <a class="hero-mini-link" href="#aghanim-guide">🔮 阿哈利姆</a>
+          <button class="hero-mini-link" id="cta-relics">🧙 31英雄池</button>
         </div>
         <div class="hero-community-card">
           <div class="hero-qr-box" data-open-wechat title="微信直接扫码进群（点击放大二维码）">
             <img src="art/wechat_group_qr.jpg" alt="迷幻奇境微信开黑群二维码" />
-            <span class="hero-qr-cap">微信扫码进群</span>
+            <span class="hero-qr-cap">扫码进微信群</span>
           </div>
           <div class="hero-comm-info">
-            <div class="hero-comm-title">🔥 找队友稳过难 5 木偶王 &amp; 疯魔 6 阿哈利姆！（M2 开黑群）</div>
-            <div class="hero-comm-sub">手机直接扫左侧二维码进微信开黑群（点图放大），或一键进 M2 KOOK 13 个 4 人语音开黑房：</div>
+            <div class="hero-comm-title">找队友稳过难 5 木偶王 &amp; 疯魔阿哈利姆（M2 开黑群）</div>
+            <div class="hero-comm-sub">扫左侧微信群码或直进 KOOK 13 个 4 人语音房：</div>
             <div class="hero-comm-btns">
-              <button class="wechat-qr-btn" data-open-wechat title="点击放大微信开黑群二维码">
-                <span>💬 放大微信群码</span>
-              </button>
-              <a class="kook-join-btn" href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" title="永久有效 · 点击加入或直接搜 KOOK 服务器 ID: 43627612">
-                <span>🎧 M2 KOOK 语音房 (ID: 43627612)</span>
-              </a>
+              <button class="wechat-qr-btn" data-open-wechat title="点击放大微信开黑群二维码">💬 放大群码</button>
+              <a class="kook-join-btn" href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" title="永久有效 · 点击加入或直接搜 KOOK 服务器 ID: 43627612">🎧 KOOK: 43627612</a>
               <button class="steam-copy-btn" data-copy-steam="359749304" title="点击复制 Steam 好友代码">
-                <span>🎮 Steam</span>
+                <span>Steam</span>
                 <span class="steam-id-code">359749304</span>
                 <span class="steam-copy-hint">复制</span>
               </button>
@@ -77,19 +86,21 @@
         </div>
       </div>
 
-      <div class="spotlight">
-        <div class="spotlight-head">
-          <span class="spotlight-title">🔥 2026-12-12（7020–7029）版本核心亮点</span>
-          <span class="badge b-new">已同步至最新 7029 热修</span>
-        </div>
-        <ul class="spotlight-list" id="spotlight-list"></ul>
-        <div class="spotlight-foot">
-          <button class="quick-chip" data-quick="antique_new">✨ 4件新古董</button>
-          <button class="quick-chip" data-quick="event_changed">🎭 拉比克 & 奇遇加强</button>
-          <button class="quick-chip" data-quick="bex">🐙 新英雄·贝格至友</button>
-          <button class="quick-chip" data-quick="dawnbreaker">☀️ 新英雄·破晓辰星</button>
-          <button class="quick-chip" data-quick="elite_new">⚡ 10种高难精英词缀</button>
-          <button class="quick-chip" data-quick="gyro">✈️ 直升机全池</button>
+      <div class="hero-right">
+        <div class="spotlight">
+          <div class="spotlight-head">
+            <span class="spotlight-title">⚡ 7029 / 7028 最新热修速览</span>
+            <a href="#patch7020" class="spotlight-more">查看全部热修 →</a>
+          </div>
+          <ul class="spotlight-list" id="spotlight-list"></ul>
+          <div class="spotlight-foot">
+            <button class="quick-chip" data-quick="antique_new">4件新古董</button>
+            <button class="quick-chip" data-quick="event_changed">拉比克 &amp; 奇遇</button>
+            <button class="quick-chip" data-quick="bex">贝格至友</button>
+            <button class="quick-chip" data-quick="dawnbreaker">破晓辰星</button>
+            <button class="quick-chip" data-quick="elite_new">10精英词缀</button>
+            <button class="quick-chip" data-quick="gyro">直升机</button>
+          </div>
         </div>
       </div>
     </div>
@@ -130,8 +141,9 @@
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <div class="kicker">INSANITY 5+ / 疯魔难度 · INTERACTIVE 4-HERO TEAM BUILDER</div>
-          <h2>⚔️ 难 5+ / 疯魔通关配队器（选 1 人 → 推平替 → 搭满 4 人出全套攻略）</h2>
+          <div class="kicker">INSANITY 5+ · INTERACTIVE 4-HERO BUILDER</div>
+          <h2>难 5+ / 疯魔通关配队器</h2>
+          <p class="sec-sub">选 1 位英雄自动推平替，搭满 4 人即生成全套纪念品、商店核验出装与 Boss 阶段打法。</p>
         </div>
         <div class="cb-arch-tabs" id="cb-arch-tabs" role="tablist">
           <button class="cb-arch-btn active" data-arch="mars_turret" aria-pressed="true">🛡️ 7026首选 · 玛尔斯炮台护甲流（单人自养）</button>
@@ -238,7 +250,8 @@
       <div class="sec-head">
         <div>
           <div class="kicker">SHOP ITEM POOL MATRIX · 31 HEROES × 150 ITEMS</div>
-          <h2>🛒 英雄 × 装备商店全池图鉴（双向查 &amp; 多选求交集）</h2>
+          <h2>英雄 × 装备商店全池图鉴</h2>
+          <p class="sec-sub">按装备反查英雄、多选求交集，或按英雄展开成品大件、可合古董与关键合成散件。</p>
         </div>
         <div class="sm-mode-tabs" role="tablist">
           <button class="sm-mode-btn active" id="sm-mode-item" aria-pressed="true">🔍 按装备反查英雄</button>
@@ -300,8 +313,9 @@
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <div class="kicker">DIFFICULTY 1–5 · INSANITY · SECRET BOSS AGHANIM</div>
-          <h2>🔥 难度 1~5（含 7020 新增难度 4/5）、无尽疯狂 & 隐藏 Boss 阿哈利姆</h2>
+          <div class="kicker">DIFFICULTY 1–5 · INSANITY · SECRET BOSS</div>
+          <h2>难度 1~5、无尽疯狂与隐藏关机制</h2>
+          <p class="sec-sub">解包自 <code>dark_carnival_game_mode.vdata</code>，涵盖疯魔 6+ 缩放公式、幕间精英词缀与拉比克触发条件。</p>
         </div>
         <span class="badge b-new">全量解包自 dark_carnival_game_mode.vdata</span>
       </div>
@@ -426,8 +440,9 @@
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <div class="kicker">BOSS DOSSIER · CLIENT 7020 REAL DATA</div>
-          <h2>👑 木偶王（科里奥克奇）& 第 4/5 幕真身全解析与应对</h2>
+          <div class="kicker">BOSS DOSSIER · CLIENT 7029 REAL DATA</div>
+          <h2>木偶王（科里奥克奇）全阶段攻略</h2>
+          <p class="sec-sub">涵盖 65 护甲破甲阈值、P1/P2 致命技能拆解、偷装备小兵机制与 7026+ 单人自养出装。</p>
         </div>
         <span class="badge b-new">来源：npc_units_custom.txt + npc_abilities_cogliacci_boss.txt</span>
       </div>
@@ -666,7 +681,8 @@
       <div class="sec-head">
         <div>
           <div class="kicker">SECRET ENDGAME BOSS · VERIFIED FROM VDATA &amp; LIBSERVER</div>
-          <h2>🔮 隐藏 Boss：巅峰法师·阿哈利姆（进入条件、双符文成就与全技能应对）</h2>
+          <h2>隐藏 Boss：巅峰法师·阿哈利姆</h2>
+          <p class="sec-sub">疯魔 6+ 专属隐藏关：双蓝符文成就解锁、拉比克 5 步进门流程与全技能应对。</p>
         </div>
         <span class="badge b-act2">硬门槛：疯魔：6+（Asc≥5）→ 1-1 遇拉比克买书别吃 → 3-3 献物踩板跳过木偶王</span>
       </div>
@@ -986,13 +1002,23 @@
       <div class="sec-head">
         <div>
           <div class="kicker">PATCH 7020–7029 HOTFIXES · HERO OVERRIDES · CALCULATOR</div>
-          <h2>🆕 12-12 7029 / 7028 / 7026 紧急热修、英雄/装备奇境魔改、水人新形态与刷新计算器</h2>
+          <h2>版本热修日志与商店刷新计算器</h2>
+          <p class="sec-sub">点击下方版本标签切换查看每次客户端热修的精确解包 Diff，减少翻页干扰。</p>
         </div>
         <span class="badge b-new">已同步至 ClientVersion 7029 (36a7355f72)</span>
       </div>
 
+      <div class="patch-tabs" id="patch-tabs" role="tablist">
+        <button class="patch-tab active" data-patch-tab="p7029" aria-selected="true">⚡ 7029 最新 (12-12)</button>
+        <button class="patch-tab" data-patch-tab="p7028" aria-selected="false">🔥 7028 (12-12)</button>
+        <button class="patch-tab" data-patch-tab="p7026" aria-selected="false">🚨 7026 (12-11)</button>
+        <button class="patch-tab" data-patch-tab="p7020" aria-selected="false">📦 7020–7022 大更与魔改</button>
+        <button class="patch-tab" data-patch-tab="pcalc" aria-selected="false">🧮 商店刷新计算器</button>
+      </div>
+
       <!-- Brand-New 7029 Hotfix Full Breakdown (2026-12-12 08:12) -->
-      <div class="meta-card" style="margin-bottom:16px;border-color:rgba(125,227,154,.6);background:linear-gradient(135deg,rgba(20,44,36,.94),rgba(16,24,36,.95));">
+      <div class="patch-pane active" data-patch-pane="p7029">
+      <div class="meta-card" style="margin-bottom:16px;border-color:rgba(125,227,154,.45);background:linear-gradient(135deg,rgba(18,38,32,.92),rgba(16,20,32,.95));">
         <h3 style="color:#8cf2b0;">⚡ 7029 最新热修全解包（2026-12-12 08:12 · Commit <code>36a7355f72</code>）</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-top:8px;">
           <ul style="margin:0;padding-left:18px;line-height:1.72;">
@@ -1005,9 +1031,11 @@
           </ul>
         </div>
       </div>
+      </div>
 
       <!-- Brand-New 7028 Hotfix Full Breakdown (2026-12-12) -->
-      <div class="meta-card" style="margin-bottom:16px;border-color:rgba(255,198,110,.55);background:linear-gradient(135deg,rgba(44,24,52,.94),rgba(20,16,36,.95));">
+      <div class="patch-pane" data-patch-pane="p7028">
+      <div class="meta-card" style="margin-bottom:16px;border-color:rgba(244,184,96,.42);background:linear-gradient(135deg,rgba(36,24,42,.92),rgba(18,18,30,.95));">
         <h3 style="color:#ffd98a;">🔥 7028 最新平衡热修全解包（2026-12-12 05:25 · Commit <code>62688d536b</code>）</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-top:8px;">
           <ul style="margin:0;padding-left:18px;line-height:1.72;">
@@ -1022,9 +1050,11 @@
           </ul>
         </div>
       </div>
+      </div>
 
       <!-- Brand-New 7026 Hotfix Full Breakdown (2026-12-11) -->
-      <div class="meta-card" style="margin-bottom:16px;border-color:rgba(255,140,120,.5);background:linear-gradient(135deg,rgba(46,20,30,.92),rgba(24,16,36,.94));">
+      <div class="patch-pane" data-patch-pane="p7026">
+      <div class="meta-card" style="margin-bottom:16px;border-color:rgba(255,133,150,.42);background:linear-gradient(135deg,rgba(42,20,28,.92),rgba(18,18,30,.94));">
         <h3 style="color:#ffba94;">🚨 7026 紧急热修全解包（2026-12-11 09:54 · Commit <code>b1a9fda475</code>）</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-top:8px;">
           <ul style="margin:0;padding-left:18px;line-height:1.72;">
@@ -1041,8 +1071,10 @@
           </ul>
         </div>
       </div>
+      </div>
 
       <!-- Previous 7021/7022 Hotfixes & Hero/Stage/Achievement Updates -->
+      <div class="patch-pane" data-patch-pane="p7020">
       <div class="meta-grid" style="margin-bottom:16px;">
         <div class="meta-card" style="border-color:rgba(125,227,154,.35);">
           <h3>🔥 7021 &amp; 7022 最新热修（2026-12-10）</h3>
@@ -1108,9 +1140,11 @@
           </ul>
         </div>
       </div>
+      </div>
 
       <!-- Interactive Reroll & Odds Calculator -->
-      <div class="calc-card">
+      <div class="patch-pane" data-patch-pane="pcalc">
+      <div class="calc-card" style="margin-top:0;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
           <strong style="font-size:14.5px;color:var(--hot);">🧮 7020 商店刷新费 & 传说宝石概率实时计算器</strong>
           <span style="font-size:12px;color:var(--dim);">公式：基础费(50/125/200) + 15×次数 + 5×次数²（来源：dark_carnival_game_mode.vdata）</span>
@@ -1143,6 +1177,7 @@
           <div class="calc-stat"><div class="v" id="calc-leg" style="color:var(--tier3);">—</div><div class="k">传说宝石基础概率</div></div>
           <div class="calc-stat"><div class="v" id="calc-rare" style="color:var(--tier2);">—</div><div class="k">稀有 / 罕见基础概率</div></div>
         </div>
+      </div>
       </div>
     </div>
   </section>
@@ -1276,15 +1311,11 @@
     </div>
   </div>
 
-  <!-- Floating Bottom-Right QR Dock -->
+  <!-- Floating Bottom-Right Compact Squad Pill (Non-Obstructing) -->
   <div class="float-qr-dock" id="float-qr-dock" aria-label="扫码加入 M2 微信开黑群">
-    <button class="float-qr-close" id="close-float-qr" title="关闭悬浮窗" aria-label="关闭">×</button>
-    <div class="float-qr-title" data-open-wechat>💬 扫码进微信群</div>
-    <div class="float-qr-imgwrap" data-open-wechat title="微信扫一扫直接进群（点击放大）">
-      <img src="art/wechat_group_qr.jpg" alt="迷幻奇境微信开黑群二维码" />
-    </div>
-    <div class="float-qr-hint">找队友过难5/阿哈利姆</div>
-    <a class="float-qr-kook" href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" title="点此直达或 KOOK 搜 ID: 43627612">🎧 KOOK:43627612</a>
+    <button class="float-qr-pill-btn" data-open-wechat title="点击打开 M2 微信开黑群二维码">💬 微信群码</button>
+    <a class="float-qr-kook" href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" title="点此直达或 KOOK 搜 ID: 43627612">🎧 KOOK</a>
+    <button class="float-qr-close" id="close-float-qr" title="关闭悬浮条" aria-label="关闭">×</button>
   </div>
 
   <script src="app.js"></script>

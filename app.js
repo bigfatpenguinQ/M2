@@ -739,7 +739,11 @@
     $("st-events").textContent = ((c.event || 0) + (c.elite || 0)).toLocaleString();
     $("st-diff").textContent = `+${s.patch_new} / ~${s.patch_changed}`;
     $("cta-patch-cnt").textContent = String(s.patch_new + s.patch_changed);
-    $("spotlight-list").innerHTML = DATA.meta_7020.recent_changes.slice(0, 6).map((t) => `<li>${esc(t)}</li>`).join("");
+    $("spotlight-list").innerHTML = DATA.meta_7020.recent_changes.slice(0, 3).map((t) => {
+      const m = t.match(/^(【[^】]+】)(.*)$/);
+      if (m) return `<li><span><strong class="spot-ver">${esc(m[1])}</strong>${esc(m[2])}</span></li>`;
+      return `<li><span>${esc(t)}</span></li>`;
+    }).join("");
 
     const hSel = $("hero-select");
     DATA.heroes.forEach((h) => {
@@ -888,6 +892,59 @@
     if ($("close-float-qr") && $("float-qr-dock")) {
       $("close-float-qr").addEventListener("click", () => $("float-qr-dock").classList.add("hidden"));
     }
+
+    // Patch version tabs (#patch-tabs)
+    const patchTabs = document.querySelectorAll("[data-patch-tab]");
+    const patchPanes = document.querySelectorAll("[data-patch-pane]");
+    patchTabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.patchTab;
+        patchTabs.forEach((b) => {
+          const on = b.dataset.patchTab === key;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        patchPanes.forEach((p) => {
+          p.classList.toggle("active", p.dataset.patchPane === key);
+        });
+      });
+    });
+
+    // Lightweight scroll-spy for sticky navigation (clears cleanly at top of page)
+    const navLinks = [...document.querySelectorAll(".nav a[href^='#'], .mobile-subnav a[href^='#']")];
+    const spyIds = ["comp-builder", "catalog", "shop-matrix", "difficulty-guide", "boss-guide", "aghanim-guide", "patch7020"];
+    const spyEls = spyIds.map((id) => $(id)).filter(Boolean);
+    const setActiveNav = (activeId) => {
+      navLinks.forEach((a) => {
+        a.classList.toggle("is-active", Boolean(activeId) && a.getAttribute("href") === `#${activeId}`);
+      });
+    };
+    const updateScrollSpy = () => {
+      if (window.scrollY < 200) {
+        setActiveNav("");
+        return;
+      }
+      const marker = window.scrollY + 120;
+      let current = "";
+      for (const el of spyEls) {
+        if (el.offsetTop <= marker) current = el.id;
+      }
+      setActiveNav(current);
+    };
+    window.addEventListener("scroll", updateScrollSpy, { passive: true });
+    updateScrollSpy();
+    navLinks.forEach((a) => {
+      a.addEventListener("click", (ev) => {
+        const href = a.getAttribute("href") || "";
+        const target = href.startsWith("#") ? $(href.slice(1)) : null;
+        if (target) {
+          ev.preventDefault();
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          history.replaceState(null, "", href);
+          setActiveNav(target.id);
+        }
+      });
+    });
 
     readURL();
     savePins();
@@ -1977,7 +2034,7 @@
                 <img src="${imgUrl(h.icon)}" alt="${esc(h.cn)}" />
                 <div>
                   <div class="cb-hcard-title">${esc(h.cn)} <span style="font-size:12px;color:var(--dim);font-weight:500;">${esc(h.en)}</span></div>
-                  <div class="cb-hcard-role">位 ${idx + 1} · ${esc(arch.slots[idx].role)}</div>
+                  <div class="cb-hcard-role">${esc(arch.slots[idx].role)}</div>
                 </div>
               </div>
               <button class="clear-btn cb-sm-btn" data-cb-jump-slot="${idx}">换平替</button>
