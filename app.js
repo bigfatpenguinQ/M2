@@ -1,6 +1,6 @@
 (() => {
   const PAGE_SIZE = 24;
-  const IMG_VER = "?v=7022v3";
+  const IMG_VER = "?v=7030v1";
   const imgUrl = (p) => (p ? `${esc(p)}${IMG_VER}` : "");
 
   const CAT_META = {
@@ -27,7 +27,7 @@
   let ANTIQUE_IDS = new Set();
   let PINS = new Set(JSON.parse(localStorage.getItem("midway_7020_pins") || "[]"));
   let currentRoute = "home";
-  const VALID_ROUTES = new Set(["home", "tier", "heroes", "leaderboard", "stages", "upgrades", "comp", "shop", "catalog", "boss", "patch"]);
+  const VALID_ROUTES = new Set(["home", "tier", "heroes", "builder", "leaderboard", "stages", "upgrades", "comp", "shop", "catalog", "boss", "patch"]);
   const HERO_PRIMARY_ATTR = {
     axe: "str", crystal_maiden: "int", mirana: "agi", windrunner: "all", kunkka: "str",
     lina: "int", sniper: "agi", venomancer: "all", dazzle: "all", dark_seer: "int",
@@ -103,6 +103,7 @@
   function navigateTo(route, opts = {}) {
     const r = VALID_ROUTES.has(route) ? route : "home";
     currentRoute = r;
+    document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
     document.querySelectorAll(".app-view").forEach((el) => {
       el.classList.toggle("active", el.dataset.view === r);
     });
@@ -968,6 +969,7 @@
     initLeaderboard();
     initStagesHub();
     initUpgradesSim();
+    initBuildPlanner();
     initHomeWidgets();
     initQuickSearch();
     initUpdateMonitor();
@@ -1060,6 +1062,7 @@
     function resolveRouteFromURL() {
       const h = (location.hash || "").replace(/^#\/?/, "").trim();
       const sp = new URLSearchParams(location.search);
+      if (sp.get("bp")) return { route: "builder" };
       if (sp.get("hh")) return { route: "heroes" };
       if (sp.get("category") || sp.get("entry") || sp.get("q") || sp.get("patch")) return { route: "catalog" };
       if (VALID_ROUTES.has(h)) return { route: h };
@@ -2439,14 +2442,14 @@
     }
 
     const RADAR_ITEMS = [
-      { id: "item_dc_arcanists_armor", label: "🛡️ 奥术师护甲" },
-      { id: "item_mage_slayer", label: "🗡️ 法师克星" },
-      { id: "item_wind_waker", label: "🌪️ 风之杖" },
-      { id: "item_dc_vindicators_axe", label: "🪓 复仇者之斧" },
-      { id: "item_dc_boots_of_bearing", label: "👢 宽容之靴" },
-      { id: "item_dc_force_boots", label: "💨 原力靴" },
-      { id: "item_satanic", label: "🩸 撒旦" },
-      { id: "item_radiance", label: "☀️ 辉耀" },
+      { id: "item_dc_arcanists_armor", label: "奥术师护甲", icon: "art/items/force_field.png" },
+      { id: "item_mage_slayer", label: "法师克星", icon: "art/items/mage_slayer.png" },
+      { id: "item_wind_waker", label: "风之杖", icon: "art/items/wind_waker.png" },
+      { id: "item_dc_vindicators_axe", label: "复仇者之斧", icon: "art/items/vindicators_axe.png" },
+      { id: "item_dc_boots_of_bearing", label: "宽容之靴", icon: "art/items/boots_of_bearing.png" },
+      { id: "item_dc_force_boots", label: "原力靴", icon: "art/items/force_boots.png" },
+      { id: "item_satanic", label: "撒旦之邪力", icon: "art/items/satanic.png" },
+      { id: "item_radiance", label: "辉耀", icon: "art/items/radiance.png" },
     ];
 
     const QUICK_FILTERS = [
@@ -2608,17 +2611,55 @@
       const attrBadge = attrInfo ? `<span class="hh-attr-pill ${attrInfo.cls}">${attrInfo.icon} ${attrInfo.label}</span>` : "";
       const aliases = (HERO_ALIASES[h.slug] || []).filter((a) => /[\u4e00-\u9fa5]/.test(a) && a !== h.cn).slice(0, 3);
 
-      // Endgame Key Item Radar
+      // Endgame Key Item Radar (with real VPK item icons)
       const radarHtml = RADAR_ITEMS.map((ri) => {
         const st = heroItemStatus(h.slug, ri.id);
+        const ico = `<img class="hh-radar-ico" src="${imgUrl(ri.icon)}" alt="" loading="lazy" />`;
         if (!st) {
-          return `<span class="hh-radar-chip is-missing" title="${esc(h.cn)} 商店无法刷出此装备">${ri.label} <span class="hh-radar-src">无</span></span>`;
+          return `<span class="hh-radar-chip is-missing" title="${esc(h.cn)} 商店无法刷出此装备">${ico}<span>${ri.label}</span> <span class="hh-radar-src">无</span></span>`;
         }
         const cls = st.mode === "direct" ? "has-direct" : (st.mode === "via" ? "has-via" : "has-lto");
         return `<button class="hh-radar-chip ${cls}" data-hh-jump-sm="${esc(ri.id)}" title="点击反查还有哪些英雄能出 ${esc(ri.label)}">
-          ${ri.label} <span class="hh-radar-src">${esc(st.label)}</span>
+          ${ico}<span>${ri.label}</span> <span class="hh-radar-src">${esc(st.label)}</span>
         </button>`;
       }).join("");
+
+      // Hero Base Stats & Official Abilities Strip
+      const hs = (DATA.hero_stats || {})[h.slug];
+      const baseStatsHtml = hs ? (() => {
+        const lv25Str = Math.round(hs.base_str + hs.str_gain * 24);
+        const lv25Agi = Math.round(hs.base_agi + hs.agi_gain * 24);
+        const lv25Int = Math.round(hs.base_int + hs.int_gain * 24);
+        const lv25Hp = Math.round((hs.base_health || 120) + lv25Str * 22);
+        const lv25Arm = ((hs.base_armor || 0) + lv25Agi * 0.167).toFixed(1);
+        const baseAtkAvg = Math.round(((hs.base_attack_min || 0) + (hs.base_attack_max || 0)) / 2);
+        const priBonus = hs.primary_attr === "str" ? lv25Str : hs.primary_attr === "agi" ? lv25Agi : hs.primary_attr === "int" ? lv25Int : Math.round(0.45 * (lv25Str + lv25Agi + lv25Int));
+        return `
+          <div class="hh-basestats">
+            <div class="hh-bstat"><span>Lv.25 基础生命</span><strong style="color:var(--green);">${lv25Hp.toLocaleString()}</strong><small>力量 ${hs.base_str} (+${hs.str_gain}/级)</small></div>
+            <div class="hh-bstat"><span>Lv.25 基础护甲</span><strong style="color:var(--blue);">${lv25Arm}</strong><small>敏捷 ${hs.base_agi} (+${hs.agi_gain}/级)</small></div>
+            <div class="hh-bstat"><span>Lv.25 基础攻击</span><strong style="color:var(--hot);">${baseAtkAvg + priBonus}</strong><small>基础间隔 ${hs.attack_rate || 1.7}s</small></div>
+            <div class="hh-bstat"><span>智力 / 魔法成长</span><strong style="color:var(--violet);">${lv25Int}</strong><small>智力 ${hs.base_int} (+${hs.int_gain}/级)</small></div>
+            <div class="hh-bstat"><span>移速 / 射程</span><strong>${hs.move_speed} / ${hs.attack_range}</strong><small>${hs.attack_type === "Ranged" ? "远程攻击" : "近战攻击"}</small></div>
+            <div class="hh-bstat"><span>基础魔抗</span><strong>${hs.base_mr || 25}%</strong><small>官方客户端 7030 面板</small></div>
+          </div>`;
+      })() : "";
+
+      const abilities = (DATA.hero_abilities || {})[h.slug] || [];
+      const abilitiesHtml = abilities.length ? `
+        <details class="nested-extra" open>
+          <summary>官方英雄技能一览（${abilities.length} 个技能 · 原版 VPK 图标）</summary>
+          <div class="hh-abilities-grid" style="margin-top:10px;">
+            ${abilities.map((ab) => `
+              <div class="hh-ability-card">
+                ${ab.icon ? `<img class="hh-ability-ico" src="${imgUrl(ab.icon)}" alt="${esc(ab.cn)}" loading="lazy" />` : ""}
+                <div style="min-width:0;">
+                  <div class="hh-ability-name">${esc(ab.cn)}</div>
+                  <div class="hh-ability-desc" title="${esc(ab.desc || "")}">${esc(ab.desc || ab.en || "")}</div>
+                </div>
+              </div>`).join("")}
+          </div>
+        </details>` : "";
 
       // Render Equipment Section
       const renderAntiqueCard = (it) => {
@@ -2862,10 +2903,14 @@
               </div>
             </div>
             <div class="hh-dossier-actions">
-              <button class="btn-ghost cb-sm-btn" id="hh-copy-btn">📋 复制该英雄出装 &amp; 纪念品</button>
-              <button class="clear-btn cb-sm-btn" id="hh-open-catalog">🔍 主图鉴深度筛查 →</button>
+              <button class="btn-primary cb-sm-btn" id="hh-open-builder">进构筑模拟器配装 →</button>
+              <button class="btn-ghost cb-sm-btn" id="hh-copy-btn">复制出装 &amp; 纪念品</button>
+              <button class="clear-btn cb-sm-btn" id="hh-open-catalog">主图鉴深度筛查 →</button>
             </div>
           </div>
+
+          ${baseStatsHtml}
+          ${abilitiesHtml}
 
           <div class="hh-radar">
             <span class="hh-radar-label">高难关键装速判：</span>
@@ -2953,6 +2998,11 @@
         });
       });
 
+      if ($("hh-open-builder")) {
+        $("hh-open-builder").addEventListener("click", () => {
+          if (window.__openBuildPlanner) window.__openBuildPlanner(h.slug);
+        });
+      }
       if ($("hh-open-catalog")) {
         $("hh-open-catalog").addEventListener("click", () => {
           state.category = "";
@@ -3643,11 +3693,12 @@
 
     const BRACKETS = [
       { key: "all",  label: "全部核验战报" },
-      { key: "i20",  label: "🏔️ 疯魔 20+ (难25)" },
-      { key: "i15",  label: "🔥 疯魔 15–19 (难20–24)" },
-      { key: "i6",   label: "⚡ 疯魔 6–14" },
-      { key: "d5",   label: "👑 难度 5 木偶王" },
-      { key: "live", label: "🌐 OpenDota 实况抓取" },
+      { key: "i20",  label: "疯魔 20+ (难25)" },
+      { key: "i15",  label: "疯魔 15–19 (难20–24)" },
+      { key: "i6",   label: "疯魔 6–14" },
+      { key: "agh",  label: "隐藏关阿哈利姆" },
+      { key: "d5",   label: "难度 5 木偶王" },
+      { key: "live", label: "OpenDota 实况抓取" },
     ];
     const METRICS = [
       { key: "diff", label: "🏔️ 最高难度" },
@@ -3687,7 +3738,8 @@
         return { main: hl > 0 ? `${(hl / 10000).toFixed(1)} 万` : "—", sub: `${r.diffLabel} · ${r.clearTimeStr}` };
       }
       if (r.difficulty > 0) {
-        return { main: `难度 ${r.difficulty}`, sub: r.insanity ? `疯魔 ${r.insanity} · ${r.bossTimeStr !== "—" ? `Boss ${r.bossTimeStr}` : r.clearTimeStr}` : `木偶王 · ${r.clearTimeStr}` };
+        const bTxt = r.bossTimeStr !== "—" ? (r.bossTimeStr.startsWith("Boss") ? r.bossTimeStr : `Boss ${r.bossTimeStr}`) : r.clearTimeStr;
+        return { main: `难度 ${r.difficulty}`, sub: r.insanity ? `疯魔 ${r.insanity} · ${bTxt}` : `木偶王 · ${r.clearTimeStr}` };
       }
       return { main: r.clearTimeStr, sub: `${r.diffLabel} · ${r.boss}` };
     }
@@ -3695,7 +3747,8 @@
     function getSortedRuns() {
       let list = LEADERBOARD_RUNS.filter((r) => {
         if (lbState.bracket === "live" && !r.isLive) return false;
-        else if (lbState.bracket !== "all" && lbState.bracket !== "live" && r.bracket !== lbState.bracket) return false;
+        else if (lbState.bracket === "agh" && !(r.boss || "").includes("阿哈利姆")) return false;
+        else if (lbState.bracket !== "all" && lbState.bracket !== "live" && lbState.bracket !== "agh" && r.bracket !== lbState.bracket) return false;
         if (lbState.hero && !r.squad.some((p) => p.slug === lbState.hero)) return false;
         if (lbState.metric === "boss" && r.bossTimeSec >= 9000) return false;
         if (lbState.metric === "dmg" && !(r.totalDmgM > 0)) return false;
@@ -3775,6 +3828,34 @@
       }
 
       const runs = getSortedRuns();
+
+      // Reigning Champions Strip (6 record highlights across all runs)
+      if ($("lb-champions")) {
+        const byDiff = LEADERBOARD_RUNS.slice().sort((a, b) => b.difficulty - a.difficulty)[0];
+        const byTime = LEADERBOARD_RUNS.filter((r) => r.clearTimeSec > 0).sort((a, b) => a.clearTimeSec - b.clearTimeSec)[0];
+        const byBoss = LEADERBOARD_RUNS.filter((r) => r.bossTimeSec < 9000).sort((a, b) => a.bossTimeSec - b.bossTimeSec)[0];
+        const byDmg  = LEADERBOARD_RUNS.filter((r) => r.totalDmgM > 0).sort((a, b) => b.totalDmgM - a.totalDmgM)[0];
+        const byHeal = LEADERBOARD_RUNS.filter((r) => runHealing(r) > 0).sort((a, b) => runHealing(b) - runHealing(a))[0];
+        const byAgh  = LEADERBOARD_RUNS.find((r) => (r.boss || "").includes("阿哈利姆"));
+        const champs = [
+          byDiff && { lbl: "最高层数纪录", val: `难度 ${byDiff.difficulty}`, sub: `${byDiff.author} · 疯魔${byDiff.insanity}`, id: byDiff.id },
+          byTime && { lbl: "最快通关纪录", val: byTime.clearTimeStr, sub: `${byTime.author} · ${byTime.diffLabel}`, id: byTime.id },
+          byBoss && { lbl: "木偶王速杀", val: byBoss.bossTimeStr, sub: `${byBoss.author} · 难${byBoss.difficulty}`, id: byBoss.id },
+          byDmg  && { lbl: "最高全队伤害", val: `${byDmg.totalDmgM.toFixed(2)}M`, sub: `${byDmg.author} · ${byDmg.diffLabel}`, id: byDmg.id },
+          byHeal && { lbl: "最高全队治疗", val: `${(runHealing(byHeal) / 10000).toFixed(1)}万`, sub: `${byHeal.author} · ${byHeal.clearTimeStr}`, id: byHeal.id },
+          byAgh  && { lbl: "隐藏阿哈利姆实况", val: byAgh.clearTimeStr, sub: `${byAgh.author} · 总伤${byAgh.totalDmgM}M`, id: byAgh.id },
+        ].filter(Boolean);
+        $("lb-champions").innerHTML = `
+          <div class="lb-champ-grid">
+            ${champs.map((c) => `
+              <div class="lb-champ-card" data-lb-open="${esc(c.id)}" title="点击直接查看该纪录 4 人完整复盘">
+                <span class="lb-champ-lbl">${esc(c.lbl)}</span>
+                <strong class="lb-champ-val">${esc(c.val)}</strong>
+                <span class="lb-champ-sub">${esc(c.sub)}</span>
+              </div>`).join("")}
+          </div>`;
+      }
+
       if (!runs.length) {
         $("lb-podium").innerHTML = `<div class="hh-empty">当前筛选条件下暂无战报，点击右上角「提交你的胜局战报」抢占榜一！</div>`;
         $("lb-table-wrap").innerHTML = "";
@@ -4036,7 +4117,7 @@
     // Hydrate live runs from Cloudflare D1 on load
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/runs?limit=120`);
+        const res = await fetch(`${API_BASE}/api/runs?limit=150`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (data.ok && Array.isArray(data.runs)) {
@@ -4485,14 +4566,14 @@
     ];
 
     const BOSS_LIST = [
-      { name: "帕格纳自动机", act: "幕 1 Boss (1-4)", hp: 12500, atkMin: 50, atkMax: 80, arm: 4, mr: 30, ms: 100, armG: 1, mrG: 3, elite50: "震击闪电 · 寒冰减速 · 陨石天降", tip: "优先秒拆幽冥守卫，别在守卫范围里狂按高蓝耗技能把自己反死；50% 血躲流星。" },
-      { name: "潮汐自动机", act: "幕 1 Boss (1-4)", hp: 15000, atkMin: 275, atkMax: 325, arm: 4, mr: 30, ms: 300, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "远程分散站位防群体毁灭，近战注意锚击减攻与海妖外壳解控。" },
-      { name: "噬魂鬼自动机", act: "幕 1 Boss (1-4)", hp: 8500, atkMin: 180, atkMax: 220, arm: 4, mr: 35, ms: 275, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "7030 狂暴血线调至 30% 且掉血加快至 4%/s，魔免期间拉扯风筝即可耗死。" },
-      { name: "巫妖自动机", act: "幕 2 Boss (2-4)", hp: 35000, atkMin: 275, atkMax: 325, arm: 11, mr: 30, ms: 0, armG: 1, mrG: 3, elite50: "震击闪电 · 烈焰灼烧 · 寒冰减速 · 陨石天降", tip: "绝对禁止队友贴脸扎堆吃连环霜冻弹射！移动躲避冰盾范围与 50% 血陨石。" },
-      { name: "斯温自动机", act: "幕 2 Boss (2-4)", hp: 33000, atkMin: 320, atkMax: 380, arm: 11, mr: 30, ms: 300, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "开大红光期间绝不硬吃正面分裂斩，风筝拉扯绕背输出，注意风暴之拳躲避。" },
-      { name: "变体精灵自动机", act: "幕 2 Boss (2-4)", hp: 30000, atkMin: 110, atkMax: 150, arm: 11, mr: 30, ms: 150, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "波浪形态位移快且带高频法伤，留控打断转属性，50% 血注意闪烁贴脸。" },
-      { name: "科里奥克奇（木偶王）", act: "终局 Boss (3-4 / 3-5)", hp: 150000, atkMin: 450, atkMax: 550, arm: 65, mr: 35, ms: 275, armG: 2, mrG: 6, isFinal: true, elite50: "真身双倍滚轮 + 50%减疗聚光灯（N4+）", tip: "出生即 CreatureLevelUp(Asc)！高层魔抗暴涨，必走物理破甲（黯灭/老奶奶/暗牧编织）+ 护甲/薄葬/风杖躲滚轮。" },
-      { name: "巅峰法师 · 阿哈利姆", act: "隐藏 Boss (疯魔 6+)", hp: 150000, atkMin: 1225, atkMax: 1225, arm: 65, mr: 35, ms: 450, armG: 2, mrG: 6, isFinal: true, elite50: "半血自动再升 1 级（+2甲/+6%魔抗）", tip: "全技能不穿 BKB！但半血魔抗极高（难6为 71%，难10达 95%），务必用物理高攻速秒拆 0 甲结晶救队友与法术碎片。" },
+      { name: "帕格纳自动机", icon: "art/bosses/pugna_carnival.png", act: "幕 1 Boss (1-4)", hp: 12500, atkMin: 50, atkMax: 80, arm: 4, mr: 30, ms: 100, armG: 1, mrG: 3, elite50: "震击闪电 · 寒冰减速 · 陨石天降", tip: "优先秒拆幽冥守卫，别在守卫范围里狂按高蓝耗技能把自己反死；50% 血躲流星。" },
+      { name: "潮汐自动机", icon: "art/bosses/tidehunter_carnival.png", act: "幕 1 Boss (1-4)", hp: 15000, atkMin: 275, atkMax: 325, arm: 4, mr: 30, ms: 300, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "远程分散站位防群体毁灭，近战注意锚击减攻与海妖外壳解控。" },
+      { name: "噬魂鬼自动机", icon: "art/bosses/life_stealer_carnival.png", act: "幕 1 Boss (1-4)", hp: 8500, atkMin: 180, atkMax: 220, arm: 4, mr: 35, ms: 275, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "7030 狂暴血线调至 30% 且掉血加快至 4%/s，魔免期间拉扯风筝即可耗死。" },
+      { name: "巫妖自动机", icon: "art/bosses/lich_carnival.png", act: "幕 2 Boss (2-4)", hp: 35000, atkMin: 275, atkMax: 325, arm: 11, mr: 30, ms: 0, armG: 1, mrG: 3, elite50: "震击闪电 · 烈焰灼烧 · 寒冰减速 · 陨石天降", tip: "绝对禁止队友贴脸扎堆吃连环霜冻弹射！移动躲避冰盾范围与 50% 血陨石。" },
+      { name: "斯温自动机", icon: "art/bosses/sven_carnival.png", act: "幕 2 Boss (2-4)", hp: 33000, atkMin: 320, atkMax: 380, arm: 11, mr: 30, ms: 300, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "开大红光期间绝不硬吃正面分裂斩，风筝拉扯绕背输出，注意风暴之拳躲避。" },
+      { name: "变体精灵自动机", icon: "art/bosses/morphling_carnival.png", act: "幕 2 Boss (2-4)", hp: 30000, atkMin: 110, atkMax: 150, arm: 11, mr: 30, ms: 150, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "波浪形态位移快且带高频法伤，留控打断转属性，50% 血注意闪烁贴脸。" },
+      { name: "科里奥克奇（木偶王）", icon: "art/bosses/cogliacci.png", act: "终局 Boss (3-4 / 3-5)", hp: 150000, atkMin: 450, atkMax: 550, arm: 65, mr: 35, ms: 275, armG: 2, mrG: 6, isFinal: true, elite50: "真身双倍滚轮 + 50%减疗聚光灯（N4+）", tip: "出生即 CreatureLevelUp(Asc)！高层魔抗暴涨，必走物理破甲（黯灭/老奶奶/暗牧编织）+ 护甲/薄葬/风杖躲滚轮。" },
+      { name: "巅峰法师 · 阿哈利姆", icon: "art/bosses/aghanim.png", act: "隐藏 Boss (疯魔 6+)", hp: 150000, atkMin: 1225, atkMax: 1225, arm: 65, mr: 35, ms: 450, armG: 2, mrG: 6, isFinal: true, elite50: "半血自动再升 1 级（+2甲/+6%魔抗）", tip: "全技能不穿 BKB！但半血魔抗极高（难6为 71%，难10达 95%），务必用物理高攻速秒拆 0 甲结晶救队友与法术碎片。" },
     ];
 
     const stState = { tab: "routes", diff: 6 };
@@ -4611,9 +4692,12 @@
               const halfMr = b.name.includes("阿哈利姆") ? Math.min(98, sc.mr + 6) : sc.mr;
               return `
                 <article class="mb-card ${b.isFinal ? "is-final" : ""}">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                    <strong style="font-size:15.5px;color:${b.isFinal ? "var(--hot)" : "var(--ink)"};">${esc(b.name)}</strong>
-                    <span class="badge ${b.isFinal ? "b-new" : "b-act2"}">${esc(b.act)}</span>
+                  <div class="mb-boss-head">
+                    <img class="mb-boss-ico" src="${imgUrl(b.icon)}" alt="${esc(b.name)}" loading="lazy" />
+                    <div style="flex:1;min-width:0;">
+                      <strong style="font-size:15.5px;color:${b.isFinal ? "var(--hot)" : "var(--ink)"};display:block;">${esc(b.name)}</strong>
+                      <span class="badge ${b.isFinal ? "b-new" : "b-act2"}" style="margin-top:3px;">${esc(b.act)}</span>
+                    </div>
                   </div>
                   <div class="mb-stat-row">
                     <div class="mb-stat"><span>血量 (+${sc.hpPct}%)</span><strong style="color:var(--green);">${sc.hp.toLocaleString()}</strong></div>
@@ -4637,38 +4721,49 @@
           });
         }
       } else if (stState.tab === "tools") {
+        const TOOLS_CARDS = [
+          { name: "强化升级工具", cost: "1,500g", icon: "art/tools/upgrade.png", desc: "将指定已镶嵌强化升 1 档品质（普通 → 罕见 → 稀有 → 传说 → 远古），限时特惠有概率 8 折。" },
+          { name: "强化提取工具", cost: "500g", icon: "art/tools/extract.png", desc: "无损拆下过渡装备上的顶级核心宝石，无缝换装大件/古董不浪费。" },
+          { name: "强化复制工具", cost: "3,125g", icon: "art/tools/duplicate.png", desc: "直接复制一颗核心宝石（高难最值投资，配合「强化增幅」与老铁升阶实现双倍质变）。" },
+          { name: "邪异净化工具", cost: "1,000g", icon: "art/tools/cleanse.png", desc: "定点洗掉普通宝石附带的邪异负面诅咒，保留正面收益，或直接摧毁纯邪异宝石。" },
+        ];
         body.innerHTML = `
-          <div class="npc-grid">
-            <article class="npc-card">
-              <div class="npc-name" style="color:var(--hot);">🛠️ 4 大强化工具与精确价格</div>
-              <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:7px;line-height:1.55;">
-                <li><strong style="color:var(--ink);">强化升级工具（1,500g）</strong>：将指定已镶嵌强化升 1 档品质（普通→罕见→稀有→传说→远古）。</li>
-                <li><strong style="color:var(--ink);">强化提取工具（500g）</strong>：无损拆下旧装备上的顶级宝石，换大件不浪费。</li>
-                <li><strong style="color:var(--ink);">强化复制工具（3,125g）</strong>：直接复制一颗核心宝石（高难最值投资，配合强化增幅起飞）。</li>
-                <li><strong style="color:var(--ink);">邪异净化工具（1,000g）</strong>：洗掉普通宝石附带的邪异负面诅咒，或直接摧毁纯邪异宝石。</li>
-              </ul>
-              <div class="npc-advice">💡 限时特惠栏有概率刷出 8 折强化工具；配合「奇异交易所」限时特惠槽位升级出现率大幅提升！</div>
-            </article>
+          <div>
+            <h3 class="hh-subhead" style="font-size:15.5px;margin-bottom:10px;">4 大强化工具（官方原版 VPK 图标与定价）</h3>
+            <div class="tool-cards-grid">
+              ${TOOLS_CARDS.map((t) => `
+                <article class="tool-card">
+                  <img class="tool-card-ico" src="${imgUrl(t.icon)}" alt="${esc(t.name)}" loading="lazy" />
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <strong style="color:var(--ink);font-size:14.5px;">${esc(t.name)}</strong>
+                      <span style="color:var(--hot);font-weight:800;font-size:12.5px;">${esc(t.cost)}</span>
+                    </div>
+                    <p class="npc-desc" style="margin-top:4px;">${esc(t.desc)}</p>
+                  </div>
+                </article>`).join("")}
+            </div>
+            <div class="npc-grid">
+              <article class="npc-card">
+                <div class="npc-name" style="color:var(--blue);">官方宝石价格与基础品质掉率</div>
+                <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:7px;line-height:1.55;">
+                  <li><strong>商店默认宝石价格（<code>m_vecDefaultAffixGoldCosts</code>）</strong>：普通 <code>250g</code> · 罕见 <code>500g</code> · 稀有 <code>800g</code> · 传说 <code>1,200g</code>。</li>
+                  <li><strong>基础品质概率（未算齿轮运气加成）</strong>：罕见 <code>30%</code> · 稀有 <code>8%</code> · 传说 <code>1%</code>（每过 1 关 <code>+0.2%</code> 递进！）。</li>
+                  <li><strong>邪异宝石解锁门槛</strong>：从 <strong>难度 3（Asc 2）</strong> 起开始刷新，<strong>难度 5</strong> 刷新率翻倍（×2）。</li>
+                </ul>
+                <div class="npc-advice">想算具体关卡与刷新费？进入 <a href="#/patch" data-st-go="patch">7030 热修中心 → 商店刷新与传说概率计算器</a>。</div>
+              </article>
 
-            <article class="npc-card">
-              <div class="npc-name" style="color:var(--blue);">🎲 官方宝石价格与基础品质掉率</div>
-              <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:7px;line-height:1.55;">
-                <li><strong>商店默认宝石价格（<code>m_vecDefaultAffixGoldCosts</code>）</strong>：普通 <code>250g</code> · 罕见 <code>500g</code> · 稀有 <code>800g</code> · 传说 <code>1,200g</code>。</li>
-                <li><strong>基础品质概率（未算齿轮运气加成）</strong>：罕见 <code>30%</code> · 稀有 <code>8%</code> · 传说 <code>1%</code>（每过 1 关 <code>+0.2%</code> 递进！）。</li>
-                <li><strong>邪异宝石解锁门槛</strong>：从 <strong>难度 3（Asc 2）</strong> 起开始刷新，<strong>难度 5</strong> 刷新率翻倍（×2）。</li>
-              </ul>
-              <div class="npc-advice">💡 想算具体关卡与刷新费？可点右上角百科进入 <a href="#/patch" data-st-go="patch">⚡ 7029 热修中心 → 商店刷新与传说概率计算器</a>！</div>
-            </article>
-
-            <article class="npc-card">
-              <div class="npc-name" style="color:var(--violet);">🔩 装备精准镶孔数（Sockets）规则</div>
-              <p class="npc-desc">迷幻奇境中，每件大件或古董可镶嵌的宝石孔数 = <strong>它递归拆解后的基础散件总数（不含合成卷轴）</strong>！</p>
-              <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--muted);display:grid;gap:5px;">
-                <li>例如 <strong>永恒遗物</strong> = 毛毛帽 + 智力斗篷 + 神秘法杖 → <strong>3 孔</strong>；</li>
-                <li>例如 <strong>秘术师铠甲（奥术师护甲）</strong> = 圣化护服 + 洞察烟斗 + 玄冥盾牌 → <strong>多达 6+ 孔</strong>！</li>
-              </ul>
-              <div class="npc-advice">💡 本站 <a href="#/heroes" data-st-go="heroes">🧙 选英雄速查</a> 与 <a href="#/shop" data-st-go="shop">🛒 装备商店池</a> 现已自动为每件大件/古董标出 <strong>🔩 X孔</strong>！</div>
-            </article>
+              <article class="npc-card">
+                <div class="npc-name" style="color:var(--violet);">装备精准镶孔数（Sockets）规则</div>
+                <p class="npc-desc">迷幻奇境中，每件大件或古董可镶嵌的宝石孔数 = <strong>它递归拆解后的基础散件总数（不含合成卷轴）</strong>！</p>
+                <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--muted);display:grid;gap:5px;">
+                  <li>例如 <strong>永恒遗物</strong> = 毛毛帽 + 智力斗篷 + 神秘法杖 → <strong>3 孔</strong>；</li>
+                  <li>例如 <strong>秘术师铠甲（奥术师护甲）</strong> = 圣化护服 + 洞察烟斗 + 玄冥盾牌 → <strong>多达 7 孔</strong>！</li>
+                </ul>
+                <div class="npc-advice">本站 <a href="#/heroes" data-st-go="heroes">选英雄速查</a>、<a href="#/builder" data-st-go="builder">构筑模拟器</a> 与 <a href="#/shop" data-st-go="shop">装备池</a> 均已自动标注精准镶孔数！</div>
+              </article>
+            </div>
           </div>`;
         body.querySelectorAll("[data-st-go]").forEach((a) => {
           a.addEventListener("click", (ev) => { ev.preventDefault(); navigateTo(a.dataset.stGo); });
@@ -4844,6 +4939,573 @@
     }
 
     renderUG();
+  }
+
+  // =========================================================================
+  // Interactive Hero Build Planner (#build-planner) + Canvas Share Card
+  // =========================================================================
+  function initBuildPlanner() {
+    const root = $("bp-root");
+    if (!root || !DATA) return;
+
+    const ITEM_MAP = {};
+    (DATA.shop_matrix?.items || []).forEach((it) => { ITEM_MAP[it.id] = it; });
+    const NUM_STATS = DATA.item_numeric_stats || {};
+    const HERO_STATS = DATA.hero_stats || {};
+    const HERO_ABS = DATA.hero_abilities || {};
+    const ALL_RELICS = DATA.entries.filter((e) => e.category === "relic");
+    const BLESSINGS = DATA.entries.filter((e) => e.category === "blessing");
+
+    const sp = new URLSearchParams(location.search);
+    const urlHero = sp.get("bp") || "";
+    const urlItems = (sp.get("items") || "").split(",").filter((x) => ITEM_MAP[x]).slice(0, 6);
+    const urlRelics = (sp.get("relics") || "").split(",").filter((x) => ENTRY_MAP[x]).slice(0, 3);
+    const urlLv = Math.max(1, Math.min(30, parseInt(sp.get("lv") || "25", 10) || 25));
+
+    const bpState = {
+      hero: HERO_MAP[urlHero] ? urlHero : (HERO_MAP["mars"] ? "mars" : DATA.heroes[0].slug),
+      level: urlLv,
+      slots: Array.from({ length: 6 }, (_, i) => urlItems[i] || ""),
+      relics: urlRelics.slice(),
+      activeSlot: -1,
+      pickerPool: "hero", // hero | all
+      pickerQ: "",
+      itemStatGemPct: 50,
+      cogMode: "saved", // saved | max | none
+    };
+
+    // Preload a flagship sample build if opening fresh with no URL params
+    if (!urlHero && !urlItems.length && HERO_MAP["mars"]) {
+      bpState.slots = [
+        "item_dc_arcanists_armor",
+        "item_crimson_guard",
+        "item_shivas_guard",
+        "item_ultimate_scepter",
+        "item_treads_of_ermacor",
+        "item_dc_spell_prism",
+      ].map((id) => (ITEM_MAP[id] ? id : ""));
+      const marsExcl = ALL_RELICS.filter((r) => r.hero === "mars" && r.exclusive).slice(0, 2).map((r) => r.id);
+      bpState.relics = marsExcl;
+    }
+
+    function getCogBonuses() {
+      if (bpState.cogMode === "none") return { hpPerLv: 0, allAttr: 0, priAttr: 0, armor: 0, mr: 0, dmg: 0, as: 0, asPct: 0, ms: 0, range: 0, lifesteal: 0, spellAmp: 0, nodes: 0 };
+      const savedSet = new Set(JSON.parse(localStorage.getItem("midway_ug_nodes") || "[]"));
+      const activeList = bpState.cogMode === "max"
+        ? BLESSINGS
+        : BLESSINGS.filter((b) => savedSet.has(b.id));
+      const out = { hpPerLv: 0, allAttr: 0, priAttr: 0, armor: 0, mr: 0, dmg: 0, as: 0, asPct: 0, ms: 0, range: 0, lifesteal: 0, spellAmp: 0, nodes: activeList.length };
+      activeList.forEach((b) => {
+        (b.rows || []).forEach((r) => {
+          const k = (r.key || "").toLowerCase();
+          const v = parseFloat(String(r.raw || (r.tiers && r.tiers[0]) || "0").replace(/[^\d.-]/g, "")) || 0;
+          if (k.includes("health_per_level")) out.hpPerLv += v;
+          else if (k.includes("all_stat") || k.includes("all_attr")) out.allAttr += v;
+          else if (k.includes("primary_stat") || k.includes("primary_attr")) out.priAttr += v;
+          else if (k === "armor" || k.includes("bonus_armor")) out.armor += v;
+          else if (k.includes("magic_resist")) out.mr += v;
+          else if (k.includes("attack_damage") || k === "damage") out.dmg += v;
+          else if (k === "attack_speed_pct") out.asPct += v;
+          else if (k.includes("attack_speed")) out.as += v;
+          else if (k.includes("move_speed")) out.ms += v;
+          else if (k.includes("attack_range")) out.range += v;
+          else if (k.includes("lifesteal") && !k.includes("spell")) out.lifesteal += v;
+          else if (k.includes("spell_amp")) out.spellAmp += v;
+        });
+      });
+      return out;
+    }
+
+    function computeStats() {
+      const h = HERO_MAP[bpState.hero] || DATA.heroes[0];
+      const hs = HERO_STATS[h.slug] || {
+        base_health: 120, base_mana: 75, base_armor: 0, base_mr: 25,
+        base_attack_min: 30, base_attack_max: 38, base_str: 20, base_agi: 20, base_int: 20,
+        str_gain: 2.5, agi_gain: 2.5, int_gain: 2.5, move_speed: 300, attack_range: 150, attack_rate: 1.7, primary_attr: "str"
+      };
+      const lv = bpState.level;
+      const cog = getCogBonuses();
+      const gemMult = 1 + (bpState.itemStatGemPct / 100);
+
+      let str = hs.base_str + hs.str_gain * (lv - 1) + cog.allAttr + (hs.primary_attr === "str" ? cog.priAttr : 0);
+      let agi = hs.base_agi + hs.agi_gain * (lv - 1) + cog.allAttr + (hs.primary_attr === "agi" ? cog.priAttr : 0);
+      let intel = hs.base_int + hs.int_gain * (lv - 1) + cog.allAttr + (hs.primary_attr === "int" ? cog.priAttr : 0);
+
+      let bonusHp = cog.hpPerLv * lv;
+      let bonusMana = 0;
+      let bonusArmor = cog.armor;
+      let bonusDmg = cog.dmg;
+      let bonusAs = cog.as;
+      let bonusMs = cog.ms;
+      let bonusMsPct = 0;
+      let hpRegen = hs.base_health_regen || 0.5;
+      let manaRegen = hs.base_mana_regen || 0.5;
+      let lifesteal = cog.lifesteal;
+      let spellAmp = cog.spellAmp;
+      let mrFactor = (1 - (hs.base_mr || 25) / 100) * (1 - cog.mr / 100);
+      let cdrFactor = 1;
+      let totalGold = 0;
+      let totalSockets = 0;
+
+      bpState.slots.forEach((iid) => {
+        if (!iid) return;
+        const it = ITEM_MAP[iid];
+        if (it?.cost) totalGold += it.cost;
+        totalSockets += calcItemSockets(iid);
+        const st = NUM_STATS[iid] || {};
+        const scale = (val) => (Number(val) || 0) * gemMult;
+        const allA = scale(st.all);
+        str += scale(st.str) + allA;
+        agi += scale(st.agi) + allA;
+        intel += scale(st.int) + allA;
+        if (st.primary_stat) {
+          const ps = scale(st.primary_stat);
+          if (hs.primary_attr === "str") str += ps;
+          else if (hs.primary_attr === "agi") agi += ps;
+          else if (hs.primary_attr === "int") intel += ps;
+          else { str += ps * 0.45; agi += ps * 0.45; intel += ps * 0.45; }
+        }
+        bonusHp += scale(st.hp);
+        bonusMana += scale(st.mana);
+        bonusArmor += scale(st.armor);
+        bonusDmg += scale(st.dmg);
+        bonusAs += scale(st.as);
+        bonusMs += Number(st.ms) || 0;
+        bonusMsPct += Number(st.ms_pct) || 0;
+        hpRegen += scale(st.hp_regen);
+        manaRegen += scale(st.mana_regen);
+        lifesteal += Number(st.lifesteal) || 0;
+        spellAmp += scale(st.spell_amp);
+        if (st.mr) mrFactor *= (1 - Math.min(80, Number(st.mr)) / 100);
+        if (st.cdr) cdrFactor *= (1 - Math.min(50, Number(st.cdr)) / 100);
+      });
+
+      const hp = Math.round((hs.base_health || 120) + str * 22 + bonusHp);
+      const mana = Math.round((hs.base_mana || 75) + intel * 12 + bonusMana);
+      const armor = (hs.base_armor || 0) + agi * 0.167 + bonusArmor;
+      const physMult = 1 + 0.06 * armor;
+      const physEhp = Math.round(hp * Math.max(0.25, physMult));
+      const mrPct = Math.min(95, (1 - mrFactor * (1 - Math.min(0.4, intel * 0.001))) * 100);
+      const magEhp = Math.round(hp / Math.max(0.05, 1 - mrPct / 100));
+
+      const baseAtk = ((hs.base_attack_min || 30) + (hs.base_attack_max || 38)) / 2;
+      const priAtk = hs.primary_attr === "str" ? str : hs.primary_attr === "agi" ? agi : hs.primary_attr === "int" ? intel : 0.45 * (str + agi + intel);
+      const atk = Math.round(baseAtk + priAtk + bonusDmg);
+      const totalAs = Math.min(700, Math.round((100 + agi + bonusAs) * (1 + cog.asPct / 100)));
+      const aps = totalAs / (100 * (hs.attack_rate || 1.7));
+      const dps = Math.round(atk * aps);
+      const ms = Math.min(550, Math.round(((hs.move_speed || 300) + bonusMs) * (1 + bonusMsPct / 100)));
+      const cdrPct = Math.round((1 - cdrFactor) * 100);
+
+      return {
+        str: Math.round(str), agi: Math.round(agi), intel: Math.round(intel),
+        hp, mana, armor: armor.toFixed(1), physEhp, mrPct: mrPct.toFixed(1), magEhp,
+        atk, totalAs, aps: aps.toFixed(2), dps, ms, range: (hs.attack_range || 150) + cog.range,
+        hpRegen: (hpRegen + str * 0.1).toFixed(1), manaRegen: (manaRegen + intel * 0.05).toFixed(1),
+        lifesteal: Math.round(lifesteal), spellAmp: Math.round(spellAmp), cdrPct,
+        totalGold, totalSockets, cogNodes: cog.nodes,
+      };
+    }
+
+    function heroPoolItemIds(slug) {
+      const h = HERO_MAP[slug];
+      if (!h) return new Set();
+      const s = new Set();
+      (h.shop_antiques || []).forEach((x) => s.add(x.id));
+      (h.shop_items || []).forEach((x) => s.add(x.id));
+      (h.lto_upgrades || []).forEach((u) => s.add(u.upgrade_id));
+      (DATA.shop_matrix?.items || []).forEach((it) => {
+        if (it.lto_global || (it.via_heroes && it.via_heroes[slug])) s.add(it.id);
+      });
+      return s;
+    }
+
+    function renderBP() {
+      const h = HERO_MAP[bpState.hero] || DATA.heroes[0];
+      const st = computeStats();
+      const heroRelics = ALL_RELICS.filter((r) => r.hero === h.slug || (r.heroes && r.heroes.includes(h.slug)))
+        .sort((a, b) => (b.exclusive ? 1 : 0) - (a.exclusive ? 1 : 0));
+      const abilities = HERO_ABS[h.slug] || [];
+
+      // Item Picker Drawer when a slot is selected
+      let pickerHtml = "";
+      if (bpState.activeSlot >= 0) {
+        const poolSet = heroPoolItemIds(h.slug);
+        const pq = bpState.pickerQ.trim().toLowerCase();
+        const cands = (DATA.shop_matrix?.items || [])
+          .filter((it) => it.kind !== "component" || poolSet.has(it.id))
+          .filter((it) => bpState.pickerPool === "all" || poolSet.has(it.id))
+          .filter((it) => !pq || `${it.cn} ${it.en} ${it.id}`.toLowerCase().includes(pq))
+          .sort((a, b) => ((b.kind === "antique" ? 1 : 0) - (a.kind === "antique" ? 1 : 0)) || ((b.cost || 0) - (a.cost || 0)));
+
+        pickerHtml = `
+          <div class="bp-picker-drawer">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+              <strong style="font-size:13px;color:var(--hot);">为槽位 #${bpState.activeSlot + 1} 选择装备 / 古董</strong>
+              <div style="display:flex;gap:6px;">
+                <button class="hh-qfilter ${bpState.pickerPool === "hero" ? "active" : ""}" data-bp-pool="hero">${esc(h.cn)}商店池 (${poolSet.size})</button>
+                <button class="hh-qfilter ${bpState.pickerPool === "all" ? "active" : ""}" data-bp-pool="all">全部装备</button>
+                <button class="clear-btn" id="bp-close-picker" style="padding:4px 9px;font-size:11.5px;">收起</button>
+              </div>
+            </div>
+            <input id="bp-pick-q" class="search-input" type="search" value="${esc(bpState.pickerQ)}" placeholder="搜装备名（如：奥术师护甲、大炮、撒旦、风之杖、怪蛇之息、艾莫克）..." style="padding:7px 11px;font-size:12.5px;" />
+            <div class="bp-pick-grid">
+              ${cands.slice(0, 60).map((it) => `
+                <button class="bp-pick-item" data-bp-equip="${esc(it.id)}">
+                  ${it.icon ? `<img src="${imgUrl(it.icon)}" alt="" loading="lazy" />` : ""}
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.cn)}</div>
+                    <div style="font-size:10.5px;color:var(--dim);">${it.cost ? it.cost.toLocaleString() + "g" : "特惠"} · ${calcItemSockets(it.id)}孔</div>
+                  </div>
+                </button>`).join("")}
+            </div>
+          </div>`;
+      }
+
+      root.innerHTML = `
+        <div class="bp-layout">
+          <!-- Left Workbench -->
+          <div class="bp-panel">
+            <div class="bp-hero-row">
+              <div class="bp-hero-sel-wrap">
+                <img class="hh-dossier-avatar" style="width:82px;height:46px;" src="${imgUrl(h.icon)}" alt="${esc(h.cn)}" />
+                <div style="flex:1;min-width:150px;">
+                  <label style="display:block;font-size:11px;color:var(--dim);margin-bottom:3px;">选择构筑英雄（31 英雄全支持）</label>
+                  <select id="bp-hero-sel" class="sel" style="width:100%;">
+                    ${DATA.heroes.map((x) => `<option value="${esc(x.slug)}" ${x.slug === h.slug ? "selected" : ""}>${esc(x.cn)} (${esc(x.en)})</option>`).join("")}
+                  </select>
+                </div>
+              </div>
+              <div class="bp-level-box">
+                <span>等级 <strong style="color:var(--hot);">Lv.${bpState.level}</strong></span>
+                <input id="bp-lv" type="range" min="1" max="30" value="${bpState.level}" />
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="hh-subhead" style="margin:0;">6 格物品栏（点击空槽/已有槽位替换装备）</span>
+                <span style="font-size:12px;color:var(--muted);">总造价 <strong style="color:var(--hot);">${st.totalGold.toLocaleString()}g</strong> · 总镶孔 <strong style="color:var(--violet);">${st.totalSockets} 孔</strong></span>
+              </div>
+              <div class="bp-slots-grid">
+                ${bpState.slots.map((iid, idx) => {
+                  const it = iid ? ITEM_MAP[iid] : null;
+                  const active = bpState.activeSlot === idx;
+                  return `
+                    <div class="bp-slot ${it ? "is-filled" : ""} ${active ? "is-active" : ""}" data-bp-slot="${idx}">
+                      ${it ? `
+                        <img src="${imgUrl(it.icon)}" alt="${esc(it.cn)}" />
+                        <div style="min-width:0;flex:1;">
+                          <div style="font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.cn)}</div>
+                          <div style="font-size:11px;color:var(--muted);">${it.cost ? it.cost.toLocaleString() + "g" : "特惠"} · <span style="color:var(--violet);">${calcItemSockets(it.id)}孔</span></div>
+                        </div>
+                        <button class="bp-slot-rm" data-bp-rm="${idx}" title="卸下装备">×</button>
+                      ` : `<span style="margin:auto;font-size:12px;">+ 槽位 ${idx + 1}</span>`}
+                    </div>`;
+                }).join("")}
+              </div>
+            </div>
+
+            ${pickerHtml}
+
+            <div>
+              <div class="hh-subhead is-violet" style="margin-top:0;">纪念品栏（最多选 3 件 · 金标为本英雄专属）</div>
+              <div class="bp-relic-picks">
+                ${heroRelics.slice(0, 14).map((r) => {
+                  const on = bpState.relics.includes(r.id);
+                  return `<button class="bp-relic-btn ${on ? "active" : ""}" data-bp-relic="${esc(r.id)}" title="${esc(r.desc || "")}">
+                    ${r.icon ? `<img src="${imgUrl(r.icon)}" alt="" loading="lazy" />` : ""}
+                    <span>${r.exclusive ? "★ " : ""}${esc(r.title)}</span>
+                  </button>`;
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="bp-gem-bar">
+              <label class="bp-gem-ctrl">
+                <span>物品基础属性宝石加成：<strong style="color:var(--hot);">+${bpState.itemStatGemPct}%</strong></span>
+                <input id="bp-gem-pct" type="range" min="0" max="200" step="10" value="${bpState.itemStatGemPct}" />
+              </label>
+              <div class="bp-gem-ctrl">
+                <span>64 节点齿轮树联动（当前生效 ${st.cogNodes} 节点）：</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="hh-qfilter ${bpState.cogMode === "saved" ? "active" : ""}" data-bp-cog="saved">用我的齿轮树</button>
+                  <button class="hh-qfilter ${bpState.cogMode === "max" ? "active" : ""}" data-bp-cog="max">满级 146点</button>
+                  <button class="hh-qfilter ${bpState.cogMode === "none" ? "active" : ""}" data-bp-cog="none">不计齿轮</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Live Stats Dashboard -->
+          <div class="bp-panel is-sticky">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:16px;color:var(--ink);">${esc(h.cn)} · Lv.${bpState.level} 实时战斗面板</strong>
+              <span class="badge b-new">7030 精确数值模型</span>
+            </div>
+
+            <div class="bp-stat-grid">
+              <div class="bp-kpi is-hp"><span>最大生命值</span><strong>${st.hp.toLocaleString()}</strong><small>回血 ${st.hpRegen}/s</small></div>
+              <div class="bp-kpi is-ehp"><span>物理等效血量 (EHP)</span><strong>${st.physEhp.toLocaleString()}</strong><small>护甲 ${st.armor}</small></div>
+              <div class="bp-kpi is-mag"><span>魔法等效血量 (EHP)</span><strong>${st.magEhp.toLocaleString()}</strong><small>魔抗 ${st.mrPct}%</small></div>
+              <div class="bp-kpi is-dps"><span>估算平A秒伤 (DPS)</span><strong>${st.dps.toLocaleString()}</strong><small>${st.aps} 攻/秒</small></div>
+              <div class="bp-kpi"><span>单次攻击力</span><strong style="color:var(--hot);">${st.atk.toLocaleString()}</strong><small>攻速 ${st.totalAs}</small></div>
+              <div class="bp-kpi"><span>魔法值 / 减CD</span><strong style="color:var(--blue);">${st.mana.toLocaleString()}</strong><small>CDR ${st.cdrPct}% · 吸血 ${st.lifesteal}%</small></div>
+              <div class="bp-kpi"><span>三围（力 / 敏 / 智）</span><strong style="font-size:14.5px;">${st.str} / ${st.agi} / ${st.intel}</strong><small>含装备与齿轮</small></div>
+              <div class="bp-kpi"><span>移动速度 / 射程</span><strong style="font-size:15px;">${st.ms} / ${st.range}</strong><small>法术增强 +${st.spellAmp}%</small></div>
+              <div class="bp-kpi"><span>总造价 / 镶孔数</span><strong style="font-size:15px;color:var(--violet);">${st.totalSockets} 孔</strong><small>${st.totalGold.toLocaleString()}g</small></div>
+            </div>
+
+            ${abilities.length ? `
+              <div>
+                <div class="hh-subhead" style="margin-top:0;">${esc(h.cn)} 官方技能参考</div>
+                <div class="hh-abilities-grid" style="grid-template-columns:1fr;">
+                  ${abilities.slice(0, 4).map((ab) => `
+                    <div class="hh-ability-card">
+                      ${ab.icon ? `<img class="hh-ability-ico" src="${imgUrl(ab.icon)}" alt="${esc(ab.cn)}" loading="lazy" />` : ""}
+                      <div style="min-width:0;">
+                        <div class="hh-ability-name">${esc(ab.cn)}</div>
+                        <div class="hh-ability-desc">${esc(ab.desc || "")}</div>
+                      </div>
+                    </div>`).join("")}
+                </div>
+              </div>` : ""}
+          </div>
+        </div>`;
+
+      // Bind Builder events
+      $("bp-hero-sel")?.addEventListener("change", () => {
+        bpState.hero = $("bp-hero-sel").value;
+        bpState.relics = [];
+        bpState.activeSlot = -1;
+        renderBP();
+      });
+      $("bp-lv")?.addEventListener("input", () => {
+        bpState.level = parseInt($("bp-lv").value, 10) || 25;
+        renderBP();
+      });
+      $("bp-gem-pct")?.addEventListener("input", () => {
+        bpState.itemStatGemPct = parseInt($("bp-gem-pct").value, 10) || 0;
+        renderBP();
+      });
+      root.querySelectorAll("[data-bp-cog]").forEach((b) => {
+        b.addEventListener("click", () => { bpState.cogMode = b.dataset.bpCog; renderBP(); });
+      });
+      root.querySelectorAll("[data-bp-slot]").forEach((el) => {
+        el.addEventListener("click", (ev) => {
+          if (ev.target.closest("[data-bp-rm]")) return;
+          const idx = parseInt(el.dataset.bpSlot, 10);
+          bpState.activeSlot = bpState.activeSlot === idx ? -1 : idx;
+          renderBP();
+        });
+      });
+      root.querySelectorAll("[data-bp-rm]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          bpState.slots[parseInt(btn.dataset.bpRm, 10)] = "";
+          renderBP();
+        });
+      });
+      root.querySelectorAll("[data-bp-pool]").forEach((btn) => {
+        btn.addEventListener("click", () => { bpState.pickerPool = btn.dataset.bpPool; renderBP(); });
+      });
+      $("bp-close-picker")?.addEventListener("click", () => { bpState.activeSlot = -1; renderBP(); });
+      if ($("bp-pick-q")) {
+        let t = null;
+        $("bp-pick-q").addEventListener("input", () => {
+          const val = $("bp-pick-q").value;
+          clearTimeout(t);
+          t = setTimeout(() => {
+            bpState.pickerQ = val;
+            renderBP();
+            const again = $("bp-pick-q");
+            if (again) { again.focus(); again.setSelectionRange(val.length, val.length); }
+          }, 90);
+        });
+      }
+      root.querySelectorAll("[data-bp-equip]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (bpState.activeSlot >= 0) {
+            bpState.slots[bpState.activeSlot] = btn.dataset.bpEquip;
+            const nextEmpty = bpState.slots.findIndex((x) => !x);
+            bpState.activeSlot = nextEmpty;
+            renderBP();
+          }
+        });
+      });
+      root.querySelectorAll("[data-bp-relic]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.bpRelic;
+          if (bpState.relics.includes(id)) bpState.relics = bpState.relics.filter((x) => x !== id);
+          else if (bpState.relics.length < 3) bpState.relics.push(id);
+          renderBP();
+        });
+      });
+    }
+
+    // Export 1200x630 Dark Carnival Build Ticket PNG via HTML5 Canvas
+    async function exportBuildCardPNG() {
+      const h = HERO_MAP[bpState.hero] || DATA.heroes[0];
+      const st = computeStats();
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 630;
+      const ctx = canvas.getContext("2d");
+
+      const loadImg = (src) => new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => resolve(im);
+        im.onerror = () => resolve(null);
+        im.src = imgUrl(src);
+      });
+
+      // Background gradient
+      const bg = ctx.createLinearGradient(0, 0, 1200, 630);
+      bg.addColorStop(0, "#191026");
+      bg.addColorStop(0.55, "#110d1b");
+      bg.addColorStop(1, "#1e1220");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1200, 630);
+
+      // Gold outer border
+      ctx.strokeStyle = "rgba(234, 185, 106, 0.65)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(18, 18, 1164, 594);
+
+      // Header
+      const heroIm = await loadImg(h.icon);
+      if (heroIm) ctx.drawImage(heroIm, 44, 46, 176, 99);
+      ctx.strokeStyle = "#ffbd80";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(44, 46, 176, 99);
+
+      ctx.fillStyle = "#ffbd80";
+      ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.fillText("DOTA 2 迷幻奇境 · CLIENT 7030 构筑配装卡", 242, 70);
+      ctx.fillStyle = "#fff4ed";
+      ctx.font = "900 40px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.fillText(`${h.cn}  Lv.${bpState.level}`, 242, 118);
+      ctx.fillStyle = "#c8b8ce";
+      ctx.font = "600 18px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.fillText(`总造价 ${st.totalGold.toLocaleString()}g  ·  总镶孔 ${st.totalSockets} 孔  ·  物品属性宝石 +${bpState.itemStatGemPct}%`, 242, 146);
+
+      // 6 Equipment Slots
+      ctx.fillStyle = "#ffbd80";
+      ctx.font = "bold 18px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.fillText("6 格成型出装与古董", 44, 196);
+      for (let i = 0; i < 6; i++) {
+        const x = 44 + i * 186;
+        const y = 212;
+        ctx.fillStyle = "rgba(26, 20, 38, 0.92)";
+        ctx.fillRect(x, y, 174, 118);
+        ctx.strokeStyle = "rgba(152, 212, 255, 0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, 174, 118);
+        const iid = bpState.slots[i];
+        if (iid && ITEM_MAP[iid]) {
+          const it = ITEM_MAP[iid];
+          const im = await loadImg(it.icon);
+          if (im) ctx.drawImage(im, x + 43, y + 12, 88, 64);
+          ctx.fillStyle = "#fff4ed";
+          ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(it.cn.slice(0, 10), x + 87, y + 98);
+          ctx.textAlign = "left";
+        } else {
+          ctx.fillStyle = "#6c5d78";
+          ctx.font = "600 14px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+          ctx.fillText(`槽位 ${i + 1} 空`, x + 54, y + 66);
+        }
+      }
+
+      // Live KPI Strip
+      const kpis = [
+        ["最大生命", st.hp.toLocaleString(), "#98e1ad"],
+        ["物理等效血量", st.physEhp.toLocaleString(), "#98d4ff"],
+        ["魔法等效血量", st.magEhp.toLocaleString(), "#ceb1ff"],
+        ["估算平A DPS", st.dps.toLocaleString(), "#ffbd80"],
+        ["攻击 / 护甲", `${st.atk} / ${st.armor}`, "#fff4ed"],
+        ["三围 力/敏/智", `${st.str}/${st.agi}/${st.intel}`, "#fff4ed"],
+      ];
+      kpis.forEach(([lbl, val, col], i) => {
+        const x = 44 + i * 186;
+        const y = 356;
+        ctx.fillStyle = "rgba(14, 16, 28, 0.92)";
+        ctx.fillRect(x, y, 174, 96);
+        ctx.strokeStyle = "rgba(255, 189, 128, 0.25)";
+        ctx.strokeRect(x, y, 174, 96);
+        ctx.fillStyle = "#8e7c99";
+        ctx.font = "600 13px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+        ctx.fillText(lbl, x + 14, y + 28);
+        ctx.fillStyle = col;
+        ctx.font = `900 ${String(val).length >= 9 ? 20 : 25}px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif`;
+        ctx.fillText(val, x + 14, y + 68);
+      });
+
+      // Souvenirs Row
+      ctx.fillStyle = "#ceb1ff";
+      ctx.font = "bold 17px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.fillText("搭配纪念品：", 44, 502);
+      const relicNames = bpState.relics.map((rid) => ENTRY_MAP[rid]?.title || rid);
+      ctx.fillStyle = "#fff4ed";
+      ctx.font = "700 18px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.fillText(relicNames.length ? relicNames.join("  ·  ") : "自由搭配", 156, 502);
+
+      // Footer Branding
+      ctx.fillStyle = "#8e7c99";
+      ctx.font = "600 15px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.fillText("迷幻奇境全能资料库 · https://dota2midway.site · KOOK 开黑 ID: 43627612", 44, 578);
+
+      const url = canvas.toDataURL("image/png");
+      if ($("bp-card-preview")) $("bp-card-preview").src = url;
+      if ($("bp-download-png")) {
+        $("bp-download-png").href = url;
+        $("bp-download-png").download = `dota2midway_${h.slug}_lv${bpState.level}.png`;
+      }
+      if ($("build-card-backdrop")) $("build-card-backdrop").classList.add("open");
+    }
+
+    $("bp-export-img")?.addEventListener("click", exportBuildCardPNG);
+    $("close-build-card")?.addEventListener("click", () => $("build-card-backdrop")?.classList.remove("open"));
+    $("build-card-backdrop")?.addEventListener("click", (ev) => {
+      if (ev.target === $("build-card-backdrop")) $("build-card-backdrop").classList.remove("open");
+    });
+    $("bp-reset")?.addEventListener("click", () => {
+      bpState.slots = ["", "", "", "", "", ""];
+      bpState.relics = [];
+      bpState.activeSlot = -1;
+      renderBP();
+    });
+    $("bp-copy-url")?.addEventListener("click", async () => {
+      const p = new URLSearchParams();
+      p.set("bp", bpState.hero);
+      p.set("lv", String(bpState.level));
+      const its = bpState.slots.filter(Boolean);
+      if (its.length) p.set("items", its.join(","));
+      if (bpState.relics.length) p.set("relics", bpState.relics.join(","));
+      const fullUrl = `${location.origin}${location.pathname}?${p.toString()}#/builder`;
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        $("bp-copy-url").textContent = "已复制配装分享链接 ✓";
+        setTimeout(() => { $("bp-copy-url").textContent = "复制配装链接"; }, 1800);
+      } catch {
+        window.prompt("复制配装分享链接：", fullUrl);
+      }
+    });
+
+    window.__openBuildPlanner = (slug) => {
+      if (!HERO_MAP[slug]) return;
+      bpState.hero = slug;
+      bpState.slots = ["", "", "", "", "", ""];
+      bpState.relics = ALL_RELICS.filter((r) => r.hero === slug && r.exclusive).slice(0, 2).map((r) => r.id);
+      bpState.activeSlot = 0;
+      renderBP();
+      navigateTo("builder");
+    };
+
+    renderBP();
   }
 
   init().catch((err) => { $("result-meta").textContent = "加载 catalog.json 失败：" + err.message; });

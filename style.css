@@ -4694,3 +4694,407 @@ details.hh-relic-card[open] .hh-relic-preview { display: none; }
   .ug-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .npc-grid, .mb-grid { grid-template-columns: 1fr; }
 }
+
+/* =========================================================================
+   AAA Visual Craft Overhaul — SVG Nav, Key Art Hero Stage, Build Planner,
+   Hero Abilities & Stats, Boss Portraits, Tool Icons, Champions Strip
+   ========================================================================= */
+.nav-ico {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  opacity: 0.88;
+}
+.nav a,
+.nav-drop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  padding: 6px 9px;
+}
+.top-inner { gap: 10px; }
+@media (max-width: 1220px) {
+  .nav a, .nav-drop-btn { font-size: 12.5px; padding: 5px 7px; gap: 4px; }
+  .nav-ico { width: 13px; height: 13px; }
+  .icon-pill-btn { padding: 5px 9px; font-size: 12px; }
+}
+@media (max-width: 1080px) {
+  .nav { display: none; }
+  .mobile-subnav { display: flex; }
+}
+
+/* Dark Carnival Key Art Stage Hero */
+.stage-frame.has-keyart {
+  background-image:
+    linear-gradient(96deg, rgba(16, 11, 25, 0.96) 0%, rgba(18, 12, 28, 0.9) 46%, rgba(20, 12, 30, 0.48) 78%, rgba(16, 10, 24, 0.72) 100%),
+    linear-gradient(180deg, rgba(16, 10, 24, 0.32) 0%, rgba(15, 11, 24, 0.88) 100%),
+    url("art/stage_hero_bg.jpg");
+  background-size: cover;
+  background-position: right center;
+}
+.stage-body-left {
+  text-align: left;
+  padding: 32px 32px 26px;
+}
+.stage-body-left .stage-sub {
+  margin: 0 0 18px;
+  max-width: 650px;
+}
+.stage-pills-left {
+  justify-content: flex-start;
+  margin-bottom: 24px;
+}
+
+/* Official Boss & Tool Portraits */
+.boss-portrait-stack {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.boss-banner-ico {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 189, 128, 0.55);
+  background: #0c0e18;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.boss-banner-ico.is-alt {
+  margin-left: -14px;
+  border-color: rgba(255, 138, 155, 0.65);
+}
+.boss-banner-ico.is-agh {
+  border-color: rgba(152, 212, 255, 0.65);
+}
+.mb-boss-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.mb-boss-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 189, 128, 0.42);
+  background: #0c0e18;
+  flex-shrink: 0;
+}
+.tool-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 11px;
+  margin-bottom: 18px;
+}
+.tool-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 13px 14px;
+}
+.tool-card-ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 189, 128, 0.4);
+  background: #0c0e18;
+  flex-shrink: 0;
+}
+
+/* Real Dota 2 Item Icons inside Hero Hub Radar + Hero Stats & Abilities */
+.hh-radar-ico {
+  width: 22px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 3px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.hh-radar-chip.is-missing .hh-radar-ico {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.hh-basestats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.hh-bstat {
+  background: rgba(12, 14, 24, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.hh-bstat span { display: block; font-size: 10.5px; color: var(--dim); }
+.hh-bstat strong { font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hh-bstat small { display: block; font-size: 10.5px; color: var(--muted); }
+
+.hh-abilities-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 9px;
+}
+.hh-ability-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: rgba(13, 16, 28, 0.8);
+  border: 1px solid var(--line);
+}
+.hh-ability-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 189, 128, 0.32);
+  flex-shrink: 0;
+  background: #0c0e18;
+}
+.hh-ability-name { font-size: 13px; font-weight: 800; color: var(--ink); }
+.hh-ability-desc {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Leaderboard Reigning Champions Strip */
+.lb-champ-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.lb-champ-card {
+  background: rgba(16, 18, 30, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 12px;
+  cursor: pointer;
+  display: grid;
+  gap: 4px;
+  transition: border-color 0.14s ease, transform 0.12s ease;
+}
+.lb-champ-card:hover {
+  border-color: rgba(255, 189, 128, 0.55);
+  transform: translateY(-2px);
+}
+.lb-champ-lbl { font-size: 11px; font-weight: 700; color: var(--dim); }
+.lb-champ-val { font-size: 17px; font-weight: 900; color: var(--hot); line-height: 1.15; }
+.lb-champ-sub { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* =========================================================================
+   Interactive Hero Build Planner (#build-planner)
+   ========================================================================= */
+.bp-layout {
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: 18px;
+  align-items: start;
+}
+.bp-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: grid;
+  gap: 16px;
+}
+.bp-panel.is-sticky {
+  position: sticky;
+  top: 82px;
+  border-color: rgba(255, 189, 128, 0.36);
+}
+.bp-hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.bp-hero-sel-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 240px;
+}
+.bp-level-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: rgba(11, 13, 22, 0.78);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.bp-level-box input[type="range"] { width: 110px; accent-color: var(--hot); }
+
+.bp-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.bp-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border-radius: 11px;
+  background: rgba(12, 14, 24, 0.82);
+  border: 1px dashed rgba(148, 163, 184, 0.32);
+  cursor: pointer;
+  min-height: 62px;
+  text-align: left;
+  color: var(--dim);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.bp-slot:hover { border-color: rgba(255, 189, 128, 0.6); color: var(--ink); }
+.bp-slot.is-active { border-style: solid; border-color: var(--hot); background: rgba(255, 189, 128, 0.1); }
+.bp-slot.is-filled { border-style: solid; border-color: rgba(152, 212, 255, 0.4); color: var(--ink); }
+.bp-slot img { width: 44px; height: 32px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+.bp-slot-rm {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 100, 120, 0.22);
+  color: var(--red);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bp-slot-rm:hover { background: var(--red); color: #160c14; }
+
+.bp-picker-drawer {
+  background: rgba(10, 12, 22, 0.88);
+  border: 1px solid rgba(255, 189, 128, 0.35);
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.bp-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 7px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.bp-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(22, 20, 34, 0.85);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.bp-pick-item:hover { border-color: var(--hot); background: rgba(255, 189, 128, 0.12); }
+.bp-pick-item img { width: 34px; height: 25px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+
+.bp-relic-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.bp-relic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: rgba(14, 16, 26, 0.8);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bp-relic-btn img { width: 20px; height: 20px; border-radius: 4px; object-fit: cover; }
+.bp-relic-btn.active {
+  background: rgba(206, 177, 255, 0.18);
+  border-color: var(--violet);
+  color: var(--ink);
+}
+
+.bp-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.bp-kpi {
+  background: rgba(11, 13, 22, 0.82);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 11px;
+}
+.bp-kpi span { display: block; font-size: 11px; color: var(--dim); }
+.bp-kpi strong { display: block; font-size: 18px; font-weight: 900; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.bp-kpi small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+.bp-kpi.is-hp strong { color: var(--green); }
+.bp-kpi.is-dps strong { color: var(--hot); }
+.bp-kpi.is-ehp strong { color: var(--blue); }
+.bp-kpi.is-mag strong { color: var(--violet); }
+
+.bp-gem-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  background: rgba(11, 13, 22, 0.72);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px 13px;
+}
+.bp-gem-ctrl { display: grid; gap: 5px; font-size: 12px; color: var(--muted); font-weight: 700; }
+.bp-gem-ctrl input[type="range"] { width: 100%; accent-color: var(--hot); }
+
+@media (max-width: 1120px) {
+  .lb-champ-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bp-layout { grid-template-columns: 1fr; }
+  .bp-panel.is-sticky { position: static; }
+}
+@media (max-width: 720px) {
+  .hh-basestats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bp-slots-grid, .bp-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bp-gem-bar { grid-template-columns: 1fr; }
+  .lb-champ-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-body-left { padding: 22px 16px 20px; }
+  .brand-ver { display: none; }
+  .top-inner { gap: 6px; padding: 0 12px; }
+  .brand { font-size: 14px; gap: 5px; }
+  .top-actions { gap: 5px; }
+  .icon-pill-btn { padding: 4px 8px; font-size: 11.5px; gap: 4px; }
+  .quick-search-trigger span,
+  .quick-search-trigger kbd { display: none; }
+  #toggle-en { display: none; }
+}
