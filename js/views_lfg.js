@@ -880,6 +880,8 @@
         #view-lfg .lfg-card { padding: 14px; }
         #view-lfg .lfg-card-actions > * { flex: 1 1 auto; justify-content: center; }
         #view-lfg .lfg-voice-row { flex-direction: column; align-items: stretch; }
+        #view-lfg .lfg-sub-sep { display: none; }
+        #view-lfg .lfg-sub-line { gap: 4px 10px; }
       }
     `;
     document.head.appendChild(style);
@@ -1142,7 +1144,7 @@
         ${heroes.map((h) => {
           const isSel = selectedSlugs.includes(h.slug);
           return `<button type="button" class="lfg-hpick-btn${isSel ? ' is-selected' : ''}" ${dataAttr}="${DC.esc(h.slug)}" aria-pressed="${isSel}">
-            ${h.icon ? `<img src="${DC.esc(h.icon)}" alt="" loading="lazy">` : ''}
+            ${h.icon ? `<img src="${DC.esc(h.icon)}" alt="" decoding="async">` : ''}
             <span>${DC.esc(h.cn)}</span>
           </button>`;
         }).join('')}
@@ -1188,7 +1190,7 @@
               </div>
               <div class="lfg-sub-line">
                 <span>${DC.esc(r.server || '完美世界国服')}</span>
-                ${r.boss_target ? `<span>·</span><span>🎯 ${DC.esc(r.boss_target)}</span>` : ''}
+                ${r.boss_target ? `<span class="lfg-sub-sep">·</span><span>🎯 ${DC.esc(r.boss_target)}</span>` : ''}
               </div>
             </div>
           </div>
@@ -1251,7 +1253,7 @@
             </div>
             <div class="lfg-sub-line">
               <span>${DC.esc(c.server || '完美世界国服')}</span>
-              ${c.play_hours ? `<span>·</span><span>🕒 ${DC.esc(c.play_hours)}</span>` : ''}
+              ${c.play_hours ? `<span class="lfg-sub-sep">·</span><span>🕒 ${DC.esc(c.play_hours)}</span>` : ''}
             </div>
           </div>
           <span class="lfg-progress-pill">当前 难${curD} → 目标 难${tgtD}</span>
