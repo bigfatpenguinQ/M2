@@ -1,0 +1,2289 @@
+/* ============================================================================
+   Dota 2 Midway of Madness — Views: Hero Hall (#/heroes) & 4-Hero Comp (#/comp)
+   dota2midway.site · js/views_heroes_comp.js
+   Registers: 'heroes', 'comp'
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  // Exact hero slug -> 2K loading screen art map (verified zero-404 files in art/loading/)
+  const HERO_LOADING_BG = {
+    axe: 'art/loading/axe.webp',
+    bex: 'art/loading/bex_and_bogg.webp',
+    legion_commander: 'art/loading/legioncommander.webp',
+    oracle: 'art/loading/oracle.webp',
+  };
+
+  // 10 Verified Crucial High-Difficulty Lifesaver & Team Aura/DPS Items in catalog.json
+  const KEY_DIFFICULTY_ITEMS = [
+    { id: 'item_dc_arcanists_armor', role: '全队护甲+反伤屏障（高层核心）', priority: 'defense' },
+    { id: 'item_pipe', role: '全队魔抗+450魔法吸收盾', priority: 'defense' },
+    { id: 'item_crimson_guard', role: '全队物理格挡减伤盾', priority: 'defense' },
+    { id: 'item_guardian_greaves', role: '全队群体驱散+奶+回蓝光环', priority: 'sustain' },
+    { id: 'item_dc_boots_of_bearing', role: '全队爆发移速攻速+免疫减速', priority: 'utility' },
+    { id: 'item_solar_crest', role: '单体厚盾+攻速护甲保C神器', priority: 'sustain' },
+    { id: 'item_mage_slayer', role: '压制 Boss 40% 技能伤害', priority: 'debuff' },
+    { id: 'item_assault', role: '全队攻速护甲+Boss群体减甲', priority: 'offense' },
+    { id: 'item_shivas_guard', role: '群体降疗+魔法易伤+减攻速', priority: 'debuff' },
+    { id: 'item_vladmir', role: '全队物理吸血+18%攻击光环', priority: 'offense' },
+  ];
+
+  // Curated High-Difficulty Flagship Presets (100% verified 31-roster slugs)
+  const CURATED_COMPS = [
+    {
+      label: '马尔斯+炮台护甲流',
+      tag: '高层稳健',
+      slugs: ['mars', 'sniper', 'lina', 'oracle'],
+    },
+    {
+      label: '双炮台爆破流',
+      tag: '速清爆发',
+      slugs: ['lina', 'gyrocopter', 'legion_commander', 'marci'],
+    },
+    {
+      label: '阿哈利姆高难攻坚队',
+      tag: 'Boss专精',
+      slugs: ['arc_warden', 'legion_commander', 'shredder', 'oracle'],
+    },
+  ];
+
+  const RARITY_TIERS = [
+    { label: '普通', cls: 'rarity-common' },
+    { label: '罕见', cls: 'rarity-uncommon' },
+    { label: '稀有', cls: 'rarity-rare' },
+    { label: '传说', cls: 'rarity-legendary' },
+  ];
+
+  // Compact hero short names for crisp #/comp preset pills (zero awkward wrapping)
+  const HERO_SHORT_NAMES = {
+    lina: '火女',
+    sniper: '火枪',
+    troll_warlord: '巨魔',
+    legion_commander: '军团',
+    gyrocopter: '飞机',
+    mars: '马尔斯',
+    oracle: '神谕',
+    arc_warden: '电狗',
+    shredder: '伐木机',
+    marci: '玛西',
+    crystal_maiden: '冰女',
+    keeper_of_the_light: '光法',
+    spirit_breaker: '白牛',
+    dawnbreaker: '大锤',
+    void_spirit: '紫猫',
+    venomancer: '剧毒',
+    dark_seer: '黑贤',
+    hoodwink: '松鼠',
+    windrunner: '风行',
+    snapfire: '老奶奶',
+    techies: '炸弹人',
+    dazzle: '暗牧',
+    invoker: '卡尔',
+    mirana: '白虎',
+    kunkka: '船长',
+    muerta: '奶绿',
+    ursa: '拍拍',
+    axe: '斧王',
+    kez: '凯',
+    bex: '贝格',
+    largo: '蛤蟆',
+  };
+
+  function heroShortName(slug) {
+    if (HERO_SHORT_NAMES[slug]) return HERO_SHORT_NAMES[slug];
+    const h = window.DC && window.DC.heroBySlug ? window.DC.heroBySlug[slug] : null;
+    return h ? h.cn : slug;
+  }
+
+  // --------------------------------------------------------------------------
+  // Scoped Styles (injected once using theater.css tokens)
+  // --------------------------------------------------------------------------
+  function injectStyles() {
+    if (document.getElementById('dc-style-hc')) return;
+    const style = document.createElement('style');
+    style.id = 'dc-style-hc';
+    style.textContent = `
+      /* ===== HEROES VIEW (#/heroes) — ABOVE THE FOLD LAYOUT ===== */
+      .hc-heroes-split {
+        display: grid;
+        grid-template-columns: 252px minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+      .hc-rail {
+        position: sticky;
+        top: calc(var(--canopy-h) + var(--header-h) + 12px);
+        max-height: calc(100vh - var(--canopy-h) - var(--header-h) - 24px);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(180deg, rgba(26, 18, 40, 0.94), rgba(16, 10, 27, 0.96));
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-card);
+      }
+      .hc-rail-attrs {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .hc-rail-attr-btn {
+        height: 26px;
+        padding: 0 2px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text-dim);
+        font-size: 11px;
+        font-weight: 700;
+        transition: all 0.14s ease;
+      }
+      .hc-rail-attr-btn:hover {
+        border-color: var(--border-strong);
+        color: var(--text);
+      }
+      .hc-rail-attr-btn.is-active {
+        color: #160e22;
+        background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+        border-color: var(--gold-bright);
+      }
+      .hc-rail-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: max-content;
+        align-content: start;
+        gap: 6px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 2px 3px 4px 1px;
+      }
+      .hc-rail-item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        border-radius: 8px;
+        overflow: hidden;
+        padding: 0;
+        border: 1px solid rgba(229, 193, 107, 0.2);
+        background: var(--bg-elev);
+        cursor: pointer;
+        transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+      }
+      .hc-rail-item:hover {
+        border-color: var(--gold);
+        transform: translateY(-2px);
+      }
+      .hc-rail-item.is-active {
+        border-color: var(--gold-bright);
+        box-shadow: 0 0 0 2px rgba(247, 220, 148, 0.78), 0 6px 16px rgba(229, 193, 107, 0.26);
+      }
+      .hc-rail-item img {
+        width: 100%;
+        height: 68px;
+        display: block;
+        flex-shrink: 0;
+        object-fit: cover;
+        object-position: center top;
+      }
+      .hc-rail-item-name {
+        display: block;
+        padding: 4px 3px;
+        background: rgba(13, 8, 22, 0.94);
+        border-top: 1px solid rgba(229, 193, 107, 0.14);
+        font-size: 10.5px;
+        line-height: 1.25;
+        font-weight: 700;
+        color: var(--text);
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .hc-rail-wr {
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        padding: 0 4px;
+        border-radius: 4px;
+        background: rgba(11, 7, 18, 0.84);
+        font-size: 9px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Mobile Horizontal Avatar Strip (< 1024px) */
+      .hc-mobile-strip-wrap {
+        display: none;
+        margin-bottom: 12px;
+      }
+      .hc-mobile-strip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 6px 2px 8px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+      }
+      .hc-mob-chip {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        flex-shrink: 0;
+        width: 58px;
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(24, 16, 38, 0.88);
+        color: var(--text-dim);
+        font-size: 10.5px;
+        font-weight: 600;
+        transition: all 0.14s ease;
+      }
+      .hc-mob-chip img {
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        object-fit: cover;
+        object-position: center top;
+      }
+      .hc-mob-chip span {
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .hc-mob-chip.is-active {
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.16);
+        color: var(--gold-bright);
+        box-shadow: 0 0 0 1px var(--gold-bright);
+      }
+
+      /* Atmospheric Hero Banner */
+      .hc-main {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .hc-banner {
+        position: relative;
+        padding: 22px 24px;
+        background-size: cover;
+        background-position: center 22%;
+        border: 1px solid rgba(229, 193, 107, 0.36);
+      }
+      .hc-banner-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(95deg, rgba(11, 7, 18, 0.94) 0%, rgba(16, 10, 28, 0.84) 55%, rgba(11, 7, 18, 0.72) 100%),
+          linear-gradient(180deg, rgba(11, 7, 18, 0.32) 0%, rgba(11, 7, 18, 0.88) 100%);
+        pointer-events: none;
+      }
+      .hc-banner-inner {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 20px;
+        align-items: center;
+      }
+      .hc-portrait-frame {
+        width: 132px;
+        aspect-ratio: 142 / 188;
+        flex-shrink: 0;
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        border: 2px solid rgba(229, 193, 107, 0.65);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72), var(--shadow-gold-glow);
+        background: var(--bg-elev);
+      }
+      .hc-portrait-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+      }
+      .hc-banner-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .hc-hero-h1 {
+        font-family: var(--font-display);
+        font-size: clamp(22px, 2.5vw, 30px);
+        font-weight: 800;
+        color: var(--gold-bright);
+        line-height: 1.2;
+      }
+      .hc-banner-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 2px;
+      }
+      .hc-mini-kpi {
+        padding: 8px 11px;
+        border-radius: var(--radius-sm);
+        background: rgba(11, 7, 18, 0.68);
+        border: 1px solid rgba(229, 193, 107, 0.22);
+        backdrop-filter: blur(8px);
+      }
+      .hc-mini-kpi-l {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+      .hc-mini-kpi-v {
+        font-family: var(--font-display);
+        font-size: 17px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+        line-height: 1.2;
+        margin-top: 2px;
+      }
+
+      /* Curated Guidance 3-Col Card */
+      .hc-guide-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .hc-guide-col {
+        padding: 14px 15px;
+        border-radius: var(--radius-sm);
+        background: rgba(11, 7, 18, 0.52);
+        border: 1px solid var(--border-subtle);
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--text-dim);
+      }
+      .hc-guide-col.is-pro { border-top: 2px solid var(--emerald); }
+      .hc-guide-col.is-con { border-top: 2px solid var(--crimson-bright); }
+      .hc-guide-col.is-tip { border-top: 2px solid var(--gold); }
+      .hc-guide-title {
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* Base Stats + Live Top 8 Items */
+      .hc-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .hc-stat-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 11px;
+        border-radius: var(--radius-xs);
+        background: rgba(11, 7, 18, 0.52);
+        border: 1px solid var(--border-subtle);
+        font-size: 12.5px;
+      }
+      .hc-stat-box .k { color: var(--text-muted); }
+      .hc-stat-box .v { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+
+      .hc-top-items-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .hc-meta-item-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 8px 6px;
+        border-radius: var(--radius-sm);
+        background: rgba(11, 7, 18, 0.56);
+        border: 1px solid var(--border);
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .hc-meta-item-card:hover {
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.1);
+        transform: translateY(-2px);
+      }
+      .hc-meta-item-card img {
+        width: 44px;
+        height: 33px;
+        border-radius: 5px;
+        object-fit: cover;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .hc-meta-item-name {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text);
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .hc-meta-item-stats {
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Abilities Grid */
+      .hc-abilities-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .hc-ab-card {
+        padding: 15px 16px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(180deg, rgba(28, 19, 44, 0.92), rgba(18, 12, 29, 0.96));
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .hc-ab-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+      }
+      .hc-ab-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 9px;
+        object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.42);
+        background: var(--bg-elev);
+        flex-shrink: 0;
+      }
+      .hc-ab-title {
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--gold-bright);
+        line-height: 1.25;
+      }
+      .hc-ab-desc {
+        font-size: 12.5px;
+        color: var(--text-dim);
+        line-height: 1.58;
+        white-space: pre-line;
+      }
+      .hc-ab-vals {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px 10px;
+        padding: 8px 10px;
+        border-radius: var(--radius-xs);
+        background: rgba(11, 7, 18, 0.5);
+        font-size: 11.5px;
+      }
+      .hc-ab-val-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      /* Shop Pool Grid */
+      .hc-shop-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 10px;
+      }
+      .hc-shop-item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        padding: 10px 11px;
+        border-radius: var(--radius-sm);
+        background: rgba(24, 16, 38, 0.88);
+        border: 1px solid var(--border);
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+      .hc-shop-item:hover {
+        border-color: var(--gold);
+        background: rgba(229, 193, 107, 0.09);
+        transform: translateY(-2px);
+      }
+      .hc-shop-item-head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .hc-shop-item img {
+        width: 42px;
+        height: 31px;
+        border-radius: 5px;
+        object-fit: cover;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        flex-shrink: 0;
+      }
+      .hc-shop-item-name {
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--text);
+        line-height: 1.25;
+      }
+      .hc-ov-dot {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--cyan);
+        background: var(--cyan-soft);
+        border: 1px solid rgba(56, 217, 245, 0.42);
+      }
+
+      /* Relics & 4-Tier Augments */
+      .hc-relic-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 12px;
+      }
+      .hc-relic-card {
+        padding: 13px 14px;
+        border-radius: var(--radius-sm);
+        background: rgba(24, 16, 38, 0.88);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .hc-relic-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .hc-relic-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 8px;
+        object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.36);
+        background: var(--bg-elev);
+        flex-shrink: 0;
+      }
+      .hc-tier-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: rgba(11, 7, 18, 0.5);
+        font-size: 12px;
+      }
+      .hc-tier-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .hc-tier-pill {
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid;
+      }
+
+      /* ===== COMP VIEW (#/comp) ===== */
+      .cp-presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .cp-preset-btn {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(24, 16, 38, 0.86);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: all 0.16s ease;
+      }
+      .cp-preset-btn > span {
+        white-space: nowrap;
+      }
+      .cp-preset-btn:hover {
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.14);
+        transform: translateY(-1px);
+      }
+      .cp-preset-btn.is-active {
+        border-color: var(--gold-bright);
+        background: linear-gradient(135deg, rgba(229, 193, 107, 0.24), rgba(229, 193, 107, 0.1));
+        color: var(--gold-bright);
+      }
+
+      .cp-slots-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .cp-slot-card {
+        position: relative;
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        background: linear-gradient(180deg, rgba(31, 21, 50, 0.92), rgba(16, 10, 27, 0.96));
+        border: 2px solid rgba(229, 193, 107, 0.28);
+        box-shadow: var(--shadow-card);
+        cursor: pointer;
+        text-align: left;
+        padding: 0;
+        transition: all 0.2s var(--ease-out);
+      }
+      .cp-slot-card:hover {
+        border-color: var(--gold);
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-elev), var(--shadow-gold-glow);
+      }
+      .cp-slot-card.is-editing {
+        border-color: var(--gold-bright);
+        box-shadow: 0 0 0 3px rgba(247, 220, 148, 0.45), var(--shadow-gold-glow);
+      }
+      .cp-slot-media {
+        position: relative;
+        aspect-ratio: 142 / 150;
+        overflow: hidden;
+        background: var(--bg-elev);
+      }
+      .cp-slot-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+        transition: transform 0.3s ease;
+      }
+      .cp-slot-card:hover .cp-slot-media img {
+        transform: scale(1.05);
+      }
+      .cp-slot-vignette {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(11, 7, 18, 0.38) 0%, transparent 40%, rgba(11, 7, 18, 0.96) 100%);
+      }
+      .cp-slot-num {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: rgba(11, 7, 18, 0.84);
+        border: 1px solid rgba(229, 193, 107, 0.45);
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--gold-bright);
+      }
+      .cp-slot-swap {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(229, 193, 107, 0.18);
+        border: 1px solid rgba(229, 193, 107, 0.48);
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--gold-bright);
+        backdrop-filter: blur(6px);
+      }
+      .cp-slot-body {
+        padding: 11px 12px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .cp-slot-name {
+        font-family: var(--font-display);
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--text);
+        line-height: 1.2;
+      }
+
+      /* Inline Hero Picker Drawer */
+      .cp-picker-box {
+        margin-top: 14px;
+        padding: 16px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(180deg, rgba(28, 19, 46, 0.98), rgba(16, 10, 28, 0.98));
+        border: 1px solid var(--gold);
+        box-shadow: var(--shadow-elev);
+      }
+      .cp-picker-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .cp-pick-btn {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 5px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: rgba(11, 7, 18, 0.56);
+        color: var(--text);
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .cp-pick-btn:hover {
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.12);
+        transform: translateY(-2px);
+      }
+      .cp-pick-btn.is-in-squad {
+        border-color: rgba(52, 211, 153, 0.55);
+        background: rgba(52, 211, 153, 0.1);
+      }
+      .cp-pick-btn.is-current {
+        border-color: var(--gold-bright);
+        box-shadow: 0 0 0 2px rgba(247, 220, 148, 0.65);
+      }
+      .cp-pick-btn img {
+        width: 52px;
+        height: 52px;
+        border-radius: 7px;
+        object-fit: cover;
+        object-position: center top;
+      }
+      .cp-pick-btn span {
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Balance Radar & Coverage Matrix */
+      .cp-radar-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .cp-radar-card {
+        padding: 12px 13px;
+        border-radius: var(--radius-sm);
+        background: rgba(24, 16, 38, 0.88);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .cp-radar-val {
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .cp-meta-match-banner {
+        margin-top: 12px;
+        padding: 13px 16px;
+        border-radius: var(--radius-sm);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .cp-meta-match-banner.is-found {
+        background: linear-gradient(135deg, rgba(52, 211, 153, 0.14), rgba(229, 193, 107, 0.14));
+        border: 1px solid rgba(52, 211, 153, 0.48);
+      }
+      .cp-meta-match-banner.is-custom {
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid var(--border);
+      }
+
+      .cp-matrix-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .cp-matrix-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 13px;
+        border-radius: var(--radius-sm);
+        background: rgba(24, 16, 38, 0.88);
+        border: 1px solid var(--border);
+      }
+      .cp-matrix-row.is-covered {
+        border-left: 3px solid var(--emerald);
+      }
+      .cp-matrix-row.is-missing {
+        border-left: 3px solid var(--crimson-bright);
+        background: rgba(46, 16, 28, 0.42);
+      }
+      .cp-matrix-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        text-align: left;
+        cursor: pointer;
+      }
+      .cp-matrix-item img {
+        width: 42px;
+        height: 31px;
+        border-radius: 5px;
+        object-fit: cover;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        flex-shrink: 0;
+      }
+      .cp-cov-carriers {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .cp-carrier-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 7px 2px 3px;
+        border-radius: 999px;
+        background: rgba(52, 211, 153, 0.12);
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .cp-carrier-pill img {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .cp-carrier-pill.is-via {
+        background: rgba(56, 217, 245, 0.11);
+        border-color: rgba(56, 217, 245, 0.38);
+      }
+      .cp-carrier-pill.is-lto {
+        background: rgba(251, 191, 36, 0.11);
+        border-color: rgba(251, 191, 36, 0.42);
+      }
+
+      /* Smart 4-Player Shopping Assignment */
+      .cp-assign-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .cp-assign-card {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        padding: 15px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(180deg, rgba(28, 19, 44, 0.92), rgba(17, 11, 28, 0.96));
+        border: 1px solid var(--border);
+      }
+      .cp-assign-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 9px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .cp-assign-head img {
+        width: 42px;
+        height: 42px;
+        border-radius: 9px;
+        object-fit: cover;
+        object-position: center top;
+        border: 1px solid rgba(229, 193, 107, 0.45);
+      }
+      .cp-assign-sec-title {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: var(--gold);
+        margin-bottom: 6px;
+      }
+
+      @media (max-width: 1023px) {
+        .hc-heroes-split {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .hc-rail {
+          display: none;
+        }
+        .hc-mobile-strip-wrap {
+          display: block;
+        }
+        .cp-radar-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .cp-assign-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 820px) {
+        .hc-banner-inner {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .hc-portrait-frame {
+          width: 104px;
+        }
+        .hc-banner-kpis {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .hc-guide-grid,
+        .hc-abilities-grid,
+        .cp-matrix-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .hc-top-items-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .cp-slots-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 640px) {
+        .hc-banner { padding: 16px; }
+        .cp-radar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .cp-assign-grid { grid-template-columns: minmax(0, 1fr); }
+        .cp-matrix-row { flex-direction: column; align-items: flex-start; }
+        .cp-cov-carriers { justify-content: flex-start; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  // --------------------------------------------------------------------------
+  // State
+  // --------------------------------------------------------------------------
+  const heroViewState = {
+    railAttr: 'all', // all | str | agi | int | universal
+    railQuery: '',
+    shopTab: 'all',  // all | core | antique | lto | stat_gem | active_gem
+    relicTab: 'exclusive', // exclusive | shared | skill_affix | relic_affix
+  };
+
+  const compState = {
+    squad: ['lina', 'sniper', 'troll_warlord', 'legion_commander'],
+    editingSlot: -1, // 0..3 when picker is open, -1 when closed
+    pickerAttr: 'all',
+    pickerQuery: '',
+  };
+
+  // --------------------------------------------------------------------------
+  // Helpers
+  // --------------------------------------------------------------------------
+  function normPct(val) {
+    if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
+    const n = Number(val);
+    return Math.abs(n) <= 1 && n !== 0 ? n * 100 : n;
+  }
+
+  function wrColor(wr) {
+    if (wr === null || wr === undefined) return 'var(--text-dim)';
+    const g = DC.meta && DC.meta.global_stats ? normPct(DC.meta.global_stats.clear_rate) : 32;
+    const pivot = g && g > 48 ? 54 : 32;
+    if (wr >= pivot + 2.2) return 'var(--emerald)';
+    if (wr >= pivot - 1.8) return 'var(--gold-bright)';
+    return 'var(--crimson-bright)';
+  }
+
+  function getHeroTopItems(slug) {
+    const hm = DC.getHeroMeta(slug);
+    if (hm && Array.isArray(hm.top_items) && hm.top_items.length) return hm.top_items;
+    const hid = DC.SLUG_TO_HERO_ID[slug];
+    if (hid && DC.meta && DC.meta.item_meta && DC.meta.item_meta[String(hid)]) {
+      return DC.meta.item_meta[String(hid)].top_items || [];
+    }
+    return [];
+  }
+
+  function getHeroTierBadge(slug) {
+    const heroes = (DC.data && DC.data.heroes) || [];
+    if (DC.meta && Array.isArray(DC.meta.hero_meta) && DC.meta.hero_meta.length) {
+      const rows = heroes.map((h) => {
+        const m = DC.getHeroMeta(h.slug);
+        return {
+          slug: h.slug,
+          wr: m ? normPct(m.winrate) || 0 : 0,
+          prLog: Math.log10((m ? normPct(m.pickrate) || 0.5 : 0.5) + 1),
+        };
+      });
+      const minWr = Math.min(...rows.map((r) => r.wr));
+      const maxWr = Math.max(...rows.map((r) => r.wr));
+      const minPr = Math.min(...rows.map((r) => r.prLog));
+      const maxPr = Math.max(...rows.map((r) => r.prLog));
+      rows.forEach((r) => {
+        const w = maxWr > minWr ? (r.wr - minWr) / (maxWr - minWr) : 0.5;
+        const p = maxPr > minPr ? (r.prLog - minPr) / (maxPr - minPr) : 0.5;
+        r.score = w * 0.72 + p * 0.28;
+      });
+      rows.sort((a, b) => b.score - a.score);
+      const idx = rows.findIndex((r) => r.slug === slug);
+      if (idx >= 0) {
+        if (idx < 4) return { tier: 'S+', cls: 'tier-badge-sp' };
+        if (idx < 10) return { tier: 'S', cls: 'tier-badge-s' };
+        if (idx < 18) return { tier: 'A', cls: 'tier-badge-a' };
+        if (idx < 25) return { tier: 'B', cls: 'tier-badge-b' };
+        return { tier: 'C', cls: 'tier-badge-c' };
+      }
+    }
+    const h = DC.heroBySlug[slug];
+    const hint = (h && h.guide && h.guide.tier_hint) || 'T1';
+    if (hint === 'T0') return { tier: 'S+', cls: 'tier-badge-sp' };
+    if (hint === 'T0.5') return { tier: 'S', cls: 'tier-badge-s' };
+    if (hint === 'T1') return { tier: 'A', cls: 'tier-badge-a' };
+    return { tier: 'B', cls: 'tier-badge-b' };
+  }
+
+  function cleanAbilityDesc(str) {
+    if (!str) return '';
+    return String(str).replace(/%[a-zA-Z0-9_]+%/g, '').replace(/\s{2,}/g, ' ').trim();
+  }
+
+  function getHeroShopPool(slug) {
+    const allShop = (DC.data && DC.data.shop_matrix && DC.data.shop_matrix.items) || [];
+    const out = [];
+    const seen = new Set();
+
+    allShop.forEach((it) => {
+      const isDirect = Array.isArray(it.direct_heroes) && it.direct_heroes.includes(slug);
+      const viaList = it.via_heroes && it.via_heroes[slug];
+      const isVia = Array.isArray(viaList) && viaList.length > 0;
+      const ltoList = it.lto_upgrade_heroes && it.lto_upgrade_heroes[slug];
+      const isLtoUp = Array.isArray(ltoList) && ltoList.length > 0;
+
+      if (isDirect || isVia || isLtoUp) {
+        seen.add(it.id);
+        const full = DC.itemById[it.id] || it;
+        out.push({
+          item: full,
+          isDirect,
+          isVia,
+          viaParents: isVia ? viaList : [],
+          isLtoUp,
+          isLtoGlobal: Boolean(full.lto_global),
+        });
+      }
+    });
+
+    // Also include hero.shop_items if any wasn't already covered
+    const h = DC.heroBySlug[slug];
+    ((h && h.shop_items) || []).forEach((si) => {
+      if (!seen.has(si.id) && DC.itemById[si.id]) {
+        seen.add(si.id);
+        out.push({
+          item: DC.itemById[si.id],
+          isDirect: true,
+          isVia: false,
+          viaParents: [],
+          isLtoUp: false,
+          isLtoGlobal: Boolean(DC.itemById[si.id].lto_global),
+        });
+      }
+    });
+
+    // Sort: direct antiques & high-cost items first
+    out.sort((a, b) => {
+      const aPri = (a.isDirect ? 0 : 1) * 100000 - (a.item.cost || 0);
+      const bPri = (b.isDirect ? 0 : 1) * 100000 - (b.item.cost || 0);
+      return aPri - bPri;
+    });
+    return out;
+  }
+
+  function heroItemAccess(itemId, slug) {
+    const it = DC.itemById[itemId];
+    if (!it) return null;
+    if (Array.isArray(it.direct_heroes) && it.direct_heroes.includes(slug)) {
+      return { mode: 'direct', label: '直出' };
+    }
+    if (it.via_heroes && Array.isArray(it.via_heroes[slug]) && it.via_heroes[slug].length) {
+      return { mode: 'via', label: '合成带出', parents: it.via_heroes[slug] };
+    }
+    if (it.lto_upgrade_heroes && Array.isArray(it.lto_upgrade_heroes[slug]) && it.lto_upgrade_heroes[slug].length) {
+      return { mode: 'lto', label: 'LTO升级' };
+    }
+    return null;
+  }
+
+  function classifySquadRoles(slug) {
+    const h = DC.heroBySlug[slug];
+    const rolesText = ((h && h.guide && h.guide.roles) || []).join(' ');
+    return {
+      phys: /物理|单体|攻速|破甲|吸血|站撸|双姿态|分身|机关枪|爆头/.test(rolesText) ||
+        ['sniper', 'troll_warlord', 'ursa', 'marci', 'kez', 'arc_warden', 'legion_commander', 'windrunner', 'gyrocopter', 'muerta'].includes(slug),
+      magic: /法核|法系|炮台|清场|AOE|弹射|召唤|蛇棒|范围|毒伤|纯粹/.test(rolesText) ||
+        ['lina', 'invoker', 'snapfire', 'techies', 'venomancer', 'shredder', 'hoodwink', 'keeper_of_the_light', 'kunkka', 'crystal_maiden', 'muerta', 'void_spirit', 'dark_seer'].includes(slug),
+      tank: /坦|肉盾|嘲讽|减伤|护卫|盾|冲锋|副坦|高甲/.test(rolesText) ||
+        ['mars', 'axe', 'shredder', 'kunkka', 'dawnbreaker', 'legion_commander', 'spirit_breaker', 'ursa', 'bex'].includes(slug),
+      save: /辅|奶|保命|免死|驱散|救人|光环|减CD|回蓝|薄葬|歌辅/.test(rolesText) ||
+        ['oracle', 'dazzle', 'largo', 'crystal_maiden', 'keeper_of_the_light', 'dark_seer', 'dawnbreaker', 'marci', 'mirana'].includes(slug),
+    };
+  }
+
+  function addHeroToCompAndGo(slug) {
+    if (!DC.heroBySlug[slug]) return;
+    const sq = compState.squad.slice();
+    if (!sq.includes(slug)) {
+      sq[sq.length - 1] = slug;
+    }
+    compState.squad = sq;
+    DC.state.compSquad = sq.slice();
+    DC.toast(`已将「${DC.heroBySlug[slug].cn}」加入 4 人配阵`, 'success');
+    DC.navigate(`#/comp?heroes=${sq.join(',')}`);
+  }
+
+  // Expose public loadComp helper for views_home_meta.js & cross-view links
+  function registerCompBridge() {
+    if (!window.DC) return;
+    window.DC.loadComp = function (slugs) {
+      const clean = (Array.isArray(slugs) ? slugs : []).filter((s) => DC.heroBySlug[s]).slice(0, 4);
+      if (!clean.length) return;
+      while (clean.length < 4) {
+        const fallback = (DC.data.heroes || []).find((h) => !clean.includes(h.slug));
+        if (!fallback) break;
+        clean.push(fallback.slug);
+      }
+      compState.squad = clean;
+      compState.editingSlot = -1;
+      DC.state.compSquad = clean.slice();
+      DC.navigate(`#/comp?heroes=${clean.join(',')}`);
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // VIEW 3: Above-the-Fold Hero Hall (#/heroes & #/hero/<slug>)
+  // --------------------------------------------------------------------------
+  function renderHeroes(container, params = {}) {
+    injectStyles();
+    const allHeroes = (DC.data && DC.data.heroes ? DC.data.heroes : [])
+      .map((h) => DC.heroBySlug[h.slug])
+      .filter(Boolean);
+    if (!allHeroes.length) return;
+
+    const reqSlug = params.slug || DC.state.selectedHero || allHeroes[0].slug;
+    const hero = DC.heroBySlug[reqSlug] || allHeroes[0];
+    if (DC.state.selectedHero !== hero.slug) {
+      DC.state.selectedHero = hero.slug;
+      DC.saveState();
+    }
+
+    const attr = DC.ATTR_META[hero.primary_attr] || DC.ATTR_META.all;
+    const st = hero.stats || {};
+    const guide = hero.guide || null;
+    const meta = DC.getHeroMeta(hero.slug);
+    const wr = meta ? normPct(meta.winrate) : null;
+    const pr = meta ? normPct(meta.pickrate) : null;
+    const avgDur = meta ? Number(meta.avg_win_duration || 0) : 0;
+    const picks = meta ? Number(meta.picks || 0) : 0;
+    const tierInfo = getHeroTierBadge(hero.slug);
+    const topItems = getHeroTopItems(hero.slug).slice(0, 8);
+    const bgImg = HERO_LOADING_BG[hero.slug] || 'art/brand/curtain_bg.webp';
+
+    // Filtered Rail Heroes
+    const rql = heroViewState.railQuery.trim().toLowerCase();
+    const railHeroes = allHeroes.filter((h) => {
+      if (heroViewState.railAttr === 'universal') {
+        if ((h.primary_attr || 'all') !== 'all') return false;
+      } else if (heroViewState.railAttr !== 'all') {
+        if (h.primary_attr !== heroViewState.railAttr) return false;
+      }
+      if (rql) {
+        const hay = `${h.cn} ${h.en} ${h.slug} ${(h.aliases || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(rql)) return false;
+      }
+      return true;
+    });
+
+    // Hero Shop Pool & Tab Counts
+    const pool = getHeroShopPool(hero.slug);
+    const poolCounts = {
+      all: pool.length,
+      core: pool.filter((p) => p.item.kind === 'item' && (p.item.cost || 0) >= 2400).length,
+      antique: pool.filter((p) => p.item.kind === 'antique').length,
+      lto: pool.filter((p) => p.isLtoUp || p.isLtoGlobal).length,
+      stat_gem: pool.filter((p) => p.item.gem_rules && p.item.gem_rules.scales_stat).length,
+      active_gem: pool.filter((p) => p.item.gem_rules && p.item.gem_rules.scales_active).length,
+    };
+    const filteredPool = pool.filter((p) => {
+      if (heroViewState.shopTab === 'core') return p.item.kind === 'item' && (p.item.cost || 0) >= 2400;
+      if (heroViewState.shopTab === 'antique') return p.item.kind === 'antique';
+      if (heroViewState.shopTab === 'lto') return p.isLtoUp || p.isLtoGlobal;
+      if (heroViewState.shopTab === 'stat_gem') return Boolean(p.item.gem_rules && p.item.gem_rules.scales_stat);
+      if (heroViewState.shopTab === 'active_gem') return Boolean(p.item.gem_rules && p.item.gem_rules.scales_active);
+      return true;
+    });
+
+    // Relics & Augments
+    const allRelics = DC.entriesByCategory.relic || [];
+    const exclRelics = allRelics.filter((r) => r.exclusive && (r.hero === hero.slug || (Array.isArray(r.heroes) && r.heroes.includes(hero.slug))));
+    const sharedRelics = allRelics.filter((r) => !r.exclusive && Array.isArray(r.heroes) && r.heroes.includes(hero.slug));
+    const skillAffixes = (DC.entriesByCategory.hero || []).filter((e) => e.hero === hero.slug || (Array.isArray(e.heroes) && e.heroes.includes(hero.slug)));
+    const souvenirAffixes = (DC.entriesByCategory.souvenir || []).filter((e) => e.hero === hero.slug || (Array.isArray(e.heroes) && e.heroes.includes(hero.slug)));
+
+    const computedHp = (st.base_health || 200) + Math.round((st.base_str || 20) * 22);
+    const computedArmor = ((st.base_armor || 0) + (st.base_agi || 20) * 0.167).toFixed(1);
+
+    container.innerHTML = `
+      <!-- Mobile/Tablet Compact Horizontal Hero Strip (< 1024px) -->
+      <div class="hc-mobile-strip-wrap">
+        <div class="hc-mobile-strip" id="hc-mobile-strip">
+          ${allHeroes.map((h) => `
+            <button type="button" class="hc-mob-chip${h.slug === hero.slug ? ' is-active' : ''}" data-pick-hero="${DC.esc(h.slug)}">
+              <img src="${DC.esc(h.vert_icon || h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">
+              <span>${DC.esc(h.cn)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="hc-heroes-split">
+        <!-- Left Sticky Compact 31-Hero Rail (>= 1024px) -->
+        <aside class="hc-rail" aria-label="全 31 英雄快速切换">
+          <div class="flex-between">
+            <span class="text-gold" style="font-size:12px;font-weight:700">⚔️ 全 31 英雄</span>
+            <span class="text-muted" style="font-size:11px">${railHeroes.length} / 31</span>
+          </div>
+          <input type="search" id="hc-rail-search" class="dc-input" style="height:31px;font-size:12px"
+            placeholder="搜英雄 / 简称…" value="${DC.esc(heroViewState.railQuery)}">
+          <div class="hc-rail-attrs" id="hc-rail-attrs">
+            <button type="button" class="hc-rail-attr-btn${heroViewState.railAttr === 'all' ? ' is-active' : ''}" data-rattr="all">全部</button>
+            <button type="button" class="hc-rail-attr-btn${heroViewState.railAttr === 'str' ? ' is-active' : ''}" data-rattr="str" style="color:${heroViewState.railAttr === 'str' ? '' : 'var(--attr-str)'}">力</button>
+            <button type="button" class="hc-rail-attr-btn${heroViewState.railAttr === 'agi' ? ' is-active' : ''}" data-rattr="agi" style="color:${heroViewState.railAttr === 'agi' ? '' : 'var(--attr-agi)'}">敏</button>
+            <button type="button" class="hc-rail-attr-btn${heroViewState.railAttr === 'int' ? ' is-active' : ''}" data-rattr="int" style="color:${heroViewState.railAttr === 'int' ? '' : 'var(--attr-int)'}">智</button>
+            <button type="button" class="hc-rail-attr-btn${heroViewState.railAttr === 'universal' ? ' is-active' : ''}" data-rattr="universal" style="color:${heroViewState.railAttr === 'universal' ? '' : 'var(--attr-all)'}">全</button>
+          </div>
+          <div class="hc-rail-grid" id="hc-rail-grid">
+            ${railHeroes.map((h) => {
+              const hm = DC.getHeroMeta(h.slug);
+              const hwr = hm ? normPct(hm.winrate) : null;
+              return `
+                <button type="button" class="hc-rail-item${h.slug === hero.slug ? ' is-active' : ''}" data-pick-hero="${DC.esc(h.slug)}" ${DC.tipAttrs('hero', h.slug)}>
+                  <img src="${DC.esc(h.vert_icon || h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">
+                  ${hwr !== null ? `<span class="hc-rail-wr" style="color:${wrColor(hwr)}">${hwr.toFixed(0)}%</span>` : ''}
+                  <span class="hc-rail-item-name">${DC.esc(h.cn)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </aside>
+
+        <!-- Right Main Hero Profile Pane (STARTS IMMEDIATELY AT y = 0 ABOVE THE FOLD) -->
+        <div class="hc-main">
+          <!-- 1. Atmospheric Hero Banner -->
+          <section class="theater-frame hc-banner" style="background-image:url('${DC.esc(bgImg)}')">
+            <div class="hc-banner-scrim" aria-hidden="true"></div>
+            <div class="hc-banner-inner">
+              <div class="hc-portrait-frame">
+                <img src="${DC.esc(hero.vert_icon || hero.icon)}" alt="${DC.esc(hero.cn)}">
+              </div>
+              <div class="hc-banner-info">
+                <div class="flex-between" style="flex-wrap:wrap;gap:10px">
+                  <div>
+                    <div class="flex-wrap" style="gap:6px;margin-bottom:6px">
+                      <span class="tier-badge ${tierInfo.cls}">${tierInfo.tier}</span>
+                      <span class="attr-badge ${attr.cls}">${attr.cn}英雄</span>
+                      ${hero.isFree ? '<span class="unlock-badge is-free">初始免费</span>' : `<span class="unlock-badge is-cog">⚙ ${hero.unlockCost} 齿轮解锁</span>`}
+                      ${st.attack_type ? `<span class="tag-pill">${st.attack_type === 'Melee' ? '近战' : '远程'}</span>` : ''}
+                    </div>
+                    <h1 class="hc-hero-h1">${DC.nameHtml(hero)}</h1>
+                  </div>
+                  <div class="flex-wrap">
+                    <a href="#/builder/${DC.esc(hero.slug)}" class="btn-gold btn-sm">进入构筑模拟器 →</a>
+                    <button type="button" class="btn-ghost btn-sm" id="hc-add-comp-btn">加入4人配阵 →</button>
+                  </div>
+                </div>
+
+                ${guide && Array.isArray(guide.roles) && guide.roles.length ? `
+                  <div class="flex-wrap" style="gap:6px">
+                    ${guide.roles.map((role) => `<span class="tag-pill text-gold">${DC.esc(role)}</span>`).join('')}
+                  </div>
+                ` : ''}
+
+                <!-- Live 300k-Match Meta KPIs -->
+                <div class="hc-banner-kpis">
+                  <div class="hc-mini-kpi">
+                    <div class="hc-mini-kpi-l">全服真实胜率</div>
+                    <div class="hc-mini-kpi-v" style="color:${wrColor(wr)}">${wr !== null ? `${wr.toFixed(2)}%` : '同步中…'}</div>
+                  </div>
+                  <div class="hc-mini-kpi">
+                    <div class="hc-mini-kpi-l">出场率 · 样本量</div>
+                    <div class="hc-mini-kpi-v text-gold-bright">${pr !== null ? `${pr.toFixed(1)}%` : '—'} <span style="font-size:11px;font-family:var(--font-sans);color:var(--text-muted)">${picks ? DC.fmtCompact(picks) : ''}</span></div>
+                  </div>
+                  <div class="hc-mini-kpi">
+                    <div class="hc-mini-kpi-l">平均通关时长</div>
+                    <div class="hc-mini-kpi-v">${avgDur ? DC.fmtTime(avgDur) : '—'}</div>
+                  </div>
+                  <div class="hc-mini-kpi">
+                    <div class="hc-mini-kpi-l">专属纪念品 / 商店装</div>
+                    <div class="hc-mini-kpi-v text-cyan">${exclRelics.length} <span style="font-size:12px;color:var(--text-muted)">/ ${pool.length}装</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. "选前必看" Curated Guidance Card -->
+          ${guide ? `
+            <section class="velvet-card card-pad">
+              <div class="flex-between" style="margin-bottom:12px">
+                <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">📌 选前必看 · 实战定位速览</h2>
+                ${guide.tier_hint ? `<span class="tag-pill text-gold">攻略参考评级 ${DC.esc(guide.tier_hint)}</span>` : ''}
+              </div>
+              <div class="hc-guide-grid">
+                <div class="hc-guide-col is-pro">
+                  <div class="hc-guide-title text-emerald">✅ 核心优势</div>
+                  <div>${DC.esc(guide.pros || '—')}</div>
+                </div>
+                <div class="hc-guide-col is-con">
+                  <div class="hc-guide-title text-crimson">⚠️ 短板注意</div>
+                  <div>${DC.esc(guide.cons || '—')}</div>
+                </div>
+                <div class="hc-guide-col is-tip">
+                  <div class="hc-guide-title text-gold">🎯 选人时机与核心连招</div>
+                  <div style="margin-bottom:6px"><strong style="color:var(--text)">何时选：</strong>${DC.esc(guide.when_to_pick || '—')}</div>
+                  <div><strong style="color:var(--gold-bright)">核心连招：</strong>${DC.esc(guide.core_combo || '—')}</div>
+                </div>
+              </div>
+            </section>
+          ` : ''}
+
+          <!-- 3. Official Base Stats & Live Meta Top 8 Items -->
+          <section class="card-grid-2">
+            <div class="velvet-card card-pad">
+              <div class="flex-between" style="margin-bottom:12px">
+                <h2 class="display-title" style="font-size:16px;color:var(--gold-bright)">📊 官方基础面板（1级）</h2>
+                <span class="text-muted" style="font-size:11.5px">Client ${DC.esc(DC.data.version || '7030')}</span>
+              </div>
+              <div class="hc-stats-grid">
+                <div class="hc-stat-box"><span class="k">❤️ 初始生命</span><span class="v text-emerald">${DC.fmtNum(computedHp)}</span></div>
+                <div class="hc-stat-box"><span class="k">🛡️ 初始护甲</span><span class="v">${computedArmor}</span></div>
+                <div class="hc-stat-box"><span class="k">⚔️ 基础攻击</span><span class="v">${st.base_attack_min || 0} – ${st.base_attack_max || 0}</span></div>
+                <div class="hc-stat-box"><span class="k">🏹 攻击距离</span><span class="v">${st.attack_range || 0}</span></div>
+                <div class="hc-stat-box"><span class="k">👟 移动速度</span><span class="v">${st.move_speed || 0}</span></div>
+                <div class="hc-stat-box"><span class="k">🔮 基础魔抗</span><span class="v">${st.base_mr || 25}%</span></div>
+                <div class="hc-stat-box"><span class="k" style="color:var(--attr-str)">● 力量</span><span class="v">${st.base_str || 0} <span class="text-muted">(+${st.str_gain || 0})</span></span></div>
+                <div class="hc-stat-box"><span class="k" style="color:var(--attr-agi)">● 敏捷</span><span class="v">${st.base_agi || 0} <span class="text-muted">(+${st.agi_gain || 0})</span></span></div>
+                <div class="hc-stat-box"><span class="k" style="color:var(--attr-int)">● 智力</span><span class="v">${st.base_int || 0} <span class="text-muted">(+${st.int_gain || 0})</span></span></div>
+                <div class="hc-stat-box"><span class="k">⏱ 攻击间隔</span><span class="v">${st.attack_rate || 1.7}s</span></div>
+              </div>
+            </div>
+
+            <div class="velvet-card card-pad">
+              <div class="flex-between" style="margin-bottom:12px">
+                <h2 class="display-title" style="font-size:16px;color:var(--gold-bright)">🔥 实时大数据高频出装 Top 8</h2>
+                <span class="text-muted" style="font-size:11.5px">点击查看合成树</span>
+              </div>
+              ${topItems.length ? `
+                <div class="hc-top-items-grid">
+                  ${topItems.map((ti) => {
+                    const it = DC.itemById[ti.key];
+                    if (!it) return '';
+                    const iwr = normPct(ti.winrate);
+                    const ipr = normPct(ti.pickrate);
+                    return `
+                      <button type="button" class="hc-meta-item-card" data-open-recipe="${DC.esc(ti.key)}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', ti.key)}>
+                        ${it.icon ? `<img src="${DC.esc(it.icon)}" alt="${DC.esc(it.cn)}" loading="lazy">` : ''}
+                        <span class="hc-meta-item-name">${DC.esc(DC.cleanName(it.cn))}</span>
+                        <span class="hc-meta-item-stats">
+                          <strong class="text-emerald">${iwr !== null ? `${iwr.toFixed(0)}%胜` : '—'}</strong>
+                          <span class="text-muted"> · ${ipr !== null ? `${ipr.toFixed(0)}%选` : ''}</span>
+                        </span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `<div class="empty-state" style="padding:26px 14px">正在同步全服出装胜率样本…</div>`}
+            </div>
+          </section>
+
+          <!-- 4. Official Hero Abilities Grid -->
+          <section class="velvet-card card-pad">
+            <div class="flex-between" style="margin-bottom:14px;flex-wrap:wrap">
+              <div>
+                <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">✨ 官方英雄技能与奇境魔改详情 (${(hero.abilities || []).length})</h2>
+                <p class="text-dim" style="margin:3px 0 0;font-size:12px">青色高亮为「迷乱奇境专属魔改参数」，金色标签为「受英雄技能强化词缀放大数值」</p>
+              </div>
+            </div>
+            <div class="hc-abilities-grid">
+              ${(hero.abilities || []).map((ab) => {
+                const mc = Array.isArray(ab.midway_changes) ? ab.midway_changes : [];
+                const scales = Array.isArray(ab.scales_with_affixes) ? ab.scales_with_affixes : [];
+                const vals = Array.isArray(ab.values) ? ab.values.slice(0, 6) : [];
+                const desc = cleanAbilityDesc(ab.desc);
+                return `
+                  <article class="hc-ab-card" ${DC.tipAttrs('ability', ab.id)}>
+                    <div class="hc-ab-head">
+                      ${ab.icon ? `<img class="hc-ab-icon" src="${DC.esc(ab.icon)}" alt="${DC.esc(ab.cn)}" loading="lazy">` : ''}
+                      <div style="flex:1;min-width:0">
+                        <div class="hc-ab-title">${DC.nameHtml(ab)}</div>
+                        <div class="flex-wrap" style="gap:5px;margin-top:5px">
+                          ${ab.cooldown && ab.cooldown !== '0' ? `<span class="stat-chip" style="padding:1px 7px;font-size:11px">⏱ ${DC.esc(DC.fmtCleanVal(ab.cooldown))}s</span>` : ''}
+                          ${ab.mana_cost && ab.mana_cost !== '0' ? `<span class="stat-chip text-cyan" style="padding:1px 7px;font-size:11px">💧 ${DC.esc(DC.fmtCleanVal(ab.mana_cost))}</span>` : ''}
+                          ${ab.damage_type ? `<span class="tag-pill">${DC.esc(ab.damage_type)}</span>` : ''}
+                          ${ab.pierces_bkb === '是' ? '<span class="tag-pill text-crimson" style="border-color:rgba(224,62,82,0.4)">无视BKB</span>' : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    ${desc ? `<div class="hc-ab-desc">${DC.esc(desc)}</div>` : ''}
+
+                    ${mc.length ? `
+                      <div class="override-cyan">
+                        <div class="ov-title">⚡ 迷乱奇境魔改</div>
+                        ${mc.map((line) => `<div>• ${DC.esc(DC.fmtCleanVal(line))}</div>`).join('')}
+                      </div>
+                    ` : ''}
+
+                    ${vals.length ? `
+                      <div class="hc-ab-vals">
+                        ${vals.map((v) => `
+                          <div class="hc-ab-val-row">
+                            <span class="text-muted">${DC.esc(DC.localizeStatKey(v.label || v.key))}</span>
+                            <span class="${v.scales_affix ? 'text-amber' : ''}" style="font-weight:700;font-variant-numeric:tabular-nums">${DC.esc(DC.fmtCleanVal(v.val))}${v.scales_affix ? ' ★' : ''}</span>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+
+                    ${scales.length ? `
+                      <div class="flex-wrap" style="gap:5px">
+                        <span class="text-muted" style="font-size:11px">可词缀强化：</span>
+                        ${scales.map((s) => `<span class="augment-gold" style="font-size:11px">★ ${DC.esc(DC.localizeStatKey(s))}</span>`).join('')}
+                      </div>
+                    ` : ''}
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- 5. Hero Shop Pool & Key High-Difficulty Item Radar -->
+          <section class="velvet-card card-pad">
+            <div class="flex-between" style="margin-bottom:12px;flex-wrap:wrap">
+              <div>
+                <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">🛒 英雄专属商店池与宝石生效雷达</h2>
+                <p class="text-dim" style="margin:3px 0 0;font-size:12px">点击任意装备查看递归合成树与全套宝石生效明细 · 实时标注直出/合成带出与奇境魔改</p>
+              </div>
+            </div>
+
+            <div class="pill-tabs" id="hc-shop-tabs" style="margin-bottom:14px">
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'all' ? ' is-active' : ''}" data-stab="all">全部商店池 (${poolCounts.all})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'core' ? ' is-active' : ''}" data-stab="core">核心神装 (${poolCounts.core})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'antique' ? ' is-active' : ''}" data-stab="antique">古物池 (${poolCounts.antique})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'lto' ? ' is-active' : ''}" data-stab="lto">限时特惠 LTO (${poolCounts.lto})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'stat_gem' ? ' is-active' : ''}" data-stab="stat_gem">仅吃基础宝石 (${poolCounts.stat_gem})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'active_gem' ? ' is-active' : ''}" data-stab="active_gem">仅吃主动宝石 (${poolCounts.active_gem})</button>
+            </div>
+
+            <div class="hc-shop-grid">
+              ${filteredPool.length ? filteredPool.map((p) => {
+                const it = p.item;
+                const sockets = DC.recursiveSockets(it.id);
+                const gr = it.gem_rules || {};
+                const hasOv = Array.isArray(it.midway_override) && it.midway_override.length > 0;
+                return `
+                  <button type="button" class="hc-shop-item" data-open-recipe="${DC.esc(it.id)}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', it.id)}>
+                    <div class="hc-shop-item-head">
+                      ${it.icon ? `<img src="${DC.esc(it.icon)}" alt="${DC.esc(it.cn)}" loading="lazy">` : ''}
+                      <div style="flex:1;min-width:0">
+                        <div class="hc-shop-item-name">${DC.nameHtml(it)}</div>
+                        <div class="flex-wrap" style="gap:5px;margin-top:3px">
+                          ${it.cost ? `<span class="text-gold tabular" style="font-size:11.5px;font-weight:700">🪙${DC.fmtNum(it.cost)}</span>` : ''}
+                          <span class="socket-chip" style="padding:1px 5px;font-size:10px">🔩${sockets}孔</span>
+                          ${hasOv ? '<span class="hc-ov-dot">⚡魔改</span>' : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="flex-wrap" style="gap:4px">
+                      ${it.kind === 'antique' ? '<span class="tag-pill text-amber" style="font-size:10px">古物</span>' : ''}
+                      ${p.isDirect ? '<span class="tag-pill text-emerald" style="font-size:10px">直出</span>' : p.isVia ? '<span class="tag-pill text-cyan" style="font-size:10px">合成带出</span>' : '<span class="tag-pill text-gold" style="font-size:10px">LTO</span>'}
+                      ${gr.scales_stat ? '<span class="gem-badge-stat" style="padding:1px 6px;font-size:10px">基础宝石✅</span>' : ''}
+                      ${gr.scales_active ? '<span class="gem-badge-active" style="padding:1px 6px;font-size:10px">主动宝石✅</span>' : ''}
+                    </div>
+                  </button>
+                `;
+              }).join('') : `<div class="empty-state" style="grid-column:1/-1">该分类下暂无装备。</div>`}
+            </div>
+          </section>
+
+          <!-- 6. Exclusive & Shared Souvenirs + 4-Tier Hero Skill Augments -->
+          <section class="velvet-card card-pad">
+            <div class="flex-between" style="margin-bottom:8px;flex-wrap:wrap">
+              <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">🏺 纪念品与 4 档技能强化词缀</h2>
+            </div>
+
+            <div class="sub-tabs" id="hc-relic-tabs">
+              <button type="button" class="sub-tab${heroViewState.relicTab === 'exclusive' ? ' is-active' : ''}" data-rtab="exclusive">专属纪念品 (${exclRelics.length})</button>
+              <button type="button" class="sub-tab${heroViewState.relicTab === 'shared' ? ' is-active' : ''}" data-rtab="shared">通用纪念品 (${sharedRelics.length})</button>
+              <button type="button" class="sub-tab${heroViewState.relicTab === 'skill_affix' ? ' is-active' : ''}" data-rtab="skill_affix">英雄技能强化词缀 (${skillAffixes.length})</button>
+              <button type="button" class="sub-tab${heroViewState.relicTab === 'relic_affix' ? ' is-active' : ''}" data-rtab="relic_affix">纪念品强化词缀 (${souvenirAffixes.length})</button>
+            </div>
+
+            ${renderRelicTabBody(heroViewState.relicTab, { exclRelics, sharedRelics, skillAffixes, souvenirAffixes })}
+          </section>
+        </div>
+      </div>
+    `;
+
+    // Mobile #hc-mobile-strip Auto-Center without jumping vertical scroll
+    const mobStrip = container.querySelector('#hc-mobile-strip');
+    if (mobStrip) {
+      const activeChip = mobStrip.querySelector('.hc-mob-chip.is-active');
+      if (activeChip) {
+        requestAnimationFrame(() => {
+          const targetLeft = activeChip.offsetLeft - (mobStrip.clientWidth / 2) + (activeChip.offsetWidth / 2);
+          mobStrip.scrollLeft = Math.max(0, targetLeft);
+        });
+      }
+    }
+
+    // Bind Hero View Events
+    container.querySelectorAll('[data-pick-hero]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slug = btn.getAttribute('data-pick-hero');
+        if (!slug || slug === hero.slug) return;
+        DC.state.selectedHero = slug;
+        DC.saveState();
+        DC.navigate(`#/hero/${slug}`, { noScroll: false });
+      });
+    });
+
+    const railSearch = container.querySelector('#hc-rail-search');
+    if (railSearch) {
+      railSearch.addEventListener('input', () => {
+        heroViewState.railQuery = railSearch.value;
+        const pos = railSearch.selectionStart;
+        renderHeroes(container, { slug: hero.slug });
+        const next = container.querySelector('#hc-rail-search');
+        if (next) {
+          next.focus();
+          if (pos !== null) next.setSelectionRange(pos, pos);
+        }
+      });
+    }
+
+    const railAttrs = container.querySelector('#hc-rail-attrs');
+    if (railAttrs) {
+      railAttrs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-rattr]');
+        if (!btn) return;
+        heroViewState.railAttr = btn.getAttribute('data-rattr') || 'all';
+        renderHeroes(container, { slug: hero.slug });
+      });
+    }
+
+    const addCompBtn = container.querySelector('#hc-add-comp-btn');
+    if (addCompBtn) {
+      addCompBtn.addEventListener('click', () => addHeroToCompAndGo(hero.slug));
+    }
+
+    const shopTabs = container.querySelector('#hc-shop-tabs');
+    if (shopTabs) {
+      shopTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-stab]');
+        if (!btn) return;
+        heroViewState.shopTab = btn.getAttribute('data-stab') || 'all';
+        renderHeroes(container, { slug: hero.slug });
+      });
+    }
+
+    const relicTabs = container.querySelector('#hc-relic-tabs');
+    if (relicTabs) {
+      relicTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-rtab]');
+        if (!btn) return;
+        heroViewState.relicTab = btn.getAttribute('data-rtab') || 'exclusive';
+        renderHeroes(container, { slug: hero.slug });
+      });
+    }
+  }
+
+  function renderRelicTabBody(tab, lists) {
+    if (tab === 'exclusive' || tab === 'shared') {
+      const items = tab === 'exclusive' ? lists.exclRelics : lists.sharedRelics;
+      if (!items.length) return `<div class="empty-state">该分类下暂无纪念品。</div>`;
+      return `
+        <div class="hc-relic-grid">
+          ${items.map((r) => `
+            <article class="hc-relic-card" ${DC.tipAttrs('entry', r.id)}>
+              <div class="hc-relic-head">
+                ${r.icon ? `<img class="hc-relic-icon" src="${DC.esc(r.icon)}" alt="${DC.esc(r.title)}" loading="lazy">` : ''}
+                <div style="flex:1;min-width:0">
+                  <div style="font-weight:700;font-size:13.5px;color:var(--gold-bright)">${DC.nameHtml(r)}</div>
+                  <div class="flex-wrap" style="gap:4px;margin-top:3px">
+                    ${r.exclusive ? '<span class="gem-badge-active" style="padding:1px 6px;font-size:10px">英雄专属</span>' : '<span class="tag-pill" style="font-size:10px">通用纪念品</span>'}
+                    ${r.patch === 'NEW' ? '<span class="patch-badge-new">NEW</span>' : ''}
+                    ${r.patch === 'CHANGED' ? '<span class="patch-badge-changed">改动</span>' : ''}
+                  </div>
+                </div>
+              </div>
+              <div style="font-size:12.5px;color:var(--text-dim);line-height:1.55;white-space:pre-line">${DC.esc(r.desc || '—')}</div>
+            </article>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    const affixes = tab === 'skill_affix' ? lists.skillAffixes : lists.souvenirAffixes;
+    if (!affixes.length) return `<div class="empty-state">暂无对应强化词缀数据。</div>`;
+
+    return `
+      <div class="hc-relic-grid">
+        ${affixes.map((af) => {
+          const rows = Array.isArray(af.rows) ? af.rows : [];
+          return `
+            <article class="hc-relic-card" ${DC.tipAttrs('entry', af.id)}>
+              <div class="hc-relic-head">
+                ${af.icon ? `<img class="hc-relic-icon" src="${DC.esc(af.icon)}" alt="${DC.esc(af.title)}" loading="lazy">` : ''}
+                <div style="flex:1;min-width:0">
+                  <div style="font-weight:700;font-size:13px;color:var(--text)">${DC.nameHtml(af)}</div>
+                  <div class="flex-wrap" style="gap:4px;margin-top:3px">
+                    ${af.patch === 'NEW' ? '<span class="patch-badge-new">NEW</span>' : ''}
+                    ${af.patch === 'CHANGED' ? '<span class="patch-badge-changed">改动</span>' : ''}
+                    <span class="text-muted" style="font-size:10.5px">普通 / 罕见 / 稀有 / 传说</span>
+                  </div>
+                </div>
+              </div>
+              ${rows.map((row) => {
+                const tiers = Array.isArray(row.tiers) && row.tiers.length ? row.tiers : [row.raw || '—'];
+                return `
+                  <div class="hc-tier-row">
+                    <span class="text-dim">${DC.esc(DC.localizeStatKey(row.label || row.key))}</span>
+                    <div class="hc-tier-pills">
+                      ${tiers.slice(0, 4).map((val, idx) => {
+                        const rMeta = RARITY_TIERS[idx] || RARITY_TIERS[3];
+                        return `<span class="hc-tier-pill ${rMeta.cls}" title="${rMeta.label}">${DC.esc(DC.fmtCleanVal(val))}</span>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </article>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  // --------------------------------------------------------------------------
+  // VIEW 4: Dynamic 4-Hero Squad Matrix & Synergy Analyzer (#/comp)
+  // --------------------------------------------------------------------------
+  function renderComp(container, params = {}) {
+    injectStyles();
+    const allHeroes = (DC.data && DC.data.heroes ? DC.data.heroes : [])
+      .map((h) => DC.heroBySlug[h.slug])
+      .filter(Boolean);
+    if (!allHeroes.length) return;
+
+    // Hydrate squad from URL query ?heroes=a,b,c,d or DC.state.compSquad
+    if (params.heroes) {
+      const parsed = String(params.heroes).split(',').map((s) => s.trim()).filter((s) => DC.heroBySlug[s]);
+      if (parsed.length) {
+        const next = [];
+        parsed.forEach((s) => { if (!next.includes(s) && next.length < 4) next.push(s); });
+        while (next.length < 4) {
+          const fb = allHeroes.find((h) => !next.includes(h.slug));
+          if (!fb) break;
+          next.push(fb.slug);
+        }
+        compState.squad = next;
+        DC.state.compSquad = next.slice();
+      }
+    } else if (Array.isArray(DC.state.compSquad) && DC.state.compSquad.length === 4) {
+      compState.squad = DC.state.compSquad.filter((s) => DC.heroBySlug[s]);
+    }
+
+    // Ensure exactly 4 valid distinct heroes
+    const squad = compState.squad.filter((s) => DC.heroBySlug[s]).slice(0, 4);
+    while (squad.length < 4) {
+      const fb = allHeroes.find((h) => !squad.includes(h.slug));
+      if (!fb) break;
+      squad.push(fb.slug);
+    }
+    compState.squad = squad;
+    DC.state.compSquad = squad.slice();
+
+    const squadKey = squad.slice().sort().join(',');
+
+    // Build Preset Chips: Top 4 from live DC.meta.comp_meta + 3 Curated Flagships
+    const liveComps = (DC.meta && Array.isArray(DC.meta.comp_meta)) ? DC.meta.comp_meta : [];
+    const livePresets = liveComps.slice(0, 4).map((c, idx) => {
+      const slugs = (c.slugs || (c.hero_ids || []).map((id) => DC.HERO_ID_TO_SLUG[id])).filter((s) => DC.heroBySlug[s]);
+      const names = slugs.map((s) => heroShortName(s)).join('·');
+      const wr = normPct(c.winrate);
+      return {
+        label: `#${idx + 1} ${names}`,
+        badge: wr !== null ? `${wr.toFixed(1)}%` : '',
+        slugs,
+        isLive: true,
+      };
+    }).filter((p) => p.slugs.length === 4);
+
+    // 1. Scan 10-Item High-Difficulty Coverage Matrix
+    const matrixResults = KEY_DIFFICULTY_ITEMS.map((spec) => {
+      const it = DC.itemById[spec.id];
+      const carriers = [];
+      squad.forEach((slug) => {
+        const acc = heroItemAccess(spec.id, slug);
+        if (acc) carriers.push({ slug, hero: DC.heroBySlug[slug], ...acc });
+      });
+      // Suggest top 2 heroes if missing
+      const suggestions = [];
+      if (!carriers.length && it) {
+        const poolSug = (it.direct_heroes || []).length ? it.direct_heroes : Object.keys(it.via_heroes || {});
+        poolSug.slice(0, 2).forEach((s) => { if (DC.heroBySlug[s]) suggestions.push(DC.heroBySlug[s]); });
+      }
+      return {
+        ...spec,
+        item: it,
+        carriers,
+        covered: carriers.length > 0,
+        ltoFallback: Boolean(it && it.lto_global),
+        suggestions,
+      };
+    });
+    const coveredCount = matrixResults.filter((m) => m.covered).length;
+
+    // 2. Squad Balance Radar & Real Meta Check
+    let physCount = 0;
+    let magicCount = 0;
+    let tankCount = 0;
+    let saveCount = 0;
+    const uniqueShopIds = new Set();
+    const wrList = [];
+
+    squad.forEach((slug) => {
+      const r = classifySquadRoles(slug);
+      if (r.phys) physCount += 1;
+      if (r.magic) magicCount += 1;
+      if (r.tank) tankCount += 1;
+      if (r.save) saveCount += 1;
+      getHeroShopPool(slug).forEach((p) => uniqueShopIds.add(p.item.id));
+      const hm = DC.getHeroMeta(slug);
+      if (hm && hm.winrate != null) wrList.push(normPct(hm.winrate));
+    });
+    const avgSquadWr = wrList.length ? (wrList.reduce((a, b) => a + b, 0) / wrList.length) : null;
+
+    // Check exact 4-hero match in live DC.meta.comp_meta
+    let matchedComp = null;
+    let matchedRank = -1;
+    liveComps.forEach((c, idx) => {
+      const cSlugs = (c.slugs || (c.hero_ids || []).map((id) => DC.HERO_ID_TO_SLUG[id])).filter(Boolean);
+      if (cSlugs.slice().sort().join(',') === squadKey) {
+        matchedComp = c;
+        matchedRank = idx + 1;
+      }
+    });
+
+    // 3. Smart 4-Player Shopping Assignment (greedy unique-first aura allocation)
+    const assignedAuras = {};
+    squad.forEach((s) => { assignedAuras[s] = []; });
+    const sortedCoverage = matrixResults
+      .filter((m) => m.covered && m.item)
+      .slice()
+      .sort((a, b) => a.carriers.length - b.carriers.length);
+
+    sortedCoverage.forEach((m) => {
+      // Pick the eligible carrier who has fewest assigned auras so far, preferring direct access & support/tank role
+      const best = m.carriers.slice().sort((a, b) => {
+        const loadDiff = assignedAuras[a.slug].length - assignedAuras[b.slug].length;
+        if (loadDiff !== 0) return loadDiff;
+        const aDirect = a.mode === 'direct' ? 0 : 1;
+        const bDirect = b.mode === 'direct' ? 0 : 1;
+        if (aDirect !== bDirect) return aDirect - bDirect;
+        const aSupp = classifySquadRoles(a.slug).save || classifySquadRoles(a.slug).tank ? 0 : 1;
+        const bSupp = classifySquadRoles(b.slug).save || classifySquadRoles(b.slug).tank ? 0 : 1;
+        return aSupp - bSupp;
+      })[0];
+      if (best && assignedAuras[best.slug].length < 2) {
+        assignedAuras[best.slug].push({
+          item: m.item,
+          role: m.role,
+          modeLabel: best.label,
+          isUnique: m.carriers.length === 1,
+        });
+      }
+    });
+
+    // Picker filtered list (when a slot is open for editing)
+    const pql = compState.pickerQuery.trim().toLowerCase();
+    const pickerHeroes = allHeroes.filter((h) => {
+      if (compState.pickerAttr === 'universal') {
+        if ((h.primary_attr || 'all') !== 'all') return false;
+      } else if (compState.pickerAttr !== 'all') {
+        if (h.primary_attr !== compState.pickerAttr) return false;
+      }
+      if (pql) {
+        const hay = `${h.cn} ${h.en} ${h.slug} ${(h.aliases || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(pql)) return false;
+      }
+      return true;
+    });
+
+    container.innerHTML = `
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">4-HERO SQUAD MATRIX · SHOP POOL SYNERGY</div>
+          <h1 class="section-title">4 人开黑配阵与高难商店池协同分析器</h1>
+          <p class="section-sub">点击任意位次切换英雄，实时扫描 4 人共享商店池对 10 件高难保命/光环神装的覆盖缺口与分工出装</p>
+        </div>
+        <div class="flex-wrap">
+          <button type="button" class="btn-ghost btn-sm" id="cp-random-btn">🎲 随机配阵</button>
+          <button type="button" class="btn-gold btn-sm" id="cp-share-btn">🔗 复制阵容链接</button>
+        </div>
+      </div>
+
+      <!-- Curated + Live Meta Preset Chips -->
+      <div class="cp-presets" id="cp-presets">
+        ${livePresets.map((p) => {
+          const active = p.slugs.slice().sort().join(',') === squadKey;
+          return `
+            <button type="button" class="cp-preset-btn${active ? ' is-active' : ''}" data-preset="${DC.esc(p.slugs.join(','))}">
+              <span>🔥 ${DC.esc(p.label)}</span>
+              ${p.badge ? `<span class="text-emerald tabular">${DC.esc(p.badge)}</span>` : ''}
+            </button>
+          `;
+        }).join('')}
+        ${CURATED_COMPS.map((p) => {
+          const active = p.slugs.slice().sort().join(',') === squadKey;
+          const names = p.slugs.map((s) => heroShortName(s)).join('·');
+          return `
+            <button type="button" class="cp-preset-btn${active ? ' is-active' : ''}" data-preset="${DC.esc(p.slugs.join(','))}" title="${DC.esc(p.label)}：${DC.esc(names)}">
+              <span class="text-gold">★ ${DC.esc(p.label)}</span>
+              <span class="text-dim">${DC.esc(names)}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- 4 Large Vertical Hero Slots -->
+      <section class="cp-slots-grid">
+        ${squad.map((slug, idx) => {
+          const h = DC.heroBySlug[slug];
+          const attr = DC.ATTR_META[h.primary_attr] || DC.ATTR_META.all;
+          const hm = DC.getHeroMeta(slug);
+          const wr = hm ? normPct(hm.winrate) : null;
+          const roles = ((h.guide && h.guide.roles) || []).slice(0, 2);
+          const isEdit = compState.editingSlot === idx;
+          return `
+            <button type="button" class="cp-slot-card${isEdit ? ' is-editing' : ''}" data-edit-slot="${idx}" ${DC.tipAttrs('hero', slug)}>
+              <div class="cp-slot-media">
+                <img src="${DC.esc(h.vert_icon || h.icon)}" alt="${DC.esc(h.cn)}">
+                <div class="cp-slot-vignette"></div>
+                <span class="cp-slot-num">位次 ${idx + 1}</span>
+                <span class="cp-slot-swap">${isEdit ? '正在挑选…' : '点击更换'}</span>
+              </div>
+              <div class="cp-slot-body">
+                <div class="flex-between">
+                  <span class="cp-slot-name">${DC.nameHtml(h)}</span>
+                  <span class="attr-badge ${attr.cls}">${attr.short}</span>
+                </div>
+                <div class="flex-between" style="font-size:12px">
+                  <span class="text-muted">全服真实胜率</span>
+                  <strong class="tabular" style="color:${wrColor(wr)}">${wr !== null ? `${wr.toFixed(1)}%` : '—'}</strong>
+                </div>
+                <div class="flex-wrap" style="gap:4px">
+                  ${roles.map((r) => `<span class="tag-pill" style="font-size:10.5px">${DC.esc(r)}</span>`).join('')}
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </section>
+
+      <!-- Inline 31-Hero Quick Selector (opens when any slot is clicked) -->
+      ${compState.editingSlot >= 0 ? `
+        <section class="cp-picker-box" id="cp-picker-box">
+          <div class="flex-between" style="flex-wrap:wrap;gap:10px">
+            <div class="flex-row">
+              <strong class="text-gold-bright" style="font-size:14.5px">选择「位次 ${compState.editingSlot + 1}」英雄</strong>
+              <span class="text-muted" style="font-size:12px">点击已在队中的英雄可自动互换位置</span>
+            </div>
+            <div class="flex-wrap">
+              <div class="pill-tabs" id="cp-picker-attrs">
+                <button type="button" class="pill-tab${compState.pickerAttr === 'all' ? ' is-active' : ''}" data-pattr="all">全部</button>
+                <button type="button" class="pill-tab${compState.pickerAttr === 'str' ? ' is-active' : ''}" data-pattr="str">力量</button>
+                <button type="button" class="pill-tab${compState.pickerAttr === 'agi' ? ' is-active' : ''}" data-pattr="agi">敏捷</button>
+                <button type="button" class="pill-tab${compState.pickerAttr === 'int' ? ' is-active' : ''}" data-pattr="int">智力</button>
+                <button type="button" class="pill-tab${compState.pickerAttr === 'universal' ? ' is-active' : ''}" data-pattr="universal">全才</button>
+              </div>
+              <input type="search" id="cp-picker-search" class="dc-input" style="height:32px;width:160px;font-size:12px"
+                placeholder="搜英雄 / 简称…" value="${DC.esc(compState.pickerQuery)}">
+              <button type="button" class="icon-btn" id="cp-picker-close" aria-label="关闭选择器">✕</button>
+            </div>
+          </div>
+          <div class="cp-picker-grid">
+            ${pickerHeroes.map((h) => {
+              const inSquad = squad.includes(h.slug);
+              const isCur = squad[compState.editingSlot] === h.slug;
+              return `
+                <button type="button" class="cp-pick-btn${inSquad ? ' is-in-squad' : ''}${isCur ? ' is-current' : ''}" data-select-hero="${DC.esc(h.slug)}">
+                  <img src="${DC.esc(h.vert_icon || h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">
+                  <span>${DC.esc(h.cn)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      ` : ''}
+
+      <!-- Diagnostic 1: Squad Balance Radar & Real Meta Check -->
+      <section class="section-block velvet-card card-pad">
+        <div class="flex-between" style="margin-bottom:14px;flex-wrap:wrap">
+          <div>
+            <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">📡 阵容职能雷达与全服大数据校验</h2>
+            <p class="text-dim" style="margin:3px 0 0;font-size:12px">自动检测物理/法系/坦克/保命均衡度与 4 人联合商店池深度</p>
+          </div>
+          <span class="stat-chip ${coveredCount >= 8 ? 'text-emerald' : coveredCount >= 6 ? 'text-gold' : 'text-crimson'}">
+            关键高难装覆盖 ${coveredCount} / ${KEY_DIFFICULTY_ITEMS.length}
+          </span>
+        </div>
+
+        <div class="cp-radar-grid">
+          <div class="cp-radar-card">
+            <span class="text-muted" style="font-size:11.5px">⚔️ 物理核心</span>
+            <span class="cp-radar-val ${physCount >= 1 ? 'text-emerald' : 'text-crimson'}">${physCount} / 4</span>
+            <span class="text-muted" style="font-size:11px">${physCount >= 1 ? 'Boss单体输出达标' : '缺物理点杀'}</span>
+          </div>
+          <div class="cp-radar-card">
+            <span class="text-muted" style="font-size:11.5px">🔥 法系/清波</span>
+            <span class="cp-radar-val ${magicCount >= 1 ? 'text-emerald' : 'text-amber'}">${magicCount} / 4</span>
+            <span class="text-muted" style="font-size:11px">${magicCount >= 1 ? '群怪清波充裕' : '建议补清波'}</span>
+          </div>
+          <div class="cp-radar-card">
+            <span class="text-muted" style="font-size:11.5px">🛡️ 前排承伤</span>
+            <span class="cp-radar-val ${tankCount >= 1 ? 'text-emerald' : 'text-crimson'}">${tankCount} / 4</span>
+            <span class="text-muted" style="font-size:11px">${tankCount >= 1 ? '前排抗线稳健' : '缺前排肉盾'}</span>
+          </div>
+          <div class="cp-radar-card">
+            <span class="text-muted" style="font-size:11.5px">💚 救人/续航</span>
+            <span class="cp-radar-val ${saveCount >= 1 ? 'text-emerald' : 'text-amber'}">${saveCount} / 4</span>
+            <span class="text-muted" style="font-size:11px">${saveCount >= 1 ? '团队容错在线' : '高层需靠装备保命'}</span>
+          </div>
+          <div class="cp-radar-card">
+            <span class="text-muted" style="font-size:11.5px">🛒 联合商店池</span>
+            <span class="cp-radar-val text-cyan">${uniqueShopIds.size}</span>
+            <span class="text-muted" style="font-size:11px">不重复装备/古物</span>
+          </div>
+          <div class="cp-radar-card">
+            <span class="text-muted" style="font-size:11.5px">📈 均真实胜率</span>
+            <span class="cp-radar-val" style="color:${wrColor(avgSquadWr)}">${avgSquadWr !== null ? `${avgSquadWr.toFixed(1)}%` : '—'}</span>
+            <span class="text-muted" style="font-size:11px">4 英雄单人均值</span>
+          </div>
+        </div>
+
+        ${matchedComp ? `
+          <div class="cp-meta-match-banner is-found">
+            <div>
+              <div style="font-weight:700;color:var(--emerald);font-size:13.5px">🏆 命中全服 40 万局热门阵容榜 #${matchedRank}！</div>
+              <div class="text-dim" style="font-size:12.5px;margin-top:2px">
+                全服实测 <strong class="text-gold-bright">${DC.fmtNum(matchedComp.matches)} 局</strong>（${DC.fmtNum(matchedComp.wins)} 胜）·
+                真实胜率 <strong class="text-emerald">${Number(matchedComp.winrate).toFixed(2)}%</strong> ·
+                平均通关时长 <strong>${DC.fmtTime(matchedComp.avg_win_duration)}</strong>
+              </div>
+            </div>
+            <a href="#/meta" class="btn-ghost btn-xs">查看全服 Top 20 阵容 →</a>
+          </div>
+        ` : `
+          <div class="cp-meta-match-banner is-custom">
+            <div style="font-size:12.5px;color:var(--text-dim)">
+              💡 当前为自定义 4 人组合（未落入全服热度 Top 20 固定阵容）。
+              ${tankCount === 0 ? '<strong class="text-crimson">提醒：队伍缺少前排承伤英雄，高层容易被 Boss 突脸秒杀。</strong>' : coveredCount < 7 ? '<strong class="text-amber">提醒：部分高难团队装存在商店池缺口，请留意下方红色预警。</strong>' : '<strong class="text-emerald">阵容结构与关键商店池覆盖非常健康！</strong>'}
+            </div>
+          </div>
+        `}
+      </section>
+
+      <!-- Diagnostic 2: 10-Item High-Difficulty Key Coverage Matrix -->
+      <section class="section-block velvet-card card-pad">
+        <div class="flex-between" style="margin-bottom:14px;flex-wrap:wrap">
+          <div>
+            <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">🛡️ 10 件高难保命 & 光环核心装覆盖矩阵</h2>
+            <p class="text-dim" style="margin:3px 0 0;font-size:12px">实时扫描 4 人商店直出、合成散件带出与 LTO 升级池 · 点击装备可查合成树与宝石规则</p>
+          </div>
+          <div class="flex-wrap" style="font-size:11.5px">
+            <span class="cp-carrier-pill" style="padding:2px 8px">绿色：直出</span>
+            <span class="cp-carrier-pill is-via" style="padding:2px 8px">青色：合成带出</span>
+            <span class="cp-carrier-pill is-lto" style="padding:2px 8px">金色：LTO升级</span>
+          </div>
+        </div>
+
+        <div class="cp-matrix-grid">
+          ${matrixResults.map((m) => {
+            const it = m.item;
+            if (!it) return '';
+            return `
+              <div class="cp-matrix-row ${m.covered ? 'is-covered' : 'is-missing'}">
+                <button type="button" class="cp-matrix-item" data-open-recipe="${DC.esc(it.id)}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', it.id)}>
+                  ${it.icon ? `<img src="${DC.esc(it.icon)}" alt="${DC.esc(it.cn)}" loading="lazy">` : ''}
+                  <div style="min-width:0">
+                    <div style="font-weight:700;font-size:13px;color:var(--text)">${DC.nameHtml(it)}</div>
+                    <div class="text-muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(m.role)}</div>
+                  </div>
+                </button>
+                <div class="cp-cov-carriers">
+                  ${m.covered ? m.carriers.map((c) => `
+                    <a href="#/hero/${DC.esc(c.slug)}" class="cp-carrier-pill${c.mode === 'via' ? ' is-via' : c.mode === 'lto' ? ' is-lto' : ''}" ${DC.tipAttrs('hero', c.slug)}>
+                      <img src="${DC.esc(c.hero.icon)}" alt="${DC.esc(c.hero.cn)}" loading="lazy">
+                      <span>${DC.esc(c.hero.cn)}·${DC.esc(c.label)}</span>
+                    </a>
+                  `).join('') : `
+                    <div style="text-align:right">
+                      <span class="tag-pill text-crimson" style="border-color:rgba(224,62,82,0.48)">🚨 队伍缺口${m.ltoFallback ? '（仅限全局LTO赌）' : ''}</span>
+                      ${m.suggestions.length ? `<div class="text-muted" style="font-size:10.5px;margin-top:3px">可换入：${m.suggestions.map((s) => DC.esc(s.cn)).join(' / ')}</div>` : ''}
+                    </div>
+                  `}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+
+      <!-- Diagnostic 3: Smart 4-Player Shopping Assignment -->
+      <section class="section-block">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">SMART 4-PLAYER SHOPPING ASSIGNMENT</div>
+            <h2 class="section-title">智能 4 人团队分工与核心出装建议</h2>
+            <p class="section-sub">优先将「唯一覆盖」的团队光环/保命装分配给对应英雄避免重复出装，并附全服真实大数据 Top 3 核心装</p>
+          </div>
+        </div>
+
+        <div class="cp-assign-grid">
+          ${squad.map((slug, idx) => {
+            const h = DC.heroBySlug[slug];
+            const auras = assignedAuras[slug] || [];
+            const top3 = getHeroTopItems(slug).slice(0, 3);
+            const roles = ((h.guide && h.guide.roles) || []).slice(0, 2).join(' · ');
+            return `
+              <article class="cp-assign-card">
+                <div class="cp-assign-head">
+                  <img src="${DC.esc(h.vert_icon || h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">
+                  <div style="flex:1;min-width:0">
+                    <div style="font-weight:800;font-size:14px;color:var(--gold-bright)">P${idx + 1} · ${DC.nameHtml(h)}</div>
+                    <div class="text-muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(roles || '全能位')}</div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="cp-assign-sec-title">🛡️ 推荐团队光环/保命分工</div>
+                  <div class="flex-wrap" style="gap:6px">
+                    ${auras.length ? auras.map((a) => `
+                      <button type="button" class="item-chip" style="width:100%;justify-content:space-between" data-open-recipe="${DC.esc(a.item.id)}" ${DC.tipAttrs(a.item.kind === 'antique' ? 'antique' : 'item', a.item.id)}>
+                        <span class="flex-row" style="gap:6px;min-width:0">
+                          ${a.item.icon ? `<img src="${DC.esc(a.item.icon)}" alt="${DC.esc(a.item.cn)}" loading="lazy">` : ''}
+                          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(DC.cleanName(a.item.cn))}</span>
+                        </span>
+                        <span class="tag-pill ${a.isUnique ? 'text-amber' : 'text-emerald'}" style="font-size:10px">${a.isUnique ? '唯一覆盖' : a.modeLabel}</span>
+                      </button>
+                    `).join('') : `<div class="text-muted" style="font-size:12px;padding:4px 0">专注纯输出/核心装，光环由队友兜底</div>`}
+                  </div>
+                </div>
+
+                <div>
+                  <div class="cp-assign-sec-title">🔥 实时大数据核心三件套</div>
+                  <div class="flex-wrap" style="gap:6px">
+                    ${top3.length ? top3.map((ti) => {
+                      const it = DC.itemById[ti.key];
+                      if (!it) return '';
+                      const iwr = normPct(ti.winrate);
+                      return `
+                        <button type="button" class="item-chip" style="width:100%;justify-content:space-between" data-open-recipe="${DC.esc(ti.key)}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', ti.key)}>
+                          <span class="flex-row" style="gap:6px;min-width:0">
+                            ${it.icon ? `<img src="${DC.esc(it.icon)}" alt="${DC.esc(it.cn)}" loading="lazy">` : ''}
+                            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(DC.cleanName(it.cn))}</span>
+                          </span>
+                          <span class="text-emerald tabular" style="font-size:11px;font-weight:700">${iwr !== null ? `${iwr.toFixed(0)}%胜` : ''}</span>
+                        </button>
+                      `;
+                    }).join('') : `<div class="text-muted" style="font-size:12px">出装大数据同步中…</div>`}
+                  </div>
+                </div>
+
+                <div style="margin-top:auto;padding-top:6px">
+                  <a href="#/builder/${DC.esc(slug)}" class="btn-gold btn-sm" style="width:100%">打开构筑台 →</a>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
+
+    // Bind Comp View Events
+    const presetsWrap = container.querySelector('#cp-presets');
+    if (presetsWrap) {
+      presetsWrap.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-preset]');
+        if (!btn) return;
+        const slugs = (btn.getAttribute('data-preset') || '').split(',').filter((s) => DC.heroBySlug[s]);
+        if (slugs.length === 4) {
+          compState.squad = slugs;
+          compState.editingSlot = -1;
+          DC.state.compSquad = slugs.slice();
+          renderComp(container, {});
+        }
+      });
+    }
+
+    container.querySelectorAll('[data-edit-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-edit-slot'));
+        compState.editingSlot = compState.editingSlot === idx ? -1 : idx;
+        renderComp(container, {});
+        if (compState.editingSlot >= 0) {
+          const box = container.querySelector('#cp-picker-box');
+          if (box) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    });
+
+    const pickerAttrs = container.querySelector('#cp-picker-attrs');
+    if (pickerAttrs) {
+      pickerAttrs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pattr]');
+        if (!btn) return;
+        compState.pickerAttr = btn.getAttribute('data-pattr') || 'all';
+        renderComp(container, {});
+      });
+    }
+
+    const pickerSearch = container.querySelector('#cp-picker-search');
+    if (pickerSearch) {
+      pickerSearch.addEventListener('input', () => {
+        compState.pickerQuery = pickerSearch.value;
+        const pos = pickerSearch.selectionStart;
+        renderComp(container, {});
+        const next = container.querySelector('#cp-picker-search');
+        if (next) {
+          next.focus();
+          if (pos !== null) next.setSelectionRange(pos, pos);
+        }
+      });
+    }
+
+    const pickerClose = container.querySelector('#cp-picker-close');
+    if (pickerClose) {
+      pickerClose.addEventListener('click', () => {
+        compState.editingSlot = -1;
+        renderComp(container, {});
+      });
+    }
+
+    container.querySelectorAll('[data-select-hero]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const picked = btn.getAttribute('data-select-hero');
+        const slotIdx = compState.editingSlot;
+        if (!picked || slotIdx < 0 || slotIdx > 3) return;
+        const next = compState.squad.slice();
+        const existingIdx = next.indexOf(picked);
+        if (existingIdx >= 0 && existingIdx !== slotIdx) {
+          // Swap positions cleanly
+          const tmp = next[slotIdx];
+          next[slotIdx] = picked;
+          next[existingIdx] = tmp;
+        } else {
+          next[slotIdx] = picked;
+        }
+        compState.squad = next;
+        compState.editingSlot = -1;
+        DC.state.compSquad = next.slice();
+        renderComp(container, {});
+      });
+    });
+
+    const randBtn = container.querySelector('#cp-random-btn');
+    if (randBtn) {
+      randBtn.addEventListener('click', () => {
+        const pool = allHeroes.map((h) => h.slug);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+        }
+        compState.squad = pool.slice(0, 4);
+        compState.editingSlot = -1;
+        DC.state.compSquad = compState.squad.slice();
+        renderComp(container, {});
+      });
+    }
+
+    const shareBtn = container.querySelector('#cp-share-btn');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', () => {
+        const url = `${window.location.origin}${window.location.pathname}#/comp?heroes=${compState.squad.join(',')}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => DC.toast('已复制 4 人配阵分享链接！', 'success')).catch(() => DC.toast(url, 'info'));
+        } else {
+          DC.toast(url, 'info');
+        }
+      });
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Register Views & Live Meta Auto-Hydration
+  // --------------------------------------------------------------------------
+  function init() {
+    if (!window.DC) return;
+    registerCompBridge();
+    DC.registerView('heroes', renderHeroes);
+    DC.registerView('comp', renderComp);
+
+    window.addEventListener('dc:meta-ready', () => {
+      if (DC.state.route === 'heroes' || DC.state.route === 'comp') {
+        DC.rerenderCurrentView();
+      }
+    });
+  }
+
+  if (window.DC) {
+    init();
+  } else {
+    window.addEventListener('DOMContentLoaded', init);
+  }
+})();

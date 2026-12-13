@@ -1,0 +1,3463 @@
+/* ============================================================================
+   Dota 2 Midway of Madness — World & Encyclopedia Views
+   Registers: 'boss' (#/boss, #/stages), 'upgrades' (#/upgrades), 'catalog' (#/catalog, #/shop, #/patch)
+   dota2midway.site · js/views_world_encyclopedia.js
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  const DC = window.DC;
+  if (!DC) return;
+
+  // ==========================================================================
+  // 0. Scoped View Styles (injected once, strictly using theater.css variables)
+  // ==========================================================================
+  function injectWorldStyles() {
+    if (document.getElementById('dc-style-world')) return;
+    const style = document.createElement('style');
+    style.id = 'dc-style-world';
+    style.textContent = `
+      /* --- Shared World / Encyclopedia Layouts --- */
+      .we-head-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+      .we-pagination {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 18px;
+        padding: 12px 16px;
+        border-radius: var(--radius-md);
+        background: rgba(26, 18, 40, 0.78);
+        border: 1px solid var(--border);
+      }
+      .we-page-info {
+        font-size: 12.5px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+      }
+      .we-page-btns {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* --- BOSS VIEW: Selector Strip & 2K Arena Hero Stage --- */
+      .boss-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+      .boss-pick {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: var(--radius-sm);
+        background: rgba(26, 18, 40, 0.86);
+        border: 1px solid var(--border);
+        text-align: left;
+        transition: transform 0.18s var(--ease-out), border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        min-width: 0;
+      }
+      .boss-pick:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+        background: rgba(35, 24, 54, 0.94);
+      }
+      .boss-pick.is-active {
+        border-color: var(--gold-bright);
+        background: linear-gradient(135deg, rgba(64, 42, 22, 0.72), rgba(28, 19, 44, 0.96));
+        box-shadow: 0 0 0 1px rgba(247, 220, 148, 0.55), var(--shadow-gold-glow);
+      }
+      .boss-pick img {
+        width: 42px;
+        height: 42px;
+        border-radius: 8px;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 1px solid rgba(229, 193, 107, 0.35);
+        background: var(--bg-elev);
+      }
+      .boss-pick-meta {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .boss-pick-name {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .boss-role-tag {
+        display: inline-flex;
+        align-items: center;
+        width: fit-content;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        border: 1px solid transparent;
+      }
+      .boss-role-final  { color: var(--gold-bright); background: var(--gold-soft); border-color: rgba(229, 193, 107, 0.45); }
+      .boss-role-secret { color: var(--violet); background: var(--violet-soft); border-color: rgba(192, 132, 252, 0.48); }
+      .boss-role-mid    { color: var(--cyan); background: var(--cyan-soft); border-color: rgba(56, 217, 245, 0.38); }
+      .boss-role-hazard { color: var(--crimson-bright); background: var(--crimson-soft); border-color: rgba(224, 62, 82, 0.45); }
+
+      .boss-stage {
+        position: relative;
+        min-height: 360px;
+        margin-bottom: 20px;
+        padding: 24px 26px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+      }
+      .boss-stage-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 25%;
+        opacity: 0.46;
+        filter: saturate(1.1) contrast(1.06);
+        pointer-events: none;
+      }
+      .boss-stage-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(90deg, rgba(11, 7, 18, 0.96) 0%, rgba(15, 10, 26, 0.84) 55%, rgba(15, 10, 26, 0.42) 100%),
+          linear-gradient(180deg, rgba(11, 7, 18, 0.35) 0%, rgba(11, 7, 18, 0.92) 100%);
+        pointer-events: none;
+      }
+      .boss-stage-vn {
+        position: absolute;
+        right: 14px;
+        bottom: 0;
+        height: 94%;
+        max-height: 370px;
+        width: auto;
+        max-width: 36%;
+        object-fit: contain;
+        object-position: bottom right;
+        filter: drop-shadow(-10px 8px 26px rgba(0, 0, 0, 0.75));
+        pointer-events: none;
+        z-index: 1;
+      }
+      .boss-stage-content {
+        position: relative;
+        z-index: 2;
+        max-width: 72%;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .boss-stage-title-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .boss-stage-avatar {
+        width: 64px;
+        height: 64px;
+        border-radius: 14px;
+        object-fit: cover;
+        border: 2px solid var(--gold);
+        box-shadow: var(--shadow-gold-glow);
+        background: var(--bg-elev);
+        flex-shrink: 0;
+      }
+      .boss-stage-name {
+        font-family: var(--font-display);
+        font-size: clamp(22px, 2.8vw, 32px);
+        font-weight: 800;
+        color: var(--gold-bright);
+        line-height: 1.18;
+        text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85);
+      }
+
+      /* Difficulty Stepper */
+      .diff-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+        background: rgba(11, 7, 18, 0.78);
+        border: 1px solid rgba(229, 193, 107, 0.32);
+        backdrop-filter: blur(8px);
+      }
+      .diff-stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .diff-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: var(--radius-xs);
+        border: 1px solid var(--border-strong);
+        background: rgba(229, 193, 107, 0.14);
+        color: var(--gold-bright);
+        font-size: 16px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+      }
+      .diff-btn:hover {
+        background: var(--gold);
+        color: #160d20;
+      }
+      .diff-readout {
+        padding: 4px 12px;
+        border-radius: var(--radius-xs);
+        background: rgba(224, 62, 82, 0.16);
+        border: 1px solid rgba(224, 62, 82, 0.42);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .diff-readout.is-normal {
+        background: rgba(229, 193, 107, 0.12);
+        border-color: rgba(229, 193, 107, 0.35);
+      }
+      .diff-jumps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .diff-jump {
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text-dim);
+        font-size: 11.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        transition: all 0.15s ease;
+      }
+      .diff-jump:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+      .diff-jump.is-active {
+        color: #160d20;
+        background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+        border-color: var(--gold-bright);
+      }
+
+      /* Boss Live Stat Cards */
+      .boss-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .boss-stat-card {
+        padding: 11px 12px;
+        border-radius: var(--radius-sm);
+        background: rgba(16, 10, 28, 0.84);
+        border: 1px solid rgba(229, 193, 107, 0.24);
+        backdrop-filter: blur(8px);
+      }
+      .boss-stat-card.is-warn {
+        border-color: rgba(224, 62, 82, 0.58);
+        background: rgba(58, 16, 28, 0.72);
+      }
+      .boss-stat-k {
+        font-size: 11px;
+        color: var(--text-dim);
+        font-weight: 600;
+      }
+      .boss-stat-v {
+        font-family: var(--font-display);
+        font-size: clamp(16px, 1.8vw, 21px);
+        font-weight: 800;
+        color: var(--gold-bright);
+        font-variant-numeric: tabular-nums;
+        margin-top: 2px;
+        line-height: 1.2;
+      }
+      .boss-stat-sub {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 3px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Boss Skills Grid */
+      .boss-skill-card {
+        display: flex;
+        gap: 13px;
+        padding: 14px 16px;
+        border-radius: var(--radius-md);
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-card);
+        transition: border-color 0.18s ease, transform 0.18s var(--ease-out);
+      }
+      .boss-skill-card:hover {
+        border-color: var(--border-strong);
+        transform: translateY(-2px);
+      }
+      .boss-skill-ico {
+        width: 52px;
+        height: 52px;
+        border-radius: 10px;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 1px solid rgba(229, 193, 107, 0.35);
+        background: var(--bg-elev);
+      }
+      .boss-skill-body {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .boss-skill-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .boss-skill-name {
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .boss-skill-desc {
+        font-size: 12.5px;
+        color: var(--text-dim);
+        line-height: 1.55;
+      }
+      .dmg-phys { color: var(--amber); background: var(--amber-soft); border-color: rgba(251, 191, 36, 0.38); }
+      .dmg-mag  { color: var(--cyan); background: var(--cyan-soft); border-color: rgba(56, 217, 245, 0.38); }
+      .dmg-pure { color: var(--crimson-bright); background: var(--crimson-soft); border-color: rgba(224, 62, 82, 0.45); }
+      .dmg-mech { color: var(--violet); background: var(--violet-soft); border-color: rgba(192, 132, 252, 0.42); }
+
+      /* Boss Tactics + Arena Map */
+      .boss-bottom-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.9fr);
+        gap: 16px;
+        margin-top: 18px;
+      }
+      .arena-map-box {
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        border: 1px solid var(--border-strong);
+        background: #0d0816;
+        aspect-ratio: 16 / 10;
+        position: relative;
+      }
+      .arena-map-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .elite-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 10px 5px 6px;
+        border-radius: 999px;
+        background: rgba(224, 62, 82, 0.12);
+        border: 1px solid rgba(224, 62, 82, 0.38);
+        color: #ffe4e8;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: default;
+        transition: all 0.16s ease;
+      }
+      .elite-chip:hover {
+        border-color: var(--crimson-bright);
+        background: rgba(224, 62, 82, 0.22);
+        transform: translateY(-1px);
+      }
+      .elite-chip img {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+
+      /* --- STAGES & ECONOMY --- */
+      .econ-sim-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .econ-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .econ-field label {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-dim);
+      }
+      .econ-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .stage-npc-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px 2px 4px;
+        border-radius: 999px;
+        background: rgba(229, 193, 107, 0.1);
+        border: 1px solid rgba(229, 193, 107, 0.28);
+        font-size: 11.5px;
+        color: var(--text);
+        white-space: nowrap;
+      }
+      .stage-npc-pill img {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .stage-obj-ico {
+        width: 26px;
+        height: 26px;
+        object-fit: contain;
+        flex-shrink: 0;
+      }
+      .mech-list {
+        list-style: none;
+        padding: 0;
+        margin: 10px 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .mech-list li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 10px;
+        border-radius: var(--radius-xs);
+        background: rgba(11, 7, 18, 0.48);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        font-size: 12.5px;
+      }
+      .mech-list .mk { color: var(--text-dim); }
+      .mech-list .mv { color: var(--gold-bright); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+
+      /* --- TOOLS & NPCS --- */
+      .tool-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 18px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(160deg, rgba(38, 25, 58, 0.94), rgba(20, 13, 32, 0.96));
+        border: 1px solid rgba(229, 193, 107, 0.34);
+        box-shadow: var(--shadow-card);
+        transition: transform 0.2s var(--ease-out), border-color 0.2s ease;
+      }
+      .tool-card:hover {
+        transform: translateY(-3px);
+        border-color: var(--gold-bright);
+        box-shadow: var(--shadow-elev), var(--shadow-gold-glow);
+      }
+      .tool-card-head {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+      }
+      .tool-ico-box {
+        width: 58px;
+        height: 58px;
+        border-radius: 12px;
+        padding: 6px;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle, rgba(229, 193, 107, 0.24), rgba(14, 9, 24, 0.92));
+        border: 1px solid rgba(229, 193, 107, 0.46);
+        flex-shrink: 0;
+      }
+      .tool-ico-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .npc-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 15px 16px;
+        border-radius: var(--radius-md);
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-card);
+        transition: transform 0.18s var(--ease-out), border-color 0.18s ease;
+      }
+      .npc-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+      }
+      .npc-head {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .npc-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        object-fit: contain;
+        padding: 4px;
+        background: radial-gradient(circle, rgba(229, 193, 107, 0.18), rgba(15, 10, 26, 0.9));
+        border: 1px solid rgba(229, 193, 107, 0.36);
+        flex-shrink: 0;
+      }
+      .npc-advice {
+        padding: 8px 10px;
+        border-radius: var(--radius-xs);
+        background: rgba(52, 211, 153, 0.08);
+        border: 1px solid rgba(52, 211, 153, 0.24);
+        border-left: 3px solid var(--emerald);
+        font-size: 12px;
+        color: #d1fae5;
+        line-height: 1.5;
+        margin-top: auto;
+      }
+
+      /* --- AGHANIM SECRET GUIDE --- */
+      .agha-banner {
+        position: relative;
+        min-height: 290px;
+        padding: 26px 28px;
+        margin-bottom: 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+      }
+      .agha-banner-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.42;
+        pointer-events: none;
+      }
+      .agha-banner-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(16, 8, 30, 0.96) 0%, rgba(28, 12, 48, 0.84) 55%, rgba(15, 8, 28, 0.45) 100%);
+        pointer-events: none;
+      }
+      .agha-banner-vn {
+        position: absolute;
+        right: 18px;
+        bottom: 0;
+        height: 96%;
+        max-height: 290px;
+        width: auto;
+        object-fit: contain;
+        pointer-events: none;
+        filter: drop-shadow(-8px 6px 24px rgba(192, 132, 252, 0.35));
+        z-index: 1;
+      }
+      .agha-banner-content {
+        position: relative;
+        z-index: 2;
+        max-width: 68%;
+      }
+      .agha-step-list {
+        margin: 10px 0 0;
+        padding-left: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        color: var(--text-dim);
+        font-size: 13px;
+      }
+      .agha-step-list strong { color: var(--text); }
+
+      /* --- UPGRADES VIEW: 64-Node SVG Constellation Cog Tree --- */
+      .cog-telemetry {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 16px 20px;
+        margin-bottom: 14px;
+      }
+      .cog-metrics {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+      }
+      .cog-metric-box {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .cog-metric-box img {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
+        filter: drop-shadow(0 0 10px rgba(229, 193, 107, 0.45));
+      }
+      .cog-metric-val {
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--gold-bright);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.15;
+      }
+      .cog-metric-lbl {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+      .cog-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .cog-branch-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+      .cog-svg-stage {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .cog-svg-stage svg {
+        min-width: 860px;
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .cog-node-group {
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+      }
+      .cog-node-group.is-dimmed {
+        opacity: 0.22;
+      }
+      .cog-node-group:hover .cog-ring-outer {
+        filter: drop-shadow(0 0 8px rgba(247, 220, 148, 0.85));
+      }
+      .cog-edge-line {
+        transition: stroke 0.22s ease, opacity 0.22s ease, stroke-width 0.22s ease;
+      }
+      .cog-edge-line.is-dimmed {
+        opacity: 0.14;
+      }
+      .cog-list-branch {
+        padding: 16px;
+        border-radius: var(--radius-md);
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        margin-bottom: 14px;
+      }
+      .cog-list-nodes {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .cog-list-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: rgba(16, 10, 28, 0.78);
+        text-align: left;
+        transition: all 0.16s ease;
+      }
+      .cog-list-btn:hover {
+        border-color: var(--border-strong);
+        background: rgba(35, 24, 54, 0.9);
+      }
+      .cog-list-btn.is-active {
+        border-color: var(--gold-bright);
+        background: linear-gradient(135deg, rgba(64, 42, 20, 0.78), rgba(32, 20, 48, 0.95));
+        box-shadow: 0 0 14px rgba(229, 193, 107, 0.24);
+      }
+      .cog-list-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        padding: 7px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        border: 1.5px solid rgba(255, 255, 255, 0.28);
+      }
+      .cog-list-ico img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        filter: brightness(1.4) drop-shadow(0 0 3px rgba(255, 255, 255, 0.35));
+      }
+      .cog-bonus-strip {
+        margin-top: 16px;
+        padding: 16px 18px;
+      }
+
+      /* --- CATALOG VIEW: Items, Tarots, Relics, Hazards, Accolades, Patch --- */
+      .cat-item-card {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        padding: 14px;
+        border-radius: var(--radius-md);
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-card);
+        transition: transform 0.18s var(--ease-out), border-color 0.18s ease;
+      }
+      .cat-item-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+      }
+      .cat-item-card.has-override {
+        border-color: rgba(56, 217, 245, 0.34);
+      }
+      .cat-item-head {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .cat-item-ico {
+        width: 52px;
+        height: 38px;
+        border-radius: 7px;
+        object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.34);
+        background: var(--bg-elev);
+        flex-shrink: 0;
+      }
+      .cat-item-ico.is-sq {
+        width: 46px;
+        height: 46px;
+        object-fit: contain;
+        padding: 3px;
+      }
+      .cat-stat-mini {
+        display: inline-flex;
+        padding: 1px 6px;
+        border-radius: 5px;
+        font-size: 10.5px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: var(--text-dim);
+      }
+
+      /* Eldritch & Elite Hazards */
+      .eldritch-card {
+        padding: 14px 16px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(160deg, rgba(48, 14, 28, 0.9), rgba(20, 10, 26, 0.96));
+        border: 1px solid rgba(225, 29, 72, 0.44);
+        box-shadow: var(--shadow-card);
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .eldritch-orb {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        padding: 8px;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle, rgba(225, 29, 72, 0.45), rgba(40, 10, 22, 0.95));
+        border: 1.5px solid rgba(255, 92, 112, 0.65);
+        flex-shrink: 0;
+      }
+      .eldritch-orb img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        filter: brightness(1.4) drop-shadow(0 0 4px rgba(255, 92, 112, 0.6));
+      }
+      .hazard-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-top: 2px;
+      }
+      .hazard-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: rgba(11, 7, 18, 0.56);
+        font-size: 12px;
+      }
+      .hazard-row .hk { color: var(--text-dim); }
+      .hazard-row .hv { color: var(--crimson-bright); font-weight: 700; font-variant-numeric: tabular-nums; }
+      .hazard-row.is-elite .hv { color: var(--gold-bright); }
+
+      /* Accolades & Achievements */
+      .accolade-card {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 14px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(155deg, rgba(35, 24, 54, 0.9), rgba(18, 12, 30, 0.96));
+        border: 1px solid rgba(229, 193, 107, 0.28);
+        box-shadow: var(--shadow-card);
+      }
+      .accolade-emblem {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        padding: 10px;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle, rgba(229, 193, 107, 0.34) 0%, rgba(44, 28, 66, 0.92) 72%);
+        border: 1.5px solid var(--gold);
+        box-shadow: 0 0 16px rgba(229, 193, 107, 0.24);
+        flex-shrink: 0;
+      }
+      .accolade-emblem img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        filter: brightness(1.3) drop-shadow(0 0 4px rgba(247, 220, 148, 0.5));
+      }
+      .ach-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: var(--radius-sm);
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+      }
+      .ach-card.is-secret {
+        background: linear-gradient(135deg, rgba(66, 24, 88, 0.56), rgba(26, 14, 42, 0.95));
+        border-color: rgba(192, 132, 252, 0.55);
+        box-shadow: 0 0 18px rgba(192, 132, 252, 0.16);
+      }
+      .ach-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        object-fit: contain;
+        padding: 3px;
+        background: rgba(11, 7, 18, 0.65);
+        border: 1px solid rgba(229, 193, 107, 0.28);
+        flex-shrink: 0;
+      }
+
+      /* Patch Monitor Timeline (Zero Overflow) */
+      .patch-timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .patch-entry {
+        padding: 15px 18px;
+        border-radius: var(--radius-md);
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--gold);
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .patch-entry.is-latest {
+        border-left-color: var(--emerald);
+        background: linear-gradient(135deg, rgba(20, 42, 38, 0.45), rgba(24, 16, 38, 0.95));
+        border-color: rgba(52, 211, 153, 0.36);
+      }
+      .patch-file-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        border-radius: var(--radius-xs);
+        background: rgba(11, 7, 18, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        word-break: break-all;
+      }
+      .live-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--emerald);
+        box-shadow: 0 0 8px var(--emerald);
+        display: inline-block;
+        animation: livePulse 1.8s infinite;
+      }
+      @keyframes livePulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.85); }
+      }
+
+      /* Responsive Adjustments */
+      @media (max-width: 1024px) {
+        .boss-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .econ-sim-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .boss-bottom-grid { grid-template-columns: minmax(0, 1fr); }
+        .cog-list-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .boss-stage-content, .agha-banner-content { max-width: 78%; }
+      }
+      @media (max-width: 768px) {
+        .boss-stage-vn, .agha-banner-vn { display: none; }
+        .boss-stage-content, .agha-banner-content { max-width: 100%; }
+        .boss-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .econ-sim-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .econ-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+        .boss-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 640px) {
+        .cog-toolbar [data-cog-preset],
+        [data-cog-branch],
+        [data-cog-mode] {
+          min-height: 36px;
+          padding-top: 6px;
+          padding-bottom: 6px;
+        }
+      }
+      @media (max-width: 520px) {
+        .cog-list-nodes { grid-template-columns: minmax(0, 1fr); }
+        .boss-stage { padding: 16px; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  injectWorldStyles();
+
+  // ==========================================================================
+  // 1. Clean Localization & Normalization Dictionaries
+  // ==========================================================================
+  const ENCOUNTER_CN = {
+    starting_room: '准备大厅',
+    combat_1_melee_clowns: '近战小丑群',
+    combat_1_bubble_frogs: '泡泡青蛙群',
+    combat_1_cosmic_horrors: '寰宇异魔',
+    combat_2_ranged_clowns: '远程杂耍小丑',
+    combat_2_stun_frogs: '眩晕巨蛙',
+    combat_2_cosmic_siphon: '寰宇汲魂魔',
+    combat_3_giant_clowns: '巨型小丑阵',
+    combat_3_frog_shaman: '青蛙萨满祭司',
+    combat_3_cosmic_impale: '寰宇地刺魔',
+    combat_3_cosmic_tentacle_valley: '触手峡谷',
+    combat_4_pugna_automaton: '帕格纳自动机',
+    combat_4_tidehunter_automaton: '潮汐自动机',
+    combat_4_life_stealer_automaton: '噬魂鬼自动机',
+    bonus_unicycle_race: '独轮车竞速',
+    bonus_tight_rope: '高空走钢丝',
+    bonus_rolling_globe: '死亡滚动彩球',
+    combat_6_acrobat: '高空杂技团',
+    combat_6_submerge: '潜伏深海怪',
+    combat_6_splitting_horrors: '分裂异魔',
+    combat_7_pie_catapults: '派饼投石车',
+    combat_7_broodmother: '育母蜘蛛群',
+    combat_7_cosmic_ogre_seals: '寰宇食人魔海豹',
+    combat_8_jester_archers: '小丑弓箭阵',
+    combat_8_frog_mystics: '蛙族秘术师',
+    combat_8_cosmic_tusks: '寰宇巨牙海民',
+    combat_9_lich_automaton: '巫妖自动机',
+    combat_9_sven_automaton: '斯温自动机',
+    combat_9_morphling_automaton: '变体精灵自动机',
+    bonus_player_battle: '大帐篷大混战',
+    bonus_hero_cannonball: '人体加农炮',
+    bonus_mystery_box: '神秘盲盒派对',
+    combat_11_undying: '不朽尸王军团',
+    combat_11_primal_beast: '兽王冲撞阵',
+    combat_11_giga_frog: '泰坦巨蛙',
+    combat_12_clown_confluence: '小丑狂欢汇流',
+    combat_12_cosmic_voids: '寰宇虚空行者',
+    combat_12_gaolers: '奇境狱卒阵',
+    combat_13_holdout_stadium: '竞技场坚守战（拉比克回访）',
+    combat_15_cogliacci: '科里奥克奇 · 木偶王',
+    combat_16_cogliacci_transformed: '科里奥克奇 · 狂欢真身',
+    combat_15_aghanim: '巅峰法师 · 阿哈利姆',
+  };
+
+  const STAGE_KIND_META = {
+    start: { cn: '准备室', cls: 'tag-pill' },
+    combat: { cn: '常规战', cls: 'tag-pill text-cyan' },
+    mid_boss: { cn: '幕间Boss', cls: 'tag-pill text-amber' },
+    bonus: { cn: '杂耍奖励', cls: 'tag-pill text-emerald' },
+    final_boss: { cn: '终局Boss', cls: 'tag-pill text-crimson' },
+  };
+
+  // Crisp short display labels for #/boss picker strip (desktop + mobile zero truncation)
+  const BOSS_SHORT_NAMES = {
+    cogliacci: '木偶王 · 一阶段',
+    cogliacci_transformed: '木偶王 · 真身',
+    aghanim: '阿哈利姆',
+    cosmic_roshan: '寰宇肉山',
+    pugna_automaton: '帕格纳',
+    tidehunter_automaton: '潮汐猎人',
+    life_stealer_automaton: '噬魂鬼',
+    lich_automaton: '巫妖',
+    sven_automaton: '斯温',
+    morphling_automaton: '水人',
+    axe_automaton: '斧王',
+  };
+
+  const ELDRITCH_TITLE_FIX = {
+    'Attack Damage': '攻击力',
+  };
+
+  const ROMAN_NUMERALS = [
+    '0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
+    'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI',
+  ];
+
+  const INTERNAL_STAT_SKIP = new Set([
+    'model_scale', 'health_bar_offset', 'flying_movement', 'scepter_bonus_levels',
+    'tooltip_placeholder', 'AbilityCastRange', 'AbilityDuration',
+  ]);
+
+  const KNOWN_PATCH_NOTES = {
+    '7030': {
+      title: '强化工匠逻辑与技能描述热修',
+      bullets: [
+        '修正强化工匠（Augment Smith）服务端交互与异常状态判断',
+        '微调奇境自定义技能与英雄覆盖参数（npc_abilities_custom / override）',
+        '同步修正英文端部分词条文本描述',
+      ],
+    },
+    '7029': {
+      title: '精英词缀「缠绕之网」与「腐朽窃力」修复',
+      bullets: [
+        '重构精英「缠绕之网（Clumsy）」落地触发器（Thinker）逻辑，提升预警判定准确性',
+        '调整精英「腐朽窃力（Decay）」持续扣力与恢复状态同步',
+      ],
+    },
+    '7028': {
+      title: '客户端网络同步与稳定性热修',
+      bullets: [
+        '优化暗黑狂欢多人联机网络指令与大厅稳定性',
+        '修复部分关卡切换时可能出现的客户端卡顿',
+      ],
+    },
+    '7026': {
+      title: '商店限时特惠（LTO）权重调整 & 净化工具加强',
+      bullets: [
+        '限时特惠（LTO）中「邪异净化工具」刷新权重由 3 提升至 5，高难洗邪异更平滑',
+        '同步更新部分精英词缀与构筑平衡参数',
+      ],
+    },
+    '7022': {
+      title: '裂魂人（白牛）冲刺内置机制修复',
+      bullets: [
+        '修复裂魂人暗影冲刺内置修饰符在奇境中的异常触发问题',
+        '优化部分英雄技能与古物的协同判定',
+      ],
+    },
+    '7021': {
+      title: '奇境模式核心平衡与客户端同步',
+      bullets: [
+        '修复 7020 大更新后的模式客户端同步字段与 UI 状态显示',
+      ],
+    },
+    '7020': {
+      title: '迷乱奇境重磅版本更新：邪异诅咒与净化工具上线',
+      bullets: [
+        '新增「邪异净化工具（1,000g）」与 11 种升格 2+ 伴生邪异诅咒体系',
+        '大规模调整全 31 英雄专属纪念品数值（如斯莱瑞克之心溅射 50%→35%、长大移速惩罚 25→15）',
+        '更新商店防脸黑算法、装备宝石缩放规则与 20 种精英词缀',
+      ],
+    },
+    '7015': {
+      title: '基础单位属性与服务端补丁',
+      bullets: [
+        '修复部分生物基础属性继承与联机结算状态',
+      ],
+    },
+  };
+
+  function normPctVal(v, cap = 100) {
+    const n = Number(v || 0);
+    if (!Number.isFinite(n)) return 0;
+    return n > cap ? n / 100 : n;
+  }
+
+  function cleanText(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/（\s*EDarkCarnival[^）]*）/g, '')
+      .replace(/\(\s*EDarkCarnival[^)]*\)/g, '')
+      .replace(/EDarkCarnival[A-Za-z0-9_]+/g, '')
+      .replace(/m_nAscensionReducedScalingStartLevel/g, '升格 5 拐点')
+      .replace(/CreatureLevelUp\(Asc\)/g, '随升格等级自动升级')
+      .replace(/Attack Damage/g, '攻击力')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function getDifficultyName(n) {
+    const names = {
+      1: 'N1 小丑',
+      2: 'N2 王牌小丑',
+      3: 'N3 宫廷小丑',
+      4: 'N4 花衣小丑',
+      5: 'N5 木偶王',
+    };
+    if (names[n]) return names[n];
+    return `N${n} 疯魔 ${n - 5}`;
+  }
+
+  function calcBossStatsAtDiff(boss, diffN) {
+    const er = (DC.data && DC.data.economy_rules) || {};
+    const ascCfg = er.ascension_scaling || {};
+    const asc = Math.max(0, Number(diffN || 1) - 1);
+    const knee = Number(ascCfg.reduced_scaling_start_level || 5);
+    const redFactor = Number(ascCfg.reduced_scaling_factor || 0.333333);
+    const hpPct = normPctVal(ascCfg.health_per_level_pct, 100) || 9;
+    const dmgPct = normPctVal(ascCfg.damage_per_level_pct, 100) || 6;
+
+    const effAsc = asc <= knee ? asc : knee + (asc - knee) * redFactor;
+    const hpMult = 1 + (hpPct / 100) * effAsc;
+    const dmgMult = 1 + (dmgPct / 100) * effAsc;
+
+    const isHazard = boss.tier === 'hazard' || boss.id === 'cosmic_roshan';
+    const baseHp = Number(boss.hp || 0);
+    const hpGain = Number(boss.hp_gain || 0);
+    const hp = isHazard ? baseHp : Math.round((baseHp + hpGain * asc) * hpMult);
+
+    const armor = Number(boss.armor || 0) + Number(boss.armor_gain || 0) * asc;
+    const physRed = ((0.06 * armor) / (1 + 0.06 * Math.abs(armor))) * 100;
+
+    const rawMr = Number(boss.mr || 0) + Number(boss.mr_gain || 0) * asc;
+    const mr = Math.min(95, rawMr);
+
+    const atkMin = Number(boss.atk_min || 0);
+    const atkMax = Number(boss.atk_max || 0);
+    const scaledAtkMin = isHazard ? atkMin : Math.round(atkMin * dmgMult);
+    const scaledAtkMax = isHazard ? atkMax : Math.round(atkMax * dmgMult);
+
+    const ms = Number(boss.move_speed || 0);
+
+    return {
+      asc,
+      knee,
+      redFactor,
+      effAsc,
+      hpPct,
+      dmgPct,
+      hpMult,
+      dmgMult,
+      hp,
+      armor,
+      physRed,
+      mr,
+      rawMr,
+      atkMin: scaledAtkMin,
+      atkMax: scaledAtkMax,
+      hasAtk: atkMax > 0,
+      ms,
+      isHazard,
+    };
+  }
+
+  function findEliteByCn(cnName) {
+    const list = (DC.entriesByCategory && DC.entriesByCategory.elite) || [];
+    return list.find((e) => e.title && (e.title.startsWith(cnName) || e.title.includes(cnName))) || null;
+  }
+
+  // ==========================================================================
+  // 2. VIEW 1: #/boss (and alias #/stages) — Boss Bestiary, 16-Stage Economy, NPCs & Aghanim
+  // ==========================================================================
+  const bossState = {
+    subtab: 'bestiary',
+    bossId: 'cogliacci',
+    diff: 6,
+    simDiff: 6,
+    simStage: 9,
+    simRerolls: 2,
+    simLives: 1,
+    simTomes: 1,
+    npcFilter: 'all',
+    npcQuery: '',
+  };
+
+  function getBossRoleMeta(boss) {
+    if (boss.tier === 'final') return { label: '终极Boss', cls: 'boss-role-final' };
+    if (boss.tier === 'secret') return { label: '隐藏Boss', cls: 'boss-role-secret' };
+    if (boss.tier === 'hazard') return { label: '追击者', cls: 'boss-role-hazard' };
+    if (boss.tier === 'act1') return { label: '1幕中Boss', cls: 'boss-role-mid' };
+    if (boss.tier === 'act2') return { label: '2幕中Boss', cls: 'boss-role-mid' };
+    return { label: '中Boss自动机', cls: 'boss-role-mid' };
+  }
+
+  function getDamageTypeBadge(dt) {
+    if (!dt) return '';
+    const s = String(dt);
+    if (s.includes('物理')) return '<span class="boss-role-tag dmg-phys">物理伤害</span>';
+    if (s.includes('魔法')) return '<span class="boss-role-tag dmg-mag">魔法伤害</span>';
+    if (s.includes('纯粹')) return '<span class="boss-role-tag dmg-pure">纯粹伤害</span>';
+    return `<span class="boss-role-tag dmg-mech">${DC.esc(s)}</span>`;
+  }
+
+  function renderBossBestiaryTab() {
+    const bosses = (DC.data && DC.data.bestiary) || [];
+    if (!bosses.length) return '<div class="empty-state">暂无 Boss 数据</div>';
+    let boss = bosses.find((b) => b.id === bossState.bossId) || bosses[0];
+    bossState.bossId = boss.id;
+
+    const st = calcBossStatsAtDiff(boss, bossState.diff);
+    const role = getBossRoleMeta(boss);
+    const jumps = [
+      { n: 1, label: 'N1 普通' },
+      { n: 5, label: 'N5 难5' },
+      { n: 6, label: 'N6 疯魔1' },
+      { n: 10, label: 'N10 疯魔5' },
+      { n: 15, label: 'N15' },
+      { n: 25, label: 'N25' },
+      { n: 50, label: 'N50' },
+    ];
+
+    const selectorHtml = `
+      <div class="boss-strip" role="tablist" aria-label="选择 Boss">
+        ${bosses.map((b) => {
+          const rm = getBossRoleMeta(b);
+          const active = b.id === boss.id;
+          const shortLabel = BOSS_SHORT_NAMES[b.id] || b.cn;
+          return `
+            <button type="button" class="boss-pick${active ? ' is-active' : ''}" data-pick-boss="${DC.esc(b.id)}" title="${DC.esc(b.cn)}" ${DC.tipAttrs('boss', b.id)}>
+              ${b.icon ? `<img src="${DC.esc(b.icon)}" alt="${DC.esc(shortLabel)}" loading="lazy">` : ''}
+              <div class="boss-pick-meta">
+                <div class="boss-pick-name">${DC.esc(shortLabel)}</div>
+                <span class="boss-role-tag ${rm.cls}">${rm.label}</span>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    const stageHtml = `
+      <div class="theater-frame boss-stage">
+        ${boss.loading_art ? `<img class="boss-stage-bg" src="${DC.esc(boss.loading_art)}" alt="">` : ''}
+        <div class="boss-stage-scrim"></div>
+        ${boss.vn_art ? `<img class="boss-stage-vn" src="${DC.esc(boss.vn_art)}" alt="${DC.esc(boss.cn)}">` : ''}
+        <div class="boss-stage-content">
+          <div class="flex-wrap">
+            <span class="boss-role-tag ${role.cls}">${role.label}</span>
+            <span class="tag-pill text-gold">${DC.esc(boss.act || '')}</span>
+            ${boss.id === 'aghanim' ? '<span class="tag-pill text-crimson">仅 N6 疯魔 1+ 触发</span>' : ''}
+          </div>
+
+          <div class="boss-stage-title-row">
+            <img class="boss-stage-avatar" src="${DC.esc(boss.icon)}" alt="${DC.esc(boss.cn)}">
+            <div>
+              <h2 class="boss-stage-name">${DC.nameHtml(boss)}</h2>
+              <div class="text-dim" style="font-size:12.5px;margin-top:3px">
+                ${st.isHazard
+                  ? '超时惩罚单位：无视常规击杀逻辑，每秒持续加速并在 60 秒后获得高空飞行'
+                  : `基础血量 ${DC.fmtNum(boss.hp)}（每升格 +${DC.fmtNum(boss.hp_gain)}）· 护甲 ${boss.armor} (+${boss.armor_gain}/级) · 魔抗 ${boss.mr}% (+${boss.mr_gain}%/级)`}
+              </div>
+            </div>
+          </div>
+
+          <div class="diff-bar">
+            <div class="diff-stepper">
+              <button type="button" class="diff-btn" data-boss-diff-step="-1" aria-label="降低难度">−</button>
+              <span class="diff-readout${bossState.diff <= 5 ? ' is-normal' : ''}">${DC.esc(getDifficultyName(bossState.diff))} · 升格 ${st.asc}</span>
+              <button type="button" class="diff-btn" data-boss-diff-step="1" aria-label="提高难度">+</button>
+            </div>
+            <div class="diff-jumps">
+              ${jumps.map((j) => `
+                <button type="button" class="diff-jump${bossState.diff === j.n ? ' is-active' : ''}" data-boss-diff="${j.n}">${j.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="boss-stat-grid">
+            <div class="boss-stat-card">
+              <div class="boss-stat-k">生命值 (HP)</div>
+              <div class="boss-stat-v">${st.isHazard ? '999,999+' : DC.fmtNum(st.hp)}</div>
+              <div class="boss-stat-sub">${st.isHazard ? '不可常规击杀' : `难度倍率 ×${st.hpMult.toFixed(2)}`}</div>
+            </div>
+            <div class="boss-stat-card">
+              <div class="boss-stat-k">护甲 / 物理减伤</div>
+              <div class="boss-stat-v">${st.armor} <span style="font-size:13px;color:var(--amber)">(${st.physRed.toFixed(1)}%)</span></div>
+              <div class="boss-stat-sub">基础 ${boss.armor} + ${boss.armor_gain || 0}×${st.asc}</div>
+            </div>
+            <div class="boss-stat-card${st.mr >= 65 ? ' is-warn' : ''}">
+              <div class="boss-stat-k">魔法抗性</div>
+              <div class="boss-stat-v" style="${st.mr >= 65 ? 'color:var(--crimson-bright)' : 'color:var(--cyan)'}">${st.mr}%</div>
+              <div class="boss-stat-sub">${st.mr >= 70 ? '⚠ 极高魔抗，必配物理/纯粹' : `基础 ${boss.mr}% + ${boss.mr_gain || 0}%×${st.asc}`}</div>
+            </div>
+            <div class="boss-stat-card">
+              <div class="boss-stat-k">攻击力 (DMG)</div>
+              <div class="boss-stat-v" style="font-size:${st.hasAtk ? '18px' : '14px'}">${st.hasAtk ? `${DC.fmtNum(st.atkMin)}–${DC.fmtNum(st.atkMax)}` : '技能主导'}</div>
+              <div class="boss-stat-sub">${st.hasAtk ? (st.isHazard ? '触碰秒杀级伤害' : `伤害倍率 ×${st.dmgMult.toFixed(2)}`) : '无普攻，全凭机制技能'}</div>
+            </div>
+            <div class="boss-stat-card">
+              <div class="boss-stat-k">移动速度 (MS)</div>
+              <div class="boss-stat-v">${st.ms > 0 ? st.ms : '0'}</div>
+              <div class="boss-stat-sub">${st.ms === 0 ? '固定站桩炮台' : (st.isHazard ? '每秒加速 +2' : '基础移速')}</div>
+            </div>
+          </div>
+
+          <div class="text-muted" style="font-size:11.5px">
+            📐 官方缩放规则：升格 1–${st.knee} 级每级敌人血量 +${st.hpPct}% / 伤害 +${st.dmgPct}%；超过升格 ${st.knee} 拐点后进入 ${(st.redFactor * 100).toFixed(1)}% 减缓倍率，但 Boss 仍会随升格等级同步获得护甲与魔抗成长。
+          </div>
+        </div>
+      </div>
+    `;
+
+    const abilities = Array.isArray(boss.abilities) ? boss.abilities : [];
+    const skillsHtml = `
+      <div class="section-head" style="margin-top:6px">
+        <div>
+          <div class="section-kicker">BOSS ABILITIES</div>
+          <h3 class="section-title">技能机制详解（${abilities.length} 项）</h3>
+        </div>
+        <span class="tag-pill">悬停任意技能可查看完整悬浮提示</span>
+      </div>
+      <div class="card-grid-2">
+        ${abilities.map((ab) => `
+          <div class="boss-skill-card" ${DC.tipAttrs('ability', ab.id)}>
+            <img class="boss-skill-ico" src="${DC.esc(ab.icon)}" alt="${DC.esc(ab.cn)}" loading="lazy">
+            <div class="boss-skill-body">
+              <div class="boss-skill-head">
+                <div class="boss-skill-name">${DC.nameHtml(ab)}</div>
+              </div>
+              <div class="flex-wrap" style="gap:5px">
+                ${ab.cooldown && ab.cooldown !== '0' ? `<span class="stat-chip">⏱ ${DC.esc(ab.cooldown)}s</span>` : ''}
+                ${ab.damage ? `<span class="stat-chip text-gold">⚔️ ${DC.esc(ab.damage)}</span>` : ''}
+                ${getDamageTypeBadge(ab.damage_type)}
+                ${ab.pierces_bkb === '是'
+                  ? '<span class="boss-role-tag dmg-pure">穿 BKB · 无视减益免疫</span>'
+                  : (ab.pierces_bkb === '否' ? '<span class="tag-pill">可被 BKB 阻挡</span>' : '')}
+              </div>
+              <div class="boss-skill-desc">${DC.esc(cleanText(ab.desc || '机制技能'))}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    const elitePool = Array.isArray(boss.elite_50_pool) ? boss.elite_50_pool : [];
+    const elitePoolHtml = elitePool.length
+      ? `
+        <div style="margin-top:14px">
+          <div style="font-size:12.5px;font-weight:700;color:var(--crimson-bright);margin-bottom:8px">🔥 50% 血量狂暴随机精英词缀池（${elitePool.length} 种，悬停查看数值）</div>
+          <div class="flex-wrap">
+            ${elitePool.map((name) => {
+              const el = findEliteByCn(name);
+              const ico = el ? el.icon : 'art/elites/hazard_enrage_2.png';
+              const tip = el ? DC.tipAttrs('elite', el.id) : '';
+              return `<span class="elite-chip" ${tip}><img src="${DC.esc(ico)}" alt="${DC.esc(name)}"><span>${DC.esc(name)}</span></span>`;
+            }).join('')}
+          </div>
+        </div>
+      `
+      : (boss.elite_50_note
+        ? `<div class="override-cyan" style="margin-top:14px"><div class="ov-title">⚡ 阶段转化 / 特殊机制</div><div>${DC.esc(cleanText(boss.elite_50_note))}</div></div>`
+        : '');
+
+    const bottomHtml = `
+      <div class="boss-bottom-grid">
+        <div class="velvet-card card-pad">
+          <div class="section-kicker">TACTICS & SURVIVAL</div>
+          <h3 class="display-title" style="font-size:18px;color:var(--gold-bright);margin-bottom:10px">实战攻略与应对要点</h3>
+          <p style="margin:0;color:var(--text-dim);line-height:1.7;font-size:13.5px">${DC.esc(cleanText(boss.tactics || '注意观察 Boss 技能前摇并保持团队分散站位。'))}</p>
+          ${elitePoolHtml}
+        </div>
+        <div class="velvet-card card-pad">
+          <div class="flex-between" style="margin-bottom:10px">
+            <div>
+              <div class="section-kicker">ARENA MINIMAP</div>
+              <h3 class="display-title" style="font-size:16px;color:var(--gold-bright)">竞技场实景小地图</h3>
+            </div>
+            <span class="tag-pill">${DC.esc(boss.act || '竞技场')}</span>
+          </div>
+          <div class="arena-map-box">
+            <img src="${DC.esc(boss.arena_map || 'art/maps/arena.webp')}" alt="${DC.esc(boss.cn)} 竞技场地图" loading="lazy">
+          </div>
+        </div>
+      </div>
+    `;
+
+    return selectorHtml + stageHtml + skillsHtml + bottomHtml;
+  }
+
+  function renderStagesEconomyTab() {
+    const er = (DC.data && DC.data.economy_rules) || {};
+    const stages = er.stages || [];
+    const shop = er.shop_anti_rng || {};
+    const lto = er.lto_odds || {};
+    const chest = er.elite_chest || {};
+    const lt = er.lives_and_tomes || {};
+    const rosh = er.roshan_chase || {};
+    const zap = er.airlock_zap || {};
+    const ascCfg = er.ascension_scaling || {};
+
+    // Interactive Economy Simulator Calculations
+    const simAsc = Math.max(0, bossState.simDiff - 1);
+    const curStageObj = stages.find((s) => s.stage === bossState.simStage) || stages[1] || {};
+    let cumGold = 0;
+    let cumChicken = 0;
+    let cumXp = 0;
+    stages.forEach((s) => {
+      if (s.stage >= 1 && s.stage <= bossState.simStage) {
+        cumGold += Number(s.gold_pool || 0);
+        cumChicken += Number(s.chicken_gold || 0);
+        cumXp += Number(s.xp_pool || 0);
+      }
+    });
+    const rerollBase = Number(curStageObj.reroll_base || (bossState.simStage <= 4 ? 50 : bossState.simStage <= 9 ? 125 : 200));
+    const k = bossState.simRerolls;
+    const rerollCost = rerollBase + Number(shop.reroll_escalating || 15) * k + Number(shop.reroll_quadratic || 5) * k * k;
+    const lifePrice = Math.min(
+      Number(lt.life_max_price || 800),
+      Number(lt.life_base_price || 500) + Number(lt.life_increase_per_asc || 100) * simAsc + Number(lt.life_escalating_price || 0) * bossState.simLives
+    );
+    const tomePrice = Number(lt.tome_starting_cost || 500) + Number(lt.tome_escalating_cost || 500) * bossState.simTomes;
+    const shopCap = Number(curStageObj.shop_max_cost || 10000);
+
+    const simHtml = `
+      <div class="theater-frame card-pad" style="margin-bottom:20px">
+        <div class="section-head" style="margin-bottom:14px">
+          <div>
+            <div class="section-kicker">LIVE ECONOMY & REROLL CALCULATOR</div>
+            <h3 class="section-title">交互式经济与商店刷新模拟器</h3>
+          </div>
+          <span class="tag-pill text-gold">${DC.esc(getDifficultyName(bossState.simDiff))} · ${DC.esc(curStageObj.label || `第 ${bossState.simStage} 关`)}</span>
+        </div>
+
+        <div class="econ-sim-grid">
+          <div class="econ-field">
+            <label for="sim-diff">目标难度（N1–N25）</label>
+            <select id="sim-diff" class="dc-select" data-econ-ctrl="simDiff">
+              ${Array.from({ length: 25 }, (_, i) => i + 1).map((n) => `<option value="${n}"${bossState.simDiff === n ? ' selected' : ''}>${getDifficultyName(n)} (升格 ${n - 1})</option>`).join('')}
+            </select>
+          </div>
+          <div class="econ-field">
+            <label for="sim-stage">当前关卡（1–16）</label>
+            <select id="sim-stage" class="dc-select" data-econ-ctrl="simStage">
+              ${stages.filter((s) => s.stage >= 1).map((s) => `<option value="${s.stage}"${bossState.simStage === s.stage ? ' selected' : ''}>S${s.stage} · ${DC.esc(s.label)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="econ-field">
+            <label for="sim-rerolls">本关已刷新次数</label>
+            <select id="sim-rerolls" class="dc-select" data-econ-ctrl="simRerolls">
+              ${Array.from({ length: 9 }, (_, i) => `<option value="${i}"${bossState.simRerolls === i ? ' selected' : ''}>第 ${i + 1} 次刷新（已刷 ${i} 次）</option>`).join('')}
+            </select>
+          </div>
+          <div class="econ-field">
+            <label for="sim-lives">已购复活币次数</label>
+            <select id="sim-lives" class="dc-select" data-econ-ctrl="simLives">
+              ${Array.from({ length: 6 }, (_, i) => `<option value="${i}"${bossState.simLives === i ? ' selected' : ''}>已购 ${i} 次</option>`).join('')}
+            </select>
+          </div>
+          <div class="econ-field">
+            <label for="sim-tomes">已购属性经验书</label>
+            <select id="sim-tomes" class="dc-select" data-econ-ctrl="simTomes">
+              ${Array.from({ length: 6 }, (_, i) => `<option value="${i}"${bossState.simTomes === i ? ' selected' : ''}>已购 ${i} 本</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div class="econ-kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">累计团队基础金币池 / 经验池</div>
+            <div class="kpi-value">🪙 ${DC.fmtNum(cumGold)} <span style="font-size:13px;color:var(--cyan)">/ ${DC.fmtNum(cumXp)} XP</span></div>
+            <div class="kpi-sub">人均基础赏金约 ${DC.fmtNum(Math.round(cumGold / 4))}g（不含精英宝箱与杂耍）</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">累计赶鸡奖励金 / 当前商店上限</div>
+            <div class="kpi-value" style="color:var(--emerald)">🐔 ${DC.fmtNum(cumChicken)} <span style="font-size:13px;color:var(--gold)">/ 上限 ${shopCap ? DC.fmtNum(shopCap) + 'g' : '终局关'}</span></div>
+            <div class="kpi-sub">打满 3 星与赶鸡是前期滚雪球的核心来源</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">当前刷新 / 复活币 / 属性书价格</div>
+            <div class="kpi-value" style="font-size:19px">🔄 ${DC.fmtNum(rerollCost)}g · ❤️ ${DC.fmtNum(lifePrice)}g · 📘 ${DC.fmtNum(tomePrice)}g</div>
+            <div class="kpi-sub">刷新公式：基础 ${rerollBase} + 15n + 5n² · 复活上限 ${DC.fmtNum(lt.life_max_price || 800)}g</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const tableHtml = `
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">OFFICIAL 17-STAGE PROGRESSION</div>
+          <h3 class="section-title">全 17 阶段经济、商店上限与气闸 NPC 总表</h3>
+        </div>
+        <span class="tag-pill">悬停 NPC 图标查看效果与策略</span>
+      </div>
+      <div class="table-wrap" style="margin-bottom:22px">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>关卡</th>
+              <th>类型</th>
+              <th>全队金币池</th>
+              <th>全队经验池</th>
+              <th>赶鸡赏金</th>
+              <th>商店单件上限</th>
+              <th>刷新起价</th>
+              <th>可能遭遇战</th>
+              <th>气闸固定 NPC</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${stages.map((s) => {
+              const km = STAGE_KIND_META[s.kind] || { cn: s.kind, cls: 'tag-pill' };
+              const encs = (s.encounters || []).map((id) => ENCOUNTER_CN[id] || id).join(' / ');
+              const npcs = (s.airlock_npcs || []).map((n) => {
+                const info = DC.npcById[n.id];
+                const nm = info ? info.cn : n.id;
+                return `<span class="stage-npc-pill" ${DC.tipAttrs('npc', n.id)}><img src="${DC.esc(n.icon)}" alt="${DC.esc(nm)}" loading="lazy"><span>${DC.esc(nm)}</span></span>`;
+              }).join(' ');
+              return `
+                <tr>
+                  <td>
+                    <div class="flex-row" style="gap:8px;white-space:nowrap">
+                      <img class="stage-obj-ico" src="${DC.esc(s.obj_icon || 'art/ui/obj_clown.png')}" alt="" loading="lazy">
+                      <div>
+                        <div style="font-weight:700;color:var(--text)">${DC.esc(s.label)}</div>
+                        ${s.bosses_become_elite ? '<span style="font-size:10.5px;color:var(--crimson-bright)">🔥 半血触发随机精英词缀</span>' : ''}
+                      </div>
+                    </div>
+                  </td>
+                  <td><span class="${km.cls}">${km.cn}</span></td>
+                  <td class="text-gold">${s.gold_pool ? DC.fmtNum(s.gold_pool) : '—'}</td>
+                  <td class="text-cyan">${s.xp_pool ? DC.fmtNum(s.xp_pool) : '—'}</td>
+                  <td class="text-emerald">${s.chicken_gold ? DC.fmtNum(s.chicken_gold) : '—'}</td>
+                  <td>${s.shop_max_cost ? DC.fmtNum(s.shop_max_cost) + 'g' : '—'}</td>
+                  <td>${s.reroll_base ? s.reroll_base + 'g' : '—'}</td>
+                  <td style="min-width:190px;max-width:260px;color:var(--text-dim);font-size:12px">${DC.esc(encs || '—')}</td>
+                  <td><div class="flex-wrap" style="gap:4px">${npcs || '<span class="text-muted">—</span>'}</div></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    // Normalized percentages for player-friendly cards (zero raw vdata identifiers!)
+    const shopDiscountPct = normPctVal(shop.discount_pct, 100) || 20;
+    const ltoDiscountPct = normPctVal(lto.discount_pct, 100) || 20;
+    const ltoWeights = lto.slot_weights || {};
+    const ltoItemW = ltoWeights.EDarkCarnivalLimitedTimeSlotType_Item || 63;
+    const ltoShardW = ltoWeights.EDarkCarnivalLimitedTimeSlotType_Shard || 15;
+    const ltoSouvW = ltoWeights.EDarkCarnivalLimitedTimeSlotType_Souvenir || 13;
+    const ltoUpgW = ltoWeights.EDarkCarnivalLimitedTimeSlotType_AugmentUpgrader || 5;
+    const ltoClnW = ltoWeights.EDarkCarnivalLimitedTimeSlotType_AugmentCleanser || 5;
+    const ltoSum = ltoItemW + ltoShardW + ltoSouvW + ltoUpgW + ltoClnW || 100;
+
+    const rw = chest.reward_weights || {};
+    const rwGold = rw.EDarkCarnivalEliteChestReward_Gold || 55;
+    const rwTome = rw.EDarkCarnivalEliteChestReward_Tome || 15;
+    const rwGoldAffix = rw.EDarkCarnivalEliteChestReward_GoldAndAffix || 15;
+    const rwGoldLife = rw.EDarkCarnivalEliteChestReward_GoldAndLife || 15;
+
+    const mechHtml = `
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">UNDER-THE-HOOD MECHANICS</div>
+          <h3 class="section-title">核心底层机制解析（官方游戏文件实测）</h3>
+        </div>
+      </div>
+      <div class="card-grid-3">
+        <div class="velvet-card card-pad">
+          <div class="section-kicker">ANTI-RNG SHOP ENGINE</div>
+          <h4 class="display-title" style="font-size:17px;color:var(--gold-bright)">商店防脸黑权重算法</h4>
+          <p class="text-dim" style="font-size:12.5px;margin:6px 0 0">商店并非纯随机出货：系统会动态扫描你的背包配件与金币余额，大幅提高可合成大件的概率，同时抑制刷过不买的废件。</p>
+          <ul class="mech-list">
+            <li><span class="mk">已有配件的合成升级装权重</span><span class="mv">×${shop.upgrade_weight_mult || 12} 倍</span></li>
+            <li><span class="mk">超出当前金币（买不起）降权</span><span class="mv">×${shop.not_affordable_mult || 0.04}（刷新后 ×${shop.not_affordable_reroll_mult || 0.2}）</span></li>
+            <li><span class="mk">上一轮见过未买防重权重</span><span class="mv">×${shop.already_seen_mult || 0.5}</span></li>
+            <li><span class="mk">买得起但主动跳过降权</span><span class="mv">×${shop.skipped_affordable_mult || 0.05}</span></li>
+            <li><span class="mk">稀有古物出现权重</span><span class="mv">×${shop.antique_weight_mult || 0.1}</span></li>
+            <li><span class="mk">常规折扣 / 限时特惠折扣</span><span class="mv">${shopDiscountPct}% OFF / ${ltoDiscountPct}% OFF</span></li>
+            <li><span class="mk">限时特惠槽位分布</span><span class="mv">装 ${Math.round(ltoItemW / ltoSum * 100)}% · 晶 ${Math.round(ltoShardW / ltoSum * 100)}% · 纪念 ${Math.round(ltoSouvW / ltoSum * 100)}% · 工具 ${Math.round((ltoUpgW + ltoClnW) / ltoSum * 100)}%</span></li>
+          </ul>
+        </div>
+
+        <div class="velvet-card card-pad">
+          <div class="section-kicker">ELITE CHESTS & ELDRITCH</div>
+          <h4 class="display-title" style="font-size:17px;color:var(--crimson-bright)">精英宝箱与邪异词缀规则</h4>
+          <p class="text-dim" style="font-size:12.5px;margin:6px 0 0">击败携带词缀的精英怪与幕间半血狂暴 Boss 后掉落团队宝箱；从难 3（升格 2）起强力宝石与纪念品将伴生邪异代价。</p>
+          <ul class="mech-list">
+            <li><span class="mk">幕间 Boss 精英化血线</span><span class="mv">${chest.boss_elite_hp_pct || 50}% 血量触发</span></li>
+            <li><span class="mk">精英宝箱掉落权重</span><span class="mv">金币 ${rwGold}% · 书 ${rwTome}% · 币+石 ${rwGoldAffix}% · 币+命 ${rwGoldLife}%</span></li>
+            <li><span class="mk">精英宝箱金币公式</span><span class="mv">${chest.base_gold || 175}g + 变体 ${chest.variant_gold || 80}g + 每关 ${chest.gold_per_round || 10}g</span></li>
+            <li><span class="mk">经验书属性成长</span><span class="mv">主属性 +${chest.tome_primary_stat || 5} / 全才全属性 +${chest.tome_universal_stat || 2}</span></li>
+            <li><span class="mk">宝石伴生邪异起始难度</span><span class="mv">升格 ${ascCfg.augment_eldritch_start || 2}（N${(ascCfg.augment_eldritch_start || 2) + 1} 宫廷小丑起）</span></li>
+            <li><span class="mk">纪念品伴生邪异起始难度</span><span class="mv">升格 ${ascCfg.souvenir_eldritch_start || 2}（N${(ascCfg.souvenir_eldritch_start || 2) + 1} 宫廷小丑起）</span></li>
+            <li><span class="mk">宝石品质基础概率</span><span class="mv">罕见 ${Math.round((shop.affix_odds && shop.affix_odds.uncommon || 0.3) * 100)}% · 稀有 ${Math.round((shop.affix_odds && shop.affix_odds.rare || 0.08) * 100)}% · 传说 ${((shop.affix_odds && shop.affix_odds.legendary || 0.01) * 100).toFixed(1)}%</span></li>
+          </ul>
+        </div>
+
+        <div class="velvet-card card-pad">
+          <div class="section-kicker">LIVES, ROSHAN & AIRLOCK</div>
+          <h4 class="display-title" style="font-size:17px;color:var(--cyan)">复活、肉山追击与气闸电击</h4>
+          <p class="text-dim" style="font-size:12.5px;margin:6px 0 0">高难通关除了 DPS 达标，还必须严控时间轴防止肉山进场清屏，并在进入下一关气闸时全员迅速集合。</p>
+          <ul class="mech-list">
+            <li><span class="mk">初始复活次数 / 复活时间</span><span class="mv">${lt.starting_respawns || 2} 条命 · ${lt.respawn_time || 6} 秒复活（${lt.respawn_invuln || 4} 秒无敌）</span></li>
+            <li><span class="mk">无复活币强行倒地惩罚</span><span class="mv">扣除 ${lt.no_respawn_hp_loss_pct || 30}% 最大生命上限</span></li>
+            <li><span class="mk">复活币定价规则</span><span class="mv">${lt.life_base_price || 500}g 起，每升格 +${lt.life_increase_per_asc || 100}g（封顶 ${lt.life_max_price || 800}g）</span></li>
+            <li><span class="mk">肉山起始移速与成长</span><span class="mv">${rosh.asc0_base_ms || 200} 移速，每秒 +${rosh.ms_growth_per_sec || 2}</span></li>
+            <li><span class="mk">肉山三段狂暴提速</span><span class="mv">${rosh.late_delay || 15}s ×${rosh.late_mult || 2} · ${rosh.final_delay || 30}s ×${rosh.final_mult || 4} · ${rosh.flying_delay || 60}s ×${rosh.flying_mult || 8}（飞行）</span></li>
+            <li><span class="mk">气闸滞留电击机制</span><span class="mv">${zap.grace_period_sec || 12} 秒宽限后，每 ${zap.interval_sec || 1.5} 秒扣 ${zap.max_hp_pct_per_tick || 20}% 最大生命</span></li>
+          </ul>
+        </div>
+      </div>
+    `;
+
+    return simHtml + tableHtml + mechHtml;
+  }
+
+  function renderNpcsToolsTab() {
+    const tools = (DC.data && DC.data.tool_directory) || [];
+    const npcs = (DC.data && DC.data.npc_directory) || [];
+
+    const classifyNpc = (n) => {
+      const txt = `${n.id} ${n.tag || ''} ${n.desc || ''}`.toLowerCase();
+      if (txt.includes('商店') || txt.includes('宝石') || txt.includes('卷轴') || txt.includes('复印') || txt.includes('工匠') || txt.includes('调谐') || txt.includes('回收')) return 'shop';
+      if (txt.includes('属性') || txt.includes('强化') || txt.includes('胖墩') || txt.includes('血') || txt.includes('攻') || txt.includes('晕') || txt.includes('电')) return 'buff';
+      return 'special';
+    };
+
+    const q = bossState.npcQuery.trim().toLowerCase();
+    const filteredNpcs = npcs.filter((n) => {
+      if (bossState.npcFilter !== 'all' && classifyNpc(n) !== bossState.npcFilter) return false;
+      if (q) {
+        const hay = `${n.cn} ${n.en} ${n.tag || ''} ${n.desc || ''} ${n.advice || ''} ${(n.stages || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return `
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">4 AUGMENT SOCKET TOOLS</div>
+          <h3 class="section-title">四大强化宝石工具（官方原画图标）</h3>
+        </div>
+        <span class="tag-pill text-gold">高难冲层必备工具链</span>
+      </div>
+
+      <div class="card-grid-4" style="margin-bottom:28px">
+        ${tools.map((t) => `
+          <div class="tool-card rarity-${DC.esc(t.rarity || 'rare')}" ${DC.tipAttrs('tool', t.id)}>
+            <div class="tool-card-head">
+              <div class="tool-ico-box">
+                <img src="${DC.esc(t.icon)}" alt="${DC.esc(t.cn)}" loading="lazy">
+              </div>
+              <div style="min-width:0">
+                <div style="font-weight:700;font-size:15px;color:var(--gold-bright)">${DC.nameHtml(t)}</div>
+                <span class="stat-chip text-gold" style="margin-top:4px">🪙 ${DC.esc(t.cost_str || DC.fmtNum(t.cost) + 'g')}</span>
+              </div>
+            </div>
+            <p class="text-dim" style="margin:0;font-size:12.5px;line-height:1.58">${DC.esc(t.desc || '')}</p>
+            ${t.tip ? `<div class="npc-advice">💡 ${DC.esc(t.tip)}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">18 EVENT & AIRLOCK NPCS</div>
+          <h3 class="section-title">全 18 位奇境 NPC 图鉴与选择策略</h3>
+        </div>
+        <span class="tag-pill">显示 ${filteredNpcs.length} / ${npcs.length} 位</span>
+      </div>
+
+      <div class="filter-bar">
+        <div class="pill-tabs">
+          <button type="button" class="pill-tab${bossState.npcFilter === 'all' ? ' is-active' : ''}" data-npc-filter="all">全部 (${npcs.length})</button>
+          <button type="button" class="pill-tab${bossState.npcFilter === 'shop' ? ' is-active' : ''}" data-npc-filter="shop">商店与强化工具</button>
+          <button type="button" class="pill-tab${bossState.npcFilter === 'buff' ? ' is-active' : ''}" data-npc-filter="buff">属性增益流派</button>
+          <button type="button" class="pill-tab${bossState.npcFilter === 'special' ? ' is-active' : ''}" data-npc-filter="special">特殊奇遇与隐藏</button>
+        </div>
+        <input type="search" class="dc-input" id="npc-search-input" value="${DC.esc(bossState.npcQuery)}" placeholder="搜 NPC 名称 / 关卡 / 效果…" style="margin-left:auto;min-width:190px">
+      </div>
+
+      ${filteredNpcs.length ? `
+        <div class="card-grid-3">
+          ${filteredNpcs.map((n) => `
+            <div class="npc-card" ${DC.tipAttrs('npc', n.id)}>
+              <div class="npc-head">
+                <img class="npc-avatar" src="${DC.esc(n.icon)}" alt="${DC.esc(n.cn)}" loading="lazy">
+                <div style="min-width:0;flex:1">
+                  <div style="font-weight:700;font-size:14.5px;color:var(--text)">${DC.nameHtml(n)}</div>
+                  <div class="flex-wrap" style="gap:4px;margin-top:4px">
+                    ${n.tag ? `<span class="tag-pill text-gold">${DC.esc(n.tag)}</span>` : ''}
+                    ${(n.stages || []).slice(0, 2).map((st) => `<span class="tag-pill">${DC.esc(st)}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <p class="text-dim" style="margin:0;font-size:12.5px;line-height:1.58">${DC.esc(n.desc || '')}</p>
+              ${n.advice ? `<div class="npc-advice"><strong>什么时候选：</strong>${DC.esc(n.advice)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : '<div class="empty-state">没有匹配的 NPC，请尝试清空筛选条件。</div>'}
+    `;
+  }
+
+  function renderAghanimGuideTab() {
+    const agha = DC.bossById.aghanim || {};
+    const recHeroes = ['snapfire', 'dazzle', 'ursa', 'sniper', 'kez', 'mars', 'windrunner', 'troll_warlord'];
+    const recItems = ['item_desolator', 'item_bloodthorn', 'item_nullifier', 'item_wind_waker', 'item_dc_arcanists_armor'];
+
+    return `
+      <div class="theater-frame agha-banner" style="border-color:rgba(192,132,252,0.48)">
+        <img class="agha-banner-bg" src="art/maps/aghanim_arena.webp" alt="">
+        <div class="agha-banner-scrim"></div>
+        <img class="agha-banner-vn" src="art/vn/aghanim.webp" alt="巅峰法师 阿哈利姆">
+        <div class="agha-banner-content">
+          <div class="flex-wrap" style="margin-bottom:8px">
+            <span class="boss-role-tag boss-role-secret">隐藏终局 Boss · 第 16 关</span>
+            <span class="tag-pill text-crimson">硬门槛：疯魔 1（难 6 / 升格 5）及以上</span>
+            <span class="tag-pill text-gold">解锁 2 项隐藏成就</span>
+          </div>
+          <h2 class="boss-stage-name" style="color:#e9d5ff">巅峰法师 · 阿哈利姆 隐藏关完整攻略</h2>
+          <p class="text-dim" style="margin:8px 0 12px;font-size:13.5px;line-height:1.65">
+            在 N1–N5 常规难度下拉比克刷新率为 0%。仅在 <strong>N6（疯魔 1）及以上难度</strong>，全队可通过「拉比克窃法之书」或「破碎神杖」开启 3-3 隐藏传送门，直面拥有 70%+ 高额魔抗与全屏时空裂隙的巅峰法师！
+          </p>
+          <div class="flex-wrap">
+            <button type="button" class="btn-gold btn-sm" data-jump-boss="aghanim">查看阿哈利姆全技能与 N6–N50 数值 →</button>
+            <button type="button" class="btn-ghost btn-sm" data-open-recipe="item_ultimate_scepter">查看阿哈利姆神杖合成树</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-grid-2" style="margin-bottom:20px">
+        <div class="velvet-card card-pad" style="border-color:rgba(52,211,153,0.4)">
+          <div class="flex-between">
+            <span class="tag-pill text-emerald">推荐 · 仅需 500g</span>
+            <span class="text-muted" style="font-size:12px">1-1 触发率 25%</span>
+          </div>
+          <h3 class="display-title" style="font-size:19px;color:var(--emerald);margin-top:8px">方案 A：拉比克「阿哈利姆之书」路线</h3>
+          <ol class="agha-step-list">
+            <li>确认房间难度为 <strong>N6（疯魔 1）或更高</strong>（前 5 难度拉比克不会登场）。</li>
+            <li>打完 <strong>1-1 常规战</strong> 进入气闸后，若有 25% 概率刷出大魔导师拉比克，队伍任意 1 人立即花费 <strong>500 金币</strong>购买《阿哈利姆之书》。</li>
+            <li><strong class="text-crimson">核心铁律：全程把书留在物品栏/背包中，绝对不要吃掉或卖掉！</strong></li>
+            <li>一路打到 <strong>3-3 竞技场坚守战</strong> 后的气闸，拉比克会 <strong>100% 必定回访</strong>；携带书的队友与他对话献书，激活角落的 2×2 传送压力板。</li>
+            <li><strong>4 名队友同时站上 2×2 压力板保持 6.1 秒</strong>，直接跳过木偶王进入第 16 关阿哈利姆竞技场！</li>
+          </ol>
+        </div>
+
+        <div class="velvet-card card-pad" style="border-color:rgba(229,193,107,0.44)">
+          <div class="flex-between">
+            <span class="tag-pill text-gold">100% 兜底 · 4,200g</span>
+            <span class="text-muted" style="font-size:12px">不看 1-1 脸</span>
+          </div>
+          <h3 class="display-title" style="font-size:19px;color:var(--gold-bright);margin-top:8px">方案 B：破碎神杖（阿哈利姆神杖）合成路线</h3>
+          <ol class="agha-step-list">
+            <li>如果 1-1 未遇到拉比克，或队友不慎误食了《阿哈利姆之书》，无需重开！</li>
+            <li>在进入 <strong>3-3 气闸前</strong>，全队任意 1 人在商店购买/合成完整 <strong>阿哈利姆神杖（4,200g）</strong>，且 <strong>不要吃成祝福</strong>，保持实体神杖在身上。</li>
+            <li>3-3 战斗结束后在气闸找到拉比克，将实体神杖交予拉比克——他会返还你一件「碎裂神杖」并同样开启隐藏传送门！</li>
+            <li>全员买好复活币与魔晶后，<strong>共同踩住 2×2 压力板 6.1 秒</strong>即可开启阿哈利姆终局战。</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="theater-frame theater-frame-crimson card-pad" style="margin-bottom:20px">
+        <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-bottom:10px">
+          <div>
+            <div class="section-kicker" style="color:var(--crimson-bright)">CRITICAL RESISTANCE WARNING</div>
+            <h3 class="display-title" style="font-size:19px;color:#ffe4e8">⚠ 70%+ 高额魔抗警告与破局阵容推荐</h3>
+          </div>
+          <span class="stat-chip text-crimson">N6 魔抗 65% · N8 魔抗 77% · N10 魔抗 89%</span>
+        </div>
+        <p class="text-dim" style="margin:0 0 14px;font-size:13px;line-height:1.65">
+          阿哈利姆与木偶王一样出生即随升格等级获得 <strong>每级 +2 护甲 / +6% 魔抗</strong>！在疯魔 2 以上纯法核输出会严重刮痧，强烈建议队伍配置至少 1 名<strong>物理核心 / 破甲减甲位 / 纯粹伤害核心</strong>，搭配团队减伤与保命道具硬渡高频点名！
+        </p>
+
+        <div class="card-grid-2">
+          <div class="rm-box">
+            <div class="rm-box-title">⚔️ 推荐物理 / 破甲 / 团队核心英雄（点击查看出装攻略）</div>
+            <div class="rm-chip-list">
+              ${recHeroes.map((slug) => {
+                const h = DC.heroBySlug[slug];
+                if (!h) return '';
+                return `<a href="#/hero/${DC.esc(slug)}" class="item-chip" ${DC.tipAttrs('hero', slug)}><img src="${DC.esc(h.icon)}" alt="" style="width:24px;height:24px;border-radius:50%"><span>${DC.esc(h.cn)}</span></a>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="rm-box">
+            <div class="rm-box-title">🛡️ 关键破甲与保命神装（点击查看合成树）</div>
+            <div class="rm-chip-list">
+              ${recItems.filter((id) => DC.itemById[id]).map((id) => DC.renderItemChip(id, { showCost: true })).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-grid-4">
+        <div class="velvet-card card-pad">
+          <div class="tag-pill text-crimson" style="margin-bottom:6px">检查点 1</div>
+          <div style="font-weight:700;color:var(--gold-bright);margin-bottom:5px">魔晶夺取与碎晶救援</div>
+          <p class="text-dim" style="margin:0;font-size:12.5px">阿哈利姆会偷走英雄技能封入魔晶！被偷技能后立即集火打爆场上悬浮魔晶，切勿贪输出拖太久。</p>
+        </div>
+        <div class="velvet-card card-pad">
+          <div class="tag-pill text-amber" style="margin-bottom:6px">检查点 2</div>
+          <div style="font-weight:700;color:var(--gold-bright);margin-bottom:5px">全屏旋转激光扫射</div>
+          <p class="text-dim" style="margin:0;font-size:12.5px">光束伤害极高且穿 BKB；全员顺着旋转方向绕圈走位，辅助留风之杖 / 吹风 / 薄葬救被封路队友。</p>
+        </div>
+        <div class="velvet-card card-pad">
+          <div class="tag-pill text-cyan" style="margin-bottom:6px">检查点 3</div>
+          <div style="font-weight:700;color:var(--gold-bright);margin-bottom:5px">冰火双魔像与黑洞控场</div>
+          <p class="text-dim" style="margin:0;font-size:12.5px">召唤出的魔像若不及时清理会封死走位空间；优先交 AOE 清杂兵并留位移技能逃离吸力中心。</p>
+        </div>
+        <div class="velvet-card card-pad">
+          <div class="tag-pill text-emerald" style="margin-bottom:6px">检查点 4</div>
+          <div style="font-weight:700;color:var(--gold-bright);margin-bottom:5px">团队减伤与复活币储备</div>
+          <p class="text-dim" style="margin:0;font-size:12.5px">进传送门前在 3-3 气闸补满复活币；配备奥术师护甲 + 充能强化石可大幅提高全队容错率。</p>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBossView(container, params = {}) {
+    if (params.subtab && ['bestiary', 'stages', 'npcs', 'aghanim'].includes(params.subtab)) {
+      bossState.subtab = params.subtab;
+    }
+    if (params.id && DC.bossById[params.id]) {
+      bossState.bossId = DC.bossById[params.id].id;
+      bossState.subtab = 'bestiary';
+    }
+
+    const bossesCount = ((DC.data && DC.data.bestiary) || []).length;
+    const npcsCount = ((DC.data && DC.data.npc_directory) || []).length;
+    const toolsCount = ((DC.data && DC.data.tool_directory) || []).length;
+
+    const tabs = [
+      { id: 'bestiary', label: `👹 Boss 图鉴与技能 (${bossesCount})` },
+      { id: 'stages', label: '💰 16关经济与底层机制' },
+      { id: 'npcs', label: `🎪 ${npcsCount}位事件NPC & ${toolsCount}大工具` },
+      { id: 'aghanim', label: '✨ 阿哈利姆隐藏关攻略' },
+    ];
+
+    let bodyHtml = '';
+    if (bossState.subtab === 'stages') bodyHtml = renderStagesEconomyTab();
+    else if (bossState.subtab === 'npcs') bodyHtml = renderNpcsToolsTab();
+    else if (bossState.subtab === 'aghanim') bodyHtml = renderAghanimGuideTab();
+    else bodyHtml = renderBossBestiaryTab();
+
+    container.innerHTML = `
+      <div class="we-head-bar">
+        <div>
+          <div class="section-kicker">DARK CARNIVAL BESTIARY & STAGE MECHANICS</div>
+          <h1 class="section-title">Boss 机制图鉴、16关经济与隐藏阿哈利姆</h1>
+        </div>
+        <a href="#/builder" class="btn-ghost btn-sm">去构筑台模拟配装 →</a>
+      </div>
+
+      <div class="sub-tabs" role="tablist">
+        ${tabs.map((t) => `
+          <button type="button" class="sub-tab${bossState.subtab === t.id ? ' is-active' : ''}" data-boss-tab="${t.id}" role="tab" aria-selected="${bossState.subtab === t.id}">${t.label}</button>
+        `).join('')}
+      </div>
+
+      <div id="boss-view-body">${bodyHtml}</div>
+    `;
+
+    // Bind events cleanly via container delegation (bind once per container)
+    if (!container.dataset.weBound) {
+      container.dataset.weBound = '1';
+      container.addEventListener('click', (e) => {
+        const tabBtn = e.target.closest('[data-boss-tab]');
+        if (tabBtn) {
+          bossState.subtab = tabBtn.getAttribute('data-boss-tab');
+          renderBossView(container, {});
+          return;
+        }
+        const pickBoss = e.target.closest('[data-pick-boss]');
+        if (pickBoss) {
+          bossState.bossId = pickBoss.getAttribute('data-pick-boss');
+          renderBossView(container, {});
+          return;
+        }
+        const jumpBoss = e.target.closest('[data-jump-boss]');
+        if (jumpBoss) {
+          bossState.bossId = jumpBoss.getAttribute('data-jump-boss');
+          bossState.subtab = 'bestiary';
+          if (bossState.diff < 6) bossState.diff = 6;
+          renderBossView(container, {});
+          return;
+        }
+        const stepBtn = e.target.closest('[data-boss-diff-step]');
+        if (stepBtn) {
+          const delta = Number(stepBtn.getAttribute('data-boss-diff-step'));
+          bossState.diff = Math.max(1, Math.min(50, bossState.diff + delta));
+          renderBossView(container, {});
+          return;
+        }
+        const jumpDiff = e.target.closest('[data-boss-diff]');
+        if (jumpDiff) {
+          bossState.diff = Math.max(1, Math.min(50, Number(jumpDiff.getAttribute('data-boss-diff'))));
+          renderBossView(container, {});
+          return;
+        }
+        const npcFilter = e.target.closest('[data-npc-filter]');
+        if (npcFilter) {
+          bossState.npcFilter = npcFilter.getAttribute('data-npc-filter');
+          renderBossView(container, {});
+        }
+      });
+
+      container.addEventListener('change', (e) => {
+        const ctrl = e.target.closest('[data-econ-ctrl]');
+        if (ctrl) {
+          const key = ctrl.getAttribute('data-econ-ctrl');
+          bossState[key] = Number(ctrl.value);
+          renderBossView(container, {});
+        }
+      });
+
+      container.addEventListener('input', (e) => {
+        if (e.target && e.target.id === 'npc-search-input') {
+          bossState.npcQuery = e.target.value;
+          const caret = e.target.selectionStart;
+          renderBossView(container, {});
+          const inp = container.querySelector('#npc-search-input');
+          if (inp) {
+            inp.focus();
+            try { inp.setSelectionRange(caret, caret); } catch {}
+          }
+        }
+      });
+    }
+  }
+
+  // ==========================================================================
+  // 3. VIEW 2: #/upgrades — REAL Interactive 64-Node SVG Constellation Cog Tree
+  // ==========================================================================
+  const cogState = {
+    viewMode: (typeof window !== 'undefined' && window.innerWidth < 640) ? 'list' : 'svg', // 'svg' | 'list'
+    userToggledMode: false,
+    branchFilter: 'all', // 'all' | branch_id
+  };
+
+  function calcTotalCogCost(pointsSpent) {
+    // Official formula: n-th point costs (20 + 2*(n-1)) cogs -> sum_{k=0}^{P-1} (20 + 2k) = P * (19 + P)
+    const p = Math.max(0, Number(pointsSpent || 0));
+    return p * (19 + p);
+  }
+
+  function buildCogHelpers(graph) {
+    const nodes = (graph && graph.nodes) || [];
+    const edges = (graph && graph.edges) || [];
+    const byId = {};
+    const childrenOf = {};
+    nodes.forEach((n) => {
+      byId[n.id] = n;
+      childrenOf[n.id] = [];
+    });
+    edges.forEach((e) => {
+      if (childrenOf[e.from]) childrenOf[e.from].push(e.to);
+    });
+
+    const getAncestors = (id, acc = new Set()) => {
+      const n = byId[id];
+      if (!n) return acc;
+      (n.parent_ids || []).forEach((pid) => {
+        if (!acc.has(pid)) {
+          acc.add(pid);
+          getAncestors(pid, acc);
+        }
+      });
+      return acc;
+    };
+
+    const getDescendants = (id, acc = new Set()) => {
+      (childrenOf[id] || []).forEach((cid) => {
+        if (!acc.has(cid)) {
+          acc.add(cid);
+          getDescendants(cid, acc);
+        }
+      });
+      return acc;
+    };
+
+    const branchPrefix = (branchId, maxTier) =>
+      nodes.filter((n) => n.branch_id === branchId && n.tier <= maxTier).map((n) => n.id);
+
+    return { byId, childrenOf, getAncestors, getDescendants, branchPrefix };
+  }
+
+  function getCogPresets(graph) {
+    const { branchPrefix } = buildCogHelpers(graph);
+    const allIds = ((graph && graph.nodes) || []).map((n) => n.id);
+    return [
+      {
+        id: 'starter15',
+        label: '新手 15 点',
+        ids: [
+          ...branchPrefix(1, 3), // Shop LTO (6)
+          ...branchPrefix(2, 2), // Resource (3)
+          ...branchPrefix(3, 2), // Reinforce (3)
+          ...branchPrefix(7, 2), // Offense (3) -> Total 15 pts
+        ],
+      },
+      {
+        id: 'phys40',
+        label: '物理主C 40点',
+        ids: [
+          ...branchPrefix(7, 7), // Full Offense (18)
+          ...branchPrefix(1, 4), // Shop + Free Reroll (8)
+          ...branchPrefix(3, 3), // Reinforce Scroll (6)
+          ...branchPrefix(6, 3), // Survival Evasion (6)
+          ...branchPrefix(4, 1), // Discount (2) -> Total 40 pts
+        ],
+      },
+      {
+        id: 'magic40',
+        label: '法系爆发 40点',
+        ids: [
+          ...branchPrefix(8, 7), // Full Skill (20)
+          ...branchPrefix(1, 4), // Shop + Free Reroll (8)
+          ...branchPrefix(3, 3), // Reinforce Scroll (6)
+          ...branchPrefix(2, 3), // Resource +1 Life (6) -> Total 40 pts
+        ],
+      },
+      {
+        id: 'high_diff',
+        label: '高难推荐',
+        ids: [
+          ...branchPrefix(1, 7), // Full Shop (18)
+          ...branchPrefix(2, 7), // Full Resource (18)
+          ...branchPrefix(6, 7), // Full Survival (18)
+          ...branchPrefix(7, 5), // Offense T0-T5 (10)
+          ...branchPrefix(8, 3), // Skill CDR (6)
+          ...branchPrefix(3, 3), // Reinforce Scroll (6)
+          ...branchPrefix(4, 3), // Discount Life (6)
+          ...branchPrefix(5, 3), // Luck Leg Chance (6) -> Total 88 pts
+        ],
+      },
+      {
+        id: 'max146',
+        label: '全满 146 点',
+        ids: allIds,
+      },
+      {
+        id: 'clear',
+        label: '清空重置',
+        ids: [],
+      },
+    ];
+  }
+
+  function formatCogShortValue(node) {
+    const cn = node.cn || '';
+    const v = node.value;
+    const hasPct = cn.includes('%');
+    const shortMap = {
+      bonus_starting_gold: `金币+${v}`,
+      shop_reroll_cost: `刷价-${v}`,
+      limited_time_offer_slot: `特惠+${v}`,
+      shop_free_reroll: `免刷+${v}`,
+      shop_item_slot: `槽位+${v}`,
+      max_health_per_level: `血/级+${v}`,
+      max_mana_per_level: `蓝/级+${v}`,
+      potion_effectiveness: `药效+${v}%`,
+      starting_life: `命+${v}`,
+      max_life_starting_life: `上限命+${v}`,
+      bonus_primary_stat: `主属+${v}`,
+      bonus_all_stat: `全属+${v}`,
+      starting_enchantment_scroll: `开局卷+${v}`,
+      starting_enchantment_scroll_upgrade: `卷品质+${v}`,
+      shop_discount_amount: `折扣+${v}%`,
+      augment_cost: `石价-${v}%`,
+      life_cost: `命价-${v}%`,
+      shop_discount_item: `折槽+${v}%`,
+      luck_increase: `幸运+${v}`,
+      legendary_augment_chance: `传说+${v}%`,
+      augment_frequency: `掉石+${v}%`,
+      bonus_magic_resistance: `魔抗+${v}%`,
+      bonus_movement_speed: `移速+${v}`,
+      bonus_armor: `护甲+${v}`,
+      bonus_evasion: `闪避+${v}%`,
+      bonus_movement_speed_pct: `移速+${v}%`,
+      bonus_attack_damage: `攻击+${v}`,
+      bonus_attack_speed: `攻速+${v}`,
+      bonus_attack_range: `射程+${v}`,
+      bonus_attack_speed_pct: `攻速+${v}%`,
+      bonus_lifesteal: `吸血+${v}%`,
+      bonus_cast_range: `施法+${v}`,
+      bonus_spell_amp: `技增+${v}%`,
+      cooldown_reduction: `减CD+${v}%`,
+      bonus_aoe: `范围+${v}`,
+      bonus_spell_lifesteal: `技吸+${v}%`,
+    };
+    return shortMap[node.blessing_type] || `${cn.slice(0, 4)}+${v}${hasPct ? '%' : ''}`;
+  }
+
+  function aggregateCogBonuses(nodes, activeSet) {
+    const totals = {};
+    nodes.forEach((n) => {
+      if (!activeSet.has(n.id)) return;
+      const key = n.blessing_type || n.cn;
+      if (!totals[key]) {
+        totals[key] = {
+          cn: n.cn || key,
+          val: 0,
+          color: n.color || '#e5c16b',
+          isPct: String(n.cn || '').includes('%') || key.includes('discount') || key.includes('cost') && key !== 'shop_reroll_cost',
+          isNeg: key === 'shop_reroll_cost' || key === 'augment_cost' || key === 'life_cost',
+        };
+      }
+      totals[key].val += Number(n.value || 0);
+    });
+    return Object.values(totals).map((t) => {
+      const sign = t.isNeg ? '-' : '+';
+      const cleanLabel = t.cn.replace(/%/g, '');
+      const unit = t.isPct ? '%' : '';
+      return {
+        text: `${cleanLabel} ${sign}${t.val}${unit}`,
+        color: t.color,
+      };
+    });
+  }
+
+  function renderCogSvgTree(graph, activeSet) {
+    const nodes = graph.nodes || [];
+    const edges = graph.edges || [];
+    const branches = graph.branches || [];
+    const { byId } = buildCogHelpers(graph);
+
+    // Dynamically compute exact bounding coordinates from nodes
+    const xs = nodes.map((n) => Number(n.x));
+    const ys = nodes.map((n) => Number(n.y));
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+
+    const padLeft = 186;
+    const padRight = 92;
+    const padTop = 76;
+    const padBottom = 64;
+    const scaleX = 11.4;
+    const scaleY = 9.0;
+
+    const svgW = Math.round(padLeft + (maxX - minX) * scaleX + padRight);
+    const svgH = Math.round(padTop + (maxY - minY) * scaleY + padBottom);
+    const mapX = (x) => padLeft + (Number(x) - minX) * scaleX;
+    const mapY = (y) => padTop + (Number(y) - minY) * scaleY;
+
+    const filterId = cogState.branchFilter === 'all' ? null : Number(cogState.branchFilter);
+
+    // Precompute branch Y rows
+    const branchRowY = {};
+    const branchSpent = {};
+    branches.forEach((b) => { branchSpent[b.id] = 0; });
+    nodes.forEach((n) => {
+      if (branchRowY[n.branch_id] === undefined) branchRowY[n.branch_id] = mapY(n.y);
+      if (activeSet.has(n.id)) branchSpent[n.branch_id] = (branchSpent[n.branch_id] || 0) + Number(n.cost || 0);
+    });
+
+    // Unique tier columns for subtle Roman headers
+    const tierXs = Array.from(new Set(xs)).sort((a, b) => a - b);
+    const tierLabels = ['I', 'II', 'III', 'IV ★', 'V', 'VI', 'VII', 'VIII ★'];
+
+    // Defs: luminous radial gradients per branch + active gold glow
+    const defsHtml = `
+      <defs>
+        <radialGradient id="cogGradActive" cx="50%" cy="42%" r="60%">
+          <stop offset="0%" stop-color="#f7dc94" stop-opacity="0.52"/>
+          <stop offset="55%" stop-color="#6b4418" stop-opacity="0.92"/>
+          <stop offset="100%" stop-color="#2b1a0c" stop-opacity="0.98"/>
+        </radialGradient>
+        ${branches.map((b) => `
+          <radialGradient id="cogGradB${b.id}" cx="50%" cy="40%" r="62%">
+            <stop offset="0%" stop-color="${DC.esc(b.color)}" stop-opacity="0.46"/>
+            <stop offset="65%" stop-color="#281c42" stop-opacity="0.94"/>
+            <stop offset="100%" stop-color="#171026" stop-opacity="0.98"/>
+          </radialGradient>
+        `).join('')}
+        <filter id="cogGoldGlow" x="-35%" y="-35%" width="170%" height="170%">
+          <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#f7dc94" flood-opacity="0.72"/>
+        </filter>
+      </defs>
+    `;
+
+    // Constellation guide rails + left branch labels
+    const railsHtml = branches.map((b) => {
+      const y = branchRowY[b.id];
+      if (y === undefined) return '';
+      const dimmed = filterId !== null && filterId !== b.id;
+      const spent = branchSpent[b.id] || 0;
+      return `
+        <g opacity="${dimmed ? '0.2' : '1'}">
+          <line x1="${padLeft - 24}" y1="${y}" x2="${svgW - 46}" y2="${y}" stroke="${DC.esc(b.color)}" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="4 6"/>
+          <rect x="16" y="${y - 18}" width="136" height="36" rx="10" fill="rgba(20,13,34,0.9)" stroke="${DC.esc(b.color)}" stroke-opacity="0.55" stroke-width="1.2"/>
+          <circle cx="32" cy="${y}" r="5.5" fill="${DC.esc(b.color)}"/>
+          <text x="45" y="${y - 1}" fill="#f3edf8" font-size="13" font-weight="700" font-family="var(--font-sans)">${DC.esc(b.name)}</text>
+          <text x="45" y="${y + 13}" fill="#b4a7c5" font-size="10.5" font-family="var(--font-mono)">${spent} / ${b.total_cost} 点</text>
+        </g>
+      `;
+    }).join('');
+
+    const headersHtml = tierXs.map((tx, idx) => {
+      const x = mapX(tx);
+      const isKeyCol = idx === 3 || idx === 7;
+      return `<text x="${x}" y="28" text-anchor="middle" fill="${isKeyCol ? '#f7dc94' : '#8d7fa6'}" font-size="${isKeyCol ? '12.5' : '11'}" font-weight="700" font-family="var(--font-display)">${tierLabels[idx] || `T${idx + 1}`}</text>`;
+    }).join('');
+
+    // Edges
+    const edgesHtml = edges.map((e) => {
+      const a = byId[e.from];
+      const b = byId[e.to];
+      if (!a || !b) return '';
+      const x1 = mapX(a.x);
+      const y1 = mapY(a.y);
+      const x2 = mapX(b.x);
+      const y2 = mapY(b.y);
+      const bothActive = activeSet.has(a.id) && activeSet.has(b.id);
+      const parentActive = activeSet.has(a.id) && !activeSet.has(b.id);
+      const dimmed = filterId !== null && a.branch_id !== filterId;
+      const mx = (x1 + x2) / 2;
+      const d = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+      const stroke = bothActive ? '#f7dc94' : (parentActive ? a.color : 'rgba(180,167,197,0.28)');
+      const sw = bothActive ? 3.2 : (parentActive ? 2.2 : 1.5);
+      const dash = parentActive ? 'stroke-dasharray="5 4"' : '';
+      return `<path class="cog-edge-line${dimmed ? ' is-dimmed' : ''}" d="${d}" fill="none" stroke="${DC.esc(stroke)}" stroke-width="${sw}" ${dash} ${bothActive ? 'filter="url(#cogGoldGlow)"' : ''}/>`;
+    }).join('');
+
+    // 64 Circular Constellation Nodes
+    const nodesHtml = nodes.map((n) => {
+      const cx = mapX(n.x);
+      const cy = mapY(n.y);
+      const isActive = activeSet.has(n.id);
+      const parents = n.parent_ids || [];
+      const isAvailable = !isActive && (parents.length === 0 || parents.every((p) => activeSet.has(p)));
+      const dimmed = filterId !== null && n.branch_id !== filterId;
+      const r = n.is_keystone ? 24 : 20;
+      const icoSize = n.is_keystone ? 24 : 20;
+      const fillUrl = isActive ? 'url(#cogGradActive)' : `url(#cogGradB${n.branch_id})`;
+      const strokeColor = isActive ? '#f7dc94' : (isAvailable ? n.color : 'rgba(200,190,220,0.45)');
+      const strokeW = isActive ? 2.8 : (n.is_keystone ? 2.4 : 1.8);
+      const diamondR = r + 7;
+      const shortLbl = formatCogShortValue(n);
+
+      return `
+        <g class="cog-node-group${dimmed ? ' is-dimmed' : ''}" data-cog-id="${DC.esc(n.id)}" ${DC.tipAttrs('blessing', n.id)}>
+          ${n.is_keystone ? `
+            <polygon points="${cx},${cy - diamondR} ${cx + diamondR},${cy} ${cx},${cy + diamondR} ${cx - diamondR},${cy}"
+              fill="none" stroke="${isActive ? '#f7dc94' : DC.esc(n.color)}" stroke-opacity="${isActive ? '0.92' : '0.48'}" stroke-width="${isActive ? '2' : '1.4'}"
+              ${isActive ? 'filter="url(#cogGoldGlow)"' : ''}/>
+          ` : ''}
+          <circle class="cog-ring-outer" cx="${cx}" cy="${cy}" r="${r}" fill="${fillUrl}" stroke="${DC.esc(strokeColor)}" stroke-width="${strokeW}" ${isActive ? 'filter="url(#cogGoldGlow)"' : ''}/>
+          <image href="${DC.esc(n.icon)}" x="${cx - icoSize / 2}" y="${cy - icoSize / 2}" width="${icoSize}" height="${icoSize}"
+            class="cog-node-icon" style="opacity:${isActive ? '1' : (isAvailable ? '0.95' : '0.82')}"/>
+          <circle cx="${cx + r - 3}" cy="${cy + r - 4}" r="8.5" fill="${isActive ? '#f7dc94' : '#160e24'}" stroke="${isActive ? '#2b1a0c' : DC.esc(n.color)}" stroke-width="1.3"/>
+          <text x="${cx + r - 3}" y="${cy + r - 0.5}" text-anchor="middle" fill="${isActive ? '#160d20' : '#f3edf8'}" font-size="9.5" font-weight="800" font-family="var(--font-mono)">${n.cost}</text>
+          <text x="${cx}" y="${cy + r + 15}" text-anchor="middle" fill="${isActive ? '#f7dc94' : '#c6bad8'}" font-size="10.5" font-weight="${isActive ? '700' : '500'}" font-family="var(--font-sans)">${DC.esc(shortLbl)}</text>
+        </g>
+      `;
+    }).join('');
+
+    return `
+      <div class="cog-svg-wrap">
+        <div class="cog-svg-stage">
+          <svg viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="64节点迷乱奇境齿轮星座连线树">
+            ${defsHtml}
+            ${headersHtml}
+            ${railsHtml}
+            ${edgesHtml}
+            ${nodesHtml}
+          </svg>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCogListView(graph, activeSet) {
+    const branches = graph.branches || [];
+    const nodes = graph.nodes || [];
+    const filterId = cogState.branchFilter === 'all' ? null : Number(cogState.branchFilter);
+
+    return branches
+      .filter((b) => filterId === null || b.id === filterId)
+      .map((b) => {
+        const bNodes = nodes.filter((n) => n.branch_id === b.id).sort((a, c) => a.tier - c.tier);
+        const spent = bNodes.reduce((sum, n) => sum + (activeSet.has(n.id) ? Number(n.cost || 0) : 0), 0);
+        return `
+          <div class="cog-list-branch" style="border-left:3px solid ${DC.esc(b.color)}">
+            <div class="flex-between">
+              <div class="flex-row" style="gap:8px">
+                <span class="cog-branch-dot" style="background:${DC.esc(b.color)}"></span>
+                <strong style="font-size:15px;color:var(--text)">${DC.esc(b.name)}分支</strong>
+                <span class="tag-pill">${spent} / ${b.total_cost} 点</span>
+              </div>
+              <button type="button" class="btn-ghost btn-xs" data-cog-branch-fill="${b.id}">一键点满该分支</button>
+            </div>
+            <div class="cog-list-nodes">
+              ${bNodes.map((n) => {
+                const isActive = activeSet.has(n.id);
+                return `
+                  <button type="button" class="cog-list-btn${isActive ? ' is-active' : ''}" data-cog-id="${DC.esc(n.id)}" ${DC.tipAttrs('blessing', n.id)}>
+                    <div class="cog-list-ico" style="background:radial-gradient(circle, ${DC.esc(b.color)}66, #181028);border-color:${isActive ? 'var(--gold-bright)' : DC.esc(b.color)}">
+                      <img src="${DC.esc(n.icon)}" alt="" loading="lazy">
+                    </div>
+                    <div style="min-width:0;flex:1">
+                      <div style="font-size:12.5px;font-weight:700;color:${isActive ? 'var(--gold-bright)' : 'var(--text)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                        ${n.is_keystone ? '★ ' : ''}${DC.esc(n.title || n.cn)}
+                      </div>
+                      <div style="font-size:11px;color:var(--text-muted);margin-top:2px">第 ${n.tier + 1} 阶 · 消耗 ${n.cost} 点</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+  }
+
+  function renderUpgradesView(container) {
+    const graph = DC.data && DC.data.blessings_graph;
+    if (!graph || !Array.isArray(graph.nodes)) {
+      container.innerHTML = '<div class="empty-state">齿轮树数据未就绪</div>';
+      return;
+    }
+
+    if (!cogState.userToggledMode && typeof window !== 'undefined') {
+      cogState.viewMode = window.innerWidth < 640 ? 'list' : 'svg';
+    }
+
+    const nodes = graph.nodes;
+    const branches = graph.branches || [];
+    const validIds = new Set(nodes.map((n) => n.id));
+    const activeIds = (Array.isArray(DC.state.cogNodes) ? DC.state.cogNodes : []).filter((id) => validIds.has(id));
+    const activeSet = new Set(activeIds);
+
+    const pointsSpent = nodes.reduce((sum, n) => sum + (activeSet.has(n.id) ? Number(n.cost || 0) : 0), 0);
+    const totalPoints = Number(graph.total_cost || 146);
+    const estCogs = calcTotalCogCost(pointsSpent);
+    const presets = getCogPresets(graph);
+    const bonuses = aggregateCogBonuses(nodes, activeSet);
+
+    container.innerHTML = `
+      <div class="we-head-bar">
+        <div>
+          <div class="section-kicker">PERMANENT CONSTELLATION COG TREE</div>
+          <h1 class="section-title">永久齿轮星座树（64 节点 · 8 大分支）</h1>
+          <p class="section-sub">点击任意节点自动补全前置并同步保存至「构筑台」；再次点击自动取消其后续子节点。</p>
+        </div>
+        <a href="#/builder" class="btn-gold btn-sm">带着这套齿轮树进构筑台 →</a>
+      </div>
+
+      <div class="theater-frame cog-telemetry">
+        <div class="cog-metrics">
+          <div class="cog-metric-box">
+            <img src="art/ui/cogs.png" alt="齿轮">
+            <div>
+              <div class="cog-metric-val">${activeSet.size} <span style="font-size:13px;color:var(--text-muted)">/ ${nodes.length}</span></div>
+              <div class="cog-metric-lbl">已激活节点</div>
+            </div>
+          </div>
+          <div class="cog-metric-box">
+            <div>
+              <div class="cog-metric-val">${pointsSpent} <span style="font-size:13px;color:var(--text-muted)">/ ${totalPoints}</span></div>
+              <div class="cog-metric-lbl">已投入点数</div>
+            </div>
+          </div>
+          <div class="cog-metric-box">
+            <div>
+              <div class="cog-metric-val" style="color:var(--cyan)">⚙ ${DC.fmtNum(estCogs)}</div>
+              <div class="cog-metric-lbl">预估齿轮总耗（20 + 2n 公式）</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pill-tabs">
+          <button type="button" class="pill-tab${cogState.viewMode === 'svg' ? ' is-active' : ''}" data-cog-mode="svg">✨ 星座连线树 (SVG)</button>
+          <button type="button" class="pill-tab${cogState.viewMode === 'list' ? ' is-active' : ''}" data-cog-mode="list">📋 8分支清单视图</button>
+        </div>
+      </div>
+
+      <div class="cog-toolbar">
+        <div class="pill-tabs" aria-label="预设方案">
+          <span class="text-muted" style="font-size:12px;margin-right:4px">快捷方案：</span>
+          ${presets.map((p) => `
+            <button type="button" class="btn-ghost btn-xs" data-cog-preset="${p.id}">${p.label}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="filter-bar" style="padding:10px 12px">
+        <div class="pill-tabs" aria-label="分支筛选">
+          <button type="button" class="pill-tab${cogState.branchFilter === 'all' ? ' is-active' : ''}" data-cog-branch="all">全部分支 (8)</button>
+          ${branches.map((b) => `
+            <button type="button" class="pill-tab${String(cogState.branchFilter) === String(b.id) ? ' is-active' : ''}" data-cog-branch="${b.id}">
+              <span class="cog-branch-dot" style="background:${DC.esc(b.color)}"></span>
+              <span>${DC.esc(b.name)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      ${cogState.viewMode === 'svg' ? renderCogSvgTree(graph, activeSet) : renderCogListView(graph, activeSet)}
+
+      <div class="velvet-card cog-bonus-strip">
+        <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-bottom:10px">
+          <div>
+            <div class="section-kicker">LIVE AGGREGATED BLESSING STATS</div>
+            <h3 class="display-title" style="font-size:17px;color:var(--gold-bright)">当前已生效永久属性汇总（${bonuses.length} 项加成）</h3>
+          </div>
+          <a href="#/builder" class="btn-gold btn-sm">带着这套齿轮树进构筑台 →</a>
+        </div>
+        ${bonuses.length ? `
+          <div class="flex-wrap" style="gap:7px">
+            ${bonuses.map((b) => `
+              <span class="stat-chip" style="border-color:${DC.esc(b.color)}88;background:${DC.esc(b.color)}18">
+                <span class="cog-branch-dot" style="background:${DC.esc(b.color)}"></span>
+                <span>${DC.esc(b.text)}</span>
+              </span>
+            `).join('')}
+          </div>
+        ` : '<div class="text-muted" style="font-size:13px">尚未点亮任何齿轮节点——点击上方星座节点或选择一个快捷方案开始规划！</div>'}
+      </div>
+    `;
+
+    if (!container.dataset.weBound) {
+      container.dataset.weBound = '1';
+      container.addEventListener('click', (e) => {
+        const g = DC.data && DC.data.blessings_graph;
+        if (!g) return;
+
+        const modeBtn = e.target.closest('[data-cog-mode]');
+        if (modeBtn) {
+          cogState.viewMode = modeBtn.getAttribute('data-cog-mode');
+          cogState.userToggledMode = true;
+          renderUpgradesView(container);
+          return;
+        }
+
+        const brBtn = e.target.closest('[data-cog-branch]');
+        if (brBtn) {
+          cogState.branchFilter = brBtn.getAttribute('data-cog-branch');
+          renderUpgradesView(container);
+          return;
+        }
+
+        const presetBtn = e.target.closest('[data-cog-preset]');
+        if (presetBtn) {
+          const pid = presetBtn.getAttribute('data-cog-preset');
+          const pick = getCogPresets(g).find((p) => p.id === pid);
+          if (pick) {
+            DC.state.cogNodes = Array.from(new Set(pick.ids));
+            DC.saveState();
+            DC.toast(`已应用齿轮方案：${pick.label}`, 'success');
+            renderUpgradesView(container);
+          }
+          return;
+        }
+
+        const fillBtn = e.target.closest('[data-cog-branch-fill]');
+        if (fillBtn) {
+          const bid = Number(fillBtn.getAttribute('data-cog-branch-fill'));
+          const cur = new Set(DC.state.cogNodes || []);
+          g.nodes.filter((n) => n.branch_id === bid).forEach((n) => cur.add(n.id));
+          DC.state.cogNodes = Array.from(cur);
+          DC.saveState();
+          renderUpgradesView(container);
+          return;
+        }
+
+        const nodeEl = e.target.closest('[data-cog-id]');
+        if (nodeEl) {
+          const id = nodeEl.getAttribute('data-cog-id');
+          const { getAncestors, getDescendants } = buildCogHelpers(g);
+          const cur = new Set(DC.state.cogNodes || []);
+          if (cur.has(id)) {
+            cur.delete(id);
+            getDescendants(id).forEach((d) => cur.delete(d));
+          } else {
+            cur.add(id);
+            getAncestors(id).forEach((a) => cur.add(a));
+          }
+          DC.state.cogNodes = Array.from(cur);
+          DC.saveState();
+          renderUpgradesView(container);
+        }
+      });
+    }
+  }
+
+  // ==========================================================================
+  // 4. VIEW 3: #/catalog (and aliases #/shop, #/patch) — 6-Tab Encyclopedia Hub
+  // ==========================================================================
+  const catState = {
+    subtab: 'shop',
+    // Shop matrix filters
+    shopFilter: 'all', // 'all' | 'antique' | 'stat' | 'active' | 'override'
+    shopHero: 'all',
+    shopSort: 'cost_desc',
+    shopQuery: '',
+    shopPage: 1,
+    // Tarot state
+    tarotFilter: 'all', // 'all' | 'perm' | 'next'
+    tarotFlipAll: false,
+    tarotFlipped: new Set(),
+    // Relics & Antiques state
+    relicFilter: 'antique', // 'antique' | 'excl' | 'gen' | 'souvenir'
+    relicHero: 'all',
+    relicQuery: '',
+    relicPage: 1,
+    // Hazards state
+    eliteFilter: 'all', // 'all' | 'common' | 'high' | 'boss_pool'
+    // Accolades state
+    achGroup: 'all',
+    // Patch refresh state
+    patchLoading: false,
+  };
+
+  function normalizeCatalogSubtab(raw) {
+    const s = String(raw || '').toLowerCase();
+    if (s === 'shop') return 'shop';
+    if (s === 'tarot' || s === 'tarots') return 'tarots';
+    if (s === 'relic' || s === 'relics' || s === 'antique' || s === 'souvenir') return 'relics';
+    if (s === 'hazard' || s === 'hazards' || s === 'elite' || s === 'eldritch') return 'hazards';
+    if (s === 'accolade' || s === 'accolades' || s === 'achievements') return 'accolades';
+    if (s === 'patch' || s === 'updates') return 'patch';
+    return null;
+  }
+
+  function getShopCatalogItems() {
+    const shopItems = ((DC.data && DC.data.shop_matrix && DC.data.shop_matrix.items) || []);
+    const antiques = (DC.entriesByCategory && DC.entriesByCategory.antique) || [];
+    const seen = new Set();
+    const out = [];
+    shopItems.forEach((it) => {
+      if (!it || !it.id || seen.has(it.id)) return;
+      seen.add(it.id);
+      out.push(DC.itemById[it.id] || it);
+    });
+    antiques.forEach((ant) => {
+      if (!ant || !ant.id || seen.has(ant.id)) return;
+      seen.add(ant.id);
+      out.push(DC.itemById[ant.id] || ant);
+    });
+    return out;
+  }
+
+  function renderPagination(page, totalPages, totalCount, pageSize, attrName) {
+    if (totalPages <= 1) return '';
+    const start = (page - 1) * pageSize + 1;
+    const end = Math.min(totalCount, page * pageSize);
+    return `
+      <div class="we-pagination">
+        <div class="we-page-info">第 <strong>${page}</strong> / ${totalPages} 页 · 显示 ${start}–${end} / 共 ${totalCount} 条</div>
+        <div class="we-page-btns">
+          <button type="button" class="btn-ghost btn-xs" ${page <= 1 ? 'disabled style="opacity:0.4;pointer-events:none"' : ''} ${attrName}="${page - 1}">← 上一页</button>
+          <button type="button" class="btn-ghost btn-xs" ${page >= totalPages ? 'disabled style="opacity:0.4;pointer-events:none"' : ''} ${attrName}="${page + 1}">下一页 →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderHeroSelectOptions(selectedSlug) {
+    const heroes = Object.values(DC.heroBySlug || {}).sort((a, b) => a.cn.localeCompare(b.cn, 'zh-CN'));
+    return `<option value="all"${selectedSlug === 'all' ? ' selected' : ''}>全部 31 英雄池</option>` +
+      heroes.map((h) => `<option value="${DC.esc(h.slug)}"${selectedSlug === h.slug ? ' selected' : ''}>${DC.esc(h.cn)}${DC.state.showEN ? ` (${DC.esc(h.en)})` : ''}</option>`).join('');
+  }
+
+  function renderCatalogShopTab() {
+    const allItems = getShopCatalogItems();
+    const q = catState.shopQuery.trim().toLowerCase();
+
+    const filtered = allItems.filter((it) => {
+      const gr = it.gem_rules || {};
+      const hasOv = Array.isArray(it.midway_override) && it.midway_override.length > 0;
+      if (catState.shopFilter === 'antique' && it.kind !== 'antique') return false;
+      if (catState.shopFilter === 'stat' && !gr.scales_stat) return false;
+      if (catState.shopFilter === 'active' && !gr.scales_active) return false;
+      if (catState.shopFilter === 'override' && !hasOv) return false;
+
+      if (catState.shopHero !== 'all') {
+        const direct = Array.isArray(it.direct_heroes) ? it.direct_heroes : [];
+        const via = it.via_heroes && typeof it.via_heroes === 'object' ? Object.keys(it.via_heroes) : [];
+        if (!direct.includes(catState.shopHero) && !via.includes(catState.shopHero) && !it.lto_global) return false;
+      }
+
+      if (q) {
+        const statText = [...(gr.stat_bonus || []), ...(gr.active_bonus || [])]
+          .map((k) => `${k} ${DC.localizeStatKey(k)}`)
+          .join(' ');
+        const hay = `${it.cn || ''} ${it.en || ''} ${it.id || ''} ${it.desc || ''} ${statText}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      if (catState.shopSort === 'cost_asc') return Number(a.cost || 0) - Number(b.cost || 0);
+      if (catState.shopSort === 'sockets_desc') return DC.recursiveSockets(b.id) - DC.recursiveSockets(a.id) || Number(b.cost || 0) - Number(a.cost || 0);
+      if (catState.shopSort === 'name') return String(a.cn || '').localeCompare(String(b.cn || ''), 'zh-CN');
+      return Number(b.cost || 0) - Number(a.cost || 0);
+    });
+
+    const pageSize = 24;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    if (catState.shopPage > totalPages) catState.shopPage = 1;
+    const slice = filtered.slice((catState.shopPage - 1) * pageSize, catState.shopPage * pageSize);
+
+    const antCount = allItems.filter((i) => i.kind === 'antique').length;
+    const statCount = allItems.filter((i) => i.gem_rules && i.gem_rules.scales_stat).length;
+    const activeCount = allItems.filter((i) => i.gem_rules && i.gem_rules.scales_active).length;
+    const ovCount = allItems.filter((i) => Array.isArray(i.midway_override) && i.midway_override.length > 0).length;
+
+    return `
+      <div class="filter-bar">
+        <div class="pill-tabs">
+          <button type="button" class="pill-tab${catState.shopFilter === 'all' ? ' is-active' : ''}" data-shop-filter="all">全部装备 (${allItems.length})</button>
+          <button type="button" class="pill-tab${catState.shopFilter === 'antique' ? ' is-active' : ''}" data-shop-filter="antique">奇境古物 (${antCount})</button>
+          <button type="button" class="pill-tab${catState.shopFilter === 'stat' ? ' is-active' : ''}" data-shop-filter="stat">吃基础属性宝石 ✅ (${statCount})</button>
+          <button type="button" class="pill-tab${catState.shopFilter === 'active' ? ' is-active' : ''}" data-shop-filter="active">吃主动强化宝石 ✅ (${activeCount})</button>
+          <button type="button" class="pill-tab${catState.shopFilter === 'override' ? ' is-active' : ''}" data-shop-filter="override">迷乱魔改 (${ovCount})</button>
+        </div>
+        <div class="flex-wrap" style="margin-left:auto">
+          <select class="dc-select" data-shop-ctrl="shopHero" aria-label="英雄池筛选">${renderHeroSelectOptions(catState.shopHero)}</select>
+          <select class="dc-select" data-shop-ctrl="shopSort" aria-label="排序方式">
+            <option value="cost_desc"${catState.shopSort === 'cost_desc' ? ' selected' : ''}>金币：高 → 低</option>
+            <option value="cost_asc"${catState.shopSort === 'cost_asc' ? ' selected' : ''}>金币：低 → 高</option>
+            <option value="sockets_desc"${catState.shopSort === 'sockets_desc' ? ' selected' : ''}>宝石孔数：多 → 少</option>
+            <option value="name"${catState.shopSort === 'name' ? ' selected' : ''}>名称排序</option>
+          </select>
+          <input type="search" class="dc-input" id="shop-search-input" value="${DC.esc(catState.shopQuery)}" placeholder="搜装备 / 古物 / 宝石属性…" style="min-width:170px">
+        </div>
+      </div>
+
+      ${slice.length ? `
+        <div class="card-grid-3">
+          ${slice.map((it) => {
+            const sockets = DC.recursiveSockets(it.id);
+            const gr = it.gem_rules || {};
+            const ov = Array.isArray(it.midway_override) ? it.midway_override : [];
+            const heroCount = Array.isArray(it.direct_heroes) ? it.direct_heroes.length : 0;
+            const affected = [
+              ...(gr.stat_bonus || []).slice(0, 3),
+              ...(gr.active_bonus || []).slice(0, 2),
+            ];
+            return `
+              <div class="cat-item-card${ov.length ? ' has-override' : ''}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', it.id)}>
+                <div class="cat-item-head">
+                  ${it.icon ? `<img class="cat-item-ico" src="${DC.esc(it.icon)}" alt="${DC.esc(it.cn)}" loading="lazy">` : ''}
+                  <div style="min-width:0;flex:1">
+                    <div style="font-weight:700;font-size:14.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.nameHtml(it)}</div>
+                    <div class="flex-wrap" style="gap:5px;margin-top:4px">
+                      ${it.cost ? `<span class="stat-chip text-gold">🪙 ${DC.fmtNum(it.cost)}g</span>` : ''}
+                      <span class="socket-chip">🔩 ${sockets}孔</span>
+                      ${it.kind === 'antique' ? '<span class="tag-pill text-amber">古物</span>' : ''}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex-wrap" style="gap:5px">
+                  ${gr.scales_stat ? '<span class="gem-badge-stat">基础宝石 ✅</span>' : ''}
+                  ${gr.scales_active ? '<span class="gem-badge-active">主动宝石 ✅</span>' : ''}
+                  ${!gr.scales_stat && !gr.scales_active ? '<span class="gem-badge-none">不吃强化宝石</span>' : ''}
+                  ${ov.length ? '<span class="tag-pill text-cyan" style="border-color:rgba(56,217,245,0.45)">⚡ 迷乱魔改</span>' : ''}
+                </div>
+
+                ${affected.length ? `
+                  <div class="flex-wrap" style="gap:4px">
+                    ${affected.map((s) => `<span class="cat-stat-mini">${DC.esc(DC.localizeStatKey(s))}</span>`).join('')}
+                  </div>
+                ` : ''}
+
+                ${ov.length ? `<div class="override-cyan" style="padding:6px 9px;font-size:11.5px">${DC.esc(DC.fmtCleanVal(ov[0]))}</div>` : ''}
+
+                <div class="flex-between" style="margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06)">
+                  <span class="text-muted" style="font-size:11.5px">${heroCount >= 31 ? '全 31 英雄池' : (heroCount > 0 ? `${heroCount} 位英雄商店池` : (it.lto_global ? '限时特惠全局池' : '合成专属'))}</span>
+                  <button type="button" class="btn-ghost btn-xs" data-open-recipe="${DC.esc(it.id)}">🌳 合成树</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${renderPagination(catState.shopPage, totalPages, filtered.length, pageSize, 'data-shop-page')}
+      ` : '<div class="empty-state">未找到符合条件的装备或古物，请放宽筛选条件。</div>'}
+    `;
+  }
+
+  function renderCatalogTarotsTab() {
+    const tarots = ((DC.entriesByCategory && DC.entriesByCategory.tarot) || [])
+      .slice()
+      .sort((a, b) => Number(a.num_id || 0) - Number(b.num_id || 0));
+
+    const filtered = tarots.filter((t) => {
+      if (catState.tarotFilter === 'perm') return Boolean(t.permanent);
+      if (catState.tarotFilter === 'next') return !t.permanent;
+      return true;
+    });
+
+    return `
+      <div class="filter-bar">
+        <div class="pill-tabs">
+          <button type="button" class="pill-tab${catState.tarotFilter === 'all' ? ' is-active' : ''}" data-tarot-filter="all">全部塔罗牌 (${tarots.length})</button>
+          <button type="button" class="pill-tab${catState.tarotFilter === 'perm' ? ' is-active' : ''}" data-tarot-filter="perm">本局永久生效 (${tarots.filter((t) => t.permanent).length})</button>
+          <button type="button" class="pill-tab${catState.tarotFilter === 'next' ? ' is-active' : ''}" data-tarot-filter="next">下一关生效 (${tarots.filter((t) => !t.permanent).length})</button>
+        </div>
+        <button type="button" class="btn-gold btn-sm" data-tarot-flip-all style="margin-left:auto">
+          ${catState.tarotFlipAll ? '🃏 全部翻回正面原画' : '🔮 全部翻面查看效果'}
+        </button>
+      </div>
+
+      <p class="text-dim" style="margin:0 0 14px;font-size:12.5px">点击任意一张 3D 竖版塔罗牌即可平滑翻转查看官方简体中文效果与精准数值修正。</p>
+
+      <div class="tarot-grid">
+        ${filtered.map((t) => {
+          const isFlipped = catState.tarotFlipAll || catState.tarotFlipped.has(t.id);
+          const roman = ROMAN_NUMERALS[Number(t.num_id || 1) - 1] || String(t.num_id || '');
+          const cnTitle = String(t.title || '').split(' · ')[0];
+          const rows = Array.isArray(t.rows) ? t.rows : [];
+          return `
+            <div class="tarot-card-3d${isFlipped ? ' is-flipped' : ''}" data-tarot-id="${DC.esc(t.id)}" role="button" tabindex="0" aria-pressed="${isFlipped}">
+              <div class="tarot-inner">
+                <div class="tarot-front">
+                  <img src="${DC.esc(t.full_art || t.icon)}" alt="${DC.esc(t.title)}" loading="lazy">
+                  <div style="position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:4px">
+                    <span class="unlock-badge is-cog">${DC.esc(roman)}</span>
+                    <span class="unlock-badge ${t.permanent ? 'is-free' : 'is-cog'}" style="${t.permanent ? '' : 'color:var(--cyan);border-color:rgba(56,217,245,0.45)'}">${t.permanent ? '永久' : '下关'}</span>
+                  </div>
+                  <div class="tarot-front-caption">
+                    <div class="tarot-front-title">${DC.esc(cnTitle)}</div>
+                    <div class="tarot-front-sub">${DC.esc(t.en || '')}</div>
+                  </div>
+                </div>
+                <div class="tarot-back">
+                  ${t.card_back ? `<img class="tarot-back-bg" src="${DC.esc(t.card_back)}" alt="" loading="lazy">` : ''}
+                  <div class="tarot-back-content">
+                    <div class="flex-between">
+                      <span class="tag-pill text-gold">${DC.esc(roman)}</span>
+                      <span class="tag-pill ${t.permanent ? 'text-emerald' : 'text-cyan'}">${DC.esc(t.subtag || (t.permanent ? '本局永久' : '下一关'))}</span>
+                    </div>
+                    <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--gold-bright)">${DC.esc(cnTitle)}</div>
+                    <div class="tarot-back-desc" style="font-size:12.5px;color:var(--text);line-height:1.55;flex:1;overflow-y:auto;min-height:0">${DC.esc(cleanText(t.desc || ''))}</div>
+                    ${rows.length ? `
+                      <div class="hazard-rows" style="flex-shrink:0">
+                        ${rows.slice(0, 3).map((r) => `
+                          <div class="hazard-row is-elite" style="font-size:11px;padding:3px 6px">
+                            <span class="hk">${DC.esc(DC.localizeStatKey(r.label || r.key))}</span>
+                            <span class="hv">${DC.esc((r.tiers || []).map((v) => DC.fmtCleanVal(v)).join('/'))}</span>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                    <div class="tarot-back-foot text-muted" style="font-size:10.5px;text-align:center;flex-shrink:0">点击翻回正面</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderCatalogRelicsTab() {
+    const antiques = (DC.entriesByCategory && DC.entriesByCategory.antique) || [];
+    const relics = (DC.entriesByCategory && DC.entriesByCategory.relic) || [];
+    const souvenirs = (DC.entriesByCategory && DC.entriesByCategory.souvenir) || [];
+    const exclRelics = relics.filter((r) => r.exclusive);
+    const genRelics = relics.filter((r) => !r.exclusive);
+
+    let pool = antiques;
+    if (catState.relicFilter === 'excl') pool = exclRelics;
+    else if (catState.relicFilter === 'gen') pool = genRelics;
+    else if (catState.relicFilter === 'souvenir') pool = souvenirs;
+
+    const q = catState.relicQuery.trim().toLowerCase();
+    const filtered = pool.filter((e) => {
+      if (catState.relicHero !== 'all') {
+        const hs = Array.isArray(e.heroes) ? e.heroes : [];
+        if (e.hero !== catState.relicHero && !hs.includes(catState.relicHero)) return false;
+      }
+      if (q) {
+        const hay = `${e.title || ''} ${e.en || ''} ${e.desc || ''} ${e.id || ''} ${(e.rows || []).map((r) => r.label).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const pageSize = 24;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    if (catState.relicPage > totalPages) catState.relicPage = 1;
+    const slice = filtered.slice((catState.relicPage - 1) * pageSize, catState.relicPage * pageSize);
+
+    return `
+      <div class="filter-bar">
+        <div class="pill-tabs">
+          <button type="button" class="pill-tab${catState.relicFilter === 'antique' ? ' is-active' : ''}" data-relic-filter="antique">奇境古物 (${antiques.length})</button>
+          <button type="button" class="pill-tab${catState.relicFilter === 'excl' ? ' is-active' : ''}" data-relic-filter="excl">英雄专属纪念品 (${exclRelics.length})</button>
+          <button type="button" class="pill-tab${catState.relicFilter === 'gen' ? ' is-active' : ''}" data-relic-filter="gen">通用纪念品 (${genRelics.length})</button>
+          <button type="button" class="pill-tab${catState.relicFilter === 'souvenir' ? ' is-active' : ''}" data-relic-filter="souvenir">纪念品词缀 (${souvenirs.length})</button>
+        </div>
+        <div class="flex-wrap" style="margin-left:auto">
+          <select class="dc-select" data-relic-hero aria-label="按英雄筛选">${renderHeroSelectOptions(catState.relicHero)}</select>
+          <input type="search" class="dc-input" id="relic-search-input" value="${DC.esc(catState.relicQuery)}" placeholder="搜古物 / 纪念品 / 词缀…" style="min-width:170px">
+        </div>
+      </div>
+
+      ${slice.length ? `
+        <div class="card-grid-3">
+          ${slice.map((e) => {
+            const isAntique = e.category === 'antique';
+            const rows = Array.isArray(e.rows) ? e.rows : [];
+            const stats = (Array.isArray(e.stats) ? e.stats : []).filter((s) => !INTERNAL_STAT_SKIP.has(s.key)).slice(0, 4);
+            const hObj = e.hero ? DC.heroBySlug[e.hero] : null;
+            return `
+              <div class="cat-item-card" ${DC.tipAttrs(isAntique ? 'antique' : e.category, e.id)}>
+                <div class="cat-item-head">
+                  ${e.icon ? `<img class="cat-item-ico${isAntique ? '' : ' is-sq'}" src="${DC.esc(e.icon)}" alt="${DC.esc(e.title)}" loading="lazy">` : ''}
+                  <div style="min-width:0;flex:1">
+                    <div style="font-weight:700;font-size:14px;color:var(--text)">${DC.nameHtml(e)}</div>
+                    <div class="flex-wrap" style="gap:4px;margin-top:4px">
+                      ${isAntique && e.cost ? `<span class="stat-chip text-gold">🪙 ${DC.fmtNum(e.cost)}g</span>` : ''}
+                      ${isAntique ? `<span class="socket-chip">🔩 ${DC.recursiveSockets(e.id)}孔</span>` : ''}
+                      ${hObj ? `<a href="#/hero/${DC.esc(hObj.slug)}" class="tag-pill text-gold">${DC.esc(hObj.cn)}专属</a>` : ''}
+                      ${!hObj && Array.isArray(e.heroes) && e.heroes.length ? `<span class="tag-pill">${e.heroes.length} 英雄可用</span>` : ''}
+                      ${e.patch === 'NEW' ? '<span class="patch-badge-new">NEW</span>' : ''}
+                      ${e.patch === 'CHANGED' ? '<span class="patch-badge-changed">改动</span>' : ''}
+                    </div>
+                  </div>
+                </div>
+
+                ${e.desc ? `<div style="font-size:12.5px;color:var(--text-dim);line-height:1.55;white-space:pre-line">${DC.esc(e.desc.length > 180 ? e.desc.slice(0, 180) + '…' : e.desc)}</div>` : ''}
+
+                ${rows.length ? `
+                  <div class="hazard-rows">
+                    ${rows.slice(0, 3).map((r) => `
+                      <div class="hazard-row is-elite">
+                        <span class="hk">${DC.esc(DC.localizeStatKey(r.label || r.key))}</span>
+                        <span class="hv">${DC.esc(Array.isArray(r.tiers) ? r.tiers.map((t) => DC.fmtCleanVal(t)).join(' / ') : DC.fmtCleanVal(r.raw || ''))}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+
+                ${!rows.length && stats.length ? `
+                  <div class="flex-wrap" style="gap:4px">
+                    ${stats.map((s) => `<span class="cat-stat-mini">${DC.esc(DC.localizeStatKey(s.label || s.key))}: <strong class="text-gold">${DC.esc(DC.fmtCleanVal(s.val))}</strong></span>`).join('')}
+                  </div>
+                ` : ''}
+
+                ${isAntique ? `
+                  <div class="flex-between" style="margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06)">
+                    <span class="text-muted" style="font-size:11.5px">点击查看古物合成路线与宝石缩放</span>
+                    <button type="button" class="btn-ghost btn-xs" data-open-recipe="${DC.esc(e.id)}">🌳 合成树</button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${renderPagination(catState.relicPage, totalPages, filtered.length, pageSize, 'data-relic-page')}
+      ` : '<div class="empty-state">没有匹配的古物或纪念品，请修改筛选条件。</div>'}
+    `;
+  }
+
+  function renderCatalogHazardsTab() {
+    const eldritches = (DC.entriesByCategory && DC.entriesByCategory.eldritch) || [];
+    const elites = (DC.entriesByCategory && DC.entriesByCategory.elite) || [];
+    const bossEliteNames = new Set(['极速', '震击闪电', '烈焰灼烧', '寒冰减速', '陨石天降', '闪烁瞬移']);
+
+    const filteredElites = elites.filter((el) => {
+      if (catState.eliteFilter === 'common') return String(el.subtag || '').includes('通用');
+      if (catState.eliteFilter === 'high') return String(el.subtag || '').includes('难度');
+      if (catState.eliteFilter === 'boss_pool') {
+        const cn = String(el.title || '').split(' · ')[0];
+        return bossEliteNames.has(cn);
+      }
+      return true;
+    });
+
+    return `
+      <div class="theater-frame theater-frame-crimson card-pad" style="margin-bottom:24px">
+        <div class="section-head" style="margin-bottom:14px">
+          <div>
+            <div class="section-kicker" style="color:var(--crimson-bright)">11 ELDRITCH CURSES (ASCENSION 2+)</div>
+            <h3 class="section-title">邪异诅咒惩罚体系（${eldritches.length} 种）</h3>
+            <p class="section-sub">自 N3 宫廷小丑（升格 2）起，强力宝石与纪念品可能伴生邪异负面代价；可在商店购买 <strong>1,000g「邪异净化工具」</strong>定向洗除副作用。</p>
+          </div>
+          <span class="tag-pill text-crimson">宝石伴生 vs 纪念品伴生双轨数值</span>
+        </div>
+
+        <div class="card-grid-3">
+          ${eldritches.map((e) => {
+            const title = cleanText(e.title || '');
+            const rows = Array.isArray(e.rows) ? e.rows : [];
+            return `
+              <div class="eldritch-card" ${DC.tipAttrs('eldritch', e.id)}>
+                <div class="flex-row" style="gap:11px">
+                  <div class="eldritch-orb">
+                    <img src="${DC.esc(e.icon)}" alt="${DC.esc(title)}" loading="lazy">
+                  </div>
+                  <div style="min-width:0">
+                    <div style="font-weight:700;font-size:14px;color:#ffe4e8">${DC.esc(title)}</div>
+                    ${e.en ? `<div class="en-sub" style="margin-left:0">${DC.esc(e.en)}</div>` : ''}
+                  </div>
+                </div>
+                <div class="hazard-rows">
+                  ${rows.map((r) => `
+                    <div class="hazard-row">
+                      <span class="hk">${DC.esc(DC.localizeStatKey(r.label || r.key))}</span>
+                      <span class="hv">${DC.esc((r.tiers || []).map((v) => DC.fmtCleanVal(v)).join(' / ') || DC.fmtCleanVal(r.raw || '') || '—')}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">20 ELITE MODIFIERS</div>
+          <h3 class="section-title">全 20 种精英怪词缀图鉴</h3>
+        </div>
+        <div class="pill-tabs">
+          <button type="button" class="pill-tab${catState.eliteFilter === 'all' ? ' is-active' : ''}" data-elite-filter="all">全部 (${elites.length})</button>
+          <button type="button" class="pill-tab${catState.eliteFilter === 'common' ? ' is-active' : ''}" data-elite-filter="common">通用词缀</button>
+          <button type="button" class="pill-tab${catState.eliteFilter === 'high' ? ' is-active' : ''}" data-elite-filter="high">高难解锁</button>
+          <button type="button" class="pill-tab${catState.eliteFilter === 'boss_pool' ? ' is-active' : ''}" data-elite-filter="boss_pool">中Boss 50%池</button>
+        </div>
+      </div>
+
+      <div class="card-grid-3">
+        ${filteredElites.map((el) => {
+          const rows = Array.isArray(el.rows) ? el.rows : [];
+          const cn = String(el.title || '').split(' · ')[0];
+          const inBossPool = bossEliteNames.has(cn);
+          return `
+            <div class="cat-item-card" ${DC.tipAttrs('elite', el.id)}>
+              <div class="cat-item-head">
+                <img class="cat-item-ico is-sq" src="${DC.esc(el.icon)}" alt="${DC.esc(el.title)}" loading="lazy" style="border-radius:10px;padding:0;object-fit:cover">
+                <div style="min-width:0;flex:1">
+                  <div style="font-weight:700;font-size:14.5px;color:var(--text)">${DC.esc(cn)}${el.en ? `<span class="en-sub">${DC.esc(el.en)}</span>` : ''}</div>
+                  <div class="flex-wrap" style="gap:4px;margin-top:4px">
+                    <span class="tag-pill text-gold">${DC.esc(el.subtag || '精英词缀')}</span>
+                    ${inBossPool ? '<span class="tag-pill text-crimson">中Boss 50%池</span>' : ''}
+                  </div>
+                </div>
+              </div>
+              <p class="text-dim" style="margin:0;font-size:12.5px;line-height:1.55">${DC.esc(el.desc || '')}</p>
+              ${rows.length ? `
+                <div class="hazard-rows">
+                  ${rows.slice(0, 5).map((r) => `
+                    <div class="hazard-row is-elite">
+                      <span class="hk">${DC.esc(DC.localizeStatKey(r.label || r.key))}</span>
+                      <span class="hv">${DC.esc((r.tiers || []).map((v) => DC.fmtCleanVal(v)).join(' / ') || DC.fmtCleanVal(r.raw || '') || '—')}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderCatalogAccoladesTab() {
+    const acc = (DC.data && DC.data.accolades) || {};
+    const postgame = acc.postgame || [];
+    const achievements = acc.achievements || [];
+
+    const groups = Array.from(new Set(achievements.map((a) => a.group).filter(Boolean)));
+    const filteredAch = achievements.filter((a) => {
+      if (catState.achGroup === 'all') return true;
+      if (catState.achGroup === 'secret') return Boolean(a.is_secret);
+      return a.group === catState.achGroup;
+    });
+
+    return `
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">17 POST-GAME ACCOLADES</div>
+          <h3 class="section-title">赛后荣誉徽章（${postgame.length} 枚官方矢量徽章）</h3>
+        </div>
+        <span class="tag-pill text-gold">通关结算展示</span>
+      </div>
+
+      <div class="card-grid-3" style="margin-bottom:28px">
+        ${postgame.map((a) => `
+          <div class="accolade-card">
+            <div class="accolade-emblem">
+              <img src="${DC.esc(a.icon)}" alt="${DC.esc(a.cn)}" loading="lazy">
+            </div>
+            <div style="min-width:0">
+              <div style="font-weight:700;font-size:14.5px;color:var(--gold-bright)">${DC.esc(a.cn)}</div>
+              <div class="text-dim" style="font-size:12px;margin-top:3px;line-height:1.5">${DC.esc(a.desc || '')}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">28 OFFICIAL ACHIEVEMENTS</div>
+          <h3 class="section-title">官方成就全目录（含阿哈利姆隐藏成就）</h3>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="pill-tabs">
+          <button type="button" class="pill-tab${catState.achGroup === 'all' ? ' is-active' : ''}" data-ach-group="all">全部 (${achievements.length})</button>
+          <button type="button" class="pill-tab${catState.achGroup === 'secret' ? ' is-active' : ''}" data-ach-group="secret">✨ 隐藏成就 (${achievements.filter((a) => a.is_secret).length})</button>
+          ${groups.map((g) => `
+            <button type="button" class="pill-tab${catState.achGroup === g ? ' is-active' : ''}" data-ach-group="${DC.esc(g)}">${DC.esc(g)}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="card-grid-3">
+        ${filteredAch.map((a) => `
+          <div class="ach-card${a.is_secret ? ' is-secret' : ''}">
+            <img class="ach-ico" src="${DC.esc(a.icon)}" alt="" loading="lazy">
+            <div style="min-width:0;flex:1">
+              <div class="flex-wrap" style="gap:5px;margin-bottom:4px">
+                <span class="tag-pill ${a.is_secret ? 'text-crimson' : 'text-gold'}">${a.is_secret ? '✨ 隐藏成就' : DC.esc(a.group || '成就')}</span>
+              </div>
+              <div style="font-size:13px;font-weight:600;color:var(--text);white-space:pre-line">${DC.esc(a.desc || '')}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function summarizeCommitCleanly(c) {
+    const ver = String(c.version || '');
+    if (KNOWN_PATCH_NOTES[ver]) {
+      return KNOWN_PATCH_NOTES[ver];
+    }
+    const raw = String(c.message || '');
+    const fileCountMatch = raw.match(/\|\s*(\d+)\s*files/i);
+    const totalFiles = fileCountMatch ? Number(fileCountMatch[1]) : 0;
+    const dcMatches = raw.match(/dark_carnival\/[^\s,]+/gi) || [];
+    const schemaMatches = raw.match(/CDOTA_[A-Za-z0-9_]*DarkCarnival[A-Za-z0-9_]*/gi) || [];
+
+    const bullets = [];
+    if (dcMatches.length) {
+      bullets.push(`涉及 ${dcMatches.length} 个迷乱奇境脚本/资源文件更新（${dcMatches.slice(0, 3).map((s) => s.split('/').pop()).join('、')}）`);
+    }
+    if (schemaMatches.length) {
+      bullets.push(`更新 ${schemaMatches.length} 项暗黑狂欢服务端/客户端机制结构`);
+    }
+    if (!bullets.length) {
+      bullets.push(totalFiles ? `Dota 2 客户端常规热修，共变更 ${totalFiles} 个追踪文件` : 'Valve 客户端追踪同步更新');
+    }
+    return {
+      title: ver ? `Client ${ver} 官方客户端热修同步` : 'Valve 客户端热修',
+      bullets,
+    };
+  }
+
+  function renderCatalogPatchTab() {
+    const up = DC.updates;
+    const catVer = (DC.data && DC.data.version) || '7030';
+    const liveVer = (up && up.latest_dota_version) || catVer;
+    const liveDate = up && up.latest_dota_date ? DC.timeAgo(up.latest_dota_date) : '正在同步…';
+    const checkedAt = up && up.checked_at ? DC.timeAgo(up.checked_at) : '实时连接中';
+    const d1Runs = up && up.leaderboard_stats ? up.leaderboard_stats.total_runs : null;
+    const dotaCommits = (up && Array.isArray(up.dota_commits)) ? up.dota_commits : [];
+    const latestFiles = (up && Array.isArray(up.latest_dota_files)) ? up.latest_dota_files : [];
+    const siteCommits = (up && Array.isArray(up.site_commits)) ? up.site_commits : [];
+
+    return `
+      <div class="kpi-grid" style="margin-bottom:18px">
+        <div class="kpi-card">
+          <div class="kpi-label">当前百科解包版本 / Valve 最新</div>
+          <div class="kpi-value">Client ${DC.esc(catVer)} ${liveVer === catVer ? '<span class="patch-badge-new" style="vertical-align:middle">已同步</span>' : `<span class="patch-badge-changed" style="vertical-align:middle">最新 ${DC.esc(liveVer)}</span>`}</div>
+          <div class="kpi-sub">最新客户端发布：${DC.esc(liveDate)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Cloudflare 15 分钟 Cron 心跳</div>
+          <div class="kpi-value" style="font-size:18px;color:var(--emerald)"><span class="live-dot" style="margin-right:6px"></span>在线监控中</div>
+          <div class="kpi-sub">最近巡检：${DC.esc(checkedAt)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">D1 疯魔榜单累计收录</div>
+          <div class="kpi-value">${d1Runs !== null ? DC.fmtNum(d1Runs) : '—'}</div>
+          <div class="kpi-sub">${up && up.leaderboard_stats ? `当前最高通关：难 ${up.leaderboard_stats.max_difficulty}` : '实时连接 Cloudflare D1'}</div>
+        </div>
+        <div class="kpi-card" style="justify-content:center;align-items:flex-start;gap:8px">
+          <div class="kpi-label">手动拉取最新热修</div>
+          <button type="button" class="btn-gold btn-sm" data-patch-refresh ${catState.patchLoading ? 'disabled' : ''}>
+            ${catState.patchLoading ? '⏳ 正在检测更新…' : '🔄 立即检测更新'}
+          </button>
+        </div>
+      </div>
+
+      ${latestFiles.length ? `
+        <div class="velvet-card card-pad" style="margin-bottom:20px">
+          <div class="flex-between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+            <div>
+              <div class="section-kicker">LATEST ADDON DIFF</div>
+              <h3 class="display-title" style="font-size:17px;color:var(--gold-bright)">Client ${DC.esc(liveVer)} 迷乱奇境改动文件明细（${latestFiles.length}）</h3>
+            </div>
+            ${up && up.latest_dota_sha ? `<span class="tag-pill">Commit ${DC.esc(up.latest_dota_sha)}</span>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${latestFiles.map((f) => `
+              <div class="patch-file-row">
+                <span style="color:var(--text)">${DC.esc(f.file)}</span>
+                <span class="flex-row" style="gap:6px">
+                  <span class="tag-pill text-emerald">+${Number(f.additions || 0)}</span>
+                  <span class="tag-pill text-crimson">-${Number(f.deletions || 0)}</span>
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="split-layout">
+        <div>
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">LIVE VALVE HOTFIX TIMELINE</div>
+              <h3 class="section-title">Valve 实时热修时间线</h3>
+            </div>
+          </div>
+
+          ${!up ? `
+            <div class="velvet-card card-pad">
+              <div class="skeleton-pulse" style="height:20px;width:45%;margin-bottom:12px"></div>
+              <div class="skeleton-pulse" style="height:64px;margin-bottom:10px"></div>
+              <div class="skeleton-pulse" style="height:64px"></div>
+            </div>
+          ` : (dotaCommits.length ? `
+            <div class="patch-timeline">
+              ${dotaCommits.map((c, idx) => {
+                const summary = summarizeCommitCleanly(c);
+                return `
+                  <div class="patch-entry${idx === 0 ? ' is-latest' : ''}">
+                    <div class="flex-between" style="flex-wrap:wrap;gap:8px;margin-bottom:6px">
+                      <div class="flex-wrap" style="gap:7px">
+                        <span class="ver-pill">Client ${DC.esc(c.version || '—')}</span>
+                        <strong style="font-size:14.5px;color:var(--text)">${DC.esc(summary.title)}</strong>
+                      </div>
+                      <span class="text-muted" style="font-size:12px">${DC.esc(DC.timeAgo(c.date))}</span>
+                    </div>
+                    <ul style="margin:6px 0 8px;padding-left:18px;color:var(--text-dim);font-size:12.5px;display:flex;flex-direction:column;gap:4px">
+                      ${summary.bullets.map((b) => `<li>${DC.esc(b)}</li>`).join('')}
+                    </ul>
+                    <div class="flex-between" style="font-size:11.5px">
+                      <span class="text-muted">SHA: <code>${DC.esc(c.sha || '')}</code></span>
+                      ${c.url ? `<a href="${DC.esc(c.url)}" target="_blank" rel="noopener noreferrer">查看 GameTracking 原始提交 ↗</a>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : '<div class="empty-state">暂未拉取到热修记录，请点击「立即检测更新」。</div>')}
+        </div>
+
+        <div>
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">DATA HUB CHANGELOG</div>
+              <h3 class="section-title">本站数据更新日志</h3>
+            </div>
+          </div>
+          <div class="patch-timeline">
+            ${siteCommits.length ? siteCommits.slice(0, 6).map((sc) => `
+              <div class="velvet-card card-pad" style="padding:12px 14px">
+                <div class="flex-between" style="gap:8px;margin-bottom:4px">
+                  <span class="tag-pill text-gold">${DC.esc(sc.sha || '')}</span>
+                  <span class="text-muted" style="font-size:11.5px">${DC.esc(DC.timeAgo(sc.date))}</span>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-dim);line-height:1.5;word-break:break-word">${DC.esc(sc.message || '')}</div>
+              </div>
+            `).join('') : '<div class="velvet-card card-pad text-muted" style="font-size:12.5px">等待同步数据站提交记录…</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCatalogView(container, params = {}) {
+    if (params.subtab) {
+      const norm = normalizeCatalogSubtab(params.subtab);
+      if (norm) catState.subtab = norm;
+    }
+    if (params.q !== undefined && params.q !== '') {
+      if (catState.subtab === 'relics') {
+        catState.relicQuery = String(params.q);
+        catState.relicFilter = 'excl';
+        // If query matches general relic or antique, auto-pick best subfilter
+        const ql = catState.relicQuery.toLowerCase();
+        const relics = (DC.entriesByCategory && DC.entriesByCategory.relic) || [];
+        const matchExcl = relics.some((r) => r.exclusive && `${r.title} ${r.en}`.toLowerCase().includes(ql));
+        const matchGen = relics.some((r) => !r.exclusive && `${r.title} ${r.en}`.toLowerCase().includes(ql));
+        if (!matchExcl && matchGen) catState.relicFilter = 'gen';
+        else if (!matchExcl && !matchGen) catState.relicFilter = 'antique';
+        catState.relicPage = 1;
+      } else {
+        catState.shopQuery = String(params.q);
+        catState.shopPage = 1;
+      }
+    }
+
+    const tarotsCount = ((DC.entriesByCategory && DC.entriesByCategory.tarot) || []).length;
+    const tabs = [
+      { id: 'shop', label: '🛒 装备与宝石矩阵' },
+      { id: 'tarots', label: `🃏 3D 竖版塔罗牌 (${tarotsCount})` },
+      { id: 'relics', label: '🏺 古物与纪念品' },
+      { id: 'hazards', label: '☠️ 精英词缀与邪异诅咒' },
+      { id: 'accolades', label: '🏅 荣誉徽章与成就' },
+      { id: 'patch', label: '📡 实时热修监控' },
+    ];
+
+    let bodyHtml = '';
+    if (catState.subtab === 'tarots') bodyHtml = renderCatalogTarotsTab();
+    else if (catState.subtab === 'relics') bodyHtml = renderCatalogRelicsTab();
+    else if (catState.subtab === 'hazards') bodyHtml = renderCatalogHazardsTab();
+    else if (catState.subtab === 'accolades') bodyHtml = renderCatalogAccoladesTab();
+    else if (catState.subtab === 'patch') bodyHtml = renderCatalogPatchTab();
+    else bodyHtml = renderCatalogShopTab();
+
+    container.innerHTML = `
+      <div class="we-head-bar">
+        <div>
+          <div class="section-kicker">MIDWAY OF MADNESS ENCYCLOPEDIA HUB</div>
+          <h1 class="section-title">奇境全图鉴：装备宝石矩阵、3D 塔罗、古物与热修监控</h1>
+        </div>
+        <div class="flex-wrap">
+          <a href="#/upgrades" class="btn-ghost btn-sm">⚙️ 齿轮星座树</a>
+          <a href="#/boss" class="btn-ghost btn-sm">👹 Boss 机制</a>
+        </div>
+      </div>
+
+      <div class="sub-tabs" role="tablist">
+        ${tabs.map((t) => `
+          <button type="button" class="sub-tab${catState.subtab === t.id ? ' is-active' : ''}" data-cat-tab="${t.id}" role="tab" aria-selected="${catState.subtab === t.id}">${t.label}</button>
+        `).join('')}
+      </div>
+
+      <div id="catalog-view-body">${bodyHtml}</div>
+    `;
+
+    if (!container.dataset.weBound) {
+      container.dataset.weBound = '1';
+
+      container.addEventListener('click', (e) => {
+        const tabBtn = e.target.closest('[data-cat-tab]');
+        if (tabBtn) {
+          catState.subtab = tabBtn.getAttribute('data-cat-tab');
+          renderCatalogView(container, {});
+          return;
+        }
+        const sf = e.target.closest('[data-shop-filter]');
+        if (sf) {
+          catState.shopFilter = sf.getAttribute('data-shop-filter');
+          catState.shopPage = 1;
+          renderCatalogView(container, {});
+          return;
+        }
+        const sp = e.target.closest('[data-shop-page]');
+        if (sp) {
+          catState.shopPage = Number(sp.getAttribute('data-shop-page'));
+          renderCatalogView(container, {});
+          window.scrollTo({ top: 120, behavior: 'smooth' });
+          return;
+        }
+        const tf = e.target.closest('[data-tarot-filter]');
+        if (tf) {
+          catState.tarotFilter = tf.getAttribute('data-tarot-filter');
+          renderCatalogView(container, {});
+          return;
+        }
+        const tFlipAll = e.target.closest('[data-tarot-flip-all]');
+        if (tFlipAll) {
+          catState.tarotFlipAll = !catState.tarotFlipAll;
+          if (!catState.tarotFlipAll) catState.tarotFlipped.clear();
+          renderCatalogView(container, {});
+          return;
+        }
+        const tarotCard = e.target.closest('[data-tarot-id]');
+        if (tarotCard) {
+          const tid = tarotCard.getAttribute('data-tarot-id');
+          if (catState.tarotFlipAll) {
+            // Turning off global flip: keep others flipped except this one
+            const allTarots = (DC.entriesByCategory && DC.entriesByCategory.tarot) || [];
+            catState.tarotFlipAll = false;
+            catState.tarotFlipped = new Set(allTarots.map((x) => x.id));
+            catState.tarotFlipped.delete(tid);
+          } else if (catState.tarotFlipped.has(tid)) {
+            catState.tarotFlipped.delete(tid);
+          } else {
+            catState.tarotFlipped.add(tid);
+          }
+          tarotCard.classList.toggle('is-flipped', catState.tarotFlipped.has(tid));
+          tarotCard.setAttribute('aria-pressed', String(catState.tarotFlipped.has(tid)));
+          return;
+        }
+        const rf = e.target.closest('[data-relic-filter]');
+        if (rf) {
+          catState.relicFilter = rf.getAttribute('data-relic-filter');
+          catState.relicPage = 1;
+          renderCatalogView(container, {});
+          return;
+        }
+        const rp = e.target.closest('[data-relic-page]');
+        if (rp) {
+          catState.relicPage = Number(rp.getAttribute('data-relic-page'));
+          renderCatalogView(container, {});
+          window.scrollTo({ top: 120, behavior: 'smooth' });
+          return;
+        }
+        const ef = e.target.closest('[data-elite-filter]');
+        if (ef) {
+          catState.eliteFilter = ef.getAttribute('data-elite-filter');
+          renderCatalogView(container, {});
+          return;
+        }
+        const ag = e.target.closest('[data-ach-group]');
+        if (ag) {
+          catState.achGroup = ag.getAttribute('data-ach-group');
+          renderCatalogView(container, {});
+          return;
+        }
+        const refreshBtn = e.target.closest('[data-patch-refresh]');
+        if (refreshBtn) {
+          catState.patchLoading = true;
+          renderCatalogView(container, {});
+          DC.apiGet('/api/updates', 12000)
+            .then((res) => {
+              if (res) {
+                DC.updates = res;
+                DC.toast(`已同步最新热修监控：Client ${res.latest_dota_version || '7030'}`, 'success');
+              }
+            })
+            .catch((err) => {
+              DC.toast(`检测更新失败：${err && err.message ? err.message : '网络异常'}`, 'error');
+            })
+            .finally(() => {
+              catState.patchLoading = false;
+              if (DC.state.route === 'catalog') {
+                renderCatalogView(container, {});
+              }
+            });
+        }
+      });
+
+      container.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          const tarotCard = e.target.closest('[data-tarot-id]');
+          if (tarotCard) {
+            e.preventDefault();
+            tarotCard.click();
+          }
+        }
+      });
+
+      container.addEventListener('change', (e) => {
+        const sc = e.target.closest('[data-shop-ctrl]');
+        if (sc) {
+          catState[sc.getAttribute('data-shop-ctrl')] = sc.value;
+          catState.shopPage = 1;
+          renderCatalogView(container, {});
+          return;
+        }
+        const rh = e.target.closest('[data-relic-hero]');
+        if (rh) {
+          catState.relicHero = rh.value;
+          catState.relicPage = 1;
+          renderCatalogView(container, {});
+        }
+      });
+
+      container.addEventListener('input', (e) => {
+        if (e.target && e.target.id === 'shop-search-input') {
+          catState.shopQuery = e.target.value;
+          catState.shopPage = 1;
+          const caret = e.target.selectionStart;
+          renderCatalogView(container, {});
+          const inp = container.querySelector('#shop-search-input');
+          if (inp) {
+            inp.focus();
+            try { inp.setSelectionRange(caret, caret); } catch {}
+          }
+          return;
+        }
+        if (e.target && e.target.id === 'relic-search-input') {
+          catState.relicQuery = e.target.value;
+          catState.relicPage = 1;
+          const caret = e.target.selectionStart;
+          renderCatalogView(container, {});
+          const inp = container.querySelector('#relic-search-input');
+          if (inp) {
+            inp.focus();
+            try { inp.setSelectionRange(caret, caret); } catch {}
+          }
+        }
+      });
+    }
+  }
+
+  // ==========================================================================
+  // 5. Register Views & Hydrate Live Updates Listener
+  // ==========================================================================
+  DC.registerView('boss', renderBossView);
+  DC.registerView('upgrades', renderUpgradesView);
+  DC.registerView('catalog', renderCatalogView);
+
+  window.addEventListener('dc:updates-ready', () => {
+    if (DC.state.route === 'catalog' && catState.subtab === 'patch') {
+      const el = DC.getViewContainer('catalog');
+      if (el) renderCatalogView(el, {});
+    }
+  });
+})();

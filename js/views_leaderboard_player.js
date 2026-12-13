@@ -1,0 +1,2705 @@
+/* ============================================================================
+   Dota 2 Midway of Madness — #/leaderboard & #/player Views
+   dota2midway.site · js/views_leaderboard_player.js
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  // Exact Dota 2 + Midway numeric item ID -> item key map (from VPK / maps.js)
+  const NUMERIC_ITEM_ID_MAP = {"1":"item_blink","2":"item_blades_of_attack","3":"item_broadsword","4":"item_chainmail","5":"item_claymore","6":"item_helm_of_iron_will","7":"item_javelin","8":"item_mithril_hammer","9":"item_platemail","10":"item_quarterstaff","11":"item_quelling_blade","12":"item_ring_of_protection","13":"item_gauntlets","14":"item_slippers","15":"item_mantle","16":"item_branches","17":"item_belt_of_strength","18":"item_boots_of_elves","19":"item_robe","20":"item_circlet","21":"item_ogre_axe","22":"item_blade_of_alacrity","23":"item_staff_of_wizardry","24":"item_ultimate_orb","25":"item_gloves","26":"item_lifesteal","27":"item_ring_of_regen","28":"item_sobi_mask","29":"item_boots","30":"item_gem","31":"item_cloak","32":"item_talisman_of_evasion","33":"item_cheese","34":"item_magic_stick","36":"item_magic_wand","37":"item_ghost","38":"item_clarity","39":"item_flask","40":"item_dust","41":"item_bottle","42":"item_ward_observer","43":"item_ward_sentry","44":"item_tango","45":"item_courier","46":"item_tpscroll","48":"item_travel_boots","50":"item_phase_boots","51":"item_demon_edge","52":"item_eagle","53":"item_reaver","54":"item_relic","55":"item_hyperstone","56":"item_ring_of_health","57":"item_void_stone","58":"item_mystic_staff","59":"item_energy_booster","60":"item_point_booster","61":"item_vitality_booster","63":"item_power_treads","65":"item_hand_of_midas","67":"item_oblivion_staff","69":"item_pers","71":"item_poor_mans_shield","73":"item_bracer","75":"item_wraith_band","77":"item_null_talisman","79":"item_mekansm","81":"item_vladmir","86":"item_buckler","88":"item_ring_of_basilius","90":"item_pipe","92":"item_urn_of_shadows","94":"item_headdress","96":"item_sheepstick","98":"item_orchid","100":"item_cyclone","102":"item_force_staff","104":"item_dagon","106":"item_necronomicon","108":"item_ultimate_scepter","110":"item_refresher","112":"item_assault","114":"item_heart","116":"item_black_king_bar","117":"item_aegis","119":"item_shivas_guard","121":"item_bloodstone","123":"item_sphere","125":"item_vanguard","127":"item_blade_mail","129":"item_soul_booster","131":"item_hood_of_defiance","133":"item_rapier","135":"item_monkey_king_bar","137":"item_radiance","139":"item_butterfly","141":"item_greater_crit","143":"item_basher","145":"item_bfury","147":"item_manta","149":"item_lesser_crit","151":"item_armlet","152":"item_invis_sword","154":"item_sange_and_yasha","156":"item_satanic","158":"item_mjollnir","160":"item_skadi","162":"item_sange","164":"item_helm_of_the_dominator","166":"item_maelstrom","168":"item_desolator","170":"item_yasha","172":"item_mask_of_madness","174":"item_diffusal_blade","176":"item_ethereal_blade","178":"item_soul_ring","180":"item_arcane_boots","181":"item_orb_of_venom","182":"item_stout_shield","185":"item_ancient_janggo","187":"item_medallion_of_courage","188":"item_smoke_of_deceit","190":"item_veil_of_discord","193":"item_necronomicon_2","194":"item_necronomicon_3","196":"item_diffusal_blade_2","201":"item_dagon_2","202":"item_dagon_3","203":"item_dagon_4","204":"item_dagon_5","206":"item_rod_of_atos","208":"item_abyssal_blade","210":"item_heavens_halberd","212":"item_ring_of_aquila","214":"item_tranquil_boots","215":"item_shadow_amulet","216":"item_enchanted_mango","218":"item_ward_dispenser","220":"item_travel_boots_2","223":"item_meteor_hammer","225":"item_nullifier","226":"item_lotus_orb","229":"item_solar_crest","231":"item_guardian_greaves","232":"item_aether_lens","235":"item_octarine_core","236":"item_dragon_lance","237":"item_faerie_fire","239":"item_iron_talon","240":"item_blight_stone","241":"item_tango_single","242":"item_crimson_guard","244":"item_wind_lace","247":"item_moon_shard","249":"item_silver_edge","250":"item_bloodthorn","252":"item_echo_sabre","254":"item_glimmer_cape","256":"item_aeon_disk","257":"item_tome_of_knowledge","259":"item_kaya","260":"item_refresher_shard","261":"item_crown","263":"item_hurricane_pike","265":"item_infused_raindrop","267":"item_spirit_vessel","269":"item_holy_locket","271":"item_ultimate_scepter_2","273":"item_kaya_and_sange","276":"item_combo_breaker","277":"item_yasha_and_kaya","279":"item_ring_of_tarrasque","286":"item_flying_courier","287":"item_keen_optic","288":"item_grove_bow","289":"item_quickening_charm","290":"item_philosophers_stone","291":"item_force_boots","292":"item_stygian_desolator","293":"item_phoenix_ash","294":"item_seer_stone","295":"item_greater_mango","297":"item_vampire_fangs","298":"item_craggy_coat","299":"item_greater_faerie_fire","300":"item_timeless_relic","301":"item_mirror_shield","302":"item_elixer","304":"item_ironwood_tree","305":"item_royal_jelly","306":"item_pupils_gift","307":"item_tome_of_aghanim","308":"item_repair_kit","309":"item_mind_breaker","310":"item_third_eye","311":"item_spell_prism","312":"item_horizon","313":"item_fusion_rune","325":"item_princes_knife","326":"item_spider_legs","327":"item_helm_of_the_undying","328":"item_mango_tree","330":"item_witless_shako","331":"item_vambrace","334":"item_imp_claw","335":"item_flicker","336":"item_spy_gadget","349":"item_arcane_ring","354":"item_ocean_heart","355":"item_broom_handle","356":"item_trusty_shovel","357":"item_nether_shawl","358":"item_dragon_scale","359":"item_essence_ring","360":"item_clumsy_net","361":"item_enchanted_quiver","362":"item_ninja_gear","363":"item_illusionsts_cape","364":"item_havoc_hammer","365":"item_panic_button","366":"item_apex","367":"item_ballista","368":"item_woodland_striders","369":"item_trident","370":"item_demonicon","371":"item_fallen_sky","372":"item_pirate_hat","373":"item_dimensional_doorway","374":"item_ex_machina","375":"item_faded_broach","376":"item_paladin_sword","377":"item_minotaur_horn","378":"item_orb_of_destruction","379":"item_the_leveller","381":"item_titan_sliver","473":"item_voodoo_mask","485":"item_blitz_knuckles","534":"item_witch_blade","565":"item_chipped_vest","566":"item_wizard_glass","569":"item_orb_of_corrosion","570":"item_gloves_of_travel","571":"item_trickster_cloak","573":"item_elven_tunic","574":"item_cloak_of_flames","575":"item_venom_gland","576":"item_gladiator_helm","577":"item_possessed_mask","578":"item_ancient_perseverance","582":"item_oakheart","585":"item_stormcrafter","588":"item_overflowing_elixir","589":"item_mysterious_hat","593":"item_fluffy_hat","596":"item_falcon_blade","598":"item_mage_slayer","600":"item_overwhelming_blink","603":"item_swift_blink","604":"item_arcane_blink","609":"item_aghanims_shard","610":"item_wind_waker","635":"item_helm_of_the_overlord","637":"item_star_mace","638":"item_penta_edged_sword","655":"item_grandmasters_glaive","674":"item_warhammer","675":"item_psychic_headband","676":"item_ceremonial_robe","677":"item_book_of_shadows","678":"item_giants_ring","679":"item_vengeances_shadow","680":"item_bullwhip","686":"item_quicksilver_amulet","692":"item_eternal_shroud","725":"item_aghanims_shard_roshan","727":"item_ultimate_scepter_roshan","731":"item_satchel","824":"item_assassins_dagger","825":"item_ascetic_cap","826":"item_sample_picker","827":"item_icarus_wings","828":"item_misericorde","829":"item_force_field","834":"item_black_powder_bag","835":"item_paintball","836":"item_light_robes","837":"item_heavy_blade","838":"item_unstable_wand","839":"item_fortitude_ring","840":"item_pogo_stick","849":"item_mechanical_arm","908":"item_wraith_pact","911":"item_revenants_brooch","931":"item_boots_of_bearing","938":"item_slime_vial","939":"item_harpoon","940":"item_wand_of_the_brine","945":"item_seeds_of_serenity","946":"item_lance_of_pursuit","947":"item_occult_bracelet","948":"item_tome_of_omniscience","949":"item_ogre_seal_totem","950":"item_defiant_shell","968":"item_arcane_scout","969":"item_barricade","990":"item_eye_of_the_vizier","998":"item_manacles_of_power","1000":"item_bottomless_chalice","1017":"item_wand_of_sanctitude","1021":"item_river_painter","1022":"item_river_painter2","1023":"item_river_painter3","1024":"item_river_painter4","1025":"item_river_painter5","1026":"item_river_painter6","1027":"item_river_painter7","1028":"item_mutation_tombstone","1029":"item_super_blink","1030":"item_pocket_tower","1032":"item_pocket_roshan","1076":"item_specialists_array","1077":"item_dagger_of_ristul","1090":"item_muertas_gun","1091":"item_samurai_tabi","1093":"item_hermes_sandals","1095":"item_lunar_crest","1097":"item_disperser","1100":"item_witches_switch","1107":"item_phylactery","1122":"item_diadem","1123":"item_blood_grenade","1124":"item_spark_of_courage","1125":"item_cornucopia","1128":"item_pavise","1154":"item_royale_with_cheese","1156":"item_ancient_guardian","1157":"item_safety_bubble","1158":"item_whisper_of_the_dread","1159":"item_nemesis_curse","1160":"item_avianas_feather","1161":"item_unwavering_condition","1162":"item_halo","1164":"item_aetherial_halo","1167":"item_light_collector","1168":"item_rattlecage","1440":"item_black_grimoire","1441":"item_grisgris","1466":"item_gungir","1487":"item_claddish_spyglass","1575":"item_orb_of_frost","1576":"item_enhancement_vast","1577":"item_enhancement_quickened","1578":"item_cursed_circlet","1579":"item_ogre_heart","1580":"item_neutral_tabi","1581":"item_enhancement_audacious","1582":"item_hellbear_totem","1583":"item_enhancement_mystical","1584":"item_enhancement_alert","1585":"item_enhancement_brawny","1586":"item_enhancement_tough","1587":"item_enhancement_feverish","1588":"item_enhancement_fleetfooted","1589":"item_enhancement_crude","1590":"item_enhancement_boundless","1591":"item_enhancement_wise","1592":"item_enhancement_timeless","1593":"item_enhancement_greedy","1594":"item_enhancement_vampiric","1595":"item_enhancement_keen_eyed","1596":"item_enhancement_evolved","1597":"item_enhancement_titanic","1598":"item_unrelenting_eye","1599":"item_mana_draught","1802":"item_tiara_of_selemene","1806":"item_devastator","1847":"item_splintmail","1848":"item_shawl","1849":"item_wizard_hat","1854":"item_consecrated_wraps","1856":"item_crellas_crozier","1858":"item_hydras_breath","1872":"item_chasm_stone","1944":"item_ristuls_devotion","1946":"item_starforge","1953":"item_berserkers_sabatons","1955":"item_caduceus","13380":"item_dark_carnival_socket_tool_cleanse","12246":"item_dc_scurry_tome","12248":"item_dc_mistwoods_striders","12250":"item_dc_divine_regalia","12251":"item_dc_divine_regalia_broken","12253":"item_dc_stygian_desolator","12254":"item_dc_press_the_attack_tome","12256":"item_dc_pyrebrand","12257":"item_dc_overwhelming_odds_tome","12259":"item_dc_bronze_legion_gauntlets","12260":"item_dc_moment_of_courage_tome","12262":"item_dc_crusaders_sabatons","12264":"item_dc_conjurers_catalyst","13244":"item_dc_trident","12265":"item_dc_acorn_shot_tome","12267":"item_dc_bandits_arbalest","12268":"item_dc_sharpshooter_tome","12270":"item_dc_tomokan_ballista","12271":"item_dc_bushwhack_tome","12273":"item_dc_ironwood_tree","12274":"item_dc_sticky_bomb_tome","12276":"item_dc_cluster_bomb","12277":"item_dc_reactive_tazer_tome","12279":"item_dc_tesla_coil","12282":"item_dc_explosive_spring","12283":"item_dc_proximity_mine_tome","12285":"item_dc_demolitionists_boots","12286":"item_dc_revenants_tome","12288":"item_dc_ofrenda","12289":"item_oblivions_locket","12290":"item_precious_egg","12291":"item_longclaws_amulet","12292":"item_bear_cloak","12293":"item_winter_embrace","12294":"item_creed_of_omniscience","12295":"item_paw_of_lucius","12296":"item_bogduggs_baldric","12299":"item_dc_paladin_sword","12301":"item_dc_fairy_trinket","12303":"item_dc_quickening_charm","12305":"item_dc_spell_prism","12307":"item_dc_timeless_relic","12309":"item_pelt_of_the_old_wolf","12311":"item_dc_elven_tunic","12312":"item_ice_dragon_maw","12313":"item_ambient_sorcery","12314":"item_sign_of_the_arachnid","12315":"item_preserved_skull","12316":"item_gravel_foot","12317":"item_bogduggs_cudgel","12318":"item_stony_coat","12319":"item_bogduggs_lucky_femur","12320":"item_stonework_pendant","12322":"item_watchers_gaze","12323":"item_guardian_shell","12326":"item_treads_of_ermacor","12328":"item_dc_vambrace","13450":"item_dc_apex","13452":"item_dc_arcanists_armor","13454":"item_dc_vindicators_axe","12330":"item_slippers_of_the_abyss","12331":"item_glimmerdark_shield","12332":"item_carapace_of_qaldin","12333":"item_dc_ogre_seal_totem","12335":"item_necronomicon_4","12338":"item_dc_imp_claw","12340":"item_dc_penta_edged_sword","12342":"item_dc_trickster_cloak","12344":"item_dc_havoc_hammer","12346":"item_dc_keen_optic","12348":"item_dc_telescope","12350":"item_dc_grove_bow","12352":"item_dc_enchanted_quiver","12354":"item_dc_ballista","12356":"item_dc_giants_ring","13501":"item_dc_aghanim_scepter","13502":"item_dc_mango_tree","13503":"item_dc_repair_kit","12657":"item_dc_minotaur_horn","12709":"item_dc_force_boots","12852":"item_dc_tranquil_boots","12854":"item_dc_boots_of_bearing","12724":"item_dc_khanda","12761":"item_dc_princes_knife","13404":"item_dc_devils_will","13456":"item_dc_vermillion_robe","12357":"item_dc_unknown_antique","12358":"item_dark_carnival_relic_eldwurms_heart","12359":"item_dark_carnival_relic_oyo_malt_draught","12360":"item_dark_carnival_relic_moon_glaive","12361":"item_dark_carnival_relic_strygwyrs_tooth","12362":"item_dark_carnival_relic_tether","12363":"item_dark_carnival_relic_gummy_vitamin","12364":"item_dark_carnival_relic_aggrons_lucky_tibia","12365":"item_dark_carnival_relic_side_gunner","12366":"item_dark_carnival_relic_clasureme_cloak","12367":"item_dark_carnival_relic_gorgons_gem","12368":"item_dark_carnival_relic_spectral_prowlers","12369":"item_dark_carnival_relic_stormcrafters_armor","12370":"item_dark_carnival_relic_trample_hooves","12371":"item_dark_carnival_relic_gatling_core","12372":"item_dark_carnival_relic_monkeys_paw","12373":"item_dark_carnival_relic_chaotic_sacrifice","12374":"item_dark_carnival_relic_goblins_greed","12375":"item_dark_carnival_relic_admirals_cutlass","12376":"item_dark_carnival_relic_wild_raptors","12377":"item_dark_carnival_relic_holy_persuasion","12378":"item_dark_carnival_relic_overload","12380":"item_dark_carnival_relic_mark","12381":"item_dark_carnival_relic_healing_hammer","12382":"item_dark_carnival_relic_tailwind","12383":"item_dark_carnival_relic_kazurai_katana","12384":"item_dark_carnival_relic_frostbite_skull","12385":"item_dark_carnival_relic_veil_of_avernus","12386":"item_dark_carnival_relic_nishai_totem","12387":"item_dark_carnival_relic_old_pebble","12388":"item_dark_carnival_relic_supernova","12389":"item_dark_carnival_relic_shopkeepers_favor","12390":"item_dark_carnival_relic_dark_rift_scythe","12391":"item_dark_carnival_relic_jaw_of_the_vile","12392":"item_dark_carnival_relic_tag_team","12393":"item_dark_carnival_relic_purification","12394":"item_dark_carnival_relic_arcane_bolt","12395":"item_dark_carnival_relic_lightning_hands","12396":"item_dark_carnival_relic_berserkers_blood","12397":"item_dark_carnival_relic_blade_dance","12398":"item_dark_carnival_relic_bone_guard","12399":"item_dark_carnival_relic_seed_repeater","12400":"item_dark_carnival_relic_sea_legs","12401":"item_dark_carnival_relic_captains_wheel","12402":"item_dark_carnival_relic_claddish_cutlass","12403":"item_dark_carnival_relic_tiny_boat","12404":"item_dark_carnival_relic_bandits_net","12405":"item_dark_carnival_relic_conifer_caltrops","12406":"item_dark_carnival_relic_squirrel_scope","12407":"item_dark_carnival_relic_frosty_locket","12408":"item_dark_carnival_relic_miniature_igloo","12409":"item_dark_carnival_relic_pyrebrand","12410":"item_dark_carnival_relic_bronze_legion_emblem","12411":"item_dark_carnival_relic_stonehall_gauntlet","12412":"item_dark_carnival_relic_chilling_cane","12413":"item_dark_carnival_relic_commanders_warhorn","12414":"item_dark_carnival_relic_arctic_coat","12415":"item_dark_carnival_relic_counter_helix","12416":"item_dark_carnival_relic_sun_beam","12417":"item_dark_carnival_relic_caustic_finale","12418":"item_dark_carnival_relic_runic_infusion","12419":"item_dark_carnival_relic_curiosity","12420":"item_dark_carnival_relic_kraken_shell","12421":"item_dark_carnival_relic_bristleback","12423":"item_dark_carnival_relic_proximity_mine","12424":"item_dark_carnival_relic_deploy_turrets","12425":"item_dark_carnival_relic_damathryx_belt","12426":"item_dark_carnival_relic_quantum_knuckles","12427":"item_dark_carnival_relic_ishkafels_kaleidoscope","12428":"item_dark_carnival_relic_pocket_mirror","12429":"item_dark_carnival_relic_rocket_rig","12430":"item_dark_carnival_relic_aviators_radio","12431":"item_dark_carnival_relic_napalm_array","12432":"item_dark_carnival_relic_wingmans_badge","12433":"item_dark_carnival_relic_dancing_dragon","12434":"item_dark_carnival_relic_brightest_core","12435":"item_dark_carnival_relic_smoldering_soul","12436":"item_dark_carnival_relic_splintered_bolt","12438":"item_dark_carnival_relic_adepts_talon","12439":"item_dark_carnival_relic_lifeline_chain","12440":"item_dark_carnival_relic_kraws_old_faithful","12441":"item_dark_carnival_relic_resonant_uchigatana","12442":"item_dark_carnival_relic_shadowhawks_charm","12443":"item_dark_carnival_relic_warped_saw","12444":"item_dark_carnival_relic_barbed_plate","12437":"item_dark_carnival_relic_whirlwind_rig","13054":"item_dark_carnival_relic_revenant_charm","13056":"item_dark_carnival_relic_deadeye_flintlocks","13058":"item_dark_carnival_relic_restless_round","13060":"item_dark_carnival_relic_veilwalkers_shroud","13062":"item_dark_carnival_relic_medic_spring","13064":"item_dark_carnival_relic_spare_coil","13066":"item_dark_carnival_relic_cluster_charge","13068":"item_dark_carnival_relic_bombastic_ordnance","13072":"item_dark_carnival_relic_drum_magazine","13074":"item_dark_carnival_relic_sawed_off_barrel","13077":"item_dark_carnival_relic_training_scope","13079":"item_dark_carnival_relic_flak_bombs","13083":"item_dark_carnival_relic_spread_shooter","13084":"item_dark_carnival_relic_sugarsnaps","13085":"item_dark_carnival_relic_autocannon","13086":"item_dark_carnival_relic_dragon_shells","13091":"item_dark_carnival_relic_dimensional_blade","13093":"item_dark_carnival_relic_rift_aid_kit","13095":"item_dark_carnival_relic_reverberating_gloves","13097":"item_dark_carnival_relic_aether_echoes","13099":"item_dark_carnival_relic_bottomless_gullet","13101":"item_dark_carnival_relic_frogling_flippers","13103":"item_dark_carnival_relic_swan_song_score","13105":"item_dark_carnival_relic_stomping_metronome","12512":"item_dark_carnival_relic_starcallers_sight","12692":"item_dark_carnival_relic_moonlit_fletching","12693":"item_dark_carnival_relic_moonstrider_saddle","12694":"item_dark_carnival_relic_sunburst_quiver","12841":"item_dark_carnival_relic_miasma_fang","12842":"item_dark_carnival_relic_serpent_locket","12843":"item_dark_carnival_relic_nesting_urn","12844":"item_dark_carnival_relic_spiteblood_gland","13114":"item_dark_carnival_relic_trick_hatchets","13115":"item_dark_carnival_relic_berserkers_kit","13116":"item_dark_carnival_relic_rage_band","13120":"item_dark_carnival_relic_hypnotic_salts","13122":"item_dark_carnival_relic_raging_rotor","13019":"item_dark_carnival_relic_red_mist_war_drum","13020":"item_dark_carnival_relic_executioners_whetstone","13033":"item_dark_carnival_relic_bloody_stew","12513":"item_dark_carnival_relic_fatal_bonds","12859":"item_dark_carnival_relic_wisp_spirits","12861":"item_dark_carnival_relic_juxtapose","12868":"item_dark_carnival_relic_riftshadow_crystal","12869":"item_dark_carnival_relic_unicycle","13154":"item_dark_carnival_relic_shukuchi","13178":"item_dark_carnival_relic_whirling_death","13014":"item_dark_carnival_relic_healing_ward","13015":"item_dark_carnival_relic_shadow_wave","13016":"item_dark_carnival_relic_death_ward","13017":"item_dark_carnival_relic_froglings","13018":"item_dark_carnival_relic_fire_remnant","13127":"item_dark_carnival_relic_porters_gauntlets","13128":"item_dark_carnival_relic_springstep_boots","13129":"item_dark_carnival_relic_royal_escort_sash","13174":"item_dark_carnival_relic_tempest_wraps","12105":"item_dark_carnival_relic_flux_repulsor","13167":"item_dark_carnival_relic_double_bubble","13172":"item_dark_carnival_relic_blastfire_wraith","13173":"item_dark_carnival_relic_attunement_core","13037":"item_dark_carnival_relic_dezun_charm","13038":"item_dark_carnival_relic_gravediggers_cloak","13039":"item_dark_carnival_relic_hexbloom_orchid","13040":"item_dark_carnival_relic_nothl_sigil","13041":"item_dark_carnival_relic_frenzied_whistle","13042":"item_dark_carnival_relic_imperators_regalia","13043":"item_dark_carnival_relic_heavy_dice","13044":"item_dark_carnival_relic_planeshifting_gauntlets","13204":"item_dark_carnival_relic_rampage_paws","13205":"item_dark_carnival_relic_bear_scouts_sash","13206":"item_dark_carnival_relic_dirty_claws","13207":"item_dark_carnival_relic_sharp_shredders","13187":"item_dark_carnival_relic_frostbound_compass","13188":"item_dark_carnival_relic_resounding_gong","13218":"item_dark_carnival_relic_emberfall_gauntlets","13233":"item_dark_carnival_relic_meteoric_lodestone","13239":"item_dark_carnival_relic_solar_mirror","13273":"item_dark_carnival_relic_wheel_of_fortune","13274":"item_dark_carnival_relic_fatespinners_threads","13275":"item_dark_carnival_relic_pyromancers_flint","13276":"item_dark_carnival_relic_false_prophets_manuscripts","12784":"item_dark_carnival_relic_celestial_saddle","12919":"item_dark_carnival_relic_sanctified_shroud","12920":"item_dark_carnival_relic_prayer_beads","12923":"item_dark_carnival_relic_wizards_staff","13342":"item_dark_carnival_relic_sunbreeze_twine","13343":"item_dark_carnival_relic_behemoths_sinew","13344":"item_dark_carnival_relic_bladed_fletchettes","13345":"item_dark_carnival_relic_scattering_prism","13358":"item_dark_carnival_relic_boomstick","13359":"item_dark_carnival_relic_total_rebuke","13360":"item_dark_carnival_relic_legion_standard","13361":"item_dark_carnival_relic_colosseum","13417":"item_dark_carnival_relic_gleaming_hammer","13439":"item_dark_carnival_relic_sunward_armor","13443":"item_dark_carnival_relic_pulsar_explosion","13444":"item_dark_carnival_relic_solar_battery","13486":"item_dark_carnival_relic_bloated_bilesac","13487":"item_dark_carnival_relic_fertile_wraps","13488":"item_dark_carnival_relic_curse_whistle","13489":"item_dark_carnival_relic_engorgers_orb","12873":"item_dark_carnival_affix_item_stat_bonus","12874":"item_dark_carnival_affix_item_active_bonus","12875":"item_dark_carnival_affix_item_extra_charge","12876":"item_dark_carnival_affix_support_adjacent","12877":"item_dark_carnival_affix_support_all","12878":"item_dark_carnival_affix_support_ability_hoodwink_acorn_shot"};
+
+  const MIN_MIDWAY_MATCH_ID = 9000000000;
+
+  // Curated Verified World Record Benchmarks (D25 / D24 / D23 / D22)
+  const CURATED_BENCHMARKS = [
+    {
+      id: 'bench-d25-mrmidi',
+      match_id: '9138980000',
+      isCurated: true,
+      isLive: false,
+      parsed: true,
+      radiantWin: true,
+      difficulty: 25,
+      insanity: 20,
+      estTier: '难 25 世界纪录基准',
+      diffLabel: '难度 25 · 疯魔 20',
+      boss: '科里奥克奇（木偶王）',
+      clearTimeSec: 2417,
+      clearTimeStr: '40:17',
+      bossTimeSec: 109,
+      bossTimeStr: '1分49秒',
+      totalDmgM: 7.55,
+      totalBossDmg: 1668956,
+      totalHealing: 297321,
+      totalDeaths: 39,
+      author: 'MrMidi 车队',
+      title: 'EZ 25 · 军团养攻 + 暗牧无缝薄葬流',
+      source: '世界纪录基准（jrdota / midwaymadness 同步核验）',
+      matchId: '世界纪录基准 · D25',
+      date: '2026-12-12',
+      tags: ['世界纪录基准', '军团871层攻', '1分49秒秒Boss'],
+      summary: '军团大招给全队共享 405~871 层永久攻击力，老奶奶散射铁手+怪蛇之息清杂占全队 68.4% 伤害并狂扒护甲，暗牧堆 -45% CDR 实现 9.9s CD 薄葬保命+编织减甲，玛西吃满攻击力靠护卫 930 盾+怒拳破 1 分 49 秒融化难 25 木偶王。',
+      squad: [
+        {
+          slug: 'marci', name: 'MrMidi (玛西)', role: 'Boss核弹 + 团队大盾', isAuthor: true, level: 30,
+          totalDmg: '1,523,880 (20.2%)', bossDmg: '810,725 (48.6%)', healing: '71,985', kd: '535 / 9',
+          rawDmg: 1523880, rawBossDmg: 810725, rawHealing: 71985, deaths: 9, last_hits: 535, scepter: true, shard: true,
+          souvenirs: ['item_dark_carnival_relic_royal_escort_sash'],
+          items: ['item_ultimate_scepter', 'item_echo_sabre', 'item_treads_of_ermacor', 'item_dc_spell_prism', 'item_greater_crit'],
+          augments: '护卫 Lv.4 (8强化: 930共享盾 / 54%吸血 / 14.4s CD全覆盖) · 怒拳破 Lv.3 (11连拳) · 军团大招 405 层攻',
+        },
+        {
+          slug: 'snapfire', name: '老奶奶主C', role: '清杂王 + 破甲炮台', level: 30,
+          totalDmg: '5,168,355 (68.4%)', bossDmg: '508,891 (30.5%)', healing: '85,212', kd: '3,492 / 8',
+          rawDmg: 5168355, rawBossDmg: 508891, rawHealing: 85212, deaths: 8, last_hits: 3492,
+          souvenirs: ['item_dark_carnival_relic_spread_shooter'],
+          items: ['item_hydras_breath', 'item_treads_of_ermacor', 'item_mjollnir', 'item_satanic', 'item_veil_of_discord'],
+          augments: '霹雳铁手 Lv.11 (11发连射 / 每发-1甲 / 8.2s CD) · 散射铁手 +3 额外目标 · 军团大招 428 层攻',
+        },
+        {
+          slug: 'legion_commander', name: '军团发动机', role: '全队养攻发动机', level: 30,
+          totalDmg: '530,015 (7.0%)', bossDmg: '284,443 (17.0%)', healing: '48,957', kd: '397 / 11',
+          rawDmg: 530015, rawBossDmg: 284443, rawHealing: 48957, deaths: 11, last_hits: 397,
+          souvenirs: ['item_dark_carnival_relic_blade_dance', 'item_dark_carnival_relic_shopkeepers_favor'],
+          items: ['item_treads_of_ermacor', 'item_desolator', 'item_satanic', 'item_butterfly', 'item_greater_crit'],
+          augments: '角斗士集结 Lv.3 (23.8s CD / 单次上限+36永久攻) · 累计叠加 871 层永久攻击力',
+        },
+        {
+          slug: 'dazzle', name: '暗牧保核', role: '无缝薄葬 + 编织破甲', level: 30,
+          totalDmg: '331,648 (4.4%)', bossDmg: '64,897 (3.9%)', healing: '91,167', kd: '274 / 11',
+          rawDmg: 331648, rawBossDmg: 64897, rawHealing: 91167, deaths: 11, last_hits: 274, scepter: true,
+          souvenirs: ['item_dark_carnival_relic_dezun_charm', 'item_dark_carnival_relic_froglings'],
+          items: ['item_starforge', 'item_dc_spell_prism', 'item_ultimate_scepter', 'item_dc_trident'],
+          augments: '薄葬 Lv.9 (-45% CDR: 9.9s CD / 6.3s持续) · 暗影波 3.85s CD · 编织减甲+德尊盾',
+        },
+      ],
+    },
+    {
+      id: 'bench-d24-mrmidi',
+      match_id: '9138830000',
+      isCurated: true,
+      isLive: false,
+      parsed: true,
+      radiantWin: true,
+      difficulty: 24,
+      insanity: 19,
+      estTier: '难 24 世界纪录基准',
+      diffLabel: '难度 24 · 疯魔 19',
+      boss: '科里奥克奇（木偶王）',
+      clearTimeSec: 2520,
+      clearTimeStr: '42:00',
+      bossTimeSec: 62,
+      bossTimeStr: '1分02秒',
+      totalDmgM: 5.93,
+      totalBossDmg: 1543313,
+      totalHealing: 305996,
+      totalDeaths: 37,
+      author: 'MrMidi 车队',
+      title: 'EZ 24 · 军团 1,779 层核爆平推',
+      source: '世界纪录基准（jrdota / midwaymadness 核验）',
+      matchId: '世界纪录基准 · D24',
+      date: '2026-12-12',
+      tags: ['世界纪录基准', '军团1779层攻', '1分02秒秒Boss'],
+      summary: '军团拿幸运胫骨+12条大招强化叠出夸张的 1,779 层攻击力（3位队友每人白嫖 857~908 层攻！），玛西带狂战士护足+极+大炮，老奶奶怪蛇之息，1 分 02 秒蒸发难 24 木偶王。',
+      squad: [
+        {
+          slug: 'marci', name: 'MrMidi (玛西)', role: 'Boss核弹输出', isAuthor: true, level: 30,
+          totalDmg: '2,029,097 (34.2%)', bossDmg: '695,405 (45.1%)', healing: '105,858', kd: '808 / 7',
+          rawDmg: 2029097, rawBossDmg: 695405, rawHealing: 105858, deaths: 7, last_hits: 808, scepter: true,
+          souvenirs: ['item_dark_carnival_relic_tempest_wraps', 'item_dark_carnival_relic_royal_escort_sash'],
+          items: ['item_ultimate_scepter', 'item_dc_spell_prism', 'item_berserkers_sabatons', 'item_dc_apex', 'item_greater_crit'],
+          augments: '怒拳破 Lv.4 · 护卫 Lv.4 · 军团大招 908 层永久攻击力',
+        },
+        {
+          slug: 'snapfire', name: '老奶奶炮台', role: '清杂 + 副核破甲', level: 30,
+          totalDmg: '2,209,222 (37.3%)', bossDmg: '575,806 (37.3%)', healing: '33,945', kd: '1,457 / 8',
+          rawDmg: 2209222, rawBossDmg: 575806, rawHealing: 33945, deaths: 8, last_hits: 1457,
+          souvenirs: ['item_dark_carnival_relic_moon_glaive', 'item_dark_carnival_relic_goblins_greed'],
+          items: ['item_hydras_breath', 'item_necronomicon_3', 'item_dc_vambrace', 'item_greater_crit', 'item_dc_trickster_cloak'],
+          augments: '霹雳铁手 Lv.12 (6.63s CD / 12发连射) · 军团大招 873 层攻',
+        },
+        {
+          slug: 'legion_commander', name: '1779层军团', role: '超级养攻发动机', level: 30,
+          totalDmg: '939,791 (15.9%)', bossDmg: '202,972 (13.2%)', healing: '99,278', kd: '877 / 8',
+          rawDmg: 939791, rawBossDmg: 202972, rawHealing: 99278, deaths: 8, last_hits: 877,
+          souvenirs: ['item_dark_carnival_relic_aggrons_lucky_tibia'],
+          items: ['item_treads_of_ermacor', 'item_greater_crit', 'item_echo_sabre', 'item_satanic', 'item_dc_spell_prism', 'item_vladmir'],
+          augments: '角斗士集结 Lv.6 (12强化, -30% CDR) · 幸运胫骨刷新大招 · 累计 1,779 层攻',
+        },
+        {
+          slug: 'dazzle', name: '暗牧编织', role: '暗影波奶 + 编织破甲', level: 30,
+          totalDmg: '749,379 (12.6%)', bossDmg: '69,130 (4.5%)', healing: '66,915', kd: '736 / 14',
+          rawDmg: 749379, rawBossDmg: 69130, rawHealing: 66915, deaths: 14, last_hits: 736, scepter: true,
+          souvenirs: ['item_dark_carnival_relic_fatal_bonds'],
+          items: ['item_dc_spell_prism', 'item_watchers_gaze', 'item_ultimate_scepter', 'item_greater_crit'],
+          augments: '暗影波 Lv.6 (3.3s CD / 12目标) · 编织 (+1.5甲/层) · 军团大招 857 层攻',
+        },
+      ],
+    },
+    {
+      id: 'bench-d23-speed',
+      match_id: '9138730000',
+      isCurated: true,
+      isLive: false,
+      parsed: true,
+      radiantWin: true,
+      difficulty: 23,
+      insanity: 18,
+      estTier: '难 23 极速秒Boss基准',
+      diffLabel: '难度 23 · 疯魔 18',
+      boss: '科里奥克奇（木偶王）',
+      clearTimeSec: 2282,
+      clearTimeStr: '38:02',
+      bossTimeSec: 37,
+      bossTimeStr: '37秒',
+      totalDmgM: 5.42,
+      totalBossDmg: 1412000,
+      totalHealing: 261000,
+      totalDeaths: 26,
+      author: 'Эхо по глистам 车队',
+      title: '难 23 极限 37 秒秒杀木偶王',
+      source: '世界纪录基准（jrdota #3 核验）',
+      matchId: '世界纪录基准 · D23',
+      date: '2026-12-12',
+      tags: ['世界纪录基准', '37秒极速杀Boss', '38分02秒速通'],
+      summary: '同款世界第一四核体系的极致提速局：全程仅用 38 分 02 秒，终局木偶王两阶段合计只活了 37 秒即被玛西+老奶奶吃满军团攻瞬间秒杀。',
+      squad: [
+        {
+          slug: 'snapfire', name: '老奶奶主C', role: '清杂+破甲炮台', isAuthor: true, level: 30,
+          totalDmg: '2,640,000 (48.7%)', bossDmg: '580,000 (41.0%)', healing: '46,000', kd: '2,180 / 6',
+          rawDmg: 2640000, rawBossDmg: 580000, rawHealing: 46000, deaths: 6, last_hits: 2180,
+          souvenirs: ['item_dark_carnival_relic_spread_shooter'],
+          items: ['item_hydras_breath', 'item_treads_of_ermacor', 'item_greater_crit', 'item_satanic'],
+          augments: '霹雳铁手主堆攻击次数与减甲，极速清波压缩至 38 分钟完赛',
+        },
+        {
+          slug: 'marci', name: '玛西秒Boss', role: '37秒秒Boss核心', level: 30,
+          totalDmg: '1,710,000 (31.5%)', bossDmg: '620,000 (44.0%)', healing: '78,000', kd: '620 / 5',
+          rawDmg: 1710000, rawBossDmg: 620000, rawHealing: 78000, deaths: 5, last_hits: 620, scepter: true,
+          souvenirs: ['item_dark_carnival_relic_royal_escort_sash'],
+          items: ['item_ultimate_scepter', 'item_dc_spell_prism', 'item_greater_crit', 'item_treads_of_ermacor'],
+          augments: '护卫全队高盾 + 怒拳破超高攻速，37 秒速溶双阶段木偶王',
+        },
+        {
+          slug: 'legion_commander', name: '军团养攻', role: '永久叠攻发动机', level: 30,
+          totalDmg: '640,000 (11.8%)', bossDmg: '165,000 (11.7%)', healing: '55,000', kd: '490 / 7',
+          rawDmg: 640000, rawBossDmg: 165000, rawHealing: 55000, deaths: 7, last_hits: 490,
+          souvenirs: ['item_dark_carnival_relic_aggrons_lucky_tibia'],
+          items: ['item_treads_of_ermacor', 'item_desolator', 'item_satanic', 'item_greater_crit'],
+          augments: '角斗士集结主堆冷却与上限，一路高频刷新叠加攻击力',
+        },
+        {
+          slug: 'dazzle', name: '暗牧薄葬', role: '薄葬+编织减甲', level: 30,
+          totalDmg: '430,000 (7.9%)', bossDmg: '47,000 (3.3%)', healing: '82,000', kd: '310 / 8',
+          rawDmg: 430000, rawBossDmg: 47000, rawHealing: 82000, deaths: 8, last_hits: 310, scepter: true,
+          souvenirs: ['item_dark_carnival_relic_dezun_charm'],
+          items: ['item_starforge', 'item_dc_spell_prism', 'item_ultimate_scepter'],
+          augments: '薄葬无缝保核 + 编织瞬间扒光木偶王护甲',
+        },
+      ],
+    },
+    {
+      id: 'bench-d22-beibeihang',
+      match_id: '9136940000',
+      isCurated: true,
+      isLive: false,
+      parsed: true,
+      radiantWin: true,
+      difficulty: 22,
+      insanity: 17,
+      estTier: '难 22 双盾体系基准',
+      diffLabel: '难度 22 · 疯魔 17',
+      boss: '科里奥克奇（木偶王）',
+      clearTimeSec: 2878,
+      clearTimeStr: '47:58',
+      bossTimeSec: 300,
+      bossTimeStr: '5分00秒',
+      totalDmgM: 5.42,
+      totalBossDmg: 1332567,
+      totalHealing: 218884,
+      totalDeaths: 21,
+      author: '贝贝航 车队（国服）',
+      title: '双盾双炮台最高纪录 · 玛尔斯 + 船长 57% 减伤',
+      source: '世界纪录基准（国服双盾体系最高 · jrdota #4 核验）',
+      matchId: '世界纪录基准 · D22',
+      date: '2026-12-11',
+      tags: ['世界纪录基准', '船长57%减伤', '高容错抄作业'],
+      summary: '不靠暗牧薄葬的极限稳健解：玛尔斯 13 条竞技场强化配奥术师护甲与赤红甲，船长 5 条朗姆酒强化实现全队 57% 延迟减伤 + 11.2 万治疗，风行者（散射棱镜 24 箭/秒）+ 老奶奶安全稳杀难 22 木偶王！',
+      squad: [
+        {
+          slug: 'mars', name: '贝贝航 (玛尔斯)', role: '超级前排 + 全队加攻', isAuthor: true, level: 30,
+          totalDmg: '782,328 (14.4%)', bossDmg: '24,187 (1.8%)', healing: '36,232', kd: '1,075 / 5',
+          rawDmg: 782328, rawBossDmg: 24187, rawHealing: 36232, deaths: 5, last_hits: 1075, scepter: true,
+          souvenirs: ['item_dark_carnival_relic_boomstick', 'item_dark_carnival_relic_juxtapose'],
+          items: ['item_ultimate_scepter', 'item_crimson_guard', 'item_dc_arcanists_armor', 'item_shivas_guard'],
+          augments: '热血竞技场 Lv.3 (13强化: 队友+240回血 / 击杀+45%攻击力 / 17.1s CD)',
+        },
+        {
+          slug: 'kunkka', name: '船长减伤', role: '57%全队减伤 + 11万奶', level: 30,
+          totalDmg: '988,059 (18.2%)', bossDmg: '66,369 (5.0%)', healing: '112,581', kd: '938 / 3',
+          rawDmg: 988059, rawBossDmg: 66369, rawHealing: 112581, deaths: 3, last_hits: 938, scepter: true,
+          souvenirs: ['item_dark_carnival_relic_captains_wheel'],
+          items: ['item_treads_of_ermacor', 'item_shivas_guard', 'item_ristuls_devotion', 'item_octarine_core', 'item_ultimate_scepter', 'item_dc_spell_prism'],
+          augments: '朗姆酒 (5强化, -44% CDR: 57%延迟减伤 / 16.3s CD) · 幽灵船 10.8s CD · 船长舵轮 7s',
+        },
+        {
+          slug: 'windrunner', name: '风行炮台', role: '主Boss物理炮台', level: 30,
+          totalDmg: '2,507,007 (46.2%)', bossDmg: '678,400 (50.9%)', healing: '18,854', kd: '1,066 / 6',
+          rawDmg: 2507007, rawBossDmg: 678400, rawHealing: 18854, deaths: 6, last_hits: 1066,
+          souvenirs: ['item_dark_carnival_relic_scattering_prism'],
+          items: ['item_solar_crest', 'item_greater_crit', 'item_monkey_king_bar', 'item_dc_ballista'],
+          augments: '集中火力 Lv.3 (11强化: 20.1s CD / 22s持续 / 无缝覆盖) · 散射棱镜 (24箭/秒)',
+        },
+        {
+          slug: 'snapfire', name: '老奶奶副核', role: '副Boss物理炮台', level: 30,
+          totalDmg: '1,143,666 (21.1%)', bossDmg: '563,611 (42.3%)', healing: '51,217', kd: '287 / 7',
+          rawDmg: 1143666, rawBossDmg: 563611, rawHealing: 51217, deaths: 7, last_hits: 287,
+          souvenirs: ['item_dark_carnival_relic_aggrons_lucky_tibia'],
+          items: ['item_greater_crit', 'item_slippers_of_the_abyss', 'item_watchers_gaze', 'item_dc_ballista'],
+          augments: '幸运胫骨 (8强化: +66%刷新概率) · 霹雳铁手 (5强化) · 爆炸伤害加成 +44%',
+        },
+      ],
+    },
+  ];
+
+  // --------------------------------------------------------------------------
+  // Scoped CSS Injection (<style id="dc-style-lb">)
+  // --------------------------------------------------------------------------
+  function injectStyles() {
+    if (document.getElementById('dc-style-lb')) return;
+    const style = document.createElement('style');
+    style.id = 'dc-style-lb';
+    style.textContent = `
+      /* Champions Hall 6-Card Strip */
+      #view-leaderboard .lb-champ-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      #view-leaderboard .lb-champ-card {
+        position: relative;
+        padding: 15px 16px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(165deg, rgba(38, 24, 58, 0.92), rgba(18, 12, 29, 0.96));
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-card);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        cursor: pointer;
+        text-align: left;
+        transition: transform 0.2s var(--ease-out), border-color 0.18s ease, box-shadow 0.2s ease;
+      }
+      #view-leaderboard .lb-champ-card:hover {
+        transform: translateY(-3px);
+        border-color: var(--gold-bright);
+        box-shadow: var(--shadow-elev), var(--shadow-gold-glow);
+      }
+      #view-leaderboard .lb-champ-card.is-gold {
+        border-color: rgba(247, 220, 148, 0.55);
+        background: linear-gradient(160deg, rgba(64, 42, 22, 0.56), rgba(20, 13, 33, 0.96));
+      }
+      #view-leaderboard .lb-champ-card.is-crimson {
+        border-color: rgba(224, 62, 82, 0.55);
+        background: linear-gradient(160deg, rgba(64, 18, 36, 0.56), rgba(20, 13, 33, 0.96));
+      }
+      #view-leaderboard .lb-champ-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      #view-leaderboard .lb-flag-ico {
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+        flex-shrink: 0;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+      }
+      #view-leaderboard .lb-champ-kicker {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--gold);
+      }
+      #view-leaderboard .lb-champ-val {
+        font-family: var(--font-display);
+        font-size: clamp(20px, 2.2vw, 26px);
+        font-weight: 800;
+        color: var(--gold-bright);
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      #view-leaderboard .lb-champ-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: auto;
+        min-width: 0;
+      }
+      #view-leaderboard .lb-champ-sub {
+        font-size: 11.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+      #view-leaderboard .lb-squad-row {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      #view-leaderboard .lb-hero-ava,
+      #view-player .lb-hero-ava,
+      #match-modal .lb-hero-ava {
+        width: 34px;
+        height: 24px;
+        border-radius: 5px;
+        object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.36);
+        background: var(--bg-void);
+        flex-shrink: 0;
+      }
+      /* Benchmark Strip */
+      #view-leaderboard .lb-bench-strip {
+        margin-bottom: 18px;
+        padding: 14px 16px;
+      }
+      #view-leaderboard .lb-bench-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+      #view-leaderboard .lb-bench-card {
+        padding: 11px 12px;
+        border-radius: var(--radius-sm);
+        background: rgba(11, 7, 18, 0.62);
+        border: 1px solid rgba(229, 193, 107, 0.28);
+        cursor: pointer;
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        transition: all 0.16s ease;
+      }
+      #view-leaderboard .lb-bench-card:hover {
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.1);
+        transform: translateY(-2px);
+      }
+      /* Inline Importer Banner */
+      #view-leaderboard .lb-import-banner {
+        padding: 16px 18px;
+        margin-bottom: 18px;
+        border-color: rgba(52, 211, 153, 0.42);
+        background: linear-gradient(135deg, rgba(16, 46, 38, 0.62), rgba(32, 22, 48, 0.94));
+      }
+      #view-leaderboard .lb-import-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      /* Rank Flags & Badges */
+      #view-leaderboard .lb-rank-cell {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: 800;
+        font-family: var(--font-display);
+        white-space: nowrap;
+      }
+      #view-leaderboard .lb-diff-gold,
+      #match-modal .lb-diff-gold {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #1a1004;
+        background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      #view-leaderboard .lb-diff-violet,
+      #match-modal .lb-diff-violet {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--violet);
+        background: var(--violet-soft);
+        border: 1px solid rgba(192, 132, 252, 0.4);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      #view-leaderboard .lb-diff-live,
+      #match-modal .lb-diff-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--emerald);
+        background: var(--emerald-soft);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      #view-leaderboard .lb-unparsed-pill,
+      #match-modal .lb-unparsed-pill {
+        display: inline-flex;
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px dashed rgba(255, 255, 255, 0.14);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      #view-leaderboard .lb-boss-badge,
+      #match-modal .lb-boss-badge,
+      #view-player .lb-boss-badge {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      #view-leaderboard .nw-nowrap,
+      #match-modal .nw-nowrap,
+      #view-player .nw-nowrap {
+        white-space: nowrap;
+      }
+      #view-leaderboard .lb-pagination {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      #view-leaderboard .lb-page-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      /* 4-Teammate Run Report Modal */
+      #match-modal .rr-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      #match-modal .rr-sum-card {
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background: rgba(11, 7, 18, 0.62);
+        border: 1px solid var(--border);
+        min-width: 0;
+      }
+      #match-modal .rr-sum-card .tabular {
+        white-space: nowrap;
+      }
+      #match-modal .rr-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        margin: 14px 0;
+      }
+      #match-modal .rr-tab {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 11px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: rgba(26, 18, 40, 0.72);
+        color: var(--text);
+        text-align: left;
+        transition: all 0.16s ease;
+      }
+      #match-modal .rr-tab:hover {
+        border-color: var(--border-strong);
+        background: rgba(229, 193, 107, 0.09);
+      }
+      #match-modal .rr-tab.is-active {
+        border-color: var(--gold-bright);
+        background: linear-gradient(135deg, rgba(229, 193, 107, 0.2), rgba(45, 31, 68, 0.92));
+        box-shadow: 0 0 18px rgba(229, 193, 107, 0.2);
+      }
+      #match-modal .rr-dossier {
+        display: grid;
+        grid-template-columns: 164px minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        gap: 12px 16px;
+        padding: 16px;
+        border-radius: var(--radius-md);
+        background: rgba(11, 7, 18, 0.56);
+        border: 1px solid var(--border);
+      }
+      #match-modal .rr-portrait-box {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+      }
+      #match-modal .rr-headline-box {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+      }
+      #match-modal .rr-body-box {
+        grid-column: 2;
+        grid-row: 2;
+        min-width: 0;
+      }
+      #match-modal .rr-portrait {
+        width: 100%;
+        aspect-ratio: 142 / 188;
+        border-radius: var(--radius-md);
+        object-fit: cover;
+        object-position: center top;
+        border: 1.5px solid rgba(229, 193, 107, 0.48);
+        background: var(--bg-elev);
+        display: block;
+      }
+      #match-modal .rr-portrait-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        color: var(--gold);
+      }
+      #match-modal .rr-headline-hero-badges {
+        display: none;
+      }
+      #match-modal .rr-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin: 0 0 14px;
+      }
+      #match-modal .rr-stat-box {
+        padding: 8px 10px;
+        border-radius: var(--radius-xs);
+        background: rgba(26, 18, 40, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        min-width: 0;
+      }
+      #match-modal .rr-slot0-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--cyan);
+        background: var(--cyan-soft);
+        border: 1px solid rgba(56, 217, 245, 0.35);
+      }
+      /* Player View */
+      #view-player .pl-search-deck {
+        padding: 20px 22px;
+        margin-bottom: 18px;
+      }
+      #view-player .pl-search-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      #view-player .pl-dropdown {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 8px;
+      }
+      #view-player .pl-cand-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: rgba(11, 7, 18, 0.7);
+        color: var(--text);
+        text-align: left;
+        transition: all 0.15s ease;
+      }
+      #view-player .pl-cand-btn:hover {
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.12);
+      }
+      #view-player .pl-cand-btn img {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.4);
+      }
+      #view-player .pl-profile-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 18px 20px;
+        margin-bottom: 16px;
+      }
+      #view-player .pl-avatar {
+        width: 68px;
+        height: 68px;
+        border-radius: 14px;
+        object-fit: cover;
+        border: 2px solid var(--gold);
+        box-shadow: var(--shadow-gold-glow);
+        background: var(--bg-elev);
+      }
+      #view-player .pl-kpi-6 {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      #view-player .pl-kpi-6 .kpi-value {
+        white-space: nowrap;
+      }
+      #view-player .pl-notice-banner {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 15px;
+        border-radius: var(--radius-md);
+        margin-bottom: 16px;
+        font-size: 13px;
+        line-height: 1.5;
+        font-weight: 600;
+      }
+      #view-player .pl-notice-banner.is-amber {
+        color: #fde68a;
+        background: linear-gradient(135deg, rgba(180, 120, 16, 0.24), rgba(38, 26, 12, 0.72));
+        border: 1px solid rgba(251, 191, 36, 0.48);
+      }
+      #view-player .pl-notice-banner.is-info {
+        color: #bae6fd;
+        background: linear-gradient(135deg, rgba(14, 116, 144, 0.24), rgba(14, 24, 42, 0.72));
+        border: 1px solid rgba(56, 217, 245, 0.42);
+      }
+      #view-player .pl-fav-grid {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+      #view-player .pl-item-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: nowrap;
+      }
+      #view-player .pl-item-ico {
+        width: 32px;
+        height: 24px;
+        border-radius: 4px;
+        object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.34);
+        background: var(--bg-void);
+        cursor: pointer;
+        transition: transform 0.14s ease, border-color 0.14s ease;
+      }
+      #view-player .pl-item-ico:hover {
+        transform: scale(1.14);
+        border-color: var(--gold-bright);
+      }
+      #view-player .pl-win-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 38px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      #view-player .pl-win-pill.is-win {
+        color: var(--emerald);
+        background: var(--emerald-soft);
+        border: 1px solid rgba(52, 211, 153, 0.42);
+      }
+      #view-player .pl-win-pill.is-loss {
+        color: var(--crimson-bright);
+        background: var(--crimson-soft);
+        border: 1px solid rgba(224, 62, 82, 0.42);
+      }
+      @media (max-width: 1120px) {
+        #view-leaderboard .lb-champ-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #view-leaderboard .lb-bench-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #view-player .pl-kpi-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        #view-player .pl-fav-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      }
+      @media (max-width: 760px) {
+        #view-leaderboard .lb-champ-grid { grid-template-columns: minmax(0, 1fr); }
+        #view-leaderboard .lb-bench-grid { grid-template-columns: minmax(0, 1fr); }
+        #match-modal .rr-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #match-modal .rr-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #match-modal .rr-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #view-player .pl-kpi-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #view-player .pl-fav-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @media (max-width: 640px) {
+        #view-leaderboard .lb-champ-card {
+          padding: 12px 13px;
+          gap: 6px;
+        }
+        #view-leaderboard .lb-champ-head {
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        #view-leaderboard .lb-champ-kicker {
+          font-size: 11.5px;
+        }
+        #view-leaderboard .lb-champ-foot {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
+        }
+        #view-leaderboard .lb-champ-sub {
+          white-space: normal;
+          overflow: visible;
+          text-overflow: unset;
+          line-height: 1.35;
+        }
+        #match-modal .rr-summary-grid {
+          gap: 7px;
+          margin-bottom: 10px;
+        }
+        #match-modal .rr-sum-card {
+          padding: 8px 9px;
+        }
+        #match-modal .rr-tabs {
+          gap: 6px;
+          margin: 10px 0;
+        }
+        #match-modal .rr-tab {
+          padding: 7px 8px;
+          gap: 7px;
+        }
+        #match-modal .rr-dossier {
+          grid-template-columns: 88px minmax(0, 1fr);
+          grid-template-rows: auto auto;
+          gap: 10px 12px;
+          padding: 12px;
+        }
+        #match-modal .rr-portrait-box {
+          grid-column: 1;
+          grid-row: 1;
+        }
+        #match-modal .rr-portrait-meta {
+          display: none;
+        }
+        #match-modal .rr-portrait {
+          width: 88px;
+          height: 116px;
+          aspect-ratio: auto;
+        }
+        #match-modal .rr-headline-box {
+          grid-column: 2;
+          grid-row: 1;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          gap: 6px;
+        }
+        #match-modal .rr-headline-hero-badges {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 4px;
+        }
+        #match-modal .rr-body-box {
+          grid-column: 1 / -1;
+          grid-row: 2;
+        }
+        #match-modal .rr-stat-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 6px;
+          margin: 0 0 10px;
+        }
+        #match-modal .rr-stat-box {
+          padding: 7px 8px;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  // --------------------------------------------------------------------------
+  // Shared Helpers (Item Resolution, Rank Tier, Steam64 -> AccountID32)
+  // --------------------------------------------------------------------------
+  function resolveNumericItemKey(raw) {
+    if (!raw && raw !== 0) return '';
+    if (typeof raw === 'string') {
+      const s = raw.trim();
+      if (!s || s === '0') return '';
+      if (s.startsWith('item_')) return s;
+      if (/^\d+$/.test(s)) return NUMERIC_ITEM_ID_MAP[s] || '';
+      return `item_${s}`;
+    }
+    const n = Number(raw);
+    if (!n || n <= 0) return '';
+    return NUMERIC_ITEM_ID_MAP[String(n)] || '';
+  }
+
+  function formatRankTier(rt) {
+    const n = Number(rt || 0);
+    if (!n || n < 10) return '未校准段位';
+    const tier = Math.floor(n / 10);
+    const star = n % 10;
+    const names = ['', '先锋', '卫士', '中军', '统帅', '传奇', '万古流芳', '超凡入圣', '冠绝一世'];
+    const base = names[tier] || `段位 ${tier}`;
+    return tier >= 8 ? base : `${base} ${star || ''}`.trim();
+  }
+
+  function parseSteamAccountId(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return null;
+    // Match steamcommunity.com/profiles/7656119...
+    const profMatch = s.match(/profiles\/(\d{17})/);
+    const digits = profMatch ? profMatch[1] : s.replace(/\s+/g, '');
+    if (/^\d{17}$/.test(digits)) {
+      try {
+        const diff = BigInt(digits) - 76561197960265728n;
+        if (diff > 0n && diff < 4294967296n) return Number(diff);
+      } catch {
+        return null;
+      }
+    }
+    if (/^\d{3,10}$/.test(digits)) {
+      const n = Number(digits);
+      if (n > 0 && n < 4294967296) return n;
+    }
+    return null;
+  }
+
+  function fixCopy(s) {
+    return String(s || '').replace(/迷幻奇境/g, '迷乱奇境');
+  }
+
+  function renderHeroMiniAvatars(heroIdsOrSquad) {
+    const list = Array.isArray(heroIdsOrSquad) ? heroIdsOrSquad : [];
+    const slugs = list.map((x) => {
+      if (typeof x === 'object' && x) return x.slug || DC.HERO_ID_TO_SLUG[Number(x.hero_id)];
+      if (typeof x === 'number' || /^\d+$/.test(String(x))) return DC.HERO_ID_TO_SLUG[Number(x)];
+      return String(x);
+    }).filter((s) => s && DC.heroBySlug[s]);
+
+    return `<div class="lb-squad-row">${slugs.slice(0, 4).map((slug) => {
+      const h = DC.heroBySlug[slug];
+      if (!h || !h.icon) return '';
+      return `<img class="lb-hero-ava" src="${DC.esc(h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy" ${DC.tipAttrs('hero', slug)}>`;
+    }).join('')}</div>`;
+  }
+
+  function renderDifficultyBadge(run) {
+    if (run.isCurated) {
+      return `<span class="lb-diff-gold">👑 ${DC.esc(run.diffLabel || `难 ${run.difficulty}`)}</span>`;
+    }
+    if (Number(run.difficulty) > 0) {
+      return `<span class="lb-diff-gold">难 ${run.difficulty}${Number(run.insanity) > 0 ? ` · 疯魔${run.insanity}` : ''}</span>`;
+    }
+    if (run.estTier) {
+      return `<span class="lb-diff-violet">${DC.esc(run.estTier)}</span>`;
+    }
+    return `<span class="lb-diff-live">实测胜局</span>`;
+  }
+
+  function renderBossBadge(bossStr) {
+    const s = String(bossStr || '木偶王');
+    const isAgh = s.includes('阿哈利姆') || s.toLowerCase().includes('aghanim');
+    if (isAgh) {
+      return '<span class="tag-pill lb-boss-badge text-crimson" style="border-color:rgba(224,62,82,0.45);background:var(--crimson-soft)">🔮 阿哈利姆</span>';
+    }
+    return '<span class="tag-pill lb-boss-badge text-gold">🎭 木偶王</span>';
+  }
+
+  function renderItemBadgeBtn(itemKey) {
+    const key = resolveNumericItemKey(itemKey);
+    if (!key) return '';
+    const it = DC.itemById[key];
+    if (it) {
+      return `<button type="button" class="item-chip" data-open-recipe="${DC.esc(it.id)}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', it.id)}>
+        ${it.icon ? `<img src="${DC.esc(it.icon)}" alt="${DC.esc(it.cn)}" loading="lazy">` : ''}
+        <span>${DC.nameHtml(it)}</span>
+      </button>`;
+    }
+    const ent = DC.entryById[key];
+    if (ent) {
+      return `<span class="item-chip" style="cursor:default" ${DC.tipAttrs('entry', ent.id)}>
+        ${ent.icon ? `<img src="${DC.esc(ent.icon)}" alt="${DC.esc(ent.title)}" style="width:24px;height:24px" loading="lazy">` : ''}
+        <span>${DC.nameHtml(ent)}</span>
+      </span>`;
+    }
+    return `<span class="tag-pill">${DC.esc(key.replace(/^item_/, ''))}</span>`;
+  }
+
+  // --------------------------------------------------------------------------
+  // Run Cache & 4-Teammate Switcher Run Report Modal (DC.openRunReport)
+  // --------------------------------------------------------------------------
+  const runCache = new Map();
+  CURATED_BENCHMARKS.forEach((b) => {
+    runCache.set(b.id, b);
+    runCache.set(b.match_id, b);
+  });
+
+  function cacheRun(r) {
+    if (!r) return;
+    if (r.id) runCache.set(String(r.id), r);
+    if (r.match_id) runCache.set(String(r.match_id), r);
+  }
+
+  function openRunReport(run, initialIdx = 0) {
+    if (!run) {
+      DC.toast('未找到该对局战报数据', 'warn');
+      return;
+    }
+    cacheRun(run);
+    const squad = Array.isArray(run.squad) ? run.squad : [];
+    let activeIdx = Math.min(Math.max(0, initialIdx), Math.max(0, squad.length - 1));
+    let currentRun = run;
+
+    function buildModalContent() {
+      const sq = Array.isArray(currentRun.squad) ? currentRun.squad : [];
+      const p = sq[activeIdx] || sq[0] || null;
+      const midClean = String(currentRun.match_id || currentRun.matchId || '').replace(/\D/g, '');
+      const hasDmg = currentRun.parsed && Number(currentRun.totalDmgM) > 0;
+      const hasBossDmg = currentRun.parsed && Number(currentRun.totalBossDmg) > 0;
+
+      const headerBar = `
+        <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-bottom:12px">
+          <div class="flex-wrap">
+            ${renderDifficultyBadge(currentRun)}
+            ${renderBossBadge(currentRun.boss)}
+            ${currentRun.isCurated ? '<span class="tag-pill text-amber">★ 世界纪录基准</span>' : (currentRun.parsed ? '<span class="gem-badge-stat">已深度解析 ✅</span>' : '<span class="gem-badge-none">基础实况记录</span>')}
+            ${currentRun.date ? `<span class="text-muted" style="font-size:12px">${DC.esc(currentRun.date)}</span>` : ''}
+          </div>
+          <div class="flex-wrap">
+            ${!currentRun.isCurated && midClean ? `
+              <a href="https://www.opendota.com/matches/${DC.esc(midClean)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">OpenDota ↗</a>
+              <button type="button" class="btn-gold btn-xs" id="rr-refresh-btn">🔄 刷新深度解析</button>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="rr-summary-grid">
+          <div class="rr-sum-card">
+            <div class="text-muted" style="font-size:11px">通关时长 / Boss 耗时</div>
+            <div class="tabular text-gold-bright" style="font-size:17px;font-weight:800">${DC.esc(currentRun.clearTimeStr || DC.fmtTime(currentRun.clearTimeSec))}</div>
+            <div class="text-muted" style="font-size:11px">${currentRun.bossTimeStr && currentRun.bossTimeStr !== '—' ? DC.esc(currentRun.bossTimeStr) : `全队阵亡 ${currentRun.totalDeaths ?? '—'} 次`}</div>
+          </div>
+          <div class="rr-sum-card">
+            <div class="text-muted" style="font-size:11px">全队总伤害</div>
+            <div class="tabular" style="font-size:17px;font-weight:800;color:${hasDmg ? 'var(--amber)' : 'var(--text-muted)'}">${hasDmg ? `${Number(currentRun.totalDmgM).toFixed(2)}M` : '待深解析'}</div>
+            <div class="text-muted" style="font-size:11px">${hasDmg ? `约 <span class="nw-nowrap">${DC.fmtCompact(currentRun.totalDmgM * 1e6)}</span>` : '点击右上角刷新深度解析'}</div>
+          </div>
+          <div class="rr-sum-card">
+            <div class="text-muted" style="font-size:11px">终局 Boss 总伤</div>
+            <div class="tabular" style="font-size:17px;font-weight:800;color:${hasBossDmg ? 'var(--crimson-bright)' : 'var(--text-muted)'}">${hasBossDmg ? DC.fmtCompact(currentRun.totalBossDmg) : '待深解析'}</div>
+            <div class="text-muted" style="font-size:11px">${DC.esc(currentRun.boss || '木偶王')}</div>
+          </div>
+          <div class="rr-sum-card">
+            <div class="text-muted" style="font-size:11px">全队总治疗 / 阵亡</div>
+            <div class="tabular text-emerald" style="font-size:17px;font-weight:800">${Number(currentRun.totalHealing) > 0 ? DC.fmtCompact(currentRun.totalHealing) : '—'}</div>
+            <div class="text-muted" style="font-size:11px">阵亡 ${currentRun.totalDeaths ?? '—'} 次${currentRun.avgRankTier ? ` · ${formatRankTier(currentRun.avgRankTier)}` : ''}</div>
+          </div>
+        </div>
+
+        ${currentRun.summary ? `<div class="velvet-card" style="padding:10px 13px;font-size:12.5px;color:var(--text-dim);margin-bottom:10px">${DC.esc(fixCopy(currentRun.summary))}</div>` : ''}
+      `;
+
+      const tabsHtml = sq.length ? `
+        <div class="rr-tabs" role="tablist" aria-label="4 名队友切换">
+          ${sq.map((mate, idx) => {
+            const h = DC.heroBySlug[mate.slug] || DC.heroById[mate.hero_id] || null;
+            const pname = DC.cleanName(mate.name || mate.role || (h ? h.cn : `玩家 ${idx + 1}`)) || `玩家 ${idx + 1}`;
+            const dmgText = mate.slot0_unparsed
+              ? '1号位未记录'
+              : (mate.rawDmg > 0 ? DC.fmtCompact(mate.rawDmg) : (mate.totalDmg && mate.totalDmg !== '0' ? mate.totalDmg.split(' ')[0] : '—'));
+            return `
+              <button type="button" class="rr-tab${idx === activeIdx ? ' is-active' : ''}" data-rr-tab="${idx}">
+                ${h && h.icon ? `<img class="lb-hero-ava" src="${DC.esc(h.icon)}" alt="" style="width:40px;height:28px">` : ''}
+                <div style="min-width:0;flex:1">
+                  <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(pname)}</div>
+                  <div style="font-size:11px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h ? DC.esc(h.cn) : ''} · <span class="nw-nowrap">${DC.esc(dmgText)}</span></div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      ` : '';
+
+      let dossierHtml = '<div class="empty-state">该战报暂无队友明细。</div>';
+      if (p) {
+        const h = DC.heroBySlug[p.slug] || DC.heroById[p.hero_id] || null;
+        const pname = DC.cleanName(p.name || p.role || (h ? h.cn : '匿名玩家')) || '匿名玩家';
+        const items = (Array.isArray(p.items) ? p.items : []).map(resolveNumericItemKey).filter(Boolean);
+        const backpack = (Array.isArray(p.backpack) ? p.backpack : []).map(resolveNumericItemKey).filter(Boolean);
+        const souvenirs = (Array.isArray(p.souvenirs) ? p.souvenirs : []).filter(Boolean);
+
+        const dmgDisplay = p.slot0_unparsed
+          ? '<span class="rr-slot0-note">ℹ️ 1号位伤害受 OpenDota 解析器限制未记录</span>'
+          : (p.rawDmg > 0
+            ? `<strong class="text-amber tabular nw-nowrap" style="font-size:16px">${DC.fmtNum(p.rawDmg)}</strong>`
+            : (p.totalDmg && p.totalDmg !== '0' && !String(p.totalDmg).includes('未记录')
+              ? `<strong class="text-amber tabular nw-nowrap" style="font-size:15px">${DC.esc(p.totalDmg)}</strong>`
+              : '<span class="text-muted">待深解析</span>'));
+
+        const bossDmgDisplay = p.slot0_unparsed
+          ? '<span class="text-muted" style="font-size:12px">1号位未记录</span>'
+          : (p.rawBossDmg > 0
+            ? `<strong class="text-crimson tabular nw-nowrap" style="font-size:16px">${DC.fmtNum(p.rawBossDmg)}</strong>`
+            : (p.bossDmg && p.bossDmg !== '0' && !String(p.bossDmg).includes('未记录')
+              ? `<strong class="text-crimson tabular nw-nowrap" style="font-size:15px">${DC.esc(p.bossDmg)}</strong>`
+              : '<span class="text-muted">待深解析</span>'));
+
+        const healDisplay = Number(p.rawHealing) > 0
+          ? DC.fmtNum(p.rawHealing)
+          : (p.healing && p.healing !== '0' ? DC.esc(p.healing) : '—');
+
+        const portraitSrc = h && (h.vert_icon || h.icon);
+        const portraitHtml = portraitSrc
+          ? `<img class="rr-portrait" src="${DC.esc(portraitSrc)}" alt="${DC.esc(h.cn)}" ${DC.tipAttrs('hero', h.slug)}>`
+          : `<div class="rr-portrait rr-portrait-placeholder" aria-hidden="true">🛡️</div>`;
+
+        dossierHtml = `
+          <div class="rr-dossier">
+            <div class="rr-portrait-box">
+              ${portraitHtml}
+              <div class="rr-portrait-meta" style="margin-top:8px;text-align:center">
+                <div style="font-weight:700;color:var(--gold-bright);font-size:14px">${h ? DC.nameHtml(h) : DC.esc(p.slug || '')}</div>
+                <div class="flex-wrap" style="justify-content:center;margin-top:5px;gap:4px">
+                  ${p.level ? `<span class="stat-chip" style="font-size:11px;padding:1px 7px">Lv.${p.level}</span>` : ''}
+                  ${p.scepter ? '<span class="gem-badge-active">蓝杖 ✓</span>' : ''}
+                  ${p.shard ? '<span class="gem-badge-stat">魔晶 ✓</span>' : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="rr-headline-box">
+              <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+                <div style="min-width:0">
+                  <div style="font-size:16px;font-weight:800;color:var(--text);line-height:1.25;word-break:break-word">${DC.esc(pname)}</div>
+                  ${p.role && p.role !== p.name ? `<div style="font-size:12px;color:var(--gold)">${DC.esc(DC.cleanName(p.role))}</div>` : ''}
+                  <div class="rr-headline-hero-badges" style="margin-top:4px">
+                    <span style="font-size:12px;font-weight:700;color:var(--gold-bright)">${h ? DC.nameHtml(h) : DC.esc(p.slug || '')}</span>
+                    ${p.level ? `<span class="stat-chip" style="font-size:10.5px;padding:1px 6px">Lv.${p.level}</span>` : ''}
+                    ${p.scepter ? '<span class="gem-badge-active" style="font-size:10px">蓝杖</span>' : ''}
+                    ${p.shard ? '<span class="gem-badge-stat" style="font-size:10px">魔晶</span>' : ''}
+                  </div>
+                </div>
+                <div class="flex-wrap" style="gap:6px">
+                  <button type="button" class="btn-gold btn-sm" id="rr-import-builder">🛠️ 导入构筑台 →</button>
+                  ${p.account_id ? `<button type="button" class="btn-ghost btn-sm" id="rr-view-player" data-aid="${DC.esc(p.account_id)}">🔎 查该玩家 →</button>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="rr-body-box">
+              <div class="rr-stat-grid">
+                <div class="rr-stat-box" style="${p.slot0_unparsed ? 'grid-column:span 2' : ''}">
+                  <div class="text-muted" style="font-size:11px">个人总伤害</div>
+                  <div style="margin-top:3px">${dmgDisplay}</div>
+                </div>
+                <div class="rr-stat-box">
+                  <div class="text-muted" style="font-size:11px">对 Boss 伤害</div>
+                  <div style="margin-top:3px">${bossDmgDisplay}</div>
+                </div>
+                <div class="rr-stat-box">
+                  <div class="text-muted" style="font-size:11px">团队治疗量</div>
+                  <div class="text-emerald tabular nw-nowrap" style="font-size:15px;font-weight:700;margin-top:2px">${healDisplay}</div>
+                </div>
+                <div class="rr-stat-box">
+                  <div class="text-muted" style="font-size:11px">GPM / XPM / 净值</div>
+                  <div class="tabular" style="font-size:13px;font-weight:700;margin-top:2px;display:flex;flex-wrap:wrap;gap:2px 5px;align-items:baseline">
+                    <span class="nw-nowrap">${p.gpm ? `${p.gpm} / ${p.xpm || '—'}` : '—'}</span>${p.net_worth ? `<span class="text-gold nw-nowrap">· ${DC.fmtCompact(p.net_worth)}</span>` : ''}
+                  </div>
+                </div>
+                <div class="rr-stat-box">
+                  <div class="text-muted" style="font-size:11px">补刀 / 阵亡</div>
+                  <div class="tabular" style="font-size:13px;font-weight:700;margin-top:2px">
+                    ${p.last_hits !== undefined ? `<span class="nw-nowrap">${DC.fmtNum(p.last_hits)} 刀</span> / <span class="nw-nowrap">${p.deaths ?? 0} 死</span>` : `<span class="nw-nowrap">${DC.esc(p.kd || '—')}</span>`}
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-bottom:12px">
+                <div class="rm-box-title">⚔️ 终局 6 格出装（悬停看参数 · 点击看合成树）</div>
+                <div class="flex-wrap">
+                  ${items.length ? items.map(renderItemBadgeBtn).join('') : '<span class="text-muted" style="font-size:12px">暂无装备数据</span>'}
+                </div>
+              </div>
+
+              ${backpack.length ? `
+                <div style="margin-bottom:12px">
+                  <div class="rm-box-title">🎒 背包物品</div>
+                  <div class="flex-wrap">${backpack.map(renderItemBadgeBtn).join('')}</div>
+                </div>
+              ` : ''}
+
+              ${souvenirs.length ? `
+                <div style="margin-bottom:12px">
+                  <div class="rm-box-title">🏺 装备纪念品 (Souvenirs)</div>
+                  <div class="flex-wrap">
+                    ${souvenirs.map((sid) => {
+                      const ent = DC.entryById[sid];
+                      if (!ent) return `<span class="tag-pill">${DC.esc(sid)}</span>`;
+                      return `<span class="item-chip" style="cursor:default" ${DC.tipAttrs('entry', ent.id)}>
+                        ${ent.icon ? `<img src="${DC.esc(ent.icon)}" alt="" style="width:24px;height:24px" loading="lazy">` : ''}
+                        <span>${DC.nameHtml(ent)}</span>
+                      </span>`;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${p.augments ? `<div class="override-cyan"><strong>✨ 战局强化与备注：</strong>${DC.esc(fixCopy(DC.cleanName(p.augments)))}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      return headerBar + tabsHtml + dossierHtml;
+    }
+
+    function renderModal() {
+      const midDisp = currentRun.isCurated
+        ? fixCopy(currentRun.title)
+        : `对局 #${String(currentRun.match_id || currentRun.matchId || '').replace(/\D/g, '')} · 4 人通关战报`;
+      DC.openMatchModal(DC.esc(midDisp), buildModalContent());
+
+      const bodyEl = document.getElementById('match-modal-body');
+      if (!bodyEl) return;
+
+      bodyEl.querySelectorAll('[data-rr-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeIdx = Number(btn.getAttribute('data-rr-tab')) || 0;
+          renderModal();
+        });
+      });
+
+      const impBtn = bodyEl.querySelector('#rr-import-builder');
+      if (impBtn) {
+        impBtn.addEventListener('click', () => {
+          const sq = Array.isArray(currentRun.squad) ? currentRun.squad : [];
+          const mate = sq[activeIdx] || sq[0];
+          if (!mate) return;
+          const h = DC.heroBySlug[mate.slug] || DC.heroById[mate.hero_id];
+          const slug = h ? h.slug : mate.slug;
+          const items = (Array.isArray(mate.items) ? mate.items : []).map(resolveNumericItemKey).filter((id) => id && DC.itemById[id]);
+          const souvenirs = (Array.isArray(mate.souvenirs) ? mate.souvenirs : []).filter((id) => id && DC.entryById[id]);
+          DC.closeModals();
+          if (typeof DC.loadBuildInPlanner === 'function') {
+            DC.loadBuildInPlanner({
+              heroSlug: slug,
+              items,
+              souvenirs,
+              level: mate.level || 25,
+              label: `${DC.cleanName(mate.name || (h ? h.cn : slug))} · ${currentRun.diffLabel || `#${currentRun.match_id}`}`,
+            });
+          } else {
+            DC.navigate(`#/builder/${slug}?items=${encodeURIComponent(items.join(','))}`);
+          }
+        });
+      }
+
+      const plBtn = bodyEl.querySelector('#rr-view-player');
+      if (plBtn) {
+        plBtn.addEventListener('click', () => {
+          const aid = plBtn.getAttribute('data-aid');
+          if (aid) {
+            DC.closeModals();
+            DC.navigate(`#/player/${aid}`);
+          }
+        });
+      }
+
+      const refBtn = bodyEl.querySelector('#rr-refresh-btn');
+      if (refBtn) {
+        refBtn.addEventListener('click', async () => {
+          const mid = String(currentRun.match_id || '').replace(/\D/g, '');
+          if (!mid) return;
+          refBtn.disabled = true;
+          refBtn.textContent = '⏳ 正在向 OpenDota 拉取深度解析…';
+          try {
+            let odMatch = null;
+            try {
+              odMatch = await DC.fetchOpenDota(`/matches/${mid}`, 12000);
+            } catch { /* worker fallback */ }
+            const res = await DC.apiPost(`/api/refresh/${mid}`, { od_match: odMatch }, 18000);
+            if (res && res.run) {
+              currentRun = res.run;
+              cacheRun(currentRun);
+              renderModal();
+              if (res.parsed) {
+                DC.toast(`对局 #${mid} 深度解析同步成功！`, 'success');
+                if (DC.state.route === 'leaderboard') fetchLeaderboardRuns();
+              } else {
+                DC.toast(res.message || 'OpenDota 仍在排队解析中，请稍候 20–30 秒再试', 'info', 4200);
+              }
+            }
+          } catch (err) {
+            DC.toast(`刷新失败：${err && err.message ? err.message : String(err)}`, 'error');
+            refBtn.disabled = false;
+            refBtn.textContent = '🔄 刷新深度解析';
+          }
+        });
+      }
+    }
+
+    renderModal();
+  }
+
+  async function openRunReportById(matchIdOrKey, focusAccountId = null) {
+    const key = String(matchIdOrKey || '').trim();
+    if (!key) return;
+    const findIdx = (run) => {
+      if (!focusAccountId || !run || !Array.isArray(run.squad)) return 0;
+      const idx = run.squad.findIndex((p) => Number(p.account_id) === Number(focusAccountId));
+      return idx >= 0 ? idx : 0;
+    };
+    if (runCache.has(key)) {
+      const r = runCache.get(key);
+      openRunReport(r, findIdx(r));
+      return;
+    }
+    const cleanId = key.replace(/\D/g, '');
+    if (cleanId && runCache.has(cleanId)) {
+      const r = runCache.get(cleanId);
+      openRunReport(r, findIdx(r));
+      return;
+    }
+    if (!/^\d{8,12}$/.test(cleanId)) {
+      DC.toast('无效的对局 ID', 'warn');
+      return;
+    }
+    DC.toast(`正在加载对局 #${cleanId} 战报…`, 'info', 2000);
+    try {
+      const res = await DC.apiPost('/api/runs/by-ids', { match_ids: [cleanId] });
+      if (res && Array.isArray(res.runs) && res.runs.length) {
+        cacheRun(res.runs[0]);
+        openRunReport(res.runs[0], findIdx(res.runs[0]));
+        return;
+      }
+      // Not in D1 yet -> auto-import on the fly from OpenDota!
+      let odMatch = null;
+      try {
+        odMatch = await DC.fetchOpenDota(`/matches/${cleanId}`, 12000);
+      } catch { /* fallback */ }
+      const imp = await DC.apiPost('/api/import', { match_id: cleanId, od_match: odMatch }, 18000);
+      if (imp && imp.run) {
+        cacheRun(imp.run);
+        openRunReport(imp.run, findIdx(imp.run));
+      } else {
+        DC.toast('未在榜单或 OpenDota 中找到该对局', 'warn');
+      }
+    } catch (err) {
+      DC.toast(`加载战报失败：${err && err.message ? err.message : String(err)}`, 'error');
+    }
+  }
+
+  // ==========================================================================
+  // VIEW 1: #/leaderboard — Global 2,169-Run Leaderboard
+  // ==========================================================================
+  const lbState = {
+    sort: 'diff', // diff | speed | dmg | boss_dmg | heal | recent
+    hero: '',
+    boss: '',
+    parsedOnly: false,
+    q: '',
+    page: 1,
+    limit: 25,
+    total: 0,
+    globalTotal: 0,
+    parsedTotal: 0,
+    aghanimTotal: 0,
+    runs: [],
+    loading: false,
+    error: '',
+    championsLoaded: false,
+    champions: {
+      fastest: null,
+      aghanim: null,
+      maxDmg: null,
+      maxBossDmg: null,
+      maxHeal: null,
+    },
+    importMatchId: '',
+    importDiff: '',
+    importing: false,
+    importStatus: '',
+    showBenchmarks: true,
+  };
+
+  let lbContainer = null;
+  let lbSearchTimer = null;
+
+  async function fetchChampionsOnce() {
+    if (lbState.championsLoaded) return;
+    lbState.championsLoaded = true;
+    try {
+      const [spRes, aghRes, dmgRes, bdmgRes, healRes] = await Promise.allSettled([
+        DC.apiGet('/api/runs?sort=speed&limit=1'),
+        DC.apiGet('/api/runs?boss=aghanim&limit=1'),
+        DC.apiGet('/api/runs?sort=dmg&limit=1'),
+        DC.apiGet('/api/runs?sort=boss_dmg&limit=1'),
+        DC.apiGet('/api/runs?sort=heal&limit=1'),
+      ]);
+      const pick = (r) => (r.status === 'fulfilled' && r.value && r.value.runs && r.value.runs[0]) || null;
+      lbState.champions.fastest = pick(spRes);
+      lbState.champions.aghanim = pick(aghRes);
+      lbState.champions.maxDmg = pick(dmgRes);
+      lbState.champions.maxBossDmg = pick(bdmgRes);
+      lbState.champions.maxHeal = pick(healRes);
+      Object.values(lbState.champions).forEach(cacheRun);
+      if (lbContainer && DC.state.route === 'leaderboard') renderLeaderboardDOM();
+    } catch { /* non-fatal */ }
+  }
+
+  async function fetchLeaderboardRuns() {
+    lbState.loading = true;
+    lbState.error = '';
+    if (lbContainer) renderLeaderboardDOM();
+
+    const sp = new URLSearchParams();
+    sp.set('limit', String(lbState.limit));
+    sp.set('offset', String((lbState.page - 1) * lbState.limit));
+    sp.set('sort', lbState.sort);
+    if (lbState.hero) sp.set('hero', lbState.hero);
+    if (lbState.boss) sp.set('boss', lbState.boss);
+    if (lbState.parsedOnly) sp.set('parsed', '1');
+    if (lbState.q.trim()) sp.set('q', lbState.q.trim());
+
+    try {
+      const res = await DC.apiGet(`/api/runs?${sp.toString()}`, 14000);
+      lbState.runs = Array.isArray(res.runs) ? res.runs : [];
+      lbState.runs.forEach(cacheRun);
+      lbState.total = Number(res.total || 0);
+      lbState.globalTotal = Number(res.global_total || lbState.total);
+      lbState.parsedTotal = Number(res.parsed_total || 0);
+      lbState.aghanimTotal = Number(res.aghanim_total || 0);
+    } catch (err) {
+      lbState.error = err && err.message ? err.message : '加载榜单失败';
+    } finally {
+      lbState.loading = false;
+      if (lbContainer && DC.state.route === 'leaderboard') renderLeaderboardDOM();
+    }
+  }
+
+  async function handleImportMatch() {
+    const rawId = String(lbState.importMatchId || '').replace(/\D/g, '');
+    if (!/^\d{8,12}$/.test(rawId)) {
+      DC.toast('请输入正确的 8–12 位 Dota 2 对局号（纯数字）', 'warn');
+      return;
+    }
+    lbState.importing = true;
+    lbState.importStatus = `步骤 1/2：正在浏览器直连 OpenDota 拉取 #${rawId}…`;
+    renderLeaderboardDOM();
+
+    try {
+      let odMatch = null;
+      try {
+        odMatch = await DC.fetchOpenDota(`/matches/${rawId}`, 14000);
+      } catch {
+        // Fallback to server-side fetch if browser OpenDota rate-limited
+      }
+      lbState.importStatus = `步骤 2/2：正在校验迷乱奇境胜局并写入全球 D1 榜单…`;
+      renderLeaderboardDOM();
+
+      const payload = {
+        match_id: rawId,
+        od_match: odMatch,
+      };
+      if (lbState.importDiff) payload.difficulty = Number(lbState.importDiff);
+
+      const res = await DC.apiPost('/api/import', payload, 20000);
+      if (res && res.ok && res.run) {
+        cacheRun(res.run);
+        lbState.importMatchId = '';
+        lbState.importStatus = '';
+        DC.toast(
+          res.queued_parse
+            ? `对局 #${rawId} 已上榜！后台已自动排队 OpenDota 深度解析伤害。`
+            : `对局 #${rawId} 深度战报已成功上榜！`,
+          'success',
+          4200
+        );
+        openRunReport(res.run);
+        lbState.page = 1;
+        fetchLeaderboardRuns();
+      } else {
+        throw new Error((res && res.error) || '导入失败');
+      }
+    } catch (err) {
+      lbState.importStatus = '';
+      DC.toast(`导入失败：${err && err.message ? err.message : String(err)}`, 'error', 4800);
+    } finally {
+      lbState.importing = false;
+      renderLeaderboardDOM();
+    }
+  }
+
+  function renderChampionsHall() {
+    const topBench = CURATED_BENCHMARKS[0];
+    const metaFastest = DC.meta && Array.isArray(DC.meta.speedruns) && DC.meta.speedruns[0];
+    const liveFastest = lbState.champions.fastest;
+    const fastTime = (metaFastest && metaFastest.duration_str) || (liveFastest && liveFastest.clearTimeStr) || '20:26';
+    const fastId = (metaFastest && metaFastest.match_id) || (liveFastest && liveFastest.match_id) || '';
+    const fastHeroes = (metaFastest && metaFastest.slugs) || (liveFastest && liveFastest.squad) || [];
+
+    const agh = lbState.champions.aghanim;
+    const maxDmg = lbState.champions.maxDmg;
+    const maxBoss = lbState.champions.maxBossDmg;
+    const maxHeal = lbState.champions.maxHeal;
+
+    const cards = [
+      {
+        flag: 'art/ui/flag_gold.png',
+        kicker: '最高难度纪录 · 世界纪录基准',
+        val: '难 25 · 疯魔 20',
+        sub: `${topBench.author} · ${topBench.clearTimeStr} · 木偶王 ${topBench.bossTimeStr}`,
+        heroes: topBench.squad,
+        cls: 'is-gold',
+        openId: topBench.id,
+        badge: '世界纪录基准',
+      },
+      {
+        flag: 'art/ui/flag_gold.png',
+        kicker: '全服最快通关 · 极速竞速',
+        val: fastTime,
+        sub: fastId ? `对局 #${fastId} · 点击查看完整 4 人战报` : '实时竞速记录',
+        heroes: fastHeroes,
+        cls: 'is-gold',
+        openId: fastId,
+        badge: 'LIVE 速通 #1',
+      },
+      {
+        flag: 'art/ui/flag_red.png',
+        kicker: '隐藏关阿哈利姆击杀',
+        val: agh ? (agh.difficulty > 0 ? `难 ${agh.difficulty} · ${agh.clearTimeStr}` : agh.clearTimeStr) : '加载中…',
+        sub: agh ? `${DC.cleanName(agh.author)} · Boss伤 ${DC.fmtCompact(agh.totalBossDmg)}` : '疯魔 6+ 拉比克隐藏终局',
+        heroes: agh ? agh.squad : [],
+        cls: 'is-crimson',
+        openId: agh ? agh.match_id : '',
+        badge: '隐藏终局',
+      },
+      {
+        flag: 'art/ui/flag_silver.png',
+        kicker: '最高全队总伤害',
+        val: maxDmg && maxDmg.totalDmgM > 0 ? `${Number(maxDmg.totalDmgM).toFixed(2)}M` : '加载中…',
+        sub: maxDmg ? `${DC.cleanName(maxDmg.author)} · ${maxDmg.diffLabel || maxDmg.clearTimeStr}` : 'D1 实测最高伤害局',
+        heroes: maxDmg ? maxDmg.squad : [],
+        cls: '',
+        openId: maxDmg ? maxDmg.match_id : '',
+        badge: 'LIVE 伤害 #1',
+      },
+      {
+        flag: 'art/ui/flag_bronze.png',
+        kicker: '最高终局 Boss 伤',
+        val: maxBoss && maxBoss.totalBossDmg > 0 ? DC.fmtCompact(maxBoss.totalBossDmg) : '加载中…',
+        sub: maxBoss ? `${DC.cleanName(maxBoss.author)} · ${maxBoss.diffLabel || maxBoss.clearTimeStr}` : 'D1 实测最高 Boss 伤害',
+        heroes: maxBoss ? maxBoss.squad : [],
+        cls: '',
+        openId: maxBoss ? maxBoss.match_id : '',
+        badge: 'LIVE Boss伤 #1',
+      },
+      {
+        flag: 'art/ui/flag_silver.png',
+        kicker: '最高全队治疗量',
+        val: maxHeal && maxHeal.totalHealing > 0 ? DC.fmtCompact(maxHeal.totalHealing) : '加载中…',
+        sub: maxHeal ? `${DC.cleanName(maxHeal.author)} · ${maxHeal.clearTimeStr}` : 'D1 实测最高团队治疗',
+        heroes: maxHeal ? maxHeal.squad : [],
+        cls: '',
+        openId: maxHeal ? maxHeal.match_id : '',
+        badge: 'LIVE 治疗 #1',
+      },
+    ];
+
+    return `
+      <div class="lb-champ-grid">
+        ${cards.map((c) => `
+          <button type="button" class="lb-champ-card ${c.cls}" data-lb-open="${DC.esc(c.openId || '')}">
+            <div class="lb-champ-head">
+              <span class="lb-champ-kicker">
+                <img class="lb-flag-ico" src="${DC.esc(c.flag)}" alt="">
+                <span>${DC.esc(c.kicker)}</span>
+              </span>
+              <span class="tag-pill text-gold" style="font-size:10px;white-space:nowrap;flex-shrink:0">${DC.esc(c.badge)}</span>
+            </div>
+            <div class="lb-champ-val">${DC.esc(c.val)}</div>
+            <div class="lb-champ-foot">
+              <span class="lb-champ-sub text-dim">${DC.esc(c.sub)}</span>
+              ${renderHeroMiniAvatars(c.heroes)}
+            </div>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderBenchmarksStrip() {
+    return `
+      <div class="theater-frame lb-bench-strip">
+        <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+          <div class="flex-wrap">
+            <img class="lb-flag-ico" src="art/ui/flag_gold.png" alt="">
+            <strong class="display-title text-gold-bright" style="font-size:15px">👑 世界纪录基准殿堂（难 25 / 难 24 / 难 23 / 难 22 核验抄作业）</strong>
+            <span class="tag-pill text-amber">世界纪录基准</span>
+          </div>
+          <button type="button" class="btn-ghost btn-xs" data-lb-action="toggle-bench">${lbState.showBenchmarks ? '收起' : '展开 4 套顶配战报'}</button>
+        </div>
+        ${lbState.showBenchmarks ? `
+          <div class="lb-bench-grid">
+            ${CURATED_BENCHMARKS.map((b) => `
+              <button type="button" class="lb-bench-card" data-lb-open="${DC.esc(b.id)}">
+                <div class="flex-between">
+                  <span class="lb-diff-gold">难 ${b.difficulty}</span>
+                  <span class="text-muted tabular" style="font-size:11px">⏱ ${DC.esc(b.clearTimeStr)} · Boss ${DC.esc(b.bossTimeStr)}</span>
+                </div>
+                <div style="font-size:12.5px;font-weight:700;color:var(--text);line-height:1.3">${DC.esc(b.title)}</div>
+                <div class="flex-between" style="margin-top:auto;padding-top:4px">
+                  ${renderHeroMiniAvatars(b.squad)}
+                  <span class="text-gold" style="font-size:11px;font-weight:700">详情 →</span>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function renderPagination() {
+    const totalPages = Math.max(1, Math.ceil(lbState.total / lbState.limit));
+    const cur = lbState.page;
+    const pages = [];
+    for (let p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || Math.abs(p - cur) <= 2) {
+        pages.push(p);
+      } else if (pages[pages.length - 1] !== '...') {
+        pages.push('...');
+      }
+    }
+
+    return `
+      <div class="lb-pagination">
+        <div class="text-dim tabular" style="font-size:12.5px">
+          第 <strong class="text-gold-bright">${cur}</strong> / ${totalPages} 页 · 共 ${DC.fmtNum(lbState.total)} 条匹配战报（全服库 ${DC.fmtNum(lbState.globalTotal || 2169)} 局 · 深度解析 ${DC.fmtNum(lbState.parsedTotal || 375)} 局）
+        </div>
+        <div class="lb-page-btns">
+          <button type="button" class="btn-ghost btn-xs" data-lb-page="${cur - 1}"${cur <= 1 ? ' disabled' : ''}>← 上一页</button>
+          ${pages.map((p) => (p === '...'
+            ? '<span class="text-muted" style="padding:0 6px">…</span>'
+            : `<button type="button" class="${p === cur ? 'btn-gold' : 'btn-ghost'} btn-xs" data-lb-page="${p}">${p}</button>`)).join('')}
+          <button type="button" class="btn-ghost btn-xs" data-lb-page="${cur + 1}"${cur >= totalPages ? ' disabled' : ''}>下一页 →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLeaderboardDOM() {
+    if (!lbContainer) return;
+    const totalGlobal = lbState.globalTotal || (DC.meta && DC.meta.d1_counts && DC.meta.d1_counts.total_runs) || 2169;
+    const parsedGlobal = lbState.parsedTotal || (DC.meta && DC.meta.d1_counts && DC.meta.d1_counts.parsed_runs) || 375;
+    const heroesSorted = Object.values(DC.heroBySlug).sort((a, b) => String(a.cn).localeCompare(String(b.cn), 'zh-CN'));
+
+    lbContainer.innerHTML = `
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">GLOBAL MADNESS HALL · CLOUDFLARE D1 实时战绩库</div>
+          <h1 class="section-title">全球疯魔竞速榜单 · ${DC.fmtNum(totalGlobal)} 局实测通关殿堂</h1>
+          <p class="section-sub">聚合全球 OpenDota 公开核验胜局、深度伤害解析战报与难 25–22 世界纪录基准，支持任意 4 名队友出装一键导入构筑台。</p>
+        </div>
+        <div class="flex-wrap">
+          <span class="stat-chip text-gold">🏆 实测胜局 ${DC.fmtNum(totalGlobal)}</span>
+          <span class="stat-chip text-emerald">🔬 深度解析 ${DC.fmtNum(parsedGlobal)}</span>
+          <a href="#/player" class="btn-ghost btn-sm">🔎 查个人 Steam 战绩 →</a>
+        </div>
+      </div>
+
+      <!-- 6-Card Reigning Champions Hall Strip -->
+      ${renderChampionsHall()}
+
+      <!-- Curated World Record Benchmarks (D25/24/23/22) -->
+      ${renderBenchmarksStrip()}
+
+      <!-- Inline Free Match ID Auto-Importer Banner -->
+      <div class="theater-frame lb-import-banner">
+        <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+          <div>
+            <strong class="display-title text-emerald" style="font-size:15px">🚀 免费自助提交对局上榜（浏览器直连 OpenDota · 零配额秒入库）</strong>
+            <div class="text-dim" style="font-size:12px;margin-top:2px">粘贴你的 Dota 2 迷乱奇境胜局 Match ID，即时拉取 4 人终局出装与伤害并生成可分享战报！</div>
+          </div>
+          <span class="gem-badge-stat">自动触发 OpenDota 深度解析</span>
+        </div>
+        <div class="lb-import-form">
+          <input type="text" id="lb-imp-id" class="dc-input" value="${DC.esc(lbState.importMatchId)}" placeholder="输入 Dota 2 对局号 Match ID（如 9139059019）" style="flex:1;min-width:220px" inputmode="numeric">
+          <select id="lb-imp-diff" class="dc-select" style="min-width:170px">
+            <option value="">通关难度：自动识别</option>
+            ${Array.from({ length: 25 }, (_, i) => {
+              const d = 25 - i;
+              const lbl = d > 5 ? `难度 ${d} (疯魔 ${d - 5})` : `难度 ${d}`;
+              return `<option value="${d}"${String(lbState.importDiff) === String(d) ? ' selected' : ''}>${lbl}</option>`;
+            }).join('')}
+          </select>
+          <button type="button" class="btn-gold" id="lb-imp-submit"${lbState.importing ? ' disabled' : ''}>
+            ${lbState.importing ? '⏳ 解析入库中…' : '⚡ 一键解析并上榜'}
+          </button>
+        </div>
+        ${lbState.importStatus ? `<div class="text-cyan" style="font-size:12px;margin-top:8px">${DC.esc(lbState.importStatus)}</div>` : ''}
+      </div>
+
+      <!-- Server-Side Sort Tabs & Filter Bar -->
+      <div class="sub-tabs" style="margin-bottom:12px">
+        ${[
+          ['diff', '🏔️ 最高难度'],
+          ['speed', '⚡ 最快通关'],
+          ['dmg', '🔥 最高总伤'],
+          ['boss_dmg', '🎯 最高Boss伤'],
+          ['heal', '💚 最高治疗'],
+          ['recent', '🕒 最新入库'],
+        ].map(([k, lbl]) => `<button type="button" class="sub-tab${lbState.sort === k ? ' is-active' : ''}" data-lb-sort="${k}">${lbl}</button>`).join('')}
+      </div>
+
+      <div class="filter-bar">
+        <select id="lb-f-hero" class="dc-select">
+          <option value="">全部 31 英雄</option>
+          ${heroesSorted.map((h) => `<option value="${DC.esc(h.slug)}"${lbState.hero === h.slug ? ' selected' : ''}>${DC.esc(h.cn)} (${DC.esc(h.en)})</option>`).join('')}
+        </select>
+
+        <select id="lb-f-boss" class="dc-select">
+          <option value="">全部 Boss</option>
+          <option value="cogliacci"${lbState.boss === 'cogliacci' ? ' selected' : ''}>🎭 科里奥克奇（木偶王）</option>
+          <option value="aghanim"${lbState.boss === 'aghanim' ? ' selected' : ''}>🔮 隐藏关 · 阿哈利姆</option>
+        </select>
+
+        <label class="flex-row" style="gap:6px;font-size:12.5px;cursor:pointer;padding:0 6px;user-select:none">
+          <input type="checkbox" id="lb-f-parsed"${lbState.parsedOnly ? ' checked' : ''} style="accent-color:var(--gold)">
+          <span>仅深度解析 (${DC.fmtNum(parsedGlobal)}局)</span>
+        </label>
+
+        <input type="search" id="lb-f-q" class="dc-input" value="${DC.esc(lbState.q)}" placeholder="搜索玩家昵称 / 英雄 / 对局号…" style="flex:1;min-width:190px">
+
+        <span class="tag-pill text-gold tabular">共 ${DC.fmtNum(lbState.total || totalGlobal)} 局实测战绩</span>
+      </div>
+
+      <!-- Paginated Live Table -->
+      ${lbState.error ? `
+        <div class="error-state">
+          <strong>榜单数据请求失败</strong>
+          <p style="margin:8px 0 14px">${DC.esc(lbState.error)}</p>
+          <button type="button" class="btn-gold btn-sm" data-lb-action="retry">重新加载</button>
+        </div>
+      ` : lbState.loading ? `
+        <div class="velvet-card card-pad">
+          <div class="skeleton-pulse" style="height:36px;margin-bottom:10px"></div>
+          <div class="skeleton-pulse" style="height:44px;margin-bottom:8px"></div>
+          <div class="skeleton-pulse" style="height:44px;margin-bottom:8px"></div>
+          <div class="skeleton-pulse" style="height:44px;margin-bottom:8px"></div>
+          <div class="skeleton-pulse" style="height:44px"></div>
+        </div>
+      ` : !lbState.runs.length ? `
+        <div class="empty-state">当前筛选条件下暂无匹配战报，试试清空搜索词或取消勾选「仅深度解析」。</div>
+      ` : `
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:68px">排名</th>
+                <th>对局 / 玩家 / 时间</th>
+                <th>难度 / 档位</th>
+                <th>4 人阵容</th>
+                <th>通关时长</th>
+                <th>全队伤害 / Boss 伤</th>
+                <th>终局 Boss</th>
+                <th style="text-align:right">战报</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${lbState.runs.map((r, i) => {
+                const absRank = (lbState.page - 1) * lbState.limit + i + 1;
+                let rankHtml = `<span class="text-dim">#${absRank}</span>`;
+                if (absRank === 1) rankHtml = '<span class="lb-rank-cell text-gold-bright"><img class="lb-flag-ico" src="art/ui/flag_gold.png" alt="#1" style="width:18px;height:18px">#1</span>';
+                else if (absRank === 2) rankHtml = '<span class="lb-rank-cell" style="color:#e2e8f0"><img class="lb-flag-ico" src="art/ui/flag_silver.png" alt="#2" style="width:18px;height:18px">#2</span>';
+                else if (absRank === 3) rankHtml = '<span class="lb-rank-cell" style="color:#f59e0b"><img class="lb-flag-ico" src="art/ui/flag_bronze.png" alt="#3" style="width:18px;height:18px">#3</span>';
+
+                const authorClean = DC.cleanName(r.author) || '匿名车队';
+                const hasDmg = r.parsed && Number(r.totalDmgM) > 0;
+                const hasBoss = r.parsed && Number(r.totalBossDmg) > 0;
+                const dmgCell = hasDmg
+                  ? `<div class="nw-nowrap"><strong class="text-amber">${Number(r.totalDmgM).toFixed(2)}M</strong>${hasBoss ? ` <span class="text-muted">/</span> <span class="text-crimson nw-nowrap">${DC.fmtCompact(r.totalBossDmg)}</span>` : ''}</div>
+                     <div class="nw-nowrap" style="font-size:11px;color:var(--text-muted)">治疗 ${Number(r.totalHealing) > 0 ? DC.fmtCompact(r.totalHealing) : '—'} · 死 ${r.totalDeaths ?? '—'}</div>`
+                  : `<div><span class="lb-unparsed-pill">待深解析</span></div>
+                     <div class="nw-nowrap" style="font-size:11px;color:var(--text-muted)">治疗 ${Number(r.totalHealing) > 0 ? DC.fmtCompact(r.totalHealing) : '—'} · 死 ${r.totalDeaths ?? '—'}</div>`;
+
+                return `
+                  <tr data-lb-row="${DC.esc(r.match_id)}" style="cursor:pointer">
+                    <td>${rankHtml}</td>
+                    <td>
+                      <div style="font-weight:700;color:var(--text)">#${DC.esc(r.match_id)} <span class="text-dim" style="font-weight:500">· ${DC.esc(authorClean)}</span></div>
+                      <div style="font-size:11px;color:var(--text-muted)">${DC.timeAgo(r.startTime)} ${r.avgRankTier ? `· ${formatRankTier(r.avgRankTier)}` : ''}</div>
+                    </td>
+                    <td>${renderDifficultyBadge(r)}</td>
+                    <td>${renderHeroMiniAvatars(r.squad && r.squad.length ? r.squad : r.heroIds)}</td>
+                    <td><strong class="text-gold-bright tabular nw-nowrap">${DC.esc(r.clearTimeStr || DC.fmtTime(r.clearTimeSec))}</strong></td>
+                    <td>${dmgCell}</td>
+                    <td>${renderBossBadge(r.boss)}</td>
+                    <td style="text-align:right">
+                      <button type="button" class="btn-ghost btn-xs" style="white-space:nowrap" data-lb-open="${DC.esc(r.match_id)}">战报详情 →</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+        ${renderPagination()}
+      `}
+    `;
+
+    bindLeaderboardEvents();
+  }
+
+  function bindLeaderboardEvents() {
+    if (!lbContainer) return;
+
+    const impIdEl = lbContainer.querySelector('#lb-imp-id');
+    if (impIdEl) {
+      impIdEl.addEventListener('input', () => { lbState.importMatchId = impIdEl.value; });
+      impIdEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); handleImportMatch(); }
+      });
+    }
+    const impDiffEl = lbContainer.querySelector('#lb-imp-diff');
+    if (impDiffEl) {
+      impDiffEl.addEventListener('change', () => { lbState.importDiff = impDiffEl.value; });
+    }
+    const impBtn = lbContainer.querySelector('#lb-imp-submit');
+    if (impBtn) {
+      impBtn.addEventListener('click', () => handleImportMatch());
+    }
+
+    const heroSel = lbContainer.querySelector('#lb-f-hero');
+    if (heroSel) {
+      heroSel.addEventListener('change', () => {
+        lbState.hero = heroSel.value;
+        lbState.page = 1;
+        fetchLeaderboardRuns();
+      });
+    }
+    const bossSel = lbContainer.querySelector('#lb-f-boss');
+    if (bossSel) {
+      bossSel.addEventListener('change', () => {
+        lbState.boss = bossSel.value;
+        lbState.page = 1;
+        fetchLeaderboardRuns();
+      });
+    }
+    const parsedChk = lbContainer.querySelector('#lb-f-parsed');
+    if (parsedChk) {
+      parsedChk.addEventListener('change', () => {
+        lbState.parsedOnly = parsedChk.checked;
+        lbState.page = 1;
+        fetchLeaderboardRuns();
+      });
+    }
+    const qInput = lbContainer.querySelector('#lb-f-q');
+    if (qInput) {
+      qInput.addEventListener('input', () => {
+        lbState.q = qInput.value;
+        clearTimeout(lbSearchTimer);
+        lbSearchTimer = setTimeout(() => {
+          lbState.page = 1;
+          fetchLeaderboardRuns();
+        }, 320);
+      });
+    }
+
+    lbContainer.onclick = (e) => {
+      const target = e.target;
+      if (!target || !target.closest) return;
+
+      const sortBtn = target.closest('[data-lb-sort]');
+      if (sortBtn) {
+        const s = sortBtn.getAttribute('data-lb-sort');
+        if (s && s !== lbState.sort) {
+          lbState.sort = s;
+          lbState.page = 1;
+          fetchLeaderboardRuns();
+        }
+        return;
+      }
+
+      const pageBtn = target.closest('[data-lb-page]');
+      if (pageBtn && !pageBtn.disabled) {
+        const p = parseInt(pageBtn.getAttribute('data-lb-page'), 10);
+        if (p >= 1) {
+          lbState.page = p;
+          fetchLeaderboardRuns();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
+
+      const actBtn = target.closest('[data-lb-action]');
+      if (actBtn) {
+        const act = actBtn.getAttribute('data-lb-action');
+        if (act === 'retry') fetchLeaderboardRuns();
+        else if (act === 'toggle-bench') {
+          lbState.showBenchmarks = !lbState.showBenchmarks;
+          renderLeaderboardDOM();
+        }
+        return;
+      }
+
+      const openBtn = target.closest('[data-lb-open]');
+      if (openBtn) {
+        const id = openBtn.getAttribute('data-lb-open');
+        if (id) openRunReportById(id);
+        return;
+      }
+
+      const row = target.closest('[data-lb-row]');
+      if (row) {
+        const id = row.getAttribute('data-lb-row');
+        if (id) openRunReportById(id);
+      }
+    };
+  }
+
+  function renderLeaderboardView(container, params) {
+    injectStyles();
+    lbContainer = container;
+
+    if (params && params.import) {
+      lbState.importMatchId = String(params.import).replace(/\D/g, '');
+    }
+
+    renderLeaderboardDOM();
+    fetchChampionsOnce();
+    if (!lbState.runs.length && !lbState.loading) {
+      fetchLeaderboardRuns();
+    }
+  }
+
+  // ==========================================================================
+  // VIEW 2: #/player — Personal Steam ID / Friend ID / Nickname Lookup
+  // ==========================================================================
+  const plState = {
+    query: '',
+    accountId: null,
+    loading: false,
+    searchingNick: false,
+    error: '',
+    notice: '',
+    noticeKind: 'amber',
+    sourceMode: 'opendota', // opendota | opendota_light | d1_fallback | d1_private
+    searchCandidates: [],
+    profile: null,
+    matches: [], // merged OpenDota + D1 Midway matches
+    d1ById: {},
+    d1Runs: [],
+    filterResult: 'all', // all | win | loss
+    filterHero: '',
+    pushingId: '',
+  };
+
+  let plContainer = null;
+
+  const DEMO_PLAYERS = [
+    { id: 855979945, label: '终止 #855979945' },
+    { id: 359749304, label: 'M2 #359749304 (31局D1深度收录)' },
+    { id: 177166623, label: '寻找仅存的人类 #177166623' },
+  ];
+
+  function convertD1RunToPlayerMatch(run, accountId) {
+    if (!run || !run.match_id) return null;
+    const sq = Array.isArray(run.squad) ? run.squad : [];
+    const me = sq.find((p) => Number(p.account_id) === Number(accountId)) || sq[0] || null;
+    const heroId = Number((me && me.hero_id) || (me && me.slug && DC.SLUG_TO_HERO_ID[me.slug]) || 0);
+    const slug = (me && me.slug && DC.heroBySlug[me.slug] ? me.slug : '') || DC.HERO_ID_TO_SLUG[heroId] || '';
+    if (!slug) return null;
+    const itemKeys = (Array.isArray(me && me.items) ? me.items : [])
+      .map(resolveNumericItemKey)
+      .filter(Boolean);
+    return {
+      match_id: String(run.match_id),
+      hero_id: heroId || DC.SLUG_TO_HERO_ID[slug] || 0,
+      slug,
+      win: run.radiantWin !== false,
+      duration: Number(run.clearTimeSec || 0),
+      start_time: Number(run.startTime || 0),
+      deaths: Number((me && me.deaths) || 0),
+      last_hits: Number((me && me.last_hits) || 0),
+      hero_healing: Number((me && me.rawHealing) || 0),
+      gpm: Number((me && me.gpm) || 0),
+      level: Number((me && me.level) || 0),
+      rawDmg: Number((me && me.rawDmg) || 0),
+      rawBossDmg: Number((me && me.rawBossDmg) || 0),
+      net_worth: Number((me && me.net_worth) || 0),
+      version: run.parsed ? 1 : null,
+      rawItems: itemKeys,
+      items: itemKeys,
+      fromD1: true,
+    };
+  }
+
+  function extractNameFromD1Runs(runs, accountId) {
+    for (let i = 0; i < runs.length; i++) {
+      const sq = Array.isArray(runs[i].squad) ? runs[i].squad : [];
+      const me = sq.find((p) => Number(p.account_id) === Number(accountId));
+      if (me && me.name) {
+        const clean = DC.cleanName(me.name);
+        if (clean && clean !== '匿名玩家') return clean;
+      }
+    }
+    return '';
+  }
+
+  async function lookupPlayerByQuery(rawInput) {
+    const q = String(rawInput || '').trim();
+    plState.query = q;
+    plState.error = '';
+    plState.searchCandidates = [];
+
+    if (!q) {
+      DC.toast('请输入 Dota 2 好友码、Steam64 ID 或玩家昵称', 'warn');
+      return;
+    }
+
+    const parsedAid = parseSteamAccountId(q);
+    if (parsedAid) {
+      await loadPlayerProfile(parsedAid);
+      return;
+    }
+
+    // Nickname search directly via OpenDota
+    plState.searchingNick = true;
+    renderPlayerDOM();
+    try {
+      const list = await DC.fetchOpenDota(`/search?q=${encodeURIComponent(q)}`, 12000);
+      plState.searchCandidates = Array.isArray(list) ? list.slice(0, 12) : [];
+      if (!plState.searchCandidates.length) {
+        plState.error = `未找到昵称包含「${q}」的公开 Dota 2 玩家。建议直接粘贴 32 位好友码或 17 位 Steam64 ID。`;
+      }
+    } catch (err) {
+      plState.error = `昵称搜索失败：${err && err.message ? err.message : String(err)}`;
+    } finally {
+      plState.searchingNick = false;
+      renderPlayerDOM();
+    }
+  }
+
+  async function loadPlayerProfile(aid, forceRefresh = false) {
+    const numAid = Number(aid);
+    if (!numAid || Number.isNaN(numAid)) return;
+    if (!forceRefresh && plState.accountId === numAid && plState.profile && !plState.loading) {
+      renderPlayerDOM();
+      return;
+    }
+
+    plState.accountId = numAid;
+    plState.query = String(numAid);
+    plState.searchCandidates = [];
+    plState.loading = true;
+    plState.error = '';
+    plState.notice = '';
+    plState.noticeKind = 'amber';
+    plState.sourceMode = 'opendota';
+    plState.filterResult = 'all';
+    plState.filterHero = '';
+    renderPlayerDOM();
+
+    const fullMatchQuery = `/players/${numAid}/matches?significant=0&game_mode=19&limit=200`
+      + '&project=hero_id&project=duration&project=start_time&project=deaths&project=last_hits'
+      + '&project=hero_healing&project=gold_per_min&project=level&project=version'
+      + '&project=item_0&project=item_1&project=item_2&project=item_3&project=item_4&project=item_5';
+    const lightMatchQuery = `/players/${numAid}/matches?significant=0&game_mode=19&limit=100`;
+
+    try {
+      const [profRes, odFullRes, d1PlayerRes] = await Promise.allSettled([
+        DC.fetchOpenDota(`/players/${numAid}`, 14000),
+        DC.fetchOpenDota(fullMatchQuery, 16000),
+        DC.apiGet(`/api/player/${numAid}/runs`, 12000),
+      ]);
+
+      plState.d1Runs = d1PlayerRes.status === 'fulfilled' && d1PlayerRes.value && Array.isArray(d1PlayerRes.value.runs)
+        ? d1PlayerRes.value.runs
+        : [];
+      plState.d1Runs.forEach(cacheRun);
+
+      plState.d1ById = {};
+      plState.d1Runs.forEach((r) => {
+        if (r && r.match_id) plState.d1ById[String(r.match_id)] = r;
+      });
+
+      const d1RecoveredName = extractNameFromD1Runs(plState.d1Runs, numAid);
+      if (profRes.status === 'fulfilled' && profRes.value && profRes.value.profile) {
+        plState.profile = profRes.value;
+      } else {
+        plState.profile = {
+          profile: {
+            account_id: numAid,
+            personaname: d1RecoveredName || `玩家 #${numAid}`,
+          },
+        };
+      }
+
+      let rawOdMatches = null;
+      let odFullFailed = false;
+      let odFinalFailed = false;
+      let odUsedLight = false;
+      let odErrorMsg = '';
+
+      if (odFullRes.status === 'fulfilled' && Array.isArray(odFullRes.value)) {
+        rawOdMatches = odFullRes.value;
+      } else {
+        odFullFailed = true;
+        odErrorMsg = (odFullRes.reason && odFullRes.reason.message) ? odFullRes.reason.message : 'HTTP 500';
+        // Automatic single retry with lightweight query (no heavy project= params)
+        try {
+          const lightData = await DC.fetchOpenDota(lightMatchQuery, 14000);
+          if (Array.isArray(lightData)) {
+            rawOdMatches = lightData;
+            odUsedLight = true;
+          } else {
+            odFinalFailed = true;
+          }
+        } catch (lightErr) {
+          odFinalFailed = true;
+          if (!odErrorMsg && lightErr && lightErr.message) odErrorMsg = lightErr.message;
+        }
+      }
+
+      // Filter to Midway of Madness matches (match_id >= 9000000000 and playable hero in Midway)
+      const odMidwayMatches = (Array.isArray(rawOdMatches) ? rawOdMatches : [])
+        .filter((m) => m && Number(m.match_id) >= MIN_MIDWAY_MATCH_ID && DC.HERO_ID_TO_SLUG[Number(m.hero_id)])
+        .map((m) => {
+          const isRadiant = Number(m.player_slot || 0) < 128;
+          const win = isRadiant ? Boolean(m.radiant_win) : !Boolean(m.radiant_win);
+          const itemKeys = [m.item_0, m.item_1, m.item_2, m.item_3, m.item_4, m.item_5]
+            .map(resolveNumericItemKey)
+            .filter(Boolean);
+          return {
+            match_id: String(m.match_id),
+            hero_id: Number(m.hero_id),
+            slug: DC.HERO_ID_TO_SLUG[Number(m.hero_id)],
+            win,
+            duration: Number(m.duration || 0),
+            start_time: Number(m.start_time || 0),
+            deaths: Number(m.deaths || 0),
+            last_hits: Number(m.last_hits || 0),
+            hero_healing: Number(m.hero_healing || 0),
+            gpm: Number(m.gold_per_min || 0),
+            level: Number(m.level || 0),
+            version: m.version || null,
+            rawItems: [m.item_0, m.item_1, m.item_2, m.item_3, m.item_4, m.item_5],
+            items: itemKeys,
+            fromD1: false,
+          };
+        });
+
+      // Merge OpenDota matches with D1 runs (enrich existing matches + append D1-only matches)
+      const byMatchId = new Map();
+      odMidwayMatches.forEach((m) => {
+        const d1Run = plState.d1ById[m.match_id];
+        if (d1Run) {
+          const d1Match = convertD1RunToPlayerMatch(d1Run, numAid);
+          if (d1Match) {
+            if (!m.items.length && d1Match.items.length) m.items = d1Match.items;
+            if (!m.gpm && d1Match.gpm) m.gpm = d1Match.gpm;
+            if (!m.last_hits && d1Match.last_hits) m.last_hits = d1Match.last_hits;
+            if (!m.hero_healing && d1Match.hero_healing) m.hero_healing = d1Match.hero_healing;
+            if (!m.level && d1Match.level) m.level = d1Match.level;
+            m.rawDmg = d1Match.rawDmg || 0;
+            m.rawBossDmg = d1Match.rawBossDmg || 0;
+          }
+        }
+        byMatchId.set(m.match_id, m);
+      });
+
+      plState.d1Runs.forEach((r) => {
+        const mid = String(r.match_id || '');
+        if (!mid || byMatchId.has(mid)) return;
+        const d1Match = convertD1RunToPlayerMatch(r, numAid);
+        if (d1Match) byMatchId.set(mid, d1Match);
+      });
+
+      const mergedMatches = Array.from(byMatchId.values())
+        .sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
+
+      plState.matches = mergedMatches;
+
+      // Cross-query D1 /api/runs/by-ids for browser-fetched OpenDota matches not yet in d1ById
+      const missingIds = odMidwayMatches
+        .map((m) => m.match_id)
+        .filter((mid) => !plState.d1ById[mid])
+        .slice(0, 200);
+      if (missingIds.length) {
+        try {
+          const byIdsRes = await DC.apiPost('/api/runs/by-ids', { match_ids: missingIds }, 12000);
+          if (byIdsRes && Array.isArray(byIdsRes.runs)) {
+            byIdsRes.runs.forEach((r) => {
+              cacheRun(r);
+              plState.d1ById[String(r.match_id)] = r;
+            });
+          }
+          if (byIdsRes && byIdsRes.by_id) {
+            Object.keys(byIdsRes.by_id).forEach((mid) => {
+              if (!plState.d1ById[mid]) plState.d1ById[mid] = byIdsRes.by_id[mid];
+            });
+          }
+          // Re-enrich newly matched D1 records (especially helpful if OpenDota used lightweight fallback)
+          plState.matches.forEach((m) => {
+            const d1Run = plState.d1ById[m.match_id];
+            if (d1Run && (!m.items.length || !m.rawBossDmg)) {
+              const d1Match = convertD1RunToPlayerMatch(d1Run, numAid);
+              if (d1Match) {
+                if (!m.items.length && d1Match.items.length) m.items = d1Match.items;
+                if (!m.gpm && d1Match.gpm) m.gpm = d1Match.gpm;
+                if (!m.last_hits && d1Match.last_hits) m.last_hits = d1Match.last_hits;
+                if (!m.hero_healing && d1Match.hero_healing) m.hero_healing = d1Match.hero_healing;
+                if (!m.level && d1Match.level) m.level = d1Match.level;
+                if (!m.rawBossDmg && d1Match.rawBossDmg) m.rawBossDmg = d1Match.rawBossDmg;
+              }
+            }
+          });
+        } catch { /* non-fatal */ }
+      }
+
+      // Fire-and-forget passive enrichment of global item winrate dataset (only when full items came from OpenDota)
+      const odWithItems = odMidwayMatches.filter((m) => m.items && m.items.length > 0);
+      if (odWithItems.length && !odUsedLight) {
+        DC.apiPost('/api/ingest/player-items', {
+          account_id: numAid,
+          items: odWithItems.slice(0, 80).map((m) => ({
+            match_id: m.match_id,
+            account_id: numAid,
+            hero_id: m.hero_id,
+            win: m.win ? 1 : 0,
+            duration_sec: m.duration,
+            start_time: m.start_time,
+            deaths: m.deaths,
+            last_hits: m.last_hits,
+            hero_healing: m.hero_healing,
+            gpm: m.gpm,
+            level: m.level,
+            version: m.version,
+            items: m.items,
+          })),
+        }, 8000).catch(() => {});
+      }
+
+      // Honest fallback/notice status logic
+      const statusMatch = String(odErrorMsg || '').match(/HTTP\s*\d+/i);
+      const statusTag = statusMatch ? statusMatch[0].toUpperCase() : 'HTTP 500';
+
+      if (odFinalFailed && plState.d1Runs.length > 0) {
+        plState.sourceMode = 'd1_fallback';
+        plState.noticeKind = 'amber';
+        plState.notice = `OpenDota 接口暂时波动 (${statusTag})，已自动切换展示本站 Cloudflare D1 收录的 ${plState.d1Runs.length} 局实测深度战绩`;
+      } else if (!odFinalFailed && odMidwayMatches.length === 0 && plState.d1Runs.length > 0) {
+        plState.sourceMode = 'd1_private';
+        plState.noticeKind = 'amber';
+        plState.notice = `OpenDota 公开接口暂无记录（可能未勾选公开比赛数据），但本站 D1 数据库已收录该玩家参与的 ${plState.d1Runs.length} 局实测通关战绩！`;
+      } else if (odFullFailed && odUsedLight) {
+        plState.sourceMode = 'opendota_light';
+        plState.noticeKind = 'info';
+        plState.notice = plState.d1Runs.length > 0
+          ? `OpenDota 详情投影接口暂时波动 (${statusTag})，已自动切换轻量接口并融合本站 D1 收录的 ${plState.d1Runs.length} 局实测出装与战报。`
+          : `OpenDota 详情投影接口暂时波动 (${statusTag})，已自动切换轻量接口拉取最近 ${odMidwayMatches.length} 局基础战绩。`;
+      } else if (!mergedMatches.length && odFinalFailed) {
+        plState.error = `OpenDota 公开接口暂时波动 (${statusTag}) 且本站 D1 暂未收录该玩家对局，请稍后重试。`;
+      }
+    } catch (err) {
+      plState.error = err && err.message ? err.message : '加载玩家战绩失败';
+    } finally {
+      plState.loading = false;
+      if (plContainer && DC.state.route === 'player') renderPlayerDOM();
+    }
+  }
+
+  async function pushPlayerMatchToLeaderboard(matchId) {
+    const mid = String(matchId || '').replace(/\D/g, '');
+    if (!mid) return;
+    plState.pushingId = mid;
+    renderPlayerDOM();
+    try {
+      let odMatch = null;
+      try {
+        odMatch = await DC.fetchOpenDota(`/matches/${mid}`, 14000);
+      } catch { /* fallback */ }
+      const res = await DC.apiPost('/api/import', { match_id: mid, od_match: odMatch }, 20000);
+      if (res && res.ok && res.run) {
+        cacheRun(res.run);
+        plState.d1ById[mid] = res.run;
+        DC.toast(`对局 #${mid} 已成功推送上榜！`, 'success');
+        openRunReport(res.run);
+      } else {
+        throw new Error((res && res.error) || '推送失败');
+      }
+    } catch (err) {
+      DC.toast(`推送上榜失败：${err && err.message ? err.message : String(err)}`, 'error', 4200);
+    } finally {
+      plState.pushingId = '';
+      renderPlayerDOM();
+    }
+  }
+
+  function computePlayerStats() {
+    const list = plState.matches;
+    const total = list.length;
+    const wins = list.filter((m) => m.win);
+    const losses = total - wins.length;
+    const wr = total > 0 ? (wins.length / total) * 100 : 0;
+    const fastestWin = wins.filter((m) => m.duration >= 600).reduce((best, m) => (!best || m.duration < best.duration ? m : best), null);
+    const maxHeal = list.reduce((mx, m) => Math.max(mx, m.hero_healing || 0), 0);
+    const maxGpm = list.reduce((mx, m) => Math.max(mx, m.gpm || 0), 0);
+    const d1Count = new Set([...Object.keys(plState.d1ById), ...plState.d1Runs.map((r) => String(r.match_id))]).size;
+
+    const byHero = {};
+    list.forEach((m) => {
+      if (!byHero[m.slug]) byHero[m.slug] = { slug: m.slug, games: 0, wins: 0, fastest: 0 };
+      const b = byHero[m.slug];
+      b.games++;
+      if (m.win) {
+        b.wins++;
+        if (m.duration >= 600 && (!b.fastest || m.duration < b.fastest)) b.fastest = m.duration;
+      }
+    });
+    const favHeroes = Object.values(byHero)
+      .sort((a, b) => b.games - a.games || b.wins - a.wins)
+      .slice(0, 8);
+
+    return { total, winCount: wins.length, losses, wr, fastestWin, maxHeal, maxGpm, d1Count, favHeroes };
+  }
+
+  function renderPlayerDOM() {
+    if (!plContainer) return;
+    const st = computePlayerStats();
+    const prof = (plState.profile && plState.profile.profile) || null;
+    const pName = prof ? (DC.cleanName(prof.personaname) || `玩家 #${plState.accountId}`) : (plState.accountId ? `玩家 #${plState.accountId}` : '');
+    const rankTier = plState.profile && plState.profile.rank_tier;
+
+    const filteredMatches = plState.matches
+      .filter((m) => plState.filterResult === 'all' || (plState.filterResult === 'win' ? m.win : !m.win))
+      .filter((m) => !plState.filterHero || m.slug === plState.filterHero);
+
+    const playedHeroSlugs = [...new Set(plState.matches.map((m) => m.slug))];
+
+    plContainer.innerHTML = `
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">PERSONAL DOSSIER · ZERO-QUOTA BROWSER-DIRECT LOOKUP</div>
+          <h1 class="section-title">个人迷乱奇境战绩查询 · Steam 好友码 / 昵称</h1>
+          <p class="section-sub">浏览器直连 OpenDota 实时拉取最近 200 场迷乱奇境战绩，自动叠加 Cloudflare D1 深度 Boss 伤/难度标签，胜局一键推送上榜。</p>
+        </div>
+      </div>
+
+      <!-- Hero Search Deck -->
+      <div class="theater-frame pl-search-deck">
+        <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+          <strong class="display-title text-gold-bright" style="font-size:15.5px">🔎 输入 Dota 2 好友码 (32位) · Steam64 ID (17位 / 主页链接) · 玩家昵称</strong>
+          <span class="tag-pill text-emerald">直连免配额 · 自动识别格式</span>
+        </div>
+        <div class="pl-search-row">
+          <input type="search" id="pl-search-input" class="dc-input" value="${DC.esc(plState.query)}" placeholder="例如：359749304、76561198320015032、steamcommunity.com/profiles/... 或昵称" style="flex:1;min-width:250px;height:40px;font-size:14px">
+          <button type="button" class="btn-gold" id="pl-search-btn" style="height:40px"${plState.loading || plState.searchingNick ? ' disabled' : ''}>
+            ${plState.loading || plState.searchingNick ? '⏳ 查询中…' : '🔍 立即查询战绩'}
+          </button>
+        </div>
+        <div class="flex-wrap" style="margin-top:11px">
+          <span class="text-muted" style="font-size:12px">⚡ 1 键体验真实活跃玩家：</span>
+          ${DEMO_PLAYERS.map((d) => `<button type="button" class="pill-tab${plState.accountId === d.id ? ' is-active' : ''}" data-pl-demo="${d.id}">${DC.esc(d.label)}</button>`).join('')}
+        </div>
+
+        ${plState.searchCandidates.length ? `
+          <div style="margin-top:14px">
+            <div class="text-gold" style="font-size:12px;font-weight:700;margin-bottom:6px">找到以下匹配昵称的玩家，点击查看战绩：</div>
+            <div class="pl-dropdown">
+              ${plState.searchCandidates.map((c) => `
+                <button type="button" class="pl-cand-btn" data-pl-pick="${DC.esc(c.account_id)}">
+                  <img src="${DC.esc(c.avatarfull || 'art/brand/emblem_act2.webp')}" alt="" loading="lazy">
+                  <div style="min-width:0;flex:1">
+                    <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(DC.cleanName(c.personaname) || `#${c.account_id}`)}</div>
+                    <div class="text-muted tabular" style="font-size:11px">好友码 #${DC.esc(c.account_id)}</div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+
+      ${plState.notice ? `
+        <div class="pl-notice-banner ${plState.noticeKind === 'info' ? 'is-info' : 'is-amber'}" role="status">
+          <span aria-hidden="true">${plState.noticeKind === 'info' ? 'ℹ️' : '⚡'}</span>
+          <span>${DC.esc(plState.notice)}</span>
+        </div>
+      ` : ''}
+
+      ${plState.error ? `<div class="error-state" style="margin-bottom:16px">${DC.esc(plState.error)}</div>` : ''}
+
+      ${plState.loading ? `
+        <div class="theater-frame card-pad">
+          <div class="flex-row" style="margin-bottom:16px">
+            <div class="skeleton-pulse" style="width:68px;height:68px;border-radius:14px"></div>
+            <div style="flex:1">
+              <div class="skeleton-pulse" style="height:22px;width:220px;margin-bottom:8px"></div>
+              <div class="skeleton-pulse" style="height:14px;width:320px"></div>
+            </div>
+          </div>
+          <div class="kpi-grid">
+            <div class="skeleton-pulse" style="height:76px"></div>
+            <div class="skeleton-pulse" style="height:76px"></div>
+            <div class="skeleton-pulse" style="height:76px"></div>
+            <div class="skeleton-pulse" style="height:76px"></div>
+          </div>
+        </div>
+      ` : !plState.accountId ? `
+        <div class="empty-state theater-frame">
+          <h2 class="display-title text-gold-bright" style="font-size:20px;margin-bottom:8px">输入你的 Steam 好友码或点击上方示例玩家</h2>
+          <p class="text-dim" style="max-width:560px;margin:0 auto">支持在 Dota 2 个人资料中复制的 32 位好友码（如 <code class="text-gold">359749304</code>）、17 位 Steam64 ID 或直接搜索昵称，自动解析你所有的迷乱奇境英雄胜率、最终 6 格出装并一键推送上榜。</p>
+        </div>
+      ` : `
+        <!-- Profile Header -->
+        <div class="theater-frame pl-profile-head">
+          <div class="flex-row" style="gap:14px">
+            <img class="pl-avatar" src="${DC.esc((prof && prof.avatarfull) || 'art/brand/emblem_act2.webp')}" alt="${DC.esc(pName)}">
+            <div>
+              <div class="flex-wrap" style="gap:8px">
+                <h2 class="display-title text-gold-bright" style="font-size:22px">${DC.esc(pName)}</h2>
+                <span class="tag-pill text-gold tabular">ID #${DC.esc(plState.accountId)}</span>
+                ${rankTier ? `<span class="tag-pill text-cyan">${DC.esc(formatRankTier(rankTier))}</span>` : ''}
+              </div>
+              <div class="flex-wrap" style="margin-top:8px">
+                ${prof && prof.profileurl ? `<a href="${DC.esc(prof.profileurl)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">Steam 主页 ↗</a>` : ''}
+                <a href="https://www.opendota.com/players/${DC.esc(plState.accountId)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">OpenDota ↗</a>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn-gold btn-sm" id="pl-refresh-btn">🔄 刷新战绩</button>
+        </div>
+
+        <!-- 6 Personal KPIs -->
+        <div class="pl-kpi-6">
+          <div class="kpi-card">
+            <span class="kpi-label">迷乱总场次</span>
+            <span class="kpi-value">${DC.fmtNum(st.total)}</span>
+            <span class="kpi-sub">${(plState.sourceMode === 'd1_fallback' || plState.sourceMode === 'd1_private') ? 'Cloudflare D1 实测收录' : 'OpenDota + D1 融合检索'}</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">胜 / 负 (真实胜率)</span>
+            <span class="kpi-value" style="color:${st.wr >= 55 ? 'var(--emerald)' : st.wr >= 40 ? 'var(--gold-bright)' : 'var(--crimson-bright)'}">${st.total ? `${st.wr.toFixed(1)}%` : '—'}</span>
+            <span class="kpi-sub">${st.winCount} 胜 / ${st.losses} 负</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">最快通关时间</span>
+            <span class="kpi-value">${st.fastestWin ? DC.fmtTime(st.fastestWin.duration) : '—'}</span>
+            <span class="kpi-sub">${st.fastestWin && DC.heroBySlug[st.fastestWin.slug] ? DC.esc(DC.heroBySlug[st.fastestWin.slug].cn) : '暂无胜局'}</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">最高单局治疗</span>
+            <span class="kpi-value nw-nowrap" style="color:var(--emerald)">${st.maxHeal > 0 ? DC.fmtCompact(st.maxHeal) : '—'}</span>
+            <span class="kpi-sub">单局 hero_healing</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">最高 GPM</span>
+            <span class="kpi-value">${st.maxGpm > 0 ? DC.fmtNum(st.maxGpm) : '—'}</span>
+            <span class="kpi-sub">单局最高刷钱速率</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">已入库深度战绩</span>
+            <span class="kpi-value" style="color:var(--cyan)">${DC.fmtNum(st.d1Count)}</span>
+            <span class="kpi-sub">Cloudflare D1 已收录</span>
+          </div>
+        </div>
+
+        <!-- Favorite Midway Heroes Strip -->
+        ${st.favHeroes.length ? `
+          <div style="margin-bottom:18px">
+            <div class="flex-between" style="margin-bottom:10px">
+              <strong class="display-title text-gold-bright" style="font-size:15px">⭐ 最常使用迷乱英雄（Top ${st.favHeroes.length} · 点击按英雄筛选对局）</strong>
+              ${plState.filterHero ? '<button type="button" class="btn-ghost btn-xs" data-pl-clear-hero>清除英雄筛选</button>' : ''}
+            </div>
+            <div class="pl-fav-grid">
+              ${st.favHeroes.map((fh) => {
+                const h = DC.heroBySlug[fh.slug];
+                if (!h) return '';
+                const wr = fh.games > 0 ? (fh.wins / fh.games) * 100 : 0;
+                const wrCls = wr >= 60 ? 'wr-high' : wr >= 45 ? 'wr-mid' : 'wr-low';
+                const active = plState.filterHero === fh.slug;
+                const heroCardImg = h.vert_icon || h.icon;
+                return `
+                  <button type="button" class="hero-card-v${active ? ' is-active' : ''}" data-pl-fhero="${DC.esc(fh.slug)}" ${DC.tipAttrs('hero', fh.slug)}>
+                    ${heroCardImg ? `<img class="hcv-img" src="${DC.esc(heroCardImg)}" alt="${DC.esc(h.cn)}" loading="lazy">` : ''}
+                    <div class="hcv-vignette"></div>
+                    <div class="hcv-top">
+                      <span class="wr-pill ${wrCls}">${wr.toFixed(0)}%</span>
+                      <span class="unlock-badge is-cog">${fh.games}场</span>
+                    </div>
+                    <div class="hcv-bottom">
+                      <div class="hcv-name">${DC.nameHtml(h)}</div>
+                      <div class="hcv-meta">
+                        <span class="text-emerald">${fh.wins}W-${fh.games - fh.wins}L</span>
+                        <span class="text-gold">${fh.fastest ? DC.fmtTime(fh.fastest) : '—'}</span>
+                      </div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Filterable Match History Table -->
+        <div class="filter-bar">
+          <div class="pill-tabs">
+            ${[
+              ['all', `全部 (${st.total})`],
+              ['win', `仅胜局 (${st.winCount})`],
+              ['loss', `仅败局 (${st.losses})`],
+            ].map(([k, lbl]) => `<button type="button" class="pill-tab${plState.filterResult === k ? ' is-active' : ''}" data-pl-res="${k}">${lbl}</button>`).join('')}
+          </div>
+          <select id="pl-hero-sel" class="dc-select">
+            <option value="">全部已玩英雄 (${playedHeroSlugs.length})</option>
+            ${playedHeroSlugs.map((slug) => {
+              const h = DC.heroBySlug[slug];
+              return `<option value="${DC.esc(slug)}"${plState.filterHero === slug ? ' selected' : ''}>${DC.esc(h ? h.cn : slug)}</option>`;
+            }).join('')}
+          </select>
+          <span class="tag-pill text-gold tabular" style="margin-left:auto">当前显示 ${filteredMatches.length} 场</span>
+        </div>
+
+        ${!filteredMatches.length ? `
+          <div class="empty-state">
+            ${plState.matches.length ? '当前筛选下无匹配对局。' : '未在 OpenDota 公开接口查到该玩家的迷乱奇境比赛记录（请确认游戏内已勾选「公开比赛数据」）。'}
+          </div>
+        ` : `
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:68px">胜负</th>
+                  <th>英雄 / 等级</th>
+                  <th>时长 / 时间</th>
+                  <th>数据（死 / 刀 / GPM / 奶）</th>
+                  <th>6 格终局出装</th>
+                  <th style="text-align:right">榜单状态 / 操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredMatches.map((m) => {
+                  const h = DC.heroBySlug[m.slug];
+                  const d1 = plState.d1ById[m.match_id];
+                  const isPushing = plState.pushingId === m.match_id;
+                  const itemsHtml = m.items.length
+                    ? `<div class="pl-item-row">${m.items.map((iid) => {
+                      const it = DC.itemById[iid];
+                      if (it && it.icon) {
+                        return `<img class="pl-item-ico" src="${DC.esc(it.icon)}" alt="${DC.esc(it.cn)}" loading="lazy" data-open-recipe="${DC.esc(it.id)}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', it.id)}>`;
+                      }
+                      const ent = DC.entryById[iid];
+                      if (ent && ent.icon) {
+                        return `<img class="pl-item-ico" src="${DC.esc(ent.icon)}" alt="${DC.esc(ent.title)}" loading="lazy" ${DC.tipAttrs('entry', ent.id)}>`;
+                      }
+                      return '';
+                    }).join('')}</div>`
+                    : '<span class="text-muted" style="font-size:11.5px">—</span>';
+
+                  let actionHtml = '<span class="text-muted" style="font-size:11.5px">未通关</span>';
+                  if (d1) {
+                    const diffTxt = Number(d1.difficulty) > 0
+                      ? `难 ${d1.difficulty}`
+                      : (d1.estTier || (d1.parsed ? '已深解析' : '已上榜'));
+                    const bossVal = Number(m.rawBossDmg || d1.totalBossDmg || 0);
+                    const bossTxt = bossVal > 0 ? ` · Boss ${DC.fmtCompact(bossVal)}` : '';
+                    actionHtml = `
+                      <div class="flex-row" style="justify-content:flex-end;gap:6px;flex-wrap:nowrap">
+                        <span class="gem-badge-stat nw-nowrap">${DC.esc(diffTxt)}${DC.esc(bossTxt)}</span>
+                        <button type="button" class="btn-ghost btn-xs" style="white-space:nowrap" data-pl-open-run="${DC.esc(m.match_id)}">战报详情 →</button>
+                      </div>
+                    `;
+                  } else if (m.win) {
+                    actionHtml = `
+                      <button type="button" class="btn-gold btn-xs" style="white-space:nowrap" data-pl-push="${DC.esc(m.match_id)}"${isPushing ? ' disabled' : ''}>
+                        ${isPushing ? '⏳ 推送中…' : '🚀 推送上榜'}
+                      </button>
+                    `;
+                  }
+
+                  return `
+                    <tr>
+                      <td><span class="pl-win-pill ${m.win ? 'is-win' : 'is-loss'}">${m.win ? '胜' : '负'}</span></td>
+                      <td>
+                        <div class="flex-row" style="gap:8px">
+                          ${h && h.icon ? `<img class="lb-hero-ava" src="${DC.esc(h.icon)}" alt="" loading="lazy" ${DC.tipAttrs('hero', h.slug)}>` : ''}
+                          <div>
+                            <div style="font-weight:700">${h ? DC.nameHtml(h) : DC.esc(m.slug)}</div>
+                            <div style="font-size:11px;color:var(--text-muted)">Lv.${m.level || '—'} · #${DC.esc(m.match_id)}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="tabular nw-nowrap" style="font-weight:700;color:var(--gold-bright)">${DC.fmtTime(m.duration)}</div>
+                        <div style="font-size:11px;color:var(--text-muted)">${DC.timeAgo(m.start_time)}</div>
+                      </td>
+                      <td class="tabular" style="font-size:12px">
+                        <span class="text-crimson nw-nowrap">${m.deaths}死</span> · <span class="nw-nowrap">${DC.fmtNum(m.last_hits)}刀</span> · <span class="text-gold nw-nowrap">${m.gpm ? `${m.gpm}G` : '—'}</span>
+                        ${m.hero_healing > 0 ? `<div class="nw-nowrap" style="font-size:11px;color:var(--emerald)">治疗 ${DC.fmtCompact(m.hero_healing)}</div>` : ''}
+                      </td>
+                      <td>${itemsHtml}</td>
+                      <td style="text-align:right">${actionHtml}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      `}
+    `;
+
+    bindPlayerEvents();
+  }
+
+  function bindPlayerEvents() {
+    if (!plContainer) return;
+    const inp = plContainer.querySelector('#pl-search-input');
+    if (inp) {
+      inp.addEventListener('input', () => { plState.query = inp.value; });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); lookupPlayerByQuery(inp.value); }
+      });
+    }
+    const sbtn = plContainer.querySelector('#pl-search-btn');
+    if (sbtn) {
+      sbtn.addEventListener('click', () => lookupPlayerByQuery(inp ? inp.value : plState.query));
+    }
+    const rbtn = plContainer.querySelector('#pl-refresh-btn');
+    if (rbtn && plState.accountId) {
+      rbtn.addEventListener('click', () => loadPlayerProfile(plState.accountId, true));
+    }
+    const hsel = plContainer.querySelector('#pl-hero-sel');
+    if (hsel) {
+      hsel.addEventListener('change', () => {
+        plState.filterHero = hsel.value;
+        renderPlayerDOM();
+      });
+    }
+
+    plContainer.onclick = (e) => {
+      const target = e.target;
+      if (!target || !target.closest) return;
+
+      const demo = target.closest('[data-pl-demo]');
+      if (demo) {
+        const aid = demo.getAttribute('data-pl-demo');
+        if (aid) {
+          window.history.replaceState(null, '', `#/player/${aid}`);
+          loadPlayerProfile(aid, true);
+        }
+        return;
+      }
+
+      const pick = target.closest('[data-pl-pick]');
+      if (pick) {
+        const aid = pick.getAttribute('data-pl-pick');
+        if (aid) {
+          window.history.replaceState(null, '', `#/player/${aid}`);
+          loadPlayerProfile(aid, true);
+        }
+        return;
+      }
+
+      const fhero = target.closest('[data-pl-fhero]');
+      if (fhero) {
+        const slug = fhero.getAttribute('data-pl-fhero');
+        plState.filterHero = plState.filterHero === slug ? '' : slug;
+        renderPlayerDOM();
+        return;
+      }
+
+      if (target.closest('[data-pl-clear-hero]')) {
+        plState.filterHero = '';
+        renderPlayerDOM();
+        return;
+      }
+
+      const resBtn = target.closest('[data-pl-res]');
+      if (resBtn) {
+        plState.filterResult = resBtn.getAttribute('data-pl-res') || 'all';
+        renderPlayerDOM();
+        return;
+      }
+
+      const openRun = target.closest('[data-pl-open-run]');
+      if (openRun) {
+        const mid = openRun.getAttribute('data-pl-open-run');
+        if (mid) openRunReportById(mid, plState.accountId);
+        return;
+      }
+
+      const pushBtn = target.closest('[data-pl-push]');
+      if (pushBtn && !pushBtn.disabled) {
+        const mid = pushBtn.getAttribute('data-pl-push');
+        if (mid) pushPlayerMatchToLeaderboard(mid);
+      }
+    };
+  }
+
+  function renderPlayerView(container, params) {
+    injectStyles();
+    plContainer = container;
+
+    const paramId = params && (params.id || params.arg);
+    if (paramId) {
+      const aid = parseSteamAccountId(paramId);
+      if (aid && aid !== plState.accountId) {
+        loadPlayerProfile(aid);
+        return;
+      }
+    }
+    renderPlayerDOM();
+  }
+
+  // Refresh Champions Hall speedrun card when /api/meta arrives
+  window.addEventListener('dc:meta-ready', () => {
+    if (lbContainer && DC.state.route === 'leaderboard') {
+      renderLeaderboardDOM();
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // Register Views & Expose Shared Helpers on window.DC
+  // --------------------------------------------------------------------------
+  if (window.DC) {
+    DC.resolveNumericItemKey = resolveNumericItemKey;
+    DC.openRunReport = openRunReport;
+    DC.openRunReportById = openRunReportById;
+    DC.registerView('leaderboard', renderLeaderboardView);
+    DC.registerView('player', renderPlayerView);
+  }
+})();
