@@ -1213,7 +1213,7 @@
       items: getHeroTopItems(slug).filter((ti) => DC.itemById[ti.key]).slice(0, 8),
       isReplay: false,
       picks: 0,
-      scopeLabel: '全难度混合（难1–难25 含胜负）出装',
+      scopeLabel: '全难度混合（难1–难50+ 含胜负）出装',
     };
   }
 

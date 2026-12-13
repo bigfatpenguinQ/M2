@@ -1927,7 +1927,7 @@
           <input type="text" id="lb-imp-id" class="dc-input" value="${DC.esc(lbState.importMatchId)}" placeholder="输入 Dota 2 对局号 Match ID（如 9139059019）" style="flex:1;min-width:220px" inputmode="numeric">
           <select id="lb-imp-diff" class="dc-select" style="min-width:170px">
             <option value="">自动识别 (待录像校验)</option>
-            ${Array.from({ length: 25 }, (_, i) => {
+            ${Array.from({ length: 50 }, (_, i) => {
               const d = i + 1;
               return `<option value="${d}"${String(lbState.importDiff) === String(d) ? ' selected' : ''}>难 ${d}</option>`;
             }).join('')}

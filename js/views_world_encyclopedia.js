@@ -1467,9 +1467,9 @@
 
         <div class="econ-sim-grid">
           <div class="econ-field">
-            <label for="sim-diff">目标难度（难 1–难 25）</label>
+            <label for="sim-diff">目标难度（难 1–难 50）</label>
             <select id="sim-diff" class="dc-select" data-econ-ctrl="simDiff">
-              ${Array.from({ length: 25 }, (_, i) => i + 1).map((n) => `<option value="${n}"${bossState.simDiff === n ? ' selected' : ''}>${getDifficultyName(n)} (升格 ${n - 1})</option>`).join('')}
+              ${Array.from({ length: 50 }, (_, i) => i + 1).map((n) => `<option value="${n}"${bossState.simDiff === n ? ' selected' : ''}>${getDifficultyName(n)} (升格 ${n - 1})</option>`).join('')}
             </select>
           </div>
           <div class="econ-field">
