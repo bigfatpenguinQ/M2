@@ -1,0 +1,1818 @@
+#!/usr/bin/env python3
+"""
+Midway of Madness 100,000-Match Replay-Verified Snowball Harvester.
+
+Works identically on macOS and GitHub Actions Ubuntu runners:
+1. Stateless startup sync from Worker (/api/export/verified + /api/crawler/high-diff-seeds).
+2. Dual candidate discovery capturing BOTH Wins & Losses:
+   - High-Diff 2-Hop Social Graph (/api/players/{aid}/matches) starting from 难21..难7 players
+     plus live mid-run 2-hop teammate expansion when new 难8+ matches are found.
+   - Balanced All-Difficulty Sampling (/api/explorer on public_matches, game_mode=19, 4-player).
+3. Polite rate-limited OpenDota hydration + 12-thread parallel `dem_diff` (HTTP 206 + zstd)
+   extracting exact official Valve difficulty (难1..难25 = m_nCustomGameDifficulty + 1),
+   true-Boss-only damage (strict 9-boss whitelist), and 4-player items.
+4. Incremental batch ingestion to D1 every 40 verified matches via POST /api/ingest/verified-batch.
+5. Full 100k-scale per-difficulty Win/Loss meta recomputation (`by_difficulty` & `verified_progress`)
+   pushed via POST /api/meta/put-snapshot.
+"""
+
+import argparse
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parent.parent
+MAPS_JS = REPO_ROOT / "cf_worker" / "src" / "maps.js"
+LOCAL_REPLAY_DIR = Path(os.environ.get("DOTA_REPLAY_DIR", "")) if os.environ.get("DOTA_REPLAY_DIR") else Path("/nonexistent_local_replays")
+
+OD_BASE = "https://api.opendota.com/api"
+OD_HDR = {"User-Agent": "dota2midway-snowball100k/1.0 (polite-rate-limited; replay-verified)"}
+MIN_MIDWAY_MATCH_ID = 9000000000
+# Dec 10, 2026 00:00:00 UTC — post-patch when 难6..难25 unlocked & Valve .dem replays are live
+DEFAULT_MIN_START_TIME = 1796860800
+TARGET_VERIFIED_MATCHES = 100000
+
+# Strict 9-boss whitelist (NEVER box_clown, summon_box, orbit_shield, or minions!)
+TRUE_BOSS_UNITS = {
+    "npc_dota_boss_cogliacci",
+    "npc_dota_boss_aghanim",
+    "npc_dota_lich_automaton",
+    "npc_dota_tidehunter_automaton",
+    "npc_dota_pugna_automaton",
+    "npc_dota_morphling_automaton",
+    "npc_dota_axe_automaton",
+    "npc_dota_sven_automaton",
+    "npc_dota_life_stealer_automaton",
+}
+
+IGNORED_META_ITEMS = {
+    "",
+    "item_ability_base",
+    "item_dark_carnival_souvenir_activator",
+    "item_dark_carnival_health_potion",
+    "item_dark_carnival_mana_potion",
+    "item_dark_carnival_fragile_egg",
+    "item_dark_carnival_huge_stuffed_animal",
+    "item_dark_carnival_tome_of_aghanim",
+    "item_dark_carnival_scroll_of_aghanim",
+    "item_tpscroll",
+    "item_tango",
+    "item_tango_single",
+    "item_flask",
+    "item_clarity",
+    "item_enchanted_mango",
+    "item_faerie_fire",
+    "item_branches",
+    "item_dust",
+    "item_smoke_of_deceit",
+    "item_ward_observer",
+    "item_ward_sentry",
+    "item_ward_dispenser",
+    "item_aegis",
+    "item_cheese",
+    "item_refresher_shard",
+    "item_infused_raindrop",
+    "item_blood_grenade",
+}
+
+
+def load_maps():
+    txt = MAPS_JS.read_text(encoding="utf-8")
+    m_hero = re.search(r"export const HERO_ID_TO_SLUG = (\{.*?\});", txt, re.S)
+    m_item = re.search(r"export const ITEM_ID_TO_KEY = (\{.*?\});", txt, re.S)
+    hero_map = {int(k): v for k, v in json.loads(m_hero.group(1)).items()}
+    item_map = {int(k): v for k, v in json.loads(m_item.group(1)).items()}
+    return hero_map, item_map
+
+
+HERO_ID_TO_SLUG, ITEM_ID_TO_KEY = load_maps()
+
+
+def normalize_item_key(raw_id):
+    if raw_id is None:
+        return ""
+    if isinstance(raw_id, str) and raw_id.startswith("item_"):
+        k = raw_id.strip()
+        if k in ("item_dark_carnival_souvenir_activator", "item_ability_base"):
+            return ""
+        return k
+    try:
+        n = int(raw_id)
+    except (TypeError, ValueError):
+        return ""
+    if n <= 0:
+        return ""
+    k = ITEM_ID_TO_KEY.get(n, "")
+    if not k or k in ("item_dark_carnival_souvenir_activator", "item_ability_base"):
+        return ""
+    return k
+
+
+def sanitize_player_name(raw, fallback="匿名玩家"):
+    if not raw or not isinstance(raw, str):
+        return fallback
+    s = html.unescape(raw)
+    s = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", s)
+    if re.match(r"^<\s*blank\s*>$", s.strip(), re.I):
+        return fallback
+    s = re.sub(r"[<>]", "", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    if not s or re.match(r"^blank$", s, re.I):
+        return fallback
+    return s[:32]
+
+
+class WorkerClient:
+    def __init__(self, base_url: str, secret: str):
+        self.base_url = base_url.rstrip("/")
+        self.secret = secret
+
+    def _req(self, method: str, path: str, body=None, timeout=60):
+        url = f"{self.base_url}{path}"
+        headers = {
+            "User-Agent": "dota2midway-snowball100k/1.0",
+            "X-Ingest-Secret": self.secret,
+        }
+        data = None
+        if body is not None:
+            data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+
+        last_err = None
+        for attempt in range(4):
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    return json.loads(r.read().decode("utf-8"))
+            except urllib.error.HTTPError as e:
+                err_txt = ""
+                try:
+                    err_txt = e.read().decode("utf-8", errors="ignore")[:300]
+                except Exception:
+                    pass
+                last_err = f"HTTP {e.code}: {err_txt}"
+                if e.code in (400, 401, 403, 404):
+                    raise RuntimeError(f"Worker {method} {path} failed: {last_err}")
+                time.sleep(2 * (attempt + 1))
+            except Exception as e:
+                last_err = str(e)
+                time.sleep(2 * (attempt + 1))
+        raise RuntimeError(f"Worker {method} {path} failed after retries: {last_err}")
+
+    def export_all_verified(self):
+        verified = {}
+        offset = 0
+        limit = 5000
+        while True:
+            res = self._req("GET", f"/api/export/verified?offset={offset}&limit={limit}", timeout=60)
+            rows = res.get("rows") or []
+            for row in rows:
+                mid = str(row.get("match_id") or "")
+                if mid:
+                    verified[mid] = row
+            if not res.get("has_more") or not rows:
+                break
+            offset += len(rows)
+        return verified
+
+    def get_high_diff_seeds(self, limit=200):
+        return self._req("GET", f"/api/crawler/high-diff-seeds?limit={limit}", timeout=30)
+
+    def ingest_batch(self, verified_matches, runs, player_items, crawler_accounts):
+        if not (verified_matches or runs or player_items or crawler_accounts):
+            return {"ok": True, "ingested": {}}
+        return self._req(
+            "POST",
+            "/api/ingest/verified-batch",
+            body={
+                "verified_matches": verified_matches,
+                "runs": runs,
+                "player_items": player_items,
+                "crawler_accounts": crawler_accounts,
+            },
+            timeout=60,
+        )
+
+    def put_snapshot(self, key: str, payload: dict, sample_matches: int):
+        return self._req(
+            "POST",
+            "/api/meta/put-snapshot",
+            body={
+                "key": key,
+                "payload": payload,
+                "sample_matches": int(sample_matches),
+            },
+            timeout=60,
+        )
+
+
+class PoliteODClient:
+    def __init__(self, max_calls=800, min_day_reserve=40, min_interval=1.05):
+        self.max_calls = max_calls
+        self.min_day_reserve = min_day_reserve
+        self.min_interval = min_interval
+        self.last_call = 0.0
+        self.rem_min = 60
+        self.rem_day = 3000
+        self.calls = 0
+        self.stop_reason = ""
+
+    def can_call(self):
+        if self.calls >= self.max_calls:
+            self.stop_reason = f"MAX_CALLS ({self.calls}/{self.max_calls})"
+            return False
+        if self.rem_day <= self.min_day_reserve:
+            self.stop_reason = f"DAY_LIMIT (rem_day={self.rem_day} <= {self.min_day_reserve})"
+            return False
+        return True
+
+    def post_parse_request(self, match_id: str, timeout=8):
+        if not self.can_call():
+            return False
+        if self.rem_min <= 3:
+            time.sleep(12)
+            self.rem_min = 30
+        dt = time.time() - self.last_call
+        if dt < self.min_interval:
+            time.sleep(self.min_interval - dt)
+        self.last_call = time.time()
+        req = urllib.request.Request(f"{OD_BASE}/request/{match_id}", data=b"", headers=OD_HDR, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                self.calls += 1
+                rm = r.headers.get("X-Rate-Limit-Remaining-Minute")
+                rd = r.headers.get("X-Rate-Limit-Remaining-Day")
+                if rm is not None:
+                    self.rem_min = int(rm)
+                if rd is not None:
+                    self.rem_day = int(rd)
+                return True
+        except Exception:
+            return False
+
+    def get_json(self, path, timeout=22):
+        if not self.can_call():
+            return None, self.stop_reason
+        for attempt in range(4):
+            if self.rem_min <= 3:
+                print(f"  [OD] Minute quota low (rem_min={self.rem_min}), sleeping 12s...", flush=True)
+                time.sleep(12)
+                self.rem_min = 30
+            dt = time.time() - self.last_call
+            if dt < self.min_interval:
+                time.sleep(self.min_interval - dt)
+            self.last_call = time.time()
+            req = urllib.request.Request(f"{OD_BASE}{path}", headers=OD_HDR)
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    self.calls += 1
+                    rm = r.headers.get("X-Rate-Limit-Remaining-Minute")
+                    rd = r.headers.get("X-Rate-Limit-Remaining-Day")
+                    if rm is not None:
+                        try:
+                            self.rem_min = int(rm)
+                        except ValueError:
+                            pass
+                    if rd is not None:
+                        try:
+                            self.rem_day = int(rd)
+                        except ValueError:
+                            pass
+                    return json.loads(r.read().decode("utf-8")), "OK"
+            except urllib.error.HTTPError as e:
+                rm = e.headers.get("X-Rate-Limit-Remaining-Minute") if e.headers else None
+                rd = e.headers.get("X-Rate-Limit-Remaining-Day") if e.headers else None
+                if rm is not None:
+                    try:
+                        self.rem_min = int(rm)
+                    except ValueError:
+                        pass
+                if rd is not None:
+                    try:
+                        self.rem_day = int(rd)
+                    except ValueError:
+                        pass
+                if e.code == 429:
+                    if self.rem_day <= self.min_day_reserve:
+                        self.stop_reason = f"DAY_LIMIT_429 (rem_day={self.rem_day})"
+                        return None, self.stop_reason
+                    wait = 15 * (attempt + 1)
+                    print(
+                        f"  [OD 429] backing off {wait}s (rem_min={self.rem_min}, rem_day={self.rem_day})...",
+                        flush=True,
+                    )
+                    time.sleep(wait)
+                    continue
+                if e.code == 404:
+                    return None, "404"
+                return None, f"HTTP_{e.code}"
+            except Exception as e:
+                if attempt == 3:
+                    return None, str(e)
+                time.sleep(2 * (attempt + 1))
+        return None, "RETRY_EXHAUSTED"
+
+
+def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str):
+    """Extract exact official Valve difficulty (1..25) via dem_diff (HTTP 206 + zstd)."""
+    if LOCAL_REPLAY_DIR.exists():
+        local_fp = LOCAL_REPLAY_DIR / f"{match_id}.dem"
+        if local_fp.exists():
+            try:
+                p = subprocess.run([str(dem_diff_bin), str(local_fp)], capture_output=True, text=True, timeout=15)
+                if p.returncode == 0 and p.stdout.strip():
+                    d = json.loads(p.stdout.strip())
+                    if d.get("ok") and int(d.get("game_mode", 19)) == 19 and int(d.get("difficulty", 0)) >= 1:
+                        return d
+            except Exception:
+                pass
+
+    if not replay_url:
+        return {"ok": False, "error": "no_replay_url"}
+
+    for rng in ("0-650000", "0-2000000"):
+        cmd = (
+            f'curl -sS -f -m 18 --range {rng} "{replay_url}" '
+            f'| zstd -dc 2>/dev/null '
+            f'| "{dem_diff_bin}"'
+        )
+        try:
+            p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=25)
+            out = (p.stdout or "").strip()
+            if out:
+                d = json.loads(out)
+                if d.get("ok") and int(d.get("difficulty", 0)) >= 1:
+                    if int(d.get("game_mode", 19)) == 19:
+                        return d
+                    return {"ok": False, "error": f"wrong_game_mode_{d.get('game_mode')}"}
+        except Exception:
+            pass
+    return {"ok": False, "error": "dem_diff_failed"}
+
+
+def parse_verified_match(od_match: dict, replay_diff: int):
+    """
+    Parse an OpenDota match (WIN OR LOSS!) into:
+    - verified_match row (compact 100k table)
+    - run row (only when radiant_win == 1, preserving all columns & true-boss whitelist)
+    - player_items rows (all 4 players)
+    - crawler_accounts list (with priority 10 for diff>=8, 5 for diff>=6, 1 otherwise)
+    """
+    if not od_match or not od_match.get("match_id"):
+        return None
+    if replay_diff < 1 or replay_diff > 99:
+        return None
+    players = od_match.get("players") or []
+    if od_match.get("game_mode") != 19 or len(players) != 4:
+        return None
+    dur = int(od_match.get("duration") or 0)
+    if dur < 600 or dur > 14400:
+        return None
+    hero_ids = [int(p.get("hero_id") or 0) for p in players]
+    if any(h not in HERO_ID_TO_SLUG for h in hero_ids):
+        return None
+
+    mid = str(od_match["match_id"])
+    rwin = 1 if od_match.get("radiant_win") else 0
+    parsed = 1 if od_match.get("version") else 0
+    start_time = int(od_match.get("start_time") or int(time.time()))
+    now = int(time.time())
+
+    detected_aghanim = False
+    detected_cogliacci = False
+    team_total_dmg = 0
+    team_boss_dmg = 0
+    team_deaths = 0
+    team_healing = 0
+    account_ids = []
+    rank_tiers = []
+    squad_raw = []
+    compact_items = []
+    player_items_rows = []
+
+    for idx, p in enumerate(players):
+        hid = int(p.get("hero_id") or 0)
+        aid = int(p.get("account_id") or 0)
+        if 0 < aid < 4294967295:
+            account_ids.append(aid)
+        rt = int(p.get("rank_tier") or 0)
+        if rt > 0:
+            rank_tiers.append(rt)
+
+        slug = HERO_ID_TO_SLUG.get(hid, f"hero_{hid}")
+        items = []
+        for i in range(6):
+            k = normalize_item_key(p.get(f"item_{i}"))
+            if k and k not in items:
+                items.append(k)
+        backpack = []
+        for i in range(3):
+            k = normalize_item_key(p.get(f"backpack_{i}"))
+            if k and k not in backpack:
+                backpack.append(k)
+
+        dmg_obj = p.get("damage") if isinstance(p.get("damage"), dict) else {}
+        p_dmg = 0
+        p_boss_dmg = 0
+        for target, val in dmg_obj.items():
+            n = int(val or 0)
+            p_dmg += n
+            low = str(target).lower()
+            if low == "npc_dota_boss_aghanim":
+                detected_aghanim = True
+            elif low == "npc_dota_boss_cogliacci":
+                detected_cogliacci = True
+            if low in TRUE_BOSS_UNITS:
+                p_boss_dmg += n
+        team_total_dmg += p_dmg
+        team_boss_dmg += p_boss_dmg
+
+        deaths = int(p.get("deaths") or 0)
+        last_hits = int(p.get("last_hits") or 0)
+        hero_healing = int(p.get("hero_healing") or 0)
+        level = int(p.get("level") or 0)
+        net_worth = int(p.get("net_worth") or p.get("total_gold") or 0)
+        gpm = int(p.get("gold_per_min") or 0)
+        xpm = int(p.get("xp_per_min") or 0)
+        pslot = int(p.get("player_slot") if p.get("player_slot") is not None else idx)
+        shard = bool(p.get("aghanims_shard"))
+        scepter = bool(p.get("aghanims_scepter"))
+        team_deaths += deaths
+        team_healing += hero_healing
+
+        compact_items.append({"h": hid, "d": deaths, "i": items})
+        player_items_rows.append(
+            {
+                "match_id": mid,
+                "account_id": aid if 0 < aid < 4294967295 else 0,
+                "hero_id": hid,
+                "win": rwin,
+                "duration_sec": dur,
+                "start_time": start_time,
+                "deaths": deaths,
+                "last_hits": last_hits,
+                "hero_healing": hero_healing,
+                "gpm": gpm,
+                "level": level,
+                "parsed": parsed,
+                "items_json": json.dumps(items, ensure_ascii=False),
+            }
+        )
+
+        if rwin:
+            relics = []
+            relic_seen = set()
+
+            def scan_keys(obj):
+                if not isinstance(obj, dict):
+                    return
+                for k in obj.keys():
+                    if "dark_carnival_relic_" in str(k):
+                        kk = k if str(k).startswith("item_") else f"item_{k}"
+                        if kk not in relic_seen:
+                            relic_seen.add(kk)
+                            relics.append(kk)
+
+            scan_keys(p.get("damage_inflictor"))
+            scan_keys(p.get("ability_uses"))
+            scan_keys(p.get("item_uses"))
+            for pl in p.get("purchase_log") or []:
+                if isinstance(pl, dict):
+                    k = str(pl.get("key") or "")
+                    if "dark_carnival_relic_" in k:
+                        kk = k if k.startswith("item_") else f"item_{k}"
+                        if kk not in relic_seen:
+                            relic_seen.add(kk)
+                            relics.append(kk)
+
+            pname = sanitize_player_name(p.get("personaname"), f"玩家{idx + 1}")
+            squad_raw.append(
+                {
+                    "slug": slug,
+                    "hero_id": hid,
+                    "account_id": aid if 0 < aid < 4294967295 else None,
+                    "player_slot": pslot,
+                    "name": pname,
+                    "role": pname,
+                    "isAuthor": idx == 0,
+                    "level": level,
+                    "net_worth": net_worth,
+                    "gpm": gpm,
+                    "xpm": xpm,
+                    "deaths": deaths,
+                    "last_hits": last_hits,
+                    "backpack": backpack,
+                    "shard": shard,
+                    "scepter": scepter,
+                    "rawDmg": p_dmg,
+                    "rawBossDmg": p_boss_dmg,
+                    "rawHealing": hero_healing,
+                    "dmgKeysCount": len(dmg_obj),
+                    "healing": f"{hero_healing:,}",
+                    "kd": f"{last_hits} 击杀 / {deaths} 死",
+                    "items": items,
+                    "souvenirs": relics[:6],
+                }
+            )
+
+    if detected_aghanim:
+        boss_name = "阿哈利姆（隐藏关）"
+    elif detected_cogliacci or rwin:
+        boss_name = "科里奥克奇（木偶王）"
+    else:
+        boss_name = ""
+
+    hero_ids_str = f",{','.join(str(h) for h in hero_ids)},"
+    items_json_str = json.dumps(compact_items, ensure_ascii=False, separators=(",", ":"))
+
+    verified_row = {
+        "match_id": mid,
+        "difficulty": int(replay_diff),
+        "radiant_win": rwin,
+        "duration_sec": dur,
+        "start_time": start_time,
+        "boss_name": boss_name,
+        "total_deaths": team_deaths,
+        "total_boss_dmg": team_boss_dmg,
+        "hero_ids": hero_ids_str,
+        "items_json": items_json_str,
+        "parsed": parsed,
+        "verified_at": now,
+    }
+
+    run_row = None
+    if rwin:
+        others_have_dmg = any(p["player_slot"] != 0 and p["rawDmg"] > 0 for p in squad_raw)
+        squad = []
+        for p in squad_raw:
+            slot0_unparsed = bool(parsed and p["player_slot"] == 0 and p["dmgKeysCount"] == 0 and others_have_dmg)
+            pct = f" ({p['rawDmg'] / team_total_dmg * 100:.1f}%)" if (team_total_dmg > 0 and p["rawDmg"] > 0) else ""
+            bpct = (
+                f" ({p['rawBossDmg'] / team_boss_dmg * 100:.1f}%)"
+                if (team_boss_dmg > 0 and p["rawBossDmg"] > 0)
+                else ""
+            )
+            if slot0_unparsed:
+                td_s = "未记录(槽位0限制)"
+                bd_s = "未记录"
+                aug = f"OpenDota 解析已知限制：1号位(slot=0)伤害明细未上报 · 治疗 {p['healing']} · GPM {p['gpm']}"
+            elif parsed:
+                td_s = f"{p['rawDmg']:,}{pct}" if p["rawDmg"] > 0 else "0"
+                bd_s = f"{p['rawBossDmg']:,}{bpct}" if p["rawBossDmg"] > 0 else "—"
+                aug = f"OpenDota 自动解析：总伤害 {p['rawDmg']:,} · 纯Boss伤 {p['rawBossDmg']:,} · 治疗 {p['healing']}"
+            else:
+                td_s = "等待深度解析"
+                bd_s = "—"
+                aug = f"已核验胜局与 6 格成型装备 · 治疗 {p['healing']} · GPM {p['gpm']}"
+
+            squad.append(
+                {
+                    "slug": p["slug"],
+                    "hero_id": p["hero_id"],
+                    "account_id": p["account_id"],
+                    "player_slot": p["player_slot"],
+                    "name": p["name"],
+                    "role": p["role"],
+                    "isAuthor": p["isAuthor"],
+                    "level": p["level"],
+                    "net_worth": p["net_worth"],
+                    "gpm": p["gpm"],
+                    "xpm": p["xpm"],
+                    "deaths": p["deaths"],
+                    "last_hits": p["last_hits"],
+                    "backpack": p["backpack"],
+                    "shard": p["shard"],
+                    "scepter": p["scepter"],
+                    "slot0_unparsed": slot0_unparsed,
+                    "rawDmg": p["rawDmg"],
+                    "rawBossDmg": p["rawBossDmg"],
+                    "rawHealing": p["rawHealing"],
+                    "totalDmg": td_s,
+                    "bossDmg": bd_s,
+                    "healing": p["healing"],
+                    "kd": p["kd"],
+                    "items": p["items"],
+                    "souvenirs": p["souvenirs"],
+                    "augments": aug,
+                }
+            )
+
+        author = squad[0]["name"] if squad else "实况车队"
+        avg_rt = int(od_match.get("avg_rank_tier") or 0)
+        if not avg_rt and rank_tiers:
+            avg_rt = round(sum(rank_tiers) / len(rank_tiers))
+        run_row = {
+            "match_id": mid,
+            "difficulty": int(replay_diff),
+            "insanity": max(0, int(replay_diff) - 5) if replay_diff >= 6 else 0,
+            "est_tier": "",
+            "boss_name": boss_name or "科里奥克奇（木偶王）",
+            "duration_sec": dur,
+            "boss_time_sec": 0,
+            "start_time": start_time,
+            "total_damage": team_total_dmg,
+            "total_boss_damage": team_boss_dmg,
+            "total_deaths": team_deaths,
+            "total_healing": team_healing,
+            "avg_rank_tier": avg_rt,
+            "cluster": int(od_match.get("cluster") or 0),
+            "radiant_win": 1,
+            "hero_ids": hero_ids_str,
+            "account_ids": f",{','.join(str(a) for a in account_ids)}," if account_ids else "",
+            "title": f"难{replay_diff} · {author} 实况通关",
+            "author": author,
+            "notes": "",
+            "source": "录像定级 · 深度核验" if parsed else "录像定级 · 实况核验",
+            "parsed": parsed,
+            "squad": squad,
+        }
+
+    prio = 10 if replay_diff >= 8 else (5 if replay_diff >= 6 else 1)
+    crawler_accounts = [{"account_id": aid, "priority": prio} for aid in set(account_ids)]
+
+    return {
+        "verified_match": verified_row,
+        "run": run_row,
+        "player_items": player_items_rows,
+        "crawler_accounts": crawler_accounts,
+        "account_ids": list(set(account_ids)),
+    }
+
+
+def _parse_hero_ids(raw: str):
+    out = []
+    for tok in str(raw or "").split(","):
+        if tok.isdigit():
+            h = int(tok)
+            if h in HERO_ID_TO_SLUG:
+                out.append(h)
+    return out
+
+
+def _parse_items_entries(items_json_raw, fallback_hero_ids):
+    """Return list of (hero_id, deaths, items_list) from compact items_json."""
+    try:
+        arr = json.loads(items_json_raw) if isinstance(items_json_raw, str) else items_json_raw
+    except Exception:
+        arr = []
+    if not isinstance(arr, list):
+        return [(h, 0, []) for h in fallback_hero_ids]
+
+    entries = []
+    for idx, elem in enumerate(arr):
+        if isinstance(elem, dict):
+            h = int(elem.get("h") or elem.get("hero_id") or 0)
+            d = int(elem.get("d") or elem.get("deaths") or 0)
+            its = elem.get("i") if isinstance(elem.get("i"), list) else (elem.get("items") or [])
+            if h in HERO_ID_TO_SLUG:
+                entries.append((h, d, its))
+        elif isinstance(elem, list) and idx < len(fallback_hero_ids):
+            entries.append((fallback_hero_ids[idx], 0, elem))
+
+    if not entries and fallback_hero_ids:
+        return [(h, 0, []) for h in fallback_hero_ids]
+    return entries
+
+
+def compute_bucket_stats_wl(matches_list):
+    """Compute full Win/Loss stats for a difficulty bucket or exact difficulty."""
+    if not matches_list:
+        return None
+    total_matches = len(matches_list)
+    wins = 0
+    losses = 0
+    win_dur_sum = 0
+    win_dur_cnt = 0
+    all_dur_sum = 0
+    all_dur_cnt = 0
+    fastest_sec = 999999
+    fastest_match_id = ""
+    deaths_sum = 0
+    boss_dmg_sum = 0
+    boss_dmg_cnt = 0
+    aghanim_count = 0
+
+    hero_stats = {}
+    for hid, slug in HERO_ID_TO_SLUG.items():
+        hero_stats[hid] = {
+            "hero_id": hid,
+            "slug": slug,
+            "games": 0,
+            "wins": 0,
+            "losses": 0,
+            "win_dur_sum": 0,
+            "win_dur_cnt": 0,
+            "deaths_sum": 0,
+            "items_picks": Counter(),
+            "items_wins": Counter(),
+        }
+
+    overall_item_picks = Counter()
+    overall_item_wins = Counter()
+    overall_item_slots = 0
+    comp_stats = defaultdict(
+        lambda: {
+            "games": 0,
+            "wins": 0,
+            "losses": 0,
+            "win_dur_sum": 0,
+            "win_dur_cnt": 0,
+            "fastest": 999999,
+            "fastest_match_id": "",
+        }
+    )
+
+    for m in matches_list:
+        w = 1 if int(m.get("radiant_win") or 0) else 0
+        dur = int(m.get("duration_sec") or 0)
+        if w:
+            wins += 1
+            if dur >= 600:
+                win_dur_sum += dur
+                win_dur_cnt += 1
+                if dur < fastest_sec:
+                    fastest_sec = dur
+                    fastest_match_id = str(m.get("match_id") or "")
+        else:
+            losses += 1
+        if dur >= 600:
+            all_dur_sum += dur
+            all_dur_cnt += 1
+
+        deaths_sum += int(m.get("total_deaths") or 0)
+        bd = int(m.get("total_boss_dmg") or 0)
+        if bd > 0:
+            boss_dmg_sum += bd
+            boss_dmg_cnt += 1
+        if "阿哈利姆" in str(m.get("boss_name") or ""):
+            aghanim_count += 1
+
+        hids = _parse_hero_ids(m.get("hero_ids") or "")
+        entries = _parse_items_entries(m.get("items_json") or "[]", hids)
+        if len(hids) != 4 and len(entries) == 4:
+            hids = [e[0] for e in entries]
+
+        if len(hids) == 4:
+            ck = tuple(sorted(hids))
+            cs = comp_stats[ck]
+            cs["games"] += 1
+            if w:
+                cs["wins"] += 1
+                if dur >= 600:
+                    cs["win_dur_sum"] += dur
+                    cs["win_dur_cnt"] += 1
+                    if dur < cs["fastest"]:
+                        cs["fastest"] = dur
+                        cs["fastest_match_id"] = str(m.get("match_id") or "")
+            else:
+                cs["losses"] += 1
+
+        for hid, p_deaths, items in entries:
+            hs = hero_stats.get(hid)
+            if not hs:
+                continue
+            hs["games"] += 1
+            if w:
+                hs["wins"] += 1
+                if dur >= 600:
+                    hs["win_dur_sum"] += dur
+                    hs["win_dur_cnt"] += 1
+            else:
+                hs["losses"] += 1
+            hs["deaths_sum"] += p_deaths
+            seen_it = set()
+            for it in items:
+                if not it or it in IGNORED_META_ITEMS or str(it).startswith("item_recipe_") or it in seen_it:
+                    continue
+                seen_it.add(it)
+                hs["items_picks"][it] += 1
+                overall_item_picks[it] += 1
+                if w:
+                    hs["items_wins"][it] += 1
+                    overall_item_wins[it] += 1
+            overall_item_slots += 1
+
+    heroes_out = []
+    for hid, hs in hero_stats.items():
+        g = hs["games"]
+        w = hs["wins"]
+        l = hs["losses"]
+        top_items = [
+            {
+                "key": k,
+                "picks": cnt,
+                "wins": hs["items_wins"][k],
+                "win_rate_pct": round(hs["items_wins"][k] / cnt * 100, 1) if cnt > 0 else 0.0,
+                "pickrate": round(cnt / g * 100, 1) if g > 0 else 0.0,
+            }
+            for k, cnt in hs["items_picks"].most_common(6)
+        ]
+        heroes_out.append(
+            {
+                "hero_id": hid,
+                "slug": hs["slug"],
+                "games": g,
+                "wins": w,
+                "losses": l,
+                "win_rate_pct": round(w / g * 100, 1) if g > 0 else 0.0,
+                "picks": g,
+                "pick_rate_pct": round(g / total_matches * 100, 1) if total_matches > 0 else 0.0,
+                "avg_clear_sec": round(hs["win_dur_sum"] / hs["win_dur_cnt"]) if hs["win_dur_cnt"] > 0 else 0,
+                "avg_deaths": round(hs["deaths_sum"] / g, 2) if g > 0 else 0.0,
+                "top_items": top_items,
+            }
+        )
+    # Sort by games DESC (or winrate when tied)
+    heroes_out.sort(key=lambda x: (-x["games"], -x["win_rate_pct"], x["avg_clear_sec"] or 999999))
+
+    comps_out = []
+    for ck, cs in sorted(
+        comp_stats.items(),
+        key=lambda kv: (-kv[1]["games"], -kv[1]["wins"], kv[1]["win_dur_sum"] / max(1, kv[1]["win_dur_cnt"])),
+    )[:12]:
+        cg = cs["games"]
+        cw = cs["wins"]
+        comps_out.append(
+            {
+                "hero_ids": list(ck),
+                "slugs": [HERO_ID_TO_SLUG[h] for h in ck],
+                "games": cg,
+                "wins": cw,
+                "losses": cs["losses"],
+                "win_rate_pct": round(cw / cg * 100, 1) if cg > 0 else 0.0,
+                "run_count": cw,
+                "share_pct": round(cg / total_matches * 100, 1) if total_matches > 0 else 0.0,
+                "avg_clear_sec": round(cs["win_dur_sum"] / cs["win_dur_cnt"]) if cs["win_dur_cnt"] > 0 else 0,
+                "fastest_sec": cs["fastest"] if cs["fastest"] < 999999 else 0,
+                "fastest_match_id": cs["fastest_match_id"],
+            }
+        )
+
+    top_items_overall = [
+        {
+            "key": k,
+            "picks": cnt,
+            "wins": overall_item_wins[k],
+            "win_rate_pct": round(overall_item_wins[k] / cnt * 100, 1) if cnt > 0 else 0.0,
+            "per_player_pct": round(cnt / max(1, overall_item_slots) * 100, 1),
+            "per_run_pct": round(cnt / total_matches * 100, 1),
+        }
+        for k, cnt in overall_item_picks.most_common(20)
+    ]
+
+    return {
+        "total_matches": total_matches,
+        "wins": wins,
+        "losses": losses,
+        "win_rate_pct": round(wins / total_matches * 100, 1) if total_matches > 0 else 0.0,
+        "run_count": wins,
+        "avg_clear_sec": round(win_dur_sum / win_dur_cnt) if win_dur_cnt > 0 else 0,
+        "avg_duration_sec": round(all_dur_sum / all_dur_cnt) if all_dur_cnt > 0 else 0,
+        "fastest_sec": fastest_sec if fastest_sec < 999999 else 0,
+        "fastest_match_id": fastest_match_id,
+        "avg_deaths": round(deaths_sum / total_matches, 2),
+        "avg_boss_dmg": round(boss_dmg_sum / boss_dmg_cnt) if boss_dmg_cnt > 0 else 0,
+        "aghanim_count": aghanim_count,
+        "heroes": heroes_out,
+        "top_comps": comps_out,
+        "top_items_overall": top_items_overall,
+    }
+
+
+def compute_full_snapshots(all_verified_rows: list):
+    """Build complete `by_difficulty` & `verified_progress` snapshots from all verified_matches."""
+    valid = [r for r in all_verified_rows if int(r.get("difficulty") or 0) >= 1]
+    now = int(time.time())
+
+    buckets_map = {
+        "verified_all": valid,
+        "1-3": [r for r in valid if 1 <= int(r["difficulty"]) <= 3],
+        "4-5": [r for r in valid if 4 <= int(r["difficulty"]) <= 5],
+        "6-9": [r for r in valid if 6 <= int(r["difficulty"]) <= 9],
+        "10+": [r for r in valid if int(r["difficulty"]) >= 10],
+    }
+
+    buckets_out = {}
+    counts_by_bucket = {}
+    breakdown_by_bucket = {}
+    for bkey, blist in buckets_map.items():
+        w = sum(1 for r in blist if int(r.get("radiant_win") or 0))
+        l = len(blist) - w
+        counts_by_bucket[bkey] = len(blist)
+        breakdown_by_bucket[bkey] = {
+            "total": len(blist),
+            "wins": w,
+            "losses": l,
+            "win_rate_pct": round(w / len(blist) * 100, 1) if blist else 0.0,
+        }
+        if blist:
+            buckets_out[bkey] = compute_bucket_stats_wl(blist)
+
+    by_diff_groups = defaultdict(list)
+    for r in valid:
+        by_diff_groups[int(r["difficulty"])].append(r)
+
+    by_exact = {}
+    counts_by_diff = {}
+    breakdown_by_diff = {}
+    for d in sorted(by_diff_groups.keys()):
+        dlist = by_diff_groups[d]
+        w = sum(1 for r in dlist if int(r.get("radiant_win") or 0))
+        l = len(dlist) - w
+        dk = str(d)
+        counts_by_diff[dk] = len(dlist)
+        breakdown_by_diff[dk] = {
+            "total": len(dlist),
+            "wins": w,
+            "losses": l,
+            "win_rate_pct": round(w / len(dlist) * 100, 1) if dlist else 0.0,
+        }
+        by_exact[dk] = compute_bucket_stats_wl(dlist)
+
+    total_matches = len(valid)
+    total_wins = sum(1 for r in valid if int(r.get("radiant_win") or 0))
+    total_losses = total_matches - total_wins
+    max_diff = max(by_diff_groups.keys()) if by_diff_groups else 0
+    overall_wr = round(total_wins / total_matches * 100, 1) if total_matches > 0 else 0.0
+    high_6 = sum(len(v) for d, v in by_diff_groups.items() if d >= 6)
+    high_8 = sum(len(v) for d, v in by_diff_groups.items() if d >= 8)
+    high_10 = sum(len(v) for d, v in by_diff_groups.items() if d >= 10)
+
+    by_difficulty = {
+        "verified_total": total_matches,
+        "total_matches": total_matches,
+        "total_wins": total_wins,
+        "total_losses": total_losses,
+        "overall_clear_rate_pct": overall_wr,
+        "max_difficulty": max_diff,
+        "counts_by_diff": counts_by_diff,
+        "counts_by_bucket": counts_by_bucket,
+        "breakdown_by_diff": breakdown_by_diff,
+        "breakdown_by_bucket": breakdown_by_bucket,
+        "buckets": buckets_out,
+        "by_exact": by_exact,
+        "updated_at": now,
+    }
+
+    verified_progress = {
+        "total_matches": total_matches,
+        "total_wins": total_wins,
+        "total_losses": total_losses,
+        "overall_clear_rate_pct": overall_wr,
+        "target": TARGET_VERIFIED_MATCHES,
+        "progress_pct": round(total_matches / TARGET_VERIFIED_MATCHES * 100, 2),
+        "max_difficulty": max_diff,
+        "last_harvest_at": now,
+        "counts_by_diff": counts_by_diff,
+        "counts_by_bucket": counts_by_bucket,
+        "breakdown_by_diff": breakdown_by_diff,
+        "breakdown_by_bucket": breakdown_by_bucket,
+        "high_diff_6plus": high_6,
+        "high_diff_8plus": high_8,
+        "high_diff_10plus": high_10,
+    }
+
+    return by_difficulty, verified_progress
+
+
+def score_high_diff_candidate(m: dict, seed_info: dict, seen_count: int = 1):
+    score = 0
+    max_d = int(seed_info.get("max_difficulty") or 0)
+    prio = int(seed_info.get("priority") or 1)
+    if max_d >= 10 or prio >= 10:
+        score += 100
+    elif max_d >= 8 or prio >= 8:
+        score += 75
+    elif max_d >= 7 or prio >= 7:
+        score += 50
+    elif prio >= 5:
+        score += 30
+    else:
+        score += 10
+
+    dur = int(m.get("duration") or 0)
+    if dur >= 2700:
+        score += 30
+    elif dur >= 2100:
+        score += 20
+    elif dur >= 1500:
+        score += 10
+
+    if m.get("version") is not None:
+        score += 25
+    if seen_count > 1:
+        score += 35 * min(3, seen_count - 1)
+    return score
+
+
+def discover_from_seeds(
+    od: PoliteODClient,
+    seeds: list,
+    existing_ids: set,
+    min_start_time: int,
+    min_duration: int,
+    max_seed_calls: int,
+    already_crawled_aids: set,
+    unparsed_high_queue: list = None,
+):
+    """
+    Crawl seed players via /players/{aid}/matches?significant=0&game_mode=19&limit=200.
+    STRICTLY filters hydration candidates to `version is not None` (already parsed by OpenDota),
+    guaranteeing ~95-98% replay_url availability and zero wasted /matches/{id} calls!
+    Also collects unparsed matches from 难10+ players into `unparsed_high_queue` for background parse requests.
+    """
+    candidates = {}
+    crawled_updates = []
+    seed_calls = 0
+
+    for s in seeds:
+        if seed_calls >= max_seed_calls or not od.can_call():
+            break
+        aid = int(s.get("account_id") or 0)
+        if aid <= 0 or aid in already_crawled_aids:
+            continue
+        already_crawled_aids.add(aid)
+        data, st = od.get_json(f"/players/{aid}/matches?significant=0&game_mode=19&limit=200")
+        seed_calls += 1
+        now = int(time.time())
+        if st != "OK":
+            if "LIMIT" in st or "MAX_CALLS" in st:
+                break
+            crawled_updates.append(
+                {
+                    "account_id": aid,
+                    "priority": int(s.get("priority") or 1),
+                    "last_crawled_at": now,
+                    "matches_found": int(s.get("matches_found") or 0),
+                }
+            )
+            continue
+
+        matches = data if isinstance(data, list) else []
+        parsed_found = 0
+        seed_max_d = int(s.get("max_difficulty") or 0)
+        for m in matches:
+            mid = str(m.get("match_id") or "")
+            if not mid.isdigit() or int(mid) < MIN_MIDWAY_MATCH_ID:
+                continue
+            start_t = int(m.get("start_time") or 0)
+            dur = int(m.get("duration") or 0)
+            if start_t < min_start_time or dur < min_duration or dur > 14400:
+                continue
+            if mid in existing_ids:
+                continue
+
+            if m.get("version") is None:
+                # Track ultra-high-diff unparsed matches for optional background parse request
+                if unparsed_high_queue is not None and seed_max_d >= 10 and dur >= 1800:
+                    unparsed_high_queue.append((seed_max_d, start_t, mid))
+                continue
+
+            parsed_found += 1
+            if mid not in candidates:
+                candidates[mid] = {
+                    "match_id": mid,
+                    "start_time": start_t,
+                    "duration": dur,
+                    "radiant_win": 1 if m.get("radiant_win") else 0,
+                    "parsed": 1,
+                    "seen_count": 1,
+                    "source": "high_diff" if (seed_max_d >= 7 or int(s.get("priority") or 0) >= 9) else "tracked",
+                    "score": score_high_diff_candidate(m, s, 1),
+                }
+            else:
+                c = candidates[mid]
+                c["seen_count"] += 1
+                new_score = score_high_diff_candidate(m, s, c["seen_count"])
+                if new_score > c["score"]:
+                    c["score"] = new_score
+
+        # Auto-boost OpenDota-tracked goldmine accounts (>= 8 parsed Midway matches!)
+        base_prio = int(s.get("priority") or 1)
+        if parsed_found >= 12:
+            new_prio = max(base_prio, 14 if seed_max_d >= 7 else 9)
+        elif parsed_found >= 5:
+            new_prio = max(base_prio, 11 if seed_max_d >= 7 else 7)
+        else:
+            new_prio = base_prio
+
+        crawled_updates.append(
+            {
+                "account_id": aid,
+                "priority": new_prio,
+                "last_crawled_at": now,
+                "matches_found": parsed_found,
+            }
+        )
+
+    return candidates, crawled_updates, seed_calls
+
+
+def discover_balanced_explorer(
+    od: PoliteODClient,
+    existing_ids: set,
+    min_start_time: int,
+    min_duration: int,
+    target_count: int,
+):
+    if target_count <= 0 or not od.can_call():
+        return []
+    sql = (
+        "SELECT match_id, radiant_win, duration, start_time, avg_rank_tier, cluster "
+        "FROM public_matches "
+        f"WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4 "
+        f"AND start_time >= {int(min_start_time)} "
+        f"AND duration >= {int(min_duration)} AND duration <= 10800 "
+        "ORDER BY match_id DESC LIMIT 1200"
+    )
+    qs = urllib.parse.urlencode({"sql": sql})
+    data, st = od.get_json(f"/explorer?{qs}", timeout=30)
+    if st != "OK" or not isinstance(data, dict):
+        print(f"  [Explorer] skipped ({st})", flush=True)
+        return []
+    rows = data.get("rows") or []
+    wins = []
+    losses = []
+    for r in rows:
+        mid = str(r.get("match_id") or "")
+        if not mid.isdigit() or int(mid) < MIN_MIDWAY_MATCH_ID or mid in existing_ids:
+            continue
+        dur = int(r.get("duration") or 0)
+        rt = int(r.get("avg_rank_tier") or 0)
+        score = (30 if rt >= 55 else 0) + (20 if dur >= 2100 else (10 if dur >= 1500 else 0))
+        entry = {
+            "match_id": mid,
+            "start_time": int(r.get("start_time") or 0),
+            "duration": dur,
+            "radiant_win": 1 if r.get("radiant_win") else 0,
+            "parsed": 0,
+            "seen_count": 1,
+            "source": "balanced",
+            "score": score,
+        }
+        if entry["radiant_win"]:
+            wins.append(entry)
+        else:
+            losses.append(entry)
+
+    # Sort each by priority score + recent start_time, then interleave Wins & Losses cleanly
+    wins.sort(key=lambda x: (-x["score"], -x["start_time"]))
+    losses.sort(key=lambda x: (-x["score"], -x["start_time"]))
+    interleaved = []
+    wi = li = 0
+    while len(interleaved) < target_count and (wi < len(wins) or li < len(losses)):
+        if wi < len(wins):
+            interleaved.append(wins[wi])
+            wi += 1
+        if len(interleaved) < target_count and li < len(losses):
+            interleaved.append(losses[li])
+            li += 1
+    return interleaved
+
+
+def main():
+    ap = argparse.ArgumentParser(description="100,000-Match Midway Replay-Verified Snowball Harvester")
+    ap.add_argument("--dem-diff", default=str(HERE / "dem_diff"), help="Path to compiled dem_diff binary")
+    ap.add_argument(
+        "--worker-url",
+        default="https://midway-leaderboard-api.cuteyouu.workers.dev",
+        help="Cloudflare Worker base URL",
+    )
+    ap.add_argument("--secret-env", default="INGEST_SECRET", help="Environment variable holding INGEST_SECRET")
+    ap.add_argument("--mode", choices=("high_diff", "balanced", "mixed", "radar"), default="mixed")
+    ap.add_argument("--max-calls", type=int, default=800, help="Max total OpenDota API calls for this run")
+    ap.add_argument("--workers", type=int, default=12, help="Concurrent dem_diff threads")
+    ap.add_argument("--min-day-reserve", type=int, default=40, help="Stop when OpenDota rem_day <= reserve")
+    ap.add_argument("--flush-size", type=int, default=40, help="Flush to D1 every N verified matches")
+    ap.add_argument("--min-start-time", type=int, default=DEFAULT_MIN_START_TIME)
+    ap.add_argument("--min-duration", type=int, default=900)
+    ap.add_argument("--skip-recompute", action="store_true")
+    ap.add_argument("--no-global-refresh", action="store_true", help="Skip 40-unit global 7d Explorer refresh")
+    args = ap.parse_args()
+
+    dem_diff_bin = Path(args.dem_diff).resolve()
+    if not dem_diff_bin.exists():
+        print(f"ERROR: dem_diff binary not found at {dem_diff_bin}", file=sys.stderr)
+        sys.exit(1)
+
+    secret = os.environ.get(args.secret_env, "").strip()
+    if not secret:
+        print(f"ERROR: Environment variable {args.secret_env} is not set", file=sys.stderr)
+        sys.exit(1)
+
+    worker = WorkerClient(args.worker_url, secret)
+    od = PoliteODClient(max_calls=args.max_calls, min_day_reserve=args.min_day_reserve)
+
+    print(
+        f"=== 100k Snowball Harvester START | mode={args.mode} max_calls={args.max_calls} workers={args.workers} ===",
+        flush=True,
+    )
+
+    # 1. Stateless startup sync from D1 via Worker
+    t0 = time.time()
+    existing_verified = worker.export_all_verified()
+    existing_ids = set(existing_verified.keys())
+    seed_resp = worker.get_high_diff_seeds(limit=250)
+    seeds = seed_resp.get("seeds") or []
+    unverified_parsed_d1 = seed_resp.get("unverified_parsed") or []
+    before_diff_counts = Counter(int(r.get("difficulty") or 0) for r in existing_verified.values())
+    before_8plus = sum(v for k, v in before_diff_counts.items() if k >= 8)
+    print(
+        f"[Sync] Exported {len(existing_verified)} verified_matches (难8+: {before_8plus}), "
+        f"{len(seeds)} priority seeds & {len(unverified_parsed_d1)} D1 unverified-parsed matches in {time.time() - t0:.1f}s",
+        flush=True,
+    )
+
+    # 2. Dual Candidate Discovery (100% ALREADY-PARSED `version != None` for ~95%+ dem_diff hit rate!)
+    already_crawled_aids = set()
+    crawled_updates_pending = []
+    unparsed_high_queue = []
+    high_candidates = {}
+    balanced_candidates = []
+
+    # Separate seeds into high-diff seeds vs OpenDota-tracked goldmine/general seeds
+    high_diff_seeds = [s for s in seeds if int(s.get("max_difficulty") or 0) >= 7 or int(s.get("priority") or 0) >= 10]
+    tracked_seeds = [s for s in seeds if s not in high_diff_seeds]
+
+    # Seed balanced pool first with D1's already-known unverified `parsed = 1` matches (zero discovery cost!)
+    d1_balanced = []
+    for r in unverified_parsed_d1:
+        mid = str(r.get("match_id") or "")
+        if not mid.isdigit() or mid in existing_ids:
+            continue
+        st = int(r.get("start_time") or 0)
+        d1_balanced.append(
+            {
+                "match_id": mid,
+                "start_time": st,
+                "duration": int(r.get("duration") or 0),
+                "radiant_win": 1 if int(r.get("radiant_win") or 0) else 0,
+                "parsed": 1,
+                "seen_count": 1,
+                "source": "d1_parsed",
+                "score": 60 if st >= args.min_start_time else 30,
+            }
+        )
+    if d1_balanced:
+        dw = sum(1 for c in d1_balanced if c["radiant_win"])
+        print(
+            f"[Discovery: D1 Parsed] Loaded {len(d1_balanced)} unverified parsed matches ({dw}W / {len(d1_balanced)-dw}L)",
+            flush=True,
+        )
+
+    if args.mode == "radar":
+        # 30-min World-Record Radar: laser-focused on top 难10–难50+ climbers (highest max_difficulty FIRST!)
+        radar_seeds = sorted(
+            [s for s in seeds if int(s.get("max_difficulty") or 0) >= 10],
+            key=lambda s: (-int(s.get("max_difficulty") or 0), int(s.get("last_crawled_at") or 0)),
+        )
+        if len(radar_seeds) < 25:
+            extra = [s for s in high_diff_seeds if s not in radar_seeds]
+            radar_seeds.extend(extra[: 25 - len(radar_seeds)])
+        max_seed_calls = min(len(radar_seeds), max(20, min(42, args.max_calls // 2)))
+        print(
+            f"[Radar: World-Record Hunt] Scanning top {max_seed_calls} climbers "
+            f"(top=难{radar_seeds[0].get('max_difficulty') if radar_seeds else 0})...",
+            flush=True,
+        )
+        high_candidates, crawled_updates, sc = discover_from_seeds(
+            od=od,
+            seeds=radar_seeds,
+            existing_ids=existing_ids,
+            min_start_time=args.min_start_time,
+            min_duration=max(1200, args.min_duration),
+            max_seed_calls=max_seed_calls,
+            already_crawled_aids=already_crawled_aids,
+            unparsed_high_queue=unparsed_high_queue,
+        )
+        crawled_updates_pending.extend(crawled_updates)
+        print(
+            f"  [Radar] Found {len(high_candidates)} fresh PARSED high-diff candidates & "
+            f"{len(unparsed_high_queue)} unparsed candidates to queue (calls={sc}, rem_day={od.rem_day})",
+            flush=True,
+        )
+        if crawled_updates_pending:
+            try:
+                worker.ingest_batch([], [], [], crawled_updates_pending)
+                crawled_updates_pending = []
+            except Exception as e:
+                print(f"  [Warn] Seed timestamp flush deferred: {e}", flush=True)
+
+    if args.mode in ("high_diff", "mixed"):
+        # Crawl high-diff seeds first, then OpenDota-tracked goldmine accounts to guarantee rich parsed supply
+        ordered_seeds = high_diff_seeds + tracked_seeds
+        max_seed_calls = min(len(ordered_seeds), max(30, args.max_calls // 7 if args.mode == "high_diff" else args.max_calls // 6))
+        print(
+            f"[Discovery: High-Diff + Tracked] Crawling up to {max_seed_calls} seeds "
+            f"({len(high_diff_seeds)} high-diff + {len(tracked_seeds)} tracked/crawler)...",
+            flush=True,
+        )
+        high_candidates, crawled_updates, sc = discover_from_seeds(
+            od=od,
+            seeds=ordered_seeds,
+            existing_ids=existing_ids,
+            min_start_time=args.min_start_time,
+            min_duration=args.min_duration,
+            max_seed_calls=max_seed_calls,
+            already_crawled_aids=already_crawled_aids,
+            unparsed_high_queue=unparsed_high_queue,
+        )
+        crawled_updates_pending.extend(crawled_updates)
+        hc_wins = sum(1 for c in high_candidates.values() if c["radiant_win"])
+        hc_losses = len(high_candidates) - hc_wins
+        print(
+            f"  Found {len(high_candidates)} fresh PARSED candidates ({hc_wins}W / {hc_losses}L) "
+            f"using {sc} calls (rem_day={od.rem_day})",
+            flush=True,
+        )
+        # Immediately persist crawled seed timestamps so concurrent runners pick fresh seeds
+        if crawled_updates_pending:
+            try:
+                worker.ingest_batch([], [], [], crawled_updates_pending)
+                crawled_updates_pending = []
+            except Exception as e:
+                print(f"  [Warn] Seed timestamp flush deferred: {e}", flush=True)
+
+    if args.mode == "balanced":
+        # Crawl OpenDota-tracked goldmine & general accounts for balanced parsed Wins & Losses
+        bal_seeds = tracked_seeds + high_diff_seeds
+        bal_cands, cu, sc = discover_from_seeds(
+            od=od,
+            seeds=bal_seeds,
+            existing_ids=existing_ids | {c["match_id"] for c in d1_balanced},
+            min_start_time=args.min_start_time,
+            min_duration=args.min_duration,
+            max_seed_calls=min(len(bal_seeds), max(25, args.max_calls // 8)),
+            already_crawled_aids=already_crawled_aids,
+        )
+        crawled_updates_pending.extend(cu)
+        balanced_candidates = d1_balanced + sorted(bal_cands.values(), key=lambda x: (-x["start_time"], -x["score"]))
+    elif args.mode == "mixed":
+        balanced_candidates = [c for c in d1_balanced if c["match_id"] not in high_candidates]
+    elif args.mode == "high_diff":
+        # Keep D1 parsed losses/wins at the tail so we NEVER waste budget if high_diff runs low
+        balanced_candidates = [c for c in d1_balanced if c["match_id"] not in high_candidates]
+
+    # Merge queue according to mode ratios (65% high_diff / 35% balanced in mixed mode)
+    ordered_high = sorted(high_candidates.values(), key=lambda x: (-x["score"], -x["start_time"]))
+    queue = []
+    if args.mode == "radar":
+        queue = ordered_high
+    elif args.mode == "high_diff":
+        queue = ordered_high + balanced_candidates
+    elif args.mode == "balanced":
+        queue = balanced_candidates
+    else:
+        hi = bi = 0
+        while hi < len(ordered_high) or bi < len(balanced_candidates):
+            for _ in range(2):
+                if hi < len(ordered_high):
+                    queue.append(ordered_high[hi])
+                    hi += 1
+            if bi < len(balanced_candidates):
+                queue.append(balanced_candidates[bi])
+                bi += 1
+
+    queued_ids = set(c["match_id"] for c in queue)
+    print(f"[Queue] Total unique PARSED candidates queued: {len(queue)} | OD calls used so far: {od.calls}", flush=True)
+
+    # 3. Hydration + Parallel dem_diff + Live 2-Hop Teammate Snowball + Incremental Flushing
+    lock = threading.Lock()
+    buf_verified = []
+    buf_runs = []
+    buf_player_items = []
+    buf_crawler_accounts = []
+    newly_verified_total = 0
+    newly_wins = 0
+    newly_losses = 0
+    failed_dem = 0
+    new_diff_hist = Counter()
+    discovered_2hop_aids = {}  # aid -> max_diff found in this run (includes ALL newly seen teammates!)
+    two_hop_rounds_done = 0
+    max_2hop_seed_calls = 15 if args.mode == "radar" else (40 if args.mode == "high_diff" else 25)
+    two_hop_calls_used = 0
+
+    def flush_buffers(force=False):
+        nonlocal buf_verified, buf_runs, buf_player_items, buf_crawler_accounts, crawled_updates_pending
+        with lock:
+            if not force and len(buf_verified) < args.flush_size:
+                return
+            vm = buf_verified
+            rn = buf_runs
+            pi = buf_player_items
+            ca = buf_crawler_accounts + crawled_updates_pending
+            if not (vm or rn or pi or ca):
+                return
+            buf_verified = []
+            buf_runs = []
+            buf_player_items = []
+            buf_crawler_accounts = []
+            crawled_updates_pending = []
+
+        resp = worker.ingest_batch(vm, rn, pi, ca)
+        print(
+            f"  [Flush -> D1] verified={len(vm)} runs={len(rn)} items={len(pi)} accounts={len(ca)} "
+            f"-> ok={resp.get('ok')} stmts={resp.get('statements')}",
+            flush=True,
+        )
+
+    def process_match(mid: str, od_match: dict):
+        nonlocal newly_verified_total, newly_wins, newly_losses, failed_dem
+        rurl = od_match.get("replay_url") or ""
+        dem = extract_replay_difficulty(dem_diff_bin, mid, rurl)
+        rdiff = int(dem.get("difficulty") or 0) if dem.get("ok") else 0
+        if rdiff < 1:
+            with lock:
+                failed_dem += 1
+            return mid, 0, dem.get("error", "no_diff")
+
+        parsed = parse_verified_match(od_match, rdiff)
+        if not parsed:
+            with lock:
+                failed_dem += 1
+            return mid, 0, "invalid_midway_match"
+
+        vm = parsed["verified_match"]
+        with lock:
+            existing_verified[mid] = vm
+            buf_verified.append(vm)
+            if parsed["run"]:
+                buf_runs.append(parsed["run"])
+            buf_player_items.extend(parsed["player_items"])
+            buf_crawler_accounts.extend(parsed["crawler_accounts"])
+            newly_verified_total += 1
+            if vm["radiant_win"]:
+                newly_wins += 1
+            else:
+                newly_losses += 1
+            new_diff_hist[rdiff] += 1
+            # Record ALL teammates of verified matches (prioritized by rdiff) for 2-hop tracked-player snowball!
+            for aid in parsed["account_ids"]:
+                if aid not in already_crawled_aids:
+                    discovered_2hop_aids[aid] = max(discovered_2hop_aids.get(aid, 0), rdiff)
+
+        return mid, rdiff, "OK"
+
+    futures = []
+    q_idx = 0
+    hydrated = 0
+    try:
+        with ThreadPoolExecutor(max_workers=args.workers) as ex:
+            while od.can_call():
+                # Check if we discovered fresh 2-hop teammates (preferring 难8+ first, or any when queue runs low!)
+                if (
+                    two_hop_calls_used < max_2hop_seed_calls
+                    and (q_idx >= len(queue) or (hydrated > 0 and hydrated % 90 == 0))
+                ):
+                    with lock:
+                        min_d_filter = 1 if q_idx >= len(queue) else 7
+                        fresh_2hop = sorted(
+                            [
+                                {
+                                    "account_id": aid,
+                                    "max_difficulty": md,
+                                    "priority": 12 if md >= 10 else (10 if md >= 8 else (6 if md >= 6 else 4)),
+                                }
+                                for aid, md in discovered_2hop_aids.items()
+                                if aid not in already_crawled_aids and md >= min_d_filter
+                            ],
+                            key=lambda x: -x["max_difficulty"],
+                        )[: min(10, max_2hop_seed_calls - two_hop_calls_used)]
+                    if fresh_2hop:
+                        two_hop_rounds_done += 1
+                        print(
+                            f"  [2-Hop Snowball #{two_hop_rounds_done}] Expanding {len(fresh_2hop)} newly discovered teammates (top diff=难{fresh_2hop[0]['max_difficulty']})...",
+                            flush=True,
+                        )
+                        new_cands, cu, sc = discover_from_seeds(
+                            od=od,
+                            seeds=fresh_2hop,
+                            existing_ids=existing_ids | queued_ids,
+                            min_start_time=args.min_start_time,
+                            min_duration=args.min_duration,
+                            max_seed_calls=len(fresh_2hop),
+                            already_crawled_aids=already_crawled_aids,
+                            unparsed_high_queue=unparsed_high_queue,
+                        )
+                        two_hop_calls_used += sc
+                        with lock:
+                            crawled_updates_pending.extend(cu)
+                        if new_cands:
+                            top_new = sorted(new_cands.values(), key=lambda x: (-x["score"], -x["start_time"]))
+                            for c in top_new:
+                                queued_ids.add(c["match_id"])
+                            # Prepend high-priority 2-hop matches right after current cursor!
+                            queue[q_idx:q_idx] = top_new
+                            print(
+                                f"    -> Prepended {len(top_new)} fresh PARSED 2-hop candidates (rem_day={od.rem_day})",
+                                flush=True,
+                            )
+
+                if q_idx >= len(queue):
+                    break
+
+                cand = queue[q_idx]
+                q_idx += 1
+                mid = cand["match_id"]
+                if mid in existing_verified:
+                    continue
+
+                od_match, st = od.get_json(f"/matches/{mid}")
+                if st != "OK":
+                    if "LIMIT" in st or "MAX_CALLS" in st:
+                        print(f"  [STOP] {st}", flush=True)
+                        break
+                    continue
+
+                hydrated += 1
+                futures.append(ex.submit(process_match, mid, od_match))
+
+                # Periodically drain completed futures & flush every 40 verified matches
+                if hydrated % 15 == 0:
+                    still = []
+                    for f in futures:
+                        if f.done():
+                            try:
+                                f.result()
+                            except Exception as e:
+                                print(f"  [Worker err] {e}", flush=True)
+                        else:
+                            still.append(f)
+                    futures = still
+                    flush_buffers(force=False)
+                    if hydrated % 30 == 0:
+                        with lock:
+                            hist_str = dict(sorted(new_diff_hist.items()))
+                            n_ver = newly_verified_total
+                            n_w = newly_wins
+                            n_l = newly_losses
+                            n_fail = failed_dem
+                        print(
+                            f"  [Progress] calls={od.calls}/{args.max_calls} hydrated={hydrated} "
+                            f"new_verified={n_ver} ({n_w}W/{n_l}L) dem_fail={n_fail} "
+                            f"rem_min={od.rem_min} rem_day={od.rem_day} new_diffs={hist_str}",
+                            flush=True,
+                        )
+
+            for f in as_completed(futures):
+                try:
+                    f.result()
+                except Exception as e:
+                    print(f"  [Worker err] {e}", flush=True)
+    finally:
+        flush_buffers(force=True)
+
+    # Queue ultra-high-diff (难10+) unparsed matches for OpenDota background parsing
+    # Radar mode aggressively queues up to 24 newest high-diff matches so the NEXT 30-min tick catches N26/N27/N30+!
+    max_parse_reqs = 24 if args.mode == "radar" else 12
+    if unparsed_high_queue and od.rem_day > args.min_day_reserve + 15 and od.calls < args.max_calls:
+        seen_req = set()
+        req_sent = 0
+        attempts = 0
+        for _, _, mid in sorted(unparsed_high_queue, reverse=True):
+            if req_sent >= max_parse_reqs or attempts >= max_parse_reqs + 4 or not od.can_call():
+                break
+            if mid in seen_req or mid in existing_verified:
+                continue
+            seen_req.add(mid)
+            attempts += 1
+            if od.post_parse_request(mid):
+                req_sent += 1
+        if req_sent:
+            print(f"[Parse Queue] Requested OpenDota background parse for {req_sent} 难10+ matches for next wave!", flush=True)
+
+    # 4. Full 100k-Ready Per-Difficulty Meta Recomputation & Push
+    after_diff_counts = Counter(int(r.get("difficulty") or 0) for r in existing_verified.values())
+    after_8plus = sum(v for k, v in after_diff_counts.items() if k >= 8)
+
+    print(
+        f"\n=== Harvest Complete | calls={od.calls} stop={od.stop_reason or 'QUEUE_DONE'} "
+        f"new_verified={newly_verified_total} ({newly_wins}W/{newly_losses}L) dem_fail={failed_dem} "
+        f"rem_day={od.rem_day} ===",
+        flush=True,
+    )
+    print(f"  New diffs harvested: {dict(sorted(new_diff_hist.items()))}", flush=True)
+    print(f"  Total verified_matches now: {len(existing_verified)} | 难8+: {before_8plus} -> {after_8plus} (+{after_8plus - before_8plus})", flush=True)
+
+    if not args.skip_recompute:
+        print("=== Re-syncing full verified_matches from D1 & recomputing 100k-ready snapshots ===", flush=True)
+        try:
+            fresh_verified = worker.export_all_verified()
+            if len(fresh_verified) >= len(existing_verified):
+                existing_verified = fresh_verified
+        except Exception as e:
+            print(f"  [Warn] Re-sync failed ({e}), using in-memory set ({len(existing_verified)})", flush=True)
+        by_diff, progress = compute_full_snapshots(list(existing_verified.values()))
+        r1 = worker.put_snapshot("by_difficulty", by_diff, by_diff["total_matches"])
+        r2 = worker.put_snapshot("verified_progress", progress, progress["total_matches"])
+        print(
+            f"  [Snapshot OK] by_difficulty ({r1.get('bytes', 0):,} bytes) | "
+            f"verified_progress ({r2.get('bytes', 0):,} bytes)",
+            flush=True,
+        )
+        print(
+            f"  [Progress Tracker] {progress['total_matches']:,} / {progress['target']:,} "
+            f"({progress['progress_pct']}%) | W={progress['total_wins']} L={progress['total_losses']} "
+            f"WR={progress['overall_clear_rate_pct']}% | max_diff=难{progress['max_difficulty']}",
+            flush=True,
+        )
+        print(f"  [Breakdown by diff] {json.dumps(progress['breakdown_by_diff'], ensure_ascii=False)}", flush=True)
+
+        # Also refresh Global 7-day Explorer snapshots on clean IP (skip in fast 30-min radar mode)
+        if not args.no_global_refresh and args.mode != "radar" and od.rem_day > args.min_day_reserve + 45:
+            refresh_global_explorer_snapshots(od, worker)
+
+
+def refresh_global_explorer_snapshots(od, worker):
+    """Refresh 7-day global_stats, daily_trend, hero_meta, comp_meta, and speedruns via OpenDota Explorer."""
+    print("=== Refreshing Global 7-Day Explorer Snapshots (clean IP) ===", flush=True)
+    now = int(time.time())
+    since7d = now - 7 * 86400
+    hero_ids_csv = ",".join(str(k) for k in sorted(HERO_ID_TO_SLUG.keys()))
+
+    def run_sql(sql, label):
+        q_url = "https://api.opendota.com/api/explorer?sql=" + urllib.parse.quote(sql)
+        req = urllib.request.Request(q_url, headers={"User-Agent": "dota2midway-snowball/2.1"})
+        try:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                data = json.loads(r.read().decode("utf-8"))
+                if data.get("err"):
+                    print(f"  [Explorer {label} SQL err] {data.get('err')}", flush=True)
+                    return []
+                return data.get("rows") or []
+        except Exception as e:
+            print(f"  [Explorer {label} err] {e}", flush=True)
+            return []
+
+    # 1. Daily trend + 7d global summary
+    daily_rows = run_sql(
+        f"""
+        SELECT
+          to_char(to_timestamp(start_time) AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS total_matches,
+          SUM(CASE WHEN radiant_win THEN 1 ELSE 0 END)::int AS wins,
+          ROUND(AVG(CASE WHEN radiant_win THEN duration END))::int AS avg_win_dur
+        FROM public_matches
+        WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4
+          AND start_time >= {since7d} AND duration >= 60
+        GROUP BY 1 ORDER BY 1 ASC
+        """,
+        "daily_trend",
+    )
+    if daily_rows:
+        tm_all, w_all = 0, 0
+        trend = []
+        for r in daily_rows:
+            tm = int(r.get("total_matches") or 0)
+            w = int(r.get("wins") or 0)
+            tm_all += tm
+            w_all += w
+            trend.append({
+                "day": r.get("day"),
+                "matches": tm,
+                "wins": w,
+                "winrate": round((w / tm) * 100.0, 2) if tm > 0 else 0.0,
+                "avg_win_duration": int(r.get("avg_win_dur") or 0),
+            })
+        worker.put_snapshot("daily_trend", trend, tm_all)
+        worker.put_snapshot(
+            "global_stats",
+            {
+                "window_days": 7,
+                "total_matches": tm_all,
+                "total_wins": w_all,
+                "clear_rate": round((w_all / tm_all) * 100.0, 2) if tm_all > 0 else 0.0,
+                "updated_at": now,
+            },
+            tm_all,
+        )
+        print(f"  [Global OK] 7d={tm_all:,} matches ({w_all:,} wins, {len(trend)} days incl. {trend[-1]['day']})", flush=True)
+
+    time.sleep(1.2)
+    # 2. Hero meta across 250k recent matches
+    hero_rows = run_sql(
+        f"""
+        WITH recent AS MATERIALIZED (
+          SELECT radiant_team, radiant_win, duration
+          FROM public_matches
+          WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4
+            AND start_time >= {since7d} AND duration >= 120
+          ORDER BY match_id DESC LIMIT 250000
+        )
+        SELECT
+          h::int AS hero_id,
+          COUNT(*)::int AS picks,
+          SUM(CASE WHEN radiant_win THEN 1 ELSE 0 END)::int AS wins,
+          ROUND(AVG(CASE WHEN radiant_win THEN duration END))::int AS avg_win_dur
+        FROM recent, unnest(recent.radiant_team) AS h
+        WHERE h IN ({hero_ids_csv})
+        GROUP BY h
+        ORDER BY SUM(CASE WHEN radiant_win THEN 1 ELSE 0 END)::float / NULLIF(COUNT(*), 0) DESC
+        """,
+        "hero_meta",
+    )
+    if hero_rows:
+        tot_picks = sum(int(r.get("picks") or 0) for r in hero_rows)
+        sample_m = max(1, round(tot_picks / 4))
+        hmeta = []
+        for r in hero_rows:
+            hid = int(r.get("hero_id") or 0)
+            p = int(r.get("picks") or 0)
+            w = int(r.get("wins") or 0)
+            hmeta.append({
+                "hero_id": hid,
+                "slug": HERO_ID_TO_SLUG.get(hid, f"hero_{hid}"),
+                "picks": p,
+                "wins": w,
+                "winrate": round((w / p) * 100.0, 2) if p > 0 else 0.0,
+                "pickrate": round((p / sample_m) * 100.0, 2),
+                "avg_win_duration": int(r.get("avg_win_dur") or 0),
+            })
+        worker.put_snapshot("hero_meta", hmeta, sample_m)
+        print(f"  [HeroMeta OK] {len(hmeta)} heroes across {sample_m:,} matches", flush=True)
+
+    time.sleep(1.2)
+    # 3. Top 20 4-hero comps
+    comp_rows = run_sql(
+        f"""
+        WITH recent AS MATERIALIZED (
+          SELECT (SELECT array_agg(x ORDER BY x) FROM unnest(radiant_team) x) AS sorted_team,
+                 radiant_win, duration
+          FROM public_matches
+          WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4
+            AND start_time >= {since7d} AND duration >= 120
+          ORDER BY match_id DESC LIMIT 250000
+        )
+        SELECT sorted_team, COUNT(*)::int AS matches,
+               SUM(CASE WHEN radiant_win THEN 1 ELSE 0 END)::int AS wins,
+               ROUND(AVG(CASE WHEN radiant_win THEN duration END))::int AS avg_win_dur
+        FROM recent GROUP BY sorted_team HAVING COUNT(*) >= 40
+        ORDER BY COUNT(*) DESC LIMIT 20
+        """,
+        "comp_meta",
+    )
+    if comp_rows:
+        comps = []
+        for r in comp_rows:
+            hids = [int(x) for x in (r.get("sorted_team") or [])]
+            m_cnt = int(r.get("matches") or 0)
+            w_cnt = int(r.get("wins") or 0)
+            comps.append({
+                "hero_ids": hids,
+                "slugs": [HERO_ID_TO_SLUG.get(h, f"hero_{h}") for h in hids],
+                "matches": m_cnt,
+                "wins": w_cnt,
+                "winrate": round((w_cnt / m_cnt) * 100.0, 2) if m_cnt > 0 else 0.0,
+                "avg_win_duration": int(r.get("avg_win_dur") or 0),
+            })
+        worker.put_snapshot("comp_meta", comps, 250000)
+        print(f"  [CompMeta OK] {len(comps)} comps", flush=True)
+
+    time.sleep(1.2)
+    # 4. Top 60 verified speedruns
+    speed_rows = run_sql(
+        f"""
+        SELECT match_id, duration, start_time, avg_rank_tier, cluster, radiant_team
+        FROM public_matches
+        WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4
+          AND radiant_win = true AND start_time >= {since7d}
+          AND duration >= 900 AND duration <= 1800
+        ORDER BY duration ASC LIMIT 60
+        """,
+        "speedruns",
+    )
+    if speed_rows:
+        speeds = []
+        for r in speed_rows:
+            dur = int(r.get("duration") or 0)
+            st = int(r.get("start_time") or 0)
+            hids = [int(x) for x in (r.get("radiant_team") or [])]
+            speeds.append({
+                "match_id": str(r.get("match_id")),
+                "duration_sec": dur,
+                "duration_str": f"{dur // 60}:{dur % 60:02d}",
+                "start_time": st,
+                "date": time.strftime("%Y-%m-%d", time.gmtime(st)) if st else "",
+                "avg_rank_tier": int(r.get("avg_rank_tier") or 0),
+                "cluster": int(r.get("cluster") or 0),
+                "hero_ids": hids,
+                "slugs": [HERO_ID_TO_SLUG.get(h, f"hero_{h}") for h in hids],
+            })
+        worker.put_snapshot("speedruns", speeds, len(speeds))
+        print(f"  [Speedruns OK] {len(speeds)} speedruns (fastest={speeds[0]['duration_str']})", flush=True)
+
+
+if __name__ == "__main__":
+    main()

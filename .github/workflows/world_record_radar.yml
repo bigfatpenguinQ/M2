@@ -1,0 +1,50 @@
+name: World-Record Radar (30m High-Diff Hunt)
+
+on:
+  schedule:
+    # Every 30 minutes: fast 1-2 min scan of top 难10-难50+ climbers & parse-queue new N26/N27/N30+ clears
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: 'Max OpenDota API calls for radar scan'
+        required: false
+        default: '95'
+        type: string
+
+concurrency:
+  group: midway-world-record-radar
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout M2 repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go 1.23
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: harvester/dem_diff/go.sum
+
+      - name: Install zstd
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd
+
+      - name: Build dem_diff binary
+        working-directory: harvester/dem_diff
+        run: go build -o dem_diff .
+
+      - name: Run 30-min World-Record Radar
+        env:
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          python3 -u harvester/snowball_100k.py \
+            --dem-diff harvester/dem_diff/dem_diff \
+            --mode radar \
+            --max-calls "${{ inputs.max_calls || '95' }}" \
+            --workers 12 \
+            --flush-size 20 \
+            --no-global-refresh

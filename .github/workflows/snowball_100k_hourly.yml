@@ -1,0 +1,58 @@
+name: Midway 100k Snowball (Hourly + Global Meta)
+
+on:
+  schedule:
+    # Every hour on public repo (unlimited free minutes!): harvests ~250-350 verified matches/hr + refreshes 7d Global Meta
+    - cron: '19 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Discovery mode (mixed / high_diff / balanced)'
+        required: false
+        default: 'mixed'
+        type: choice
+        options:
+          - mixed
+          - high_diff
+          - balanced
+      max_calls:
+        description: 'Max OpenDota API calls for this run'
+        required: false
+        default: '320'
+        type: string
+
+concurrency:
+  group: midway-snowball-100k-hourly
+  cancel-in-progress: false
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout M2 repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go 1.23
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: harvester/dem_diff/go.sum
+
+      - name: Install zstd
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd
+
+      - name: Build dem_diff binary
+        working-directory: harvester/dem_diff
+        run: go build -o dem_diff .
+
+      - name: Run Hourly 100k Snowball Harvester + Global Meta Refresh
+        env:
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          python3 -u harvester/snowball_100k.py \
+            --dem-diff harvester/dem_diff/dem_diff \
+            --mode "${{ inputs.mode || 'mixed' }}" \
+            --max-calls "${{ inputs.max_calls || '320' }}" \
+            --workers 14 \
+            --flush-size 35
