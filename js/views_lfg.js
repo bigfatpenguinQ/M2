@@ -1108,7 +1108,7 @@
         if (!ph.includes(state.cardHours)) return false;
       }
       if (q) {
-        const heroesText = parseHeroSlugs(c.heroes_json).map((s) => (DC.heroBySlug[s] && DC.heroBySlug[s].cn) || s).join(' ');
+        const heroesText = parseHeroSlugs(c.heroes || c.heroes_json).map((s) => (DC.heroBySlug[s] && DC.heroBySlug[s].cn) || s).join(' ');
         const hay = `${c.nickname || ''} ${c.steam_friend_id || ''} ${c.note || ''} ${c.roles || ''} ${c.play_hours || ''} ${heroesText}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
@@ -1163,7 +1163,7 @@
     const verifiedMax = Number(r.verified_max_diff || 0);
     const pings = Number(r.join_pings || 0);
     const roles = parseListField(r.needed_roles);
-    const heroes = parseHeroSlugs(r.heroes_json);
+    const heroes = parseHeroSlugs(r.heroes || r.heroes_json);
     const remMin = remainingMinutes(r.expires_at, state.roomsNow);
     const hasToken = Boolean(state.roomTokens[id]);
     const hasPinged = Boolean(state.pingedRooms[id]);
@@ -1236,7 +1236,7 @@
     const fid = String(c.steam_friend_id || '').trim();
     const verifiedMax = Number(c.verified_max_diff || 0);
     const roles = parseListField(c.roles);
-    const heroes = parseHeroSlugs(c.heroes_json);
+    const heroes = parseHeroSlugs(c.heroes || c.heroes_json);
     const hasToken = Boolean(state.cardTokens[id]);
     const expLabel = remainingDaysLabel(c.expires_at, state.cardsNow);
 
