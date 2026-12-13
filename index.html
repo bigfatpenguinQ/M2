@@ -34,6 +34,11 @@
         <button class="icon-pill-btn quick-search-trigger" id="open-quick-search" title="全局秒搜英雄、装备、古董、纪念品（快捷键 /）">
           🔍 速查 <kbd>/</kbd>
         </button>
+        <button class="icon-pill-btn live-bell-btn" id="open-updates-monitor" title="实时监控 Dota 2 迷幻奇境官方热修与本站更新">
+          <span class="live-dot" id="live-upd-dot"></span>
+          <span>监控</span>
+          <span class="live-ver-tag" id="live-upd-badge">LIVE</span>
+        </button>
         <button class="icon-pill-btn top-join-pill" data-open-wechat title="扫码加入 M2 微信开黑群 / 进入 KOOK 语音房">💬 进群</button>
         <button class="icon-pill-btn" id="toggle-en" aria-pressed="false" title="显示或隐藏英文原名与英文说明对照">EN</button>
         <button class="icon-pill-btn tray-btn" id="open-tray" title="打开本局收藏的古董/纪念品/宝石">
@@ -70,6 +75,7 @@
             <div class="stage-meta-pills">
               <span class="stage-pill">⚡ 基于 7.42b / Client 7029 数据</span>
               <span class="stage-pill is-gold">🏆 当前全网最高纪录：难度 25（疯魔 20）</span>
+              <button class="stage-pill is-btn is-live-pill" id="stage-open-monitor"><span class="live-dot"></span> <span id="stage-live-text">实时热修监控连接中...</span></button>
               <button class="stage-pill is-btn" id="stage-open-search">🔍 按 <code>/</code> 全站秒搜任意英雄与装备</button>
             </div>
 
@@ -249,7 +255,36 @@
             <span class="stage-pill">⚡ Patch 7.42b / Client 7029</span>
             <span class="stage-pill is-gold" id="lb-record-pill">🏔️ 当前最高：难度 25（疯魔 20）</span>
             <span class="stage-pill" id="lb-count-pill">已收录精选核验战报</span>
+            <span class="stage-pill is-live-pill" id="lb-api-pill"><span class="live-dot"></span> Cloudflare D1 实时同步中...</span>
           </div>
+
+          <!-- Inline One-Click Free Match ID Importer -->
+          <div class="lb-quick-import">
+            <div class="lb-qi-label">🚀 免费自动抓取上榜（直连 OpenDota 核验 4 人胜局与全部装备）：</div>
+            <div class="lb-qi-row">
+              <input id="lb-qi-id" class="search-input" type="text" inputmode="numeric" placeholder="粘贴 Dota 2 比赛编号（如 9139059019）..." />
+              <select id="lb-qi-diff" class="sel" aria-label="通关难度">
+                <option value="25">难度 25 (疯魔 20)</option>
+                <option value="24">难度 24 (疯魔 19)</option>
+                <option value="23">难度 23 (疯魔 18)</option>
+                <option value="22">难度 22 (疯魔 17)</option>
+                <option value="20">难度 20 (疯魔 15)</option>
+                <option value="15">难度 15 (疯魔 10)</option>
+                <option value="12">难度 12 (疯魔 7)</option>
+                <option value="11">难度 11 (疯魔 6)</option>
+                <option value="10" selected>难度 10 (疯魔 5)</option>
+                <option value="9">难度 9 (疯魔 4)</option>
+                <option value="8">难度 8 (疯魔 3)</option>
+                <option value="7">难度 7 (疯魔 2)</option>
+                <option value="6">难度 6 (疯魔 1)</option>
+                <option value="5">难度 5 (木偶王)</option>
+              </select>
+              <input id="lb-qi-title" class="search-input" style="max-width:240px;" type="text" placeholder="选填战报标题（如：1命稳过）" />
+              <button class="btn-primary" id="lb-qi-btn" style="white-space:nowrap;">⚡ 一键免费抓取</button>
+            </div>
+            <div class="lb-qi-status" id="lb-qi-status"></div>
+          </div>
+
           <div class="lb-filter-rows" id="lb-filter-rows"></div>
         </div>
 
@@ -1230,6 +1265,18 @@
   <!-- 7020-7029 Patch Details, Hotfixes, Reroll Calculator & Boss Meta -->
   <section class="sec" id="patch7020">
     <div class="wrap">
+      <!-- Live Dota 2 Client Update Monitor Panel -->
+      <div class="live-monitor-card" id="patch-live-monitor">
+        <div class="lm-head">
+          <div>
+            <div class="kicker" style="margin-bottom:4px;">CLOUDFLARE CRON · LIVE DOTA 2 CLIENT MONITOR</div>
+            <h3 style="margin:0;font-size:17px;">🔔 Dota 2 迷幻奇境实时热修监控（每 15 分钟自动追踪 Valve 更新）</h3>
+          </div>
+          <button class="btn-ghost cb-sm-btn" id="patch-force-check">🔄 立即检查最新热修</button>
+        </div>
+        <div id="patch-live-body" style="font-size:13px;color:var(--muted);">正在连接 Cloudflare 实时监控节点...</div>
+      </div>
+
       <div class="sec-head">
         <div>
           <div class="kicker">PATCH 7020–7029 HOTFIXES · HERO OVERRIDES · CALCULATOR</div>
@@ -1575,44 +1622,46 @@
     </div>
   </div>
 
-  <!-- Submit Run Modal -->
+  <!-- Submit Run Modal (Live Auto-Import + Detailed Metadata) -->
   <div class="modal-backdrop" id="lb-submit-backdrop">
-    <div class="modal lb-submit-modal" role="dialog" aria-label="提交胜局战报上榜">
+    <div class="modal lb-submit-modal" role="dialog" aria-label="免费自动抓取比赛战报上榜">
       <div class="modal-head">
-        <strong>📤 提交你的高难胜局战报上榜</strong>
+        <strong>🚀 免费自动抓取比赛编号并实时上榜</strong>
         <button class="clear-btn" id="close-lb-submit" style="padding:4px 10px;">关闭</button>
       </div>
       <div class="modal-body" id="lb-submit-body">
         <p style="margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.6;">
-          填入你的 <strong>Dota 2 比赛编号</strong> 与阵容信息，一键生成标准战报——可<strong>直接提交到 GitHub 审核收录</strong>，或<strong>复制发到微信群 / KOOK</strong> 经站长核验后永久登上排行榜！
+          只需粘贴 <strong>Dota 2 比赛编号</strong>（游戏需开启「公开比赛数据」），系统将<strong>免费直连 OpenDota 公开接口</strong>自动核验 4 人胜局、解码全部 6 格装备/古董与 Boss 伤害，并实时写入 Cloudflare 榜单！
         </p>
         <div class="lbs-grid">
-          <label class="lbs-field"><span>比赛编号（Match ID）</span><input id="lbs-match" type="text" placeholder="例如：9138981234" /></label>
-          <label class="lbs-field"><span>通关难度</span>
-            <select id="lbs-diff">
-              <option value="难度 25（疯魔 20）">难度 25（疯魔 20）</option>
-              <option value="难度 20+（疯魔 15+）">难度 20+（疯魔 15+）</option>
-              <option value="难度 15（疯魔 10）">难度 15（疯魔 10）</option>
-              <option value="难度 10（疯魔 5）">难度 10（疯魔 5）</option>
-              <option value="难度 6~9（疯魔 1~4）" selected>难度 6~9（疯魔 1~4）</option>
-              <option value="难度 5（木偶王）">难度 5（木偶王）</option>
-            </select>
+          <label class="lbs-field"><span>比赛编号（Match ID · 必填）</span><input id="lbs-match" type="text" inputmode="numeric" placeholder="例如：9139059019" /></label>
+          <label class="lbs-field"><span>通关难度（数字 1~99）</span>
+            <input id="lbs-diff" type="number" min="1" max="99" value="10" />
           </label>
-          <label class="lbs-field"><span>终局 Boss</span>
-            <select id="lbs-boss">
-              <option value="科里奥克奇（木偶王）">科里奥克奇（木偶王）</option>
-              <option value="阿哈利姆（隐藏关）">阿哈利姆（隐藏关）</option>
-            </select>
-          </label>
-          <label class="lbs-field"><span>总用时 / Boss 用时</span><input id="lbs-time" type="text" placeholder="例如：39:40 / Boss 2分10秒" /></label>
-          <label class="lbs-field lbs-full"><span>4 人阵容（中文或俗称）</span><input id="lbs-heroes" type="text" placeholder="例如：军团 + 老奶奶 + 玛西 + 暗牧" /></label>
-          <label class="lbs-field lbs-full"><span>车队昵称 &amp; 核心出装/纪念品亮点</span><textarea id="lbs-notes" rows="3" placeholder="例如：军团叠900层攻，老奶奶散弹+多头蛇，玛西护卫盾+大炮秒Boss..."></textarea></label>
+          <label class="lbs-field"><span>车队 / 玩家昵称（选填）</span><input id="lbs-author" type="text" placeholder="留空自动读取对局内玩家名" /></label>
+          <label class="lbs-field"><span>战报标题（选填）</span><input id="lbs-title" type="text" placeholder="例如：双护甲零失误稳过难10" /></label>
+          <label class="lbs-field lbs-full"><span>打法亮点与纪念品备注（选填）</span><textarea id="lbs-notes" rows="3" placeholder="例如：玛尔斯奥术师护甲+玛西护卫盾+老奶奶散弹铁手..."></textarea></label>
         </div>
+        <div class="lb-qi-status" id="lbs-status" style="margin-bottom:10px;"></div>
         <div class="lbs-actions">
-          <button class="btn-primary" id="lbs-copy-btn">📋 复制战报发微信群 / KOOK</button>
-          <button class="btn-ghost" id="lbs-gh-btn">🚀 一键发 GitHub 投稿上榜 ↗</button>
+          <button class="btn-primary" id="lbs-auto-btn">⚡ 一键免费抓取并实时上榜</button>
+          <button class="btn-ghost" id="lbs-copy-btn">📋 复制文字战报发群</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Live Dota 2 Update Monitor Modal -->
+  <div class="modal-backdrop" id="updates-backdrop">
+    <div class="modal lb-report-modal" role="dialog" aria-label="实时热修与更新监控">
+      <div class="modal-head">
+        <strong>🔔 迷幻奇境 · 实时热修与全站更新监控</strong>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn-ghost cb-sm-btn" id="upd-force-btn">🔄 立即检测</button>
+          <button class="clear-btn" id="close-updates" style="padding:4px 10px;">关闭</button>
+        </div>
+      </div>
+      <div class="modal-body" id="updates-modal-body">正在连接 Cloudflare 监控节点...</div>
     </div>
   </div>
 

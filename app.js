@@ -20,6 +20,7 @@
   const HERO_CATS = new Set(["", "hero", "relic", "souvenir", "antique"]);
   const TIER_CATS = new Set(["", "hero", "souvenir", "item", "eldritch"]);
 
+  const API_BASE = "https://midway-leaderboard-api.cuteyouu.workers.dev";
   let DATA = null;
   let HERO_MAP = {};
   let ENTRY_MAP = {};
@@ -929,6 +930,7 @@
     initLeaderboard();
     initHomeWidgets();
     initQuickSearch();
+    initUpdateMonitor();
 
     // One-click copy for Steam Friend ID
     document.querySelectorAll("[data-copy-steam]").forEach((btn) => {
@@ -3455,6 +3457,7 @@
           <span class="badge b-new">${esc(run.diffLabel)}</span>
           <span class="badge b-act2">👑 ${esc(run.boss)} · ${esc(run.bossTimeStr)}</span>
           <span class="badge b-chg">⏱️ 总用时 ${esc(run.clearTimeStr)}</span>
+          ${run.isLive && !run.parsed ? `<button class="hh-mini-btn" id="lbr-sync-parse" type="button">🔄 同步 OpenDota 深度伤害</button>` : ""}
           <span class="lbr-src">${esc(run.author)} · ${esc(run.matchId)} · ${esc(run.date)}</span>
         </div>
         <p class="lbr-summary">${esc(run.summary)}</p>
@@ -3532,6 +3535,38 @@
         $("lbr-jump-hero").addEventListener("click", () => {
           $("lb-report-backdrop").classList.remove("open");
           if (window.__openHeroHub) window.__openHeroHub(m.slug);
+        });
+      }
+      if ($("lbr-sync-parse") && run.match_id) {
+        $("lbr-sync-parse").addEventListener("click", async () => {
+          const btn = $("lbr-sync-parse");
+          btn.disabled = true;
+          btn.textContent = "⏳ 同步中...";
+          try {
+            let odMatch = null;
+            try {
+              const r = await fetch(`https://api.opendota.com/api/matches/${encodeURIComponent(run.match_id)}`);
+              if (r.ok) odMatch = await r.json();
+            } catch {}
+            const resp = await fetch(`${API_BASE}/api/refresh/${encodeURIComponent(run.match_id)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ od_match: odMatch }),
+            });
+            const data = await resp.json();
+            if (data.ok && data.parsed && data.run) {
+              const idx = LEADERBOARD_RUNS.findIndex((x) => x.id === data.run.id);
+              if (idx >= 0) LEADERBOARD_RUNS[idx] = data.run;
+              if (window.__rerenderLB) window.__rerenderLB();
+              openLeaderboardReport(data.run.id);
+            } else {
+              btn.textContent = "⏳ OpenDota 解析排队中，30秒后再试";
+              setTimeout(() => { if ($("lbr-sync-parse")) { $("lbr-sync-parse").disabled = false; $("lbr-sync-parse").textContent = "🔄 同步 OpenDota 深度伤害"; } }, 3000);
+            }
+          } catch {
+            btn.disabled = false;
+            btn.textContent = "🔄 同步失败，点击重试";
+          }
         });
       }
     }
@@ -3738,35 +3773,144 @@
 
     function buildSubmitText() {
       const mid = ($("lbs-match")?.value || "").trim() || "待补充";
-      const diff = $("lbs-diff")?.value || "难度 6+";
-      const boss = $("lbs-boss")?.value || "科里奥克奇";
-      const tm = ($("lbs-time")?.value || "").trim() || "待补充";
-      const heroes = ($("lbs-heroes")?.value || "").trim() || "待补充";
-      const notes = ($("lbs-notes")?.value || "").trim() || "待补充";
-      return `【迷幻奇境排行榜投稿】\n• 比赛编号：${mid}\n• 通关难度：${diff}\n• 终局Boss：${boss}\n• 通关用时：${tm}\n• 4人阵容：${heroes}\n• 车队与亮点：${notes}\n• 投稿来源：https://dota2midway.site/#/leaderboard`;
+      const diff = $("lbs-diff")?.value || "10";
+      const author = ($("lbs-author")?.value || "").trim() || "匿名车队";
+      const title = ($("lbs-title")?.value || "").trim() || `难度 ${diff} 胜局战报`;
+      const notes = ($("lbs-notes")?.value || "").trim() || "无";
+      return `【迷幻奇境排行榜战报】\n• 比赛编号：${mid}\n• 通关难度：难度 ${diff}\n• 车队：${author}\n• 标题：${title}\n• 亮点：${notes}\n• 榜单：https://dota2midway.site/#/leaderboard`;
     }
 
+    function mergeLiveRun(run) {
+      if (!run || !run.id) return;
+      const idx = LEADERBOARD_RUNS.findIndex((x) => x.id === run.id || (run.match_id && x.match_id === run.match_id));
+      if (idx >= 0) LEADERBOARD_RUNS[idx] = run;
+      else LEADERBOARD_RUNS.push(run);
+    }
+
+    async function doLiveImport({ matchId, difficulty, title, author, notes, statusEl, buttonEl, closeModal }) {
+      const cleanId = String(matchId || "").replace(/\D/g, "");
+      const setSt = (msg, cls = "") => {
+        if (!statusEl) return;
+        statusEl.textContent = msg;
+        statusEl.className = `lb-qi-status ${cls}`;
+      };
+      if (!/^\d{8,12}$/.test(cleanId)) {
+        setSt("❌ 请输入正确的 8–12 位 Dota 2 比赛编号（纯数字，例如 9139059019）。", "is-err");
+        return;
+      }
+      const origTxt = buttonEl ? buttonEl.textContent : "";
+      if (buttonEl) { buttonEl.disabled = true; buttonEl.textContent = "⏳ 抓取中..."; }
+      try {
+        setSt("⏳ 1/2 正在直连 OpenDota 公开接口免费抓取比赛数据...", "is-busy");
+        let odMatch = null;
+        try {
+          const odRes = await fetch(`https://api.opendota.com/api/matches/${encodeURIComponent(cleanId)}`);
+          if (odRes.ok) odMatch = await odRes.json();
+        } catch {}
+
+        setSt("⏳ 2/2 正在核验 4 人胜局、解码 1,797 件装备并写入 Cloudflare 榜单...", "is-busy");
+        const resp = await fetch(`${API_BASE}/api/import`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            match_id: cleanId,
+            difficulty: parseInt(difficulty, 10) || 10,
+            title: title || "",
+            author: author || "",
+            notes: notes || "",
+            od_match: odMatch,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          setSt(`❌ ${data.error || "抓取失败，请确认比赛编号正确且已公开比赛数据"}`, "is-err");
+          return;
+        }
+        if (data.queued_parse) {
+          fetch(`https://api.opendota.com/api/request/${encodeURIComponent(cleanId)}`, { method: "POST" }).catch(() => {});
+        }
+        mergeLiveRun(data.run);
+        renderLB();
+        initHomeWidgets();
+        setSt(
+          data.queued_parse
+            ? `✅ 导入成功！已核验 4 人胜局与全部装备（OpenDota 深度伤害解析排队中，约 30 秒后可点同步）。`
+            : `✅ 深度抓取成功！已自动解析 4 人阵容、6 格装备与 Boss 伤害并实时上榜！`,
+          "is-ok"
+        );
+        if (closeModal && $("lb-submit-backdrop")) $("lb-submit-backdrop").classList.remove("open");
+        openLeaderboardReport(data.run.id);
+      } catch (err) {
+        setSt(`❌ 网络请求失败：${err.message || err}`, "is-err");
+      } finally {
+        if (buttonEl) { buttonEl.disabled = false; buttonEl.textContent = origTxt; }
+      }
+    }
+
+    if ($("lb-qi-btn")) {
+      $("lb-qi-btn").addEventListener("click", () => {
+        doLiveImport({
+          matchId: $("lb-qi-id")?.value,
+          difficulty: $("lb-qi-diff")?.value,
+          title: $("lb-qi-title")?.value,
+          statusEl: $("lb-qi-status"),
+          buttonEl: $("lb-qi-btn"),
+          closeModal: false,
+        });
+      });
+    }
+    if ($("lbs-auto-btn")) {
+      $("lbs-auto-btn").addEventListener("click", () => {
+        doLiveImport({
+          matchId: $("lbs-match")?.value,
+          difficulty: $("lbs-diff")?.value,
+          title: $("lbs-title")?.value,
+          author: $("lbs-author")?.value,
+          notes: $("lbs-notes")?.value,
+          statusEl: $("lbs-status"),
+          buttonEl: $("lbs-auto-btn"),
+          closeModal: true,
+        });
+      });
+    }
     if ($("lbs-copy-btn")) {
       $("lbs-copy-btn").addEventListener("click", async () => {
         const txt = buildSubmitText();
         try {
           await navigator.clipboard.writeText(txt);
-          $("lbs-copy-btn").textContent = "已复制战报，可发群里审核 ✓";
-          setTimeout(() => { $("lbs-copy-btn").textContent = "📋 复制战报发微信群 / KOOK"; }, 2200);
+          $("lbs-copy-btn").textContent = "已复制战报 ✓";
+          setTimeout(() => { $("lbs-copy-btn").textContent = "📋 复制文字战报发群"; }, 2000);
         } catch {
-          window.prompt("复制投稿战报：", txt);
+          window.prompt("复制战报：", txt);
         }
       });
     }
-    if ($("lbs-gh-btn")) {
-      $("lbs-gh-btn").addEventListener("click", () => {
-        const diff = $("lbs-diff")?.value || "高难";
-        const mid = ($("lbs-match")?.value || "").trim();
-        const title = encodeURIComponent(`[排行榜投稿] ${diff} ${mid ? `Match ${mid}` : ""}`.trim());
-        const body = encodeURIComponent(buildSubmitText());
-        window.open(`https://github.com/bigfatpenguinQ/M2/issues/new?title=${title}&body=${body}`, "_blank", "noopener");
-      });
-    }
+
+    window.__rerenderLB = () => {
+      renderLB();
+      initHomeWidgets();
+    };
+
+    // Hydrate live runs from Cloudflare D1 on load
+    (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/runs?limit=60`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.runs)) {
+          data.runs.forEach(mergeLiveRun);
+          renderLB();
+          initHomeWidgets();
+          if ($("lb-api-pill")) {
+            $("lb-api-pill").innerHTML = `<span class="live-dot"></span> Cloudflare 实时库在线 · ${data.runs.length} 场实况抓取`;
+          }
+        }
+      } catch {
+        if ($("lb-api-pill")) {
+          $("lb-api-pill").textContent = "⚡ 本地精选榜单模式";
+        }
+      }
+    })();
 
     renderLB();
   }
@@ -3962,6 +4106,7 @@
         closeQS();
         if ($("lb-report-backdrop")) $("lb-report-backdrop").classList.remove("open");
         if ($("lb-submit-backdrop")) $("lb-submit-backdrop").classList.remove("open");
+        if ($("updates-backdrop")) $("updates-backdrop").classList.remove("open");
         return;
       }
       const tag = (document.activeElement?.tagName || "").toLowerCase();
@@ -3971,6 +4116,145 @@
         openQS();
       }
     });
+  }
+
+  // =========================================================================
+  // Real-Time Dota 2 Hotfix & Site Update Monitor (Cloudflare Cron + D1)
+  // =========================================================================
+  function initUpdateMonitor() {
+    let latestData = null;
+
+    function fmtRelTime(isoOrUnix) {
+      if (!isoOrUnix) return "刚刚";
+      const ms = typeof isoOrUnix === "number" ? isoOrUnix * 1000 : Date.parse(isoOrUnix);
+      if (isNaN(ms)) return String(isoOrUnix);
+      const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+      if (diffSec < 60) return "刚刚";
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)} 分钟前`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} 小时前`;
+      return new Date(ms).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function renderMonitorContent(data) {
+      if (!data || !data.ok) {
+        return `<div class="hh-empty">暂时无法连接 Cloudflare 监控节点，请稍后重试。</div>`;
+      }
+      const curSiteVer = String(DATA?.version || "7029");
+      const latestVer = data.latest_dota_version || "—";
+      const hasNewer = latestVer && /^\d+$/.test(latestVer) && parseInt(latestVer, 10) > parseInt(curSiteVer, 10);
+      const lb = data.leaderboard_stats || {};
+
+      const filesHtml = (data.latest_dota_files || []).length
+        ? `<div>
+            <div class="hh-subhead is-blue" style="margin-top:0;">📂 最新客户端 ${esc(latestVer)} 改动的迷幻奇境文件（${data.latest_dota_files.length} 个）</div>
+            <div class="lm-files-wrap">
+              ${data.latest_dota_files.map((f) => `<span class="lm-file-chip">${esc(f.file)} (+${f.additions}/-${f.deletions})</span>`).join("")}
+            </div>
+          </div>`
+        : "";
+
+      const dotaListHtml = (data.dota_commits || []).map((c, i) => `
+        <div class="lm-commit-row ${i === 0 ? "is-latest" : ""}">
+          <span class="badge ${i === 0 ? "b-new" : "b-act2"}">${c.version ? `Client ${esc(c.version)}` : esc(c.sha)}</span>
+          <a class="lm-commit-msg" href="${esc(c.url)}" target="_blank" rel="noopener" title="${esc(c.message)}">${esc(c.message)}</a>
+          <span style="font-size:11.5px;color:var(--dim);white-space:nowrap;">${esc(fmtRelTime(c.date))}</span>
+        </div>`).join("");
+
+      const siteListHtml = (data.site_commits || []).map((c) => `
+        <div class="lm-commit-row">
+          <code style="color:var(--green);">${esc(c.sha)}</code>
+          <a class="lm-commit-msg" href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.message)}</a>
+          <span style="font-size:11.5px;color:var(--dim);white-space:nowrap;">${esc(fmtRelTime(c.date))}</span>
+        </div>`).join("");
+
+      return `
+        <div style="display:grid;gap:14px;">
+          <div class="lm-summary-grid">
+            <div class="lm-stat-box">
+              <span>Dota 2 官方最新客户端</span>
+              <strong style="color:${hasNewer ? "var(--hot)" : "var(--green)"};">Client ${esc(latestVer)} ${hasNewer ? "✨ 有新热修" : "✓ 已同步"}</strong>
+              <small>SHA ${esc(data.latest_dota_sha || "—")} · ${esc(fmtRelTime(data.latest_dota_date))}</small>
+            </div>
+            <div class="lm-stat-box">
+              <span>Cloudflare Cron 自动巡检</span>
+              <strong style="color:var(--green);">每 15 分钟自动监控</strong>
+              <small>上次检测：${esc(fmtRelTime(data.checked_at))}</small>
+            </div>
+            <div class="lm-stat-box">
+              <span>实时排行榜 D1 数据库</span>
+              <strong style="color:var(--blue);">${lb.total_runs || 0} 场实况抓取</strong>
+              <small>${lb.max_difficulty ? `实况最高难度 ${lb.max_difficulty}` : "等待玩家导入更多战报"}</small>
+            </div>
+          </div>
+
+          ${filesHtml}
+
+          <div>
+            <div class="hh-subhead" style="margin-top:0;">⚡ Dota 2 官方迷幻奇境热修时间线（GameTracking-Dota2 实况）</div>
+            <div class="lm-list">${dotaListHtml || '<div class="hh-empty">暂无提交记录</div>'}</div>
+          </div>
+
+          <div>
+            <div class="hh-subhead is-green" style="margin-top:0;">🌐 本图鉴站最新更新记录（dota2midway.site）</div>
+            <div class="lm-list">${siteListHtml || '<div class="hh-empty">暂无更新记录</div>'}</div>
+          </div>
+        </div>`;
+    }
+
+    async function loadUpdates(force = false) {
+      const btns = [$("upd-force-btn"), $("patch-force-check")].filter(Boolean);
+      if (force) btns.forEach((b) => { b.disabled = true; b.textContent = "⏳ 检测中..."; });
+      try {
+        const res = await fetch(`${API_BASE}/api/updates${force ? "?force=1" : ""}`, {
+          method: force ? "POST" : "GET",
+        });
+        const data = await res.json();
+        latestData = data;
+
+        const curSiteVer = String(DATA?.version || "7029");
+        const latestVer = data.latest_dota_version || curSiteVer;
+        const hasNewer = /^\d+$/.test(latestVer) && parseInt(latestVer, 10) > parseInt(curSiteVer, 10);
+
+        if ($("open-updates-monitor")) {
+          $("open-updates-monitor").classList.toggle("has-new", hasNewer);
+        }
+        if ($("live-upd-badge")) {
+          $("live-upd-badge").textContent = hasNewer ? `${latestVer} 新!` : `${latestVer}`;
+        }
+        if ($("stage-live-text")) {
+          $("stage-live-text").textContent = hasNewer
+            ? `监控到新热修 Client ${latestVer}（${fmtRelTime(data.latest_dota_date)}）· 点看改动`
+            : `实时监控中 · 官方最新 Client ${latestVer}（${fmtRelTime(data.checked_at)} 检测）`;
+        }
+        const html = renderMonitorContent(data);
+        if ($("patch-live-body")) $("patch-live-body").innerHTML = html;
+        if ($("updates-modal-body")) $("updates-modal-body").innerHTML = html;
+      } catch {
+        if ($("stage-live-text")) $("stage-live-text").textContent = "实时热修监控就绪 · 点此查看";
+      } finally {
+        if (force) {
+          if ($("upd-force-btn")) { $("upd-force-btn").disabled = false; $("upd-force-btn").textContent = "🔄 立即检测"; }
+          if ($("patch-force-check")) { $("patch-force-check").disabled = false; $("patch-force-check").textContent = "🔄 立即检查最新热修"; }
+        }
+      }
+    }
+
+    const openModal = () => {
+      if ($("updates-backdrop")) $("updates-backdrop").classList.add("open");
+      if (!latestData) loadUpdates(false);
+    };
+    if ($("open-updates-monitor")) $("open-updates-monitor").addEventListener("click", openModal);
+    if ($("stage-open-monitor")) $("stage-open-monitor").addEventListener("click", openModal);
+    if ($("close-updates")) $("close-updates").addEventListener("click", () => $("updates-backdrop").classList.remove("open"));
+    if ($("updates-backdrop")) $("updates-backdrop").addEventListener("click", (ev) => {
+      if (ev.target === $("updates-backdrop")) $("updates-backdrop").classList.remove("open");
+    });
+    if ($("upd-force-btn")) $("upd-force-btn").addEventListener("click", () => loadUpdates(true));
+    if ($("patch-force-check")) $("patch-force-check").addEventListener("click", () => loadUpdates(true));
+
+    loadUpdates(false);
+    // Auto-poll every 5 minutes while page is open
+    setInterval(() => loadUpdates(false), 5 * 60 * 1000);
   }
 
   init().catch((err) => { $("result-meta").textContent = "加载 catalog.json 失败：" + err.message; });
