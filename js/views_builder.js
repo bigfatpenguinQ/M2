@@ -1832,7 +1832,7 @@
 
     ctx.fillStyle = '#e5c16b';
     ctx.font = '700 13px Cinzel, "Noto Sans SC", sans-serif';
-    ctx.fillText(`dota2midway.site · Client ${(DC.data && DC.data.version) || '7030'}`, 48, 582);
+    ctx.fillText(`dota2midway.site · KOOK: 43627612 · Client ${(DC.data && DC.data.version) || '7030'}`, 48, 582);
 
     ctx.fillStyle = '#9b8eb0';
     const footRight = '迷乱奇境剧场战备台 Pro · 1200×630 高清构筑分享卡';

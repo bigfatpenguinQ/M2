@@ -312,6 +312,116 @@
         color: #ff8a9a;
       }
 
+      /* Home Community & LFG Quick Banner */
+      .hm-comm-banner {
+        margin-top: 18px;
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        background: linear-gradient(135deg, rgba(24, 34, 42, 0.92) 0%, rgba(34, 21, 54, 0.94) 55%, rgba(22, 14, 36, 0.96) 100%);
+        border: 1px solid rgba(229, 193, 107, 0.36);
+        box-shadow: var(--shadow-card), inset 0 1px 0 rgba(52, 211, 153, 0.14);
+      }
+      .hm-comm-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex: 1 1 320px;
+        min-width: 0;
+      }
+      .hm-comm-qr-btn {
+        position: relative;
+        flex-shrink: 0;
+        padding: 4px;
+        border-radius: 12px;
+        background: #ffffff;
+        border: 2px solid rgba(229, 193, 107, 0.65);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transition: transform 0.18s var(--ease-out), box-shadow 0.18s ease;
+      }
+      .hm-comm-qr-btn:hover {
+        transform: translateY(-2px) scale(1.03);
+        box-shadow: 0 10px 24px rgba(52, 211, 153, 0.28);
+      }
+      .hm-comm-qr-btn img {
+        width: 58px;
+        height: 58px;
+        border-radius: 6px;
+        object-fit: contain;
+      }
+      .hm-comm-qr-cap {
+        margin-top: 2px;
+        font-size: 9.5px;
+        font-weight: 800;
+        color: #160d20;
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+      .hm-comm-text {
+        min-width: 0;
+        flex: 1;
+      }
+      .hm-comm-title {
+        font-family: var(--font-display);
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--gold-bright);
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        line-height: 1.3;
+      }
+      .hm-comm-sub {
+        margin: 4px 0 0;
+        font-size: 12.5px;
+        color: var(--text-dim);
+        line-height: 1.45;
+      }
+      .hm-comm-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .hm-comm-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 36px;
+        padding: 0 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: all 0.16s ease;
+      }
+      .hm-comm-pill:hover {
+        border-color: var(--border-strong);
+        color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.12);
+      }
+      .hm-comm-pill.is-emerald {
+        border-color: rgba(52, 211, 153, 0.42);
+        background: rgba(16, 185, 129, 0.12);
+        color: #a7f3d0;
+      }
+      .hm-comm-pill.is-emerald:hover {
+        border-color: var(--emerald);
+        color: #ffffff;
+        background: rgba(16, 185, 129, 0.24);
+      }
+
       /* Home 31 Hero Portrait Showcase Grid */
       .hm-hero-grid {
         display: grid;
@@ -1172,6 +1282,10 @@
         .hm-emblem-wrap { width: 58px; height: 58px; }
         .hm-action-btns { width: 100%; }
         .hm-action-btns > button { flex: 1; }
+        .hm-comm-banner { padding: 14px; gap: 12px; }
+        .hm-comm-actions { width: 100%; }
+        .hm-comm-actions > * { flex: 1 1 auto; justify-content: center; }
+        .hm-comm-actions .btn-gold { flex: 1 1 100%; }
         .mt-compare-grid {
           grid-template-columns: minmax(0, 1fr);
         }
@@ -1707,6 +1821,29 @@
               <button type="button" class="btn-ghost" id="hm-open-search">搜全站 <kbd style="margin-left:3px;padding:1px 5px;border-radius:4px;border:1px solid var(--border);color:var(--gold);font-family:var(--font-mono);font-size:11px">/</kbd></button>
             </div>
           </form>
+        </div>
+      </section>
+
+      <!-- 1.5. Community & Same-Floor LFG Velvet-Gold Banner -->
+      <section class="theater-frame hm-comm-banner" aria-label="M2 冲层开黑社群与同层找队友">
+        <div class="hm-comm-left">
+          <button type="button" class="hm-comm-qr-btn" data-open-wechat aria-label="点击放大扫码加入 M2 微信开黑群">
+            <img src="art/wechat_group_qr.jpg" alt="M2 微信开黑群二维码" width="58" height="58" loading="lazy">
+            <span class="hm-comm-qr-cap">点击放大扫码</span>
+          </button>
+          <div class="hm-comm-text">
+            <div class="hm-comm-title">
+              <span>M2 冲层开黑社群 & 同层找队友</span>
+              <span class="patch-badge-new">难 1–难 50 同层直连</span>
+            </div>
+            <p class="hm-comm-sub">告别难13/14排不到难16的尴尬！按目标层数实时发车、查 D1 实证通关层数，搭配 KOOK 13 个专属 4 人语音房秒组稳车。</p>
+          </div>
+        </div>
+        <div class="hm-comm-actions">
+          <button type="button" class="hm-comm-pill is-emerald" data-open-wechat>💬 放大微信群码</button>
+          <a href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" class="hm-comm-pill is-emerald">🎧 KOOK 语音: 43627612</a>
+          <button type="button" class="hm-comm-pill" data-copy-steam="359749304">🎮 站长好友码: 359749304</button>
+          <a href="#/lfg" class="btn-gold btn-sm" style="height:36px">⚡ 同层冲层大厅（难1–50精准找队友）→</a>
         </div>
       </section>
 

@@ -526,6 +526,7 @@
     'leaderboard',
     'player',
     'comp',
+    'lfg',
     'boss',
     'upgrades',
     'catalog',
@@ -562,7 +563,7 @@
   const DC = {
     API_BASE: 'https://midway-leaderboard-api.cuteyouu.workers.dev',
     OPENDOTA_BASE: 'https://api.opendota.com/api',
-    CATALOG_URL: 'catalog.json?v=305',
+    CATALOG_URL: 'catalog.json?v=306',
 
     HERO_ID_TO_SLUG,
     SLUG_TO_HERO_ID,
@@ -1088,7 +1089,7 @@
       }
     },
 
-    async apiPost(path, body, timeoutMs = 15000) {
+    async apiPost(path, body, timeoutMs = 15000, extraHeaders = {}) {
       const url = path.startsWith('http') ? path : `${DC.API_BASE}${path.startsWith('/') ? path : '/' + path}`;
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -1096,8 +1097,49 @@
         const res = await fetch(url, {
           method: 'POST',
           signal: ctrl.signal,
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(extraHeaders || {}) },
           body: JSON.stringify(body || {}),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error((json && json.error) || `HTTP ${res.status}`);
+        }
+        return json;
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+
+    async apiPatch(path, body, extraHeaders = {}, timeoutMs = 15000) {
+      const url = path.startsWith('http') ? path : `${DC.API_BASE}${path.startsWith('/') ? path : '/' + path}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          method: 'PATCH',
+          signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(extraHeaders || {}) },
+          body: JSON.stringify(body || {}),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error((json && json.error) || `HTTP ${res.status}`);
+        }
+        return json;
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+
+    async apiDelete(path, extraHeaders = {}, timeoutMs = 15000) {
+      const url = path.startsWith('http') ? path : `${DC.API_BASE}${path.startsWith('/') ? path : '/' + path}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          method: 'DELETE',
+          signal: ctrl.signal,
+          headers: { Accept: 'application/json', ...(extraHeaders || {}) },
         });
         const json = await res.json().catch(() => null);
         if (!res.ok) {
@@ -1213,6 +1255,10 @@
       if (head === 'stages') return { route: 'boss', params: { ...params, subtab: 'stages' } };
       if (head === 'shop') return { route: 'catalog', params: { ...params, subtab: 'shop' } };
       if (head === 'patch') return { route: 'catalog', params: { ...params, subtab: 'patch' } };
+      if (head === 'lfg' || head === 'team' || head === 'group' || head === 'party') {
+        if (arg && !params.subtab) params.subtab = arg;
+        return { route: 'lfg', params };
+      }
       if (head === 'hero' || head === 'heroes') {
         if (arg) {
           DC.state.selectedHero = arg;
@@ -1799,6 +1845,56 @@
       }
     },
 
+    openWechatModal() {
+      const modal = document.getElementById('wechat-modal');
+      if (!modal) return;
+      DC.closeModals('wechat-modal');
+      DC.closeMobileDrawer();
+      DC.hideTooltip();
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    },
+
+    async copyText(text) {
+      const str = String(text || '').trim();
+      if (!str) return false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(str);
+          return true;
+        }
+      } catch {
+        // Fallback below
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return Boolean(ok);
+      } catch {
+        return false;
+      }
+    },
+
+    async copySteamId(id) {
+      const clean = String(id || '').trim();
+      if (!clean) return;
+      const ok = await DC.copyText(clean);
+      if (ok) {
+        DC.toast(`✅ 已复制 Steam 好友码：${clean}（进 Dota 2 / Steam 添加好友即可）`, 'success');
+      } else {
+        DC.toast(`请手动复制 Steam 好友码：${clean}`, 'warn');
+      }
+    },
+
     closeModals(exceptId) {
       document.querySelectorAll('.modal-backdrop.open').forEach((m) => {
         if (exceptId && m.id === exceptId) return;
@@ -2170,9 +2266,26 @@
         });
       }
 
-      // Global Delegated Clicks (Recipe Modal & Hero Nav)
+      // Global Delegated Clicks (WeChat Modal, Copy Steam Friend ID, Recipe Modal)
       document.addEventListener('click', (e) => {
-        const recipeTrigger = e.target && e.target.closest ? e.target.closest('[data-open-recipe]') : null;
+        if (!e.target || !e.target.closest) return;
+
+        const wechatTrigger = e.target.closest('[data-open-wechat]');
+        if (wechatTrigger) {
+          e.preventDefault();
+          DC.openWechatModal();
+          return;
+        }
+
+        const copySteamTrigger = e.target.closest('[data-copy-steam]');
+        if (copySteamTrigger) {
+          e.preventDefault();
+          const fid = copySteamTrigger.getAttribute('data-copy-steam');
+          if (fid) DC.copySteamId(fid);
+          return;
+        }
+
+        const recipeTrigger = e.target.closest('[data-open-recipe]');
         if (recipeTrigger) {
           e.preventDefault();
           const itemId = recipeTrigger.getAttribute('data-open-recipe');
