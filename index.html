@@ -23,10 +23,12 @@
         <div class="nav-dropdown" id="nav-compendium">
           <button type="button" class="nav-drop-btn" id="nav-drop-btn" aria-expanded="false">📚 图鉴百科 <span class="nav-caret">▾</span></button>
           <div class="nav-drop-menu" id="nav-drop-menu" role="menu">
-            <a href="#/shop" data-route="shop" role="menuitem"><strong>🛒 装备商店池</strong><span>31英雄 × 150装备双向反查与交集</span></a>
-            <a href="#/catalog" data-route="catalog" role="menuitem"><strong>✦ 全量词条图鉴</strong><span>1,187条技能、古董、纪念品与奇遇</span></a>
+            <a href="#/stages" data-route="stages" role="menuitem"><strong>🗺️ 关卡 · 奇遇 NPC &amp; 幕间 Boss</strong><span>15关经济表 · 16位NPC决策 · N1–N25动态缩放</span></a>
+            <a href="#/upgrades" data-route="upgrades" role="menuitem"><strong>⚙️ 奇异交易所 · 齿轮升级树</strong><span>64节点交互式加点模拟器 · 属性实时汇总</span></a>
+            <a href="#/shop" data-route="shop" role="menuitem"><strong>🛒 装备商店池</strong><span>31英雄 × 150装备双向反查 · 精准镶孔数</span></a>
+            <a href="#/catalog" data-route="catalog" role="menuitem"><strong>✦ 全量词条图鉴</strong><span>1,187条技能、古董、纪念品、塔罗牌与奇遇</span></a>
             <a href="#/boss" data-route="boss" role="menuitem"><strong>👑 难度与双 Boss 攻略</strong><span>疯魔缩放公式 · 木偶王 · 隐藏阿哈利姆</span></a>
-            <a href="#/patch" data-route="patch" role="menuitem"><strong>⚡ 7029 热修中心</strong><span>7016 → 7029 逐版解包 Diff 与概率计算器</span></a>
+            <a href="#/patch" data-route="patch" role="menuitem"><strong>⚡ 7029 热修中心</strong><span>实时热修监控 · 7016→7029 Diff 与概率计算器</span></a>
           </div>
         </div>
       </nav>
@@ -51,11 +53,13 @@
       <a href="#/tier" data-route="tier">英雄梯度</a>
       <a href="#/heroes" data-route="heroes">选英雄速查</a>
       <a href="#/leaderboard" data-route="leaderboard">🏆 排行榜</a>
+      <a href="#/stages" data-route="stages">🗺️ 关卡/NPC</a>
+      <a href="#/upgrades" data-route="upgrades">⚙️ 齿轮树</a>
       <a href="#/comp" data-route="comp">高难配队</a>
       <a href="#/shop" data-route="shop">装备池</a>
       <a href="#/catalog" data-route="catalog">全图鉴</a>
       <a href="#/boss" data-route="boss">Boss攻略</a>
-      <a href="#/patch" data-route="patch">7029热修</a>
+      <a href="#/patch" data-route="patch">热修监控</a>
     </nav>
   </header>
 
@@ -205,7 +209,9 @@
                 </button>
               </div>
               <div class="home-quick-enc">
-                <a class="hero-mini-link" href="#/boss" data-route="boss">👑 木偶王 &amp; 阿哈利姆攻略</a>
+                <a class="hero-mini-link" href="#/stages" data-route="stages">🗺️ 15关路线 &amp; NPC 决策</a>
+                <a class="hero-mini-link" href="#/upgrades" data-route="upgrades">⚙️ 64节点齿轮升级树</a>
+                <a class="hero-mini-link" href="#/boss" data-route="boss">👑 木偶王 &amp; 阿哈利姆</a>
                 <a class="hero-mini-link" href="#/catalog" data-route="catalog">✦ 1,187 条全量图鉴</a>
                 <button class="hero-mini-link" id="cta-patch">✨ 改动 (<span id="cta-patch-cnt">333</span>)</button>
                 <button class="hero-mini-link" id="cta-antiques">🏺 古董树</button>
@@ -293,6 +299,50 @@
 
         <!-- Dense Ranked Table -->
         <div id="lb-table-wrap"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================== VIEW: STAGES & NPCS ======================== -->
+  <div class="app-view" data-view="stages">
+    <section class="sec" id="stages-hub">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="kicker">STAGES · ENCOUNTERS · EVENT NPCS · MID-BOSS SCALING</div>
+            <h2>🗺️ 关卡路线 · 奇遇 NPC 决策 &amp; 幕间 Boss 全书</h2>
+            <p class="sec-sub">直读 <code>dark_carnival_game_mode.vdata</code> 与 <code>npc_units_custom.txt</code>：涵盖 3 幕 15 关经济上限、16 位奇遇/后台 NPC 出现关卡与「怎么选」攻略、N1–N25 幕间 Boss 动态面板及 4 大强化工具掉率。</p>
+          </div>
+          <div class="hh-view-tabs" id="st-subtabs" role="tablist">
+            <button class="hh-vtab active" data-st-tab="routes">🗺️ 3幕 15关路线与经济</button>
+            <button class="hh-vtab" data-st-tab="npcs">🎭 奇遇 &amp; 后台 NPC 决策</button>
+            <button class="hh-vtab" data-st-tab="midboss">👹 幕间 Boss 动态缩放</button>
+            <button class="hh-vtab" data-st-tab="tools">💎 强化工具 &amp; 掉率规则</button>
+          </div>
+        </div>
+        <div id="st-body"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================== VIEW: COG UPGRADE TREE ======================== -->
+  <div class="app-view" data-view="upgrades">
+    <section class="sec" id="upgrades-hub">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="kicker">STRANGE EXCHANGE · 64-NODE PERMANENT COG UPGRADE SIMULATOR</div>
+            <h2>⚙️ 奇异交易所 · 64 节点永久齿轮升级树模拟器</h2>
+            <p class="sec-sub">直读官方 <code>blessings.vdata</code> 全 64 节点与原版 SVG 图标：支持自由点击加点/取消、一键套用高难推荐方案，实时计算升级点数、所需齿轮与全属性汇总（本地自动保存）。</p>
+          </div>
+          <div class="hh-dossier-actions">
+            <button class="btn-primary cb-sm-btn" id="ug-preset-high">🔥 推荐高难加点</button>
+            <button class="btn-ghost cb-sm-btn" id="ug-fill-all">✨ 全部点满</button>
+            <button class="clear-btn cb-sm-btn" id="ug-clear-all">🔄 清空重置</button>
+          </div>
+        </div>
+        <div id="ug-dashboard"></div>
+        <div id="ug-branches"></div>
       </div>
     </section>
   </div>

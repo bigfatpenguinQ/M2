@@ -27,7 +27,45 @@
   let ANTIQUE_IDS = new Set();
   let PINS = new Set(JSON.parse(localStorage.getItem("midway_7020_pins") || "[]"));
   let currentRoute = "home";
-  const VALID_ROUTES = new Set(["home", "tier", "heroes", "leaderboard", "comp", "shop", "catalog", "boss", "patch"]);
+  const VALID_ROUTES = new Set(["home", "tier", "heroes", "leaderboard", "stages", "upgrades", "comp", "shop", "catalog", "boss", "patch"]);
+  const HERO_PRIMARY_ATTR = {
+    axe: "str", crystal_maiden: "int", mirana: "agi", windrunner: "all", kunkka: "str",
+    lina: "int", sniper: "agi", venomancer: "all", dazzle: "all", dark_seer: "int",
+    ursa: "agi", spirit_breaker: "str", gyrocopter: "agi", invoker: "int",
+    keeper_of_the_light: "int", troll_warlord: "agi", shredder: "str",
+    legion_commander: "str", techies: "all", oracle: "int", arc_warden: "all",
+    hoodwink: "agi", void_spirit: "all", snapfire: "all", mars: "str",
+    dawnbreaker: "str", marci: "all", muerta: "int", kez: "agi", bex: "int", largo: "str"
+  };
+  const ATTR_LABELS = {
+    str: { label: "力量", icon: "🔴", cls: "is-str" },
+    agi: { label: "敏捷", icon: "🟢", cls: "is-agi" },
+    int: { label: "智力", icon: "🔵", cls: "is-int" },
+    all: { label: "全才", icon: "🟣", cls: "is-all" },
+  };
+  const SOCKET_CACHE = {};
+  function calcItemSockets(itemId, seen = new Set()) {
+    if (!itemId || !DATA?.shop_matrix) return 0;
+    if (SOCKET_CACHE[itemId] !== undefined) return SOCKET_CACHE[itemId];
+    if (seen.has(itemId)) return 1;
+    const nextSeen = new Set(seen);
+    nextSeen.add(itemId);
+    const entry = ENTRY_MAP[itemId];
+    const compMeta = DATA.shop_matrix.comp_meta || {};
+    let comps = null;
+    if (entry && entry.recipes && entry.recipes.length && entry.recipes[0].components?.length) {
+      comps = entry.recipes[0].components.map((c) => c.id);
+    } else if (compMeta[itemId]?.recipes?.length && compMeta[itemId].recipes[0].comps?.length) {
+      comps = compMeta[itemId].recipes[0].comps;
+    }
+    if (!comps || !comps.length) {
+      SOCKET_CACHE[itemId] = 1;
+      return 1;
+    }
+    const total = comps.reduce((acc, cid) => acc + calcItemSockets(cid, nextSeen), 0);
+    SOCKET_CACHE[itemId] = Math.max(1, total);
+    return SOCKET_CACHE[itemId];
+  }
   const SHARED_HERO_ALIASES = {
     shredder: ["伐木机", "锯子", "飞锯", "timbersaw"],
     keeper_of_the_light: ["光法", "老头", "白胡子", "kotl"],
@@ -68,7 +106,7 @@
     document.querySelectorAll(".app-view").forEach((el) => {
       el.classList.toggle("active", el.dataset.view === r);
     });
-    const compRoutes = new Set(["shop", "catalog", "boss", "patch"]);
+    const compRoutes = new Set(["stages", "upgrades", "shop", "catalog", "boss", "patch"]);
     document.querySelectorAll("[data-route]").forEach((a) => {
       a.classList.toggle("is-active", a.dataset.route === r);
     });
@@ -928,6 +966,8 @@
     initCompBuilder();
     initTierList();
     initLeaderboard();
+    initStagesHub();
+    initUpgradesSim();
     initHomeWidgets();
     initQuickSearch();
     initUpdateMonitor();
@@ -1397,7 +1437,7 @@
             <div class="sm-item-top">
               ${it.icon ? `<img class="sm-item-icon" src="${imgUrl(it.icon)}" alt="${esc(it.cn)}" />` : ""}
               <div style="min-width:0;flex:1;">
-                <div class="sm-item-name">${esc(it.cn)} <span class="en-inline">${esc(it.en)}</span></div>
+                <div class="sm-item-name">${esc(it.cn)} ${calcItemSockets(it.id) > 1 ? `<span class="hh-socket-tag" title="含 ${calcItemSockets(it.id)} 个基础小件（${calcItemSockets(it.id)} 镶孔）">🔩 ${calcItemSockets(it.id)}孔</span>` : ""} <span class="en-inline">${esc(it.en)}</span></div>
                 <div class="sm-item-meta">
                   ${kindBadge[it.kind] || ""}
                   ${it.cost ? `<span style="color:var(--tier3);font-weight:700;">${it.cost.toLocaleString()}g</span>` : ""}
@@ -2411,6 +2451,10 @@
 
     const QUICK_FILTERS = [
       { key: "all", label: "全部英雄", test: () => true },
+      { key: "attr_str", label: "🔴 力量", test: (h) => HERO_PRIMARY_ATTR[h.slug] === "str" },
+      { key: "attr_agi", label: "🟢 敏捷", test: (h) => HERO_PRIMARY_ATTR[h.slug] === "agi" },
+      { key: "attr_int", label: "🔵 智力", test: (h) => HERO_PRIMARY_ATTR[h.slug] === "int" },
+      { key: "attr_all", label: "🟣 全才", test: (h) => HERO_PRIMARY_ATTR[h.slug] === "all" },
       { key: "arcanist", label: "🛡️ 有奥术师护甲", test: (h) => Boolean(heroItemStatus(h.slug, "item_dc_arcanists_armor")) },
       { key: "mageslayer", label: "🗡️ 有法师克星", test: (h) => { const st = heroItemStatus(h.slug, "item_mage_slayer"); return Boolean(st && st.mode !== "lto"); } },
       { key: "windwaker", label: "🌪️ 有风之杖", test: (h) => Boolean(heroItemStatus(h.slug, "item_wind_waker")) },
@@ -2556,6 +2600,12 @@
       const badge = h.tag === "NEW"
         ? '<span class="badge b-new">✨ 7020 全新英雄</span>'
         : (h.tag === "ACT2" ? '<span class="badge b-act2">第2幕新解锁</span>' : "");
+      const unlockObj = (DATA.hero_unlocks || []).find((u) => u.hero === h.slug);
+      const unlockBadge = unlockObj
+        ? `<span class="hh-alias-pill" style="color:var(--hot);border-color:rgba(255,189,128,0.4);">⚙️ ${unlockObj.cost} 齿轮解锁</span>`
+        : `<span class="hh-alias-pill" style="color:var(--green);border-color:rgba(152,225,173,0.38);">✓ 初始免费开放</span>`;
+      const attrInfo = ATTR_LABELS[HERO_PRIMARY_ATTR[h.slug] || "all"];
+      const attrBadge = attrInfo ? `<span class="hh-attr-pill ${attrInfo.cls}">${attrInfo.icon} ${attrInfo.label}</span>` : "";
       const aliases = (HERO_ALIASES[h.slug] || []).filter((a) => /[\u4e00-\u9fa5]/.test(a) && a !== h.cn).slice(0, 3);
 
       // Endgame Key Item Radar
@@ -2579,6 +2629,8 @@
         const gemTag = hasActiveGem
           ? `<span class="hh-scale-tag is-active-gem" title="受「物品主动技能」宝石加成">💎 吃主动宝石</span>`
           : (hasStatGem ? `<span class="hh-scale-tag" title="受「物品基础属性」宝石加成">💎 吃属性宝石</span>` : "");
+        const sockCnt = calcItemSockets(it.id);
+        const sockTag = sockCnt > 0 ? `<span class="hh-socket-tag" title="按基础合成小件总数计算：可镶嵌 ${sockCnt} 颗强化宝石">🔩 ${sockCnt}孔</span>` : "";
         const pinned = PINS.has(it.id);
         return `
           <details class="hh-eq-card is-antique">
@@ -2588,6 +2640,7 @@
                 <div class="hh-eq-top">
                   <span class="hh-eq-name">${esc(it.cn)}</span>
                   ${it.cost ? `<span class="hh-eq-cost">${it.cost.toLocaleString()}g</span>` : ""}
+                  ${sockTag}
                   ${gemTag}
                   ${e ? patchBadge(e) : ""}
                 </div>
@@ -2608,6 +2661,8 @@
       const renderRegularItemCard = (it, extraLabel = "") => {
         const recTxt = recipeSummary(it.id);
         const sm = ITEM_MAP[it.id];
+        const sockCnt = calcItemSockets(it.id);
+        const sockTag = sockCnt > 1 ? `<span class="hh-socket-tag" title="含 ${sockCnt} 个基础合成小件（${sockCnt} 镶孔）">🔩 ${sockCnt}孔</span>` : "";
         return `
           <details class="hh-eq-card">
             <summary>
@@ -2616,6 +2671,7 @@
                 <div class="hh-eq-top">
                   <span class="hh-eq-name">${esc(it.cn)}</span>
                   ${it.cost ? `<span class="hh-eq-cost">${it.cost.toLocaleString()}g</span>` : ""}
+                  ${sockTag}
                   ${extraLabel ? `<span class="hh-scale-tag">${esc(extraLabel)}</span>` : ""}
                 </div>
                 <div class="hh-eq-sub">${recTxt ? `合成：${esc(recTxt)}` : esc(sm?.en || it.id)}</div>
@@ -2790,6 +2846,8 @@
                 <div class="hh-dossier-title">
                   <h3>${esc(h.cn)}</h3>
                   <span class="hh-dossier-en">${esc(h.en)}</span>
+                  ${attrBadge}
+                  ${unlockBadge}
                   ${badge}
                   ${aliases.map((a) => `<span class="hh-alias-pill">${esc(a)}</span>`).join("")}
                 </div>
@@ -4255,6 +4313,416 @@
     loadUpdates(false);
     // Auto-poll every 5 minutes while page is open
     setInterval(() => loadUpdates(false), 5 * 60 * 1000);
+  }
+
+  // =========================================================================
+  // Stages, Routes, Event NPCs & Mid-Boss Dynamic Scaler (#stages-hub)
+  // =========================================================================
+  function initStagesHub() {
+    const body = $("st-body");
+    if (!body) return;
+
+    const STAGES_DATA = [
+      { id: "1-1", act: 1, type: "常规战", gold: 800,  xp: 760,  chick: 500,  cap: "1,000g",  reroll: "50g",  encs: "近战小丑 / 泡泡蛙 / 宇宙恐魔", npcs: "拉比克 25% (疯魔6+) · 蛋叔 50% (N2+)" },
+      { id: "1-2", act: 1, type: "常规战", gold: 1100, xp: 1000, chick: 750,  cap: "2,000g",  reroll: "50g",  encs: "远程小丑 / 眩晕蛙 / 宇宙虹吸", npcs: "命贩阿斯摩蒂尔起刷 · 幕1奇遇任务" },
+      { id: "1-3", act: 1, type: "常规战", gold: 1500, xp: 1600, chick: 1050, cap: "3,000g",  reroll: "50g",  encs: "巨型小丑 / 萨满蛙 / 宇宙穿刺", npcs: "命贩阿斯摩蒂尔 · 幕1奇遇任务" },
+      { id: "1-4", act: 1, type: "幕1 Boss", gold: 2000, xp: 2100, chick: 1300, cap: "3,000g", reroll: "50g",  encs: "帕格纳 / 潮汐 / 噬魂鬼自动机（3选1）", npcs: "命贩阿斯摩蒂尔 · 过关出首件大件" },
+      { id: "1-5", act: 1, type: "杂耍游戏", gold: 0,    xp: 0,    chick: 0,    cap: "4,000g",  reroll: "50g",  encs: "独轮车竞速 / 走钢丝 / 滚球狂飙", npcs: "老铁（强化铁匠）起刷 · 奖励大量金币" },
+      { id: "2-1", act: 2, type: "常规战", gold: 2000, xp: 2200, chick: 1850, cap: "6,000g",  reroll: "125g", encs: "杂技小丑 / 潜行蛙 / 分裂恐魔", npcs: "蛋叔 50% · 老铁 · 命贩 · 幕2奇遇" },
+      { id: "2-2", act: 2, type: "常规战", gold: 2250, xp: 2600, chick: 2100, cap: "10,000g", reroll: "125g", encs: "派炮台 / 育母蛛群 / 宇宙海象", npcs: "复印哥（Ditto）起刷！全价大件解锁" },
+      { id: "2-3", act: 2, type: "常规战", gold: 2500, xp: 3000, chick: 2400, cap: "10,000g", reroll: "125g", encs: "小丑射手 / 秘术蛙 / 宇宙巨牙", npcs: "调谐师（Augment Tuner）起刷 · 复印哥" },
+      { id: "2-4", act: 2, type: "幕2 Boss", gold: 3000, xp: 3400, chick: 2650, cap: "10,000g", reroll: "125g", encs: "巫妖 / 斯温 / 变体精灵自动机（3选1）", npcs: "破烂王（Scrappy）起刷 · 命贩最终关" },
+      { id: "2-5", act: 2, type: "杂耍游戏", gold: 0,    xp: 0,    chick: 0,    cap: "10,000g", reroll: "125g", encs: "玩家擂台 / 人肉大炮 / 神秘盲盒", npcs: "老铁最终起刷关 · 复印哥 · 破烂王" },
+      { id: "3-1", act: 3, type: "常规战", gold: 3000, xp: 5600, chick: 3200, cap: "10,000g", reroll: "200g", encs: "不朽尸王 / 獸 / 巨无霸蛙", npcs: "幕3奇遇任务 · 复印哥 · 调谐师 · 破烂王" },
+      { id: "3-2", act: 3, type: "常规战", gold: 3500, xp: 6500, chick: 3450, cap: "10,000g", reroll: "200g", encs: "小丑汇流 / 宇宙虚空 / 狱卒", npcs: "福尔图娜（Doozy）起刷 · 复印哥" },
+      { id: "3-3", act: 3, type: "竞技场守点", gold: 4000, xp: 7500, chick: 3750, cap: "10,000g", reroll: "200g", encs: "竞技场守点大战（终局前最后整备）", npcs: "⭐ 拉比克 100% 回访点（献书/神杖进阿哈利姆）" },
+      { id: "3-4", act: 3, type: "终局 Boss", gold: 0,   xp: 0,    chick: 4000, cap: "10,000g", reroll: "200g", encs: "科里奥克奇（木偶王 P1）", npcs: "终局决战" },
+      { id: "3-5", act: 4, type: "安可真身", gold: 0,    xp: 0,    chick: 0,    cap: "—",       reroll: "—",    encs: "科里奥克奇 · 真身（难度 4+ 解锁）", npcs: "双倍滚轮 + 50%减疗聚光灯" },
+      { id: "隐藏15", act: 4, type: "隐藏 Boss", gold: 0, xp: 0,   chick: 0,    cap: "—",       reroll: "—",    encs: "巅峰法师 · 阿哈利姆（疯魔 6+ 触发）", npcs: "1-1 遇拉比克买 500g 书留到 3-3 献祭跳过木偶王" },
+    ];
+
+    const BACKSTAGE_NPCS = [
+      { name: "拉比克（大魔导师）", en: "Rubick", icon: "art/npcs/npc_pointer_icon_rubick.png", stages: ["1-1 (25%)", "3-3 (100%回访)"], tag: "疯魔 6+ 专属", desc: "隐藏终局 Boss「阿哈利姆」的唯一触发 NPC。硬性门槛 Asc 5（疯魔 6+），前五难度刷新率为 0%。", advice: "怎么选：第 1 关见到必买 500g「阿哈利姆之书」且全程留在背包别吃！第 13 关（3-3）必定回访，献书（或 4200g 神杖）并让存活队友同踩 2×2 压力板 6.1 秒直入阿哈利姆。" },
+      { name: "老铁（强化铁匠）", en: "Augment Smith", icon: "art/npcs/npc_pointer_icon_augment_smith.png", stages: ["1-5", "2-1", "2-2", "2-3", "2-4", "2-5"], tag: "2关后归还", desc: "可托管你的一颗强化宝石或装备进行锻造升级，2 关后在休息室必定回访归还强化后的极品。", advice: "进阶套路（老铁+复印哥）：把最核心的稀有/传说技能宝石交给老铁升阶，拿到高阶宝石后再配合 2-2~3-3 刷出的复印哥直接定向复制，实现双倍顶级词条质变！" },
+      { name: "复印哥（复制师）", en: "Ditto", icon: "art/npcs/npc_pointer_icon_ditto.png", stages: ["2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3"], tag: "核心质变", desc: "允许复制你指定的一颗已镶嵌强化宝石（如老奶奶霹雳铁手+次数、军团大招上限、玛西护卫盾、暗牧薄葬 CD）。", advice: "怎么选：高难冲层第一神 NPC！遇到前尽量留好金币与空镶孔，优先复制传说/远古级核心技能宝石或「强化增幅 +25%」。" },
+      { name: "强化调谐师", en: "Augment Tuner", icon: "art/npcs/npc_pointer_icon_augment_tuner.png", stages: ["2-3", "2-4", "2-5", "3-1", "3-2", "3-3"], tag: "词条优化", desc: "提供强化重铸、提取或品质调整服务，帮你把废词条换成当前流派核心。", advice: "怎么选：如果你身上有高品级但歪了的宝石，或需要腾空核心大件的孔位，务必在调谐师处整理构筑。" },
+      { name: "阿斯摩蒂尔（命贩）", en: "Life Broker", icon: "art/npcs/npc_pointer_icon_life_broker.png", stages: ["1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4"], tag: "浮士德交易", desc: "用你的最大生命数（买命额度）换取巨额金币、额外强力强化或稀有资源。", advice: "怎么选：车队熟练且有暗牧/朗戈/船长兜底时，前期卖 1 条命换核心古董滚雪球极赚；野排或 1 命挑战局慎交易！" },
+      { name: "蛋叔（守护蛋）", en: "Egg Keeper", icon: "art/npcs/npc_pointer_icon_egg_keeper.png", stages: ["1-1 (50%)", "2-1 (50%)"], tag: "N2+ 解锁", desc: "塞给你一颗占格子的「易碎彩蛋」，护着它不死撑过指定回合后必定回访孵化高额奖励。", advice: "怎么选：前期格子充裕时无脑接，注意带蛋期间稳健走位避免阵亡把蛋摔碎。" },
+      { name: "破烂王（回收商）", en: "Scrappy", icon: "art/npcs/npc_pointer_icon_scrappy.png", stages: ["2-4", "2-5", "3-1", "3-2", "3-3"], tag: "后期变现", desc: "高价回收淘汰过渡装或换取特殊后期强化与零件资源。", advice: "怎么选：第 2 幕末期清掉前期便宜过渡小件换经济冲最终古董（如奥术师护甲、怪蛇之息、法术棱镜）。" },
+      { name: "老滑头（卷轴商）", en: "Scroll Dealer", icon: "art/npcs/npc_pointer_icon_scroll_dealer.png", stages: ["奇遇/后台随机"], tag: "7020 已修复", desc: "7020 已修复老滑头跑路不归还 Bug，固定 2 关后归还并返还升级收益。", advice: "怎么选：托管前可以留好对应装备的空镶孔，等 2 关后归还直接满配成型。" },
+      { name: "炸毛怪（纪念品商）", en: "Crumpy Souvenir", icon: "art/npcs/npc_pointer_icon_crumpy_souvenir.png", stages: ["后台随机"], tag: "纪念品专卖", desc: "提供额外纪念品选购、更换或强化机会。", advice: "怎么选：没刷到本命专属纪念品（如散射铁手、皇家护卫肩带、德尊护符、散射棱镜）时第一时间找他补票。" },
+    ];
+
+    const QUEST_NPCS = [
+      { name: "大水花（Splashy）", icon: "art/npcs/npc_pointer_icon_splashy.png", tag: "7020 全面正收益", desc: "7020 改动后属性交易改为 +30/-20 与 +10/-5，净赚属性白嫖收益。", advice: "怎么选：用自己不吃的主属性去换核心主属性（如物理核扣智力换敏捷/力量），稳赚不亏！" },
+      { name: "憨包（Bashy）", icon: "art/npcs/npc_pointer_icon_bashy.png", tag: "7020 削弱惩罚", desc: "高额近战/物理攻击与护甲类奇遇强化，7020 大幅削弱了其负面代价。", advice: "怎么选：物理核心与前排必看，避开会影响关键移速的选项即可。" },
+      { name: "胖墩（Tubby）", icon: "art/npcs/npc_pointer_icon_tubby.png", tag: "坦度/血量奇遇", desc: "提供大幅血量与坦度词条，7020 已下调副作用惩罚。", advice: "怎么选：注意若出现锁上限类词条（如将最大血量锁定在较低阈值）绝对别选，优先拿纯百分比/固定血甲。" },
+      { name: "波戈（Tonko）", icon: "art/npcs/npc_pointer_icon_tonko.png", tag: "任务奇遇", desc: "战斗中触发的可选任务奇遇 NPC，完成挑战给全队基础 250g+ 递增加成奖励。", advice: "怎么选：第 1–2 幕经济紧张时尽量顺手做掉，滚起第 1 幕 50g 低价刷新雪球。" },
+      { name: "福尔图娜（Doozy）", icon: "art/npcs/npc_pointer_icon_doozy.png", tag: "3-2 / 3-3 强力", desc: "第 3 幕固定登场的幸运/命运奇遇 NPC，提供高阶随机增益或关键爆发。", advice: "怎么选：3-2/3-3 已经临近终局 Boss，优先拿即时战力（攻击力/减CD/保命），不再拿长线发育项。" },
+      { name: "闪闪（Zappy）", icon: "art/npcs/npc_pointer_icon_zappy.png", tag: "法系/能量奇遇", desc: "提供施法、冷却与魔法类奇遇强化。", advice: "怎么选：辅助位（暗牧/船长/朗戈/神谕）优先抢冷却缩减，物理核心可跳过纯法伤项。" },
+      { name: "邪异宝箱（精英掉落）", icon: "art/npcs/npc_pointer_icon_door_prize.png", tag: "实测精确权重", desc: "官方权重（m_mapEliteChestRewardWeights）：55% 纯金币 · 15% 属性之书 · 15% 金币+宝石 · 15% 金币+额外生命。", advice: "注意：高难打木偶王时「偷装备的箱子」破掉后会钻出带着你装备的小兵，必须把小兵全打死才能拿回装备！" },
+    ];
+
+    const BOSS_LIST = [
+      { name: "帕格纳自动机", act: "幕 1 Boss (1-4)", hp: 12500, atkMin: 50, atkMax: 80, arm: 4, mr: 30, ms: 100, armG: 1, mrG: 3, elite50: "震击闪电 · 寒冰减速 · 陨石天降", tip: "优先秒拆幽冥守卫，别在守卫范围里狂按高蓝耗技能把自己反死；50% 血躲流星。" },
+      { name: "潮汐自动机", act: "幕 1 Boss (1-4)", hp: 15000, atkMin: 275, atkMax: 325, arm: 4, mr: 30, ms: 300, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "远程分散站位防群体毁灭，近战注意锚击减攻与海妖外壳解控。" },
+      { name: "噬魂鬼自动机", act: "幕 1 Boss (1-4)", hp: 8500, atkMin: 180, atkMax: 220, arm: 4, mr: 35, ms: 275, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "7030 狂暴血线调至 30% 且掉血加快至 4%/s，魔免期间拉扯风筝即可耗死。" },
+      { name: "巫妖自动机", act: "幕 2 Boss (2-4)", hp: 35000, atkMin: 275, atkMax: 325, arm: 11, mr: 30, ms: 0, armG: 1, mrG: 3, elite50: "震击闪电 · 烈焰灼烧 · 寒冰减速 · 陨石天降", tip: "绝对禁止队友贴脸扎堆吃连环霜冻弹射！移动躲避冰盾范围与 50% 血陨石。" },
+      { name: "斯温自动机", act: "幕 2 Boss (2-4)", hp: 33000, atkMin: 320, atkMax: 380, arm: 11, mr: 30, ms: 300, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "开大红光期间绝不硬吃正面分裂斩，风筝拉扯绕背输出，注意风暴之拳躲避。" },
+      { name: "变体精灵自动机", act: "幕 2 Boss (2-4)", hp: 30000, atkMin: 110, atkMax: 150, arm: 11, mr: 30, ms: 150, armG: 1, mrG: 3, elite50: "极速 · 震击闪电 · 烈焰 · 寒冰 · 陨石 · 闪烁", tip: "波浪形态位移快且带高频法伤，留控打断转属性，50% 血注意闪烁贴脸。" },
+      { name: "科里奥克奇（木偶王）", act: "终局 Boss (3-4 / 3-5)", hp: 150000, atkMin: 450, atkMax: 550, arm: 65, mr: 35, ms: 275, armG: 2, mrG: 6, isFinal: true, elite50: "真身双倍滚轮 + 50%减疗聚光灯（N4+）", tip: "出生即 CreatureLevelUp(Asc)！高层魔抗暴涨，必走物理破甲（黯灭/老奶奶/暗牧编织）+ 护甲/薄葬/风杖躲滚轮。" },
+      { name: "巅峰法师 · 阿哈利姆", act: "隐藏 Boss (疯魔 6+)", hp: 150000, atkMin: 1225, atkMax: 1225, arm: 65, mr: 35, ms: 450, armG: 2, mrG: 6, isFinal: true, elite50: "半血自动再升 1 级（+2甲/+6%魔抗）", tip: "全技能不穿 BKB！但半血魔抗极高（难6为 71%，难10达 95%），务必用物理高攻速秒拆 0 甲结晶救队友与法术碎片。" },
+    ];
+
+    const stState = { tab: "routes", diff: 6 };
+
+    function scaleStats(b, diff) {
+      const asc = Math.max(0, diff - 1);
+      const effLvls = asc <= 4 ? asc : 4 + (asc - 4) * (1 / 3);
+      const hpMult = 1 + 0.09 * effLvls;
+      const atkMult = 1 + 0.06 * effLvls;
+      const hp = Math.round(b.hp * hpMult);
+      const atk = Math.round(((b.atkMin + b.atkMax) / 2) * atkMult);
+      const arm = b.isFinal ? b.arm + b.armG * asc : b.arm;
+      const mr = b.isFinal ? Math.min(98, b.mr + b.mrG * asc) : b.mr;
+      return { hp, atk, arm, mr, hpPct: Math.round((hpMult - 1) * 100), atkPct: Math.round((atkMult - 1) * 100) };
+    }
+
+    function renderStages() {
+      document.querySelectorAll("[data-st-tab]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.stTab === stState.tab);
+      });
+
+      if (stState.tab === "routes") {
+        body.innerHTML = `
+          <div class="st-card">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <h3 style="margin:0 0 4px;">🗺️ 3 幕 15 关官方经济、商店价格上限与刷新费总表</h3>
+                <div style="font-size:12.5px;color:var(--muted);">关键经济节点：<strong>第 1 幕刷店仅 50g（多刷凑核心）</strong> → 第 2 幕涨到 125g，<strong>2-2 起解锁 10,000g 全部顶配大件与古董</strong> → 第 3 幕刷店 200g 慎乱刷。</div>
+              </div>
+              <span class="badge b-new">数据源：dark_carnival_game_mode.vdata</span>
+            </div>
+            <div class="lb-table-scroll">
+              <table class="lb-table">
+                <thead>
+                  <tr>
+                    <th>关卡</th>
+                    <th>类型</th>
+                    <th>基础金币/人</th>
+                    <th>咯咯鸡奖励</th>
+                    <th>单件价格上限</th>
+                    <th>基础刷新费</th>
+                    <th>遭遇线 / Boss</th>
+                    <th>后台 NPC 与关键节点</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${STAGES_DATA.map((s) => `
+                    <tr style="cursor:default;">
+                      <td><span class="st-act-badge a${s.act === 4 ? "x" : s.act}">${esc(s.id)}</span></td>
+                      <td><strong>${esc(s.type)}</strong></td>
+                      <td style="color:var(--hot);font-weight:700;">${s.gold ? s.gold.toLocaleString() + "g" : "—"}</td>
+                      <td style="color:var(--green);">${s.chick ? "+" + s.chick.toLocaleString() + "g" : "—"}</td>
+                      <td><strong>${esc(s.cap)}</strong></td>
+                      <td>${esc(s.reroll)}</td>
+                      <td>${esc(s.encs)}</td>
+                      <td style="font-size:12px;color:var(--muted);">${esc(s.npcs)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      } else if (stState.tab === "npcs") {
+        const renderNpcCard = (n) => `
+          <article class="npc-card">
+            <div class="npc-head">
+              <img class="npc-ico" src="${imgUrl(n.icon)}" alt="${esc(n.name)}" loading="lazy" />
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="npc-name">${esc(n.name)}</span>
+                  <span class="badge b-act2">${esc(n.tag)}</span>
+                </div>
+                ${n.en ? `<div class="npc-sub">${esc(n.en)}</div>` : ""}
+              </div>
+            </div>
+            <p class="npc-desc">${esc(n.desc)}</p>
+            ${n.stages ? `<div class="npc-stages"><span style="font-size:11px;color:var(--dim);">出现关卡：</span>${n.stages.map((st) => `<span class="npc-stage-pill">${esc(st)}</span>`).join("")}</div>` : ""}
+            <div class="npc-advice">💡 ${esc(n.advice)}</div>
+          </article>`;
+
+        body.innerHTML = `
+          <div style="display:grid;gap:22px;">
+            <div>
+              <h3 class="hh-subhead" style="font-size:16px;margin-bottom:12px;">🎪 9 大休息室后台访客（精确出现关卡来自 m_vecScheduledAirlockEventNPCs）</h3>
+              <div class="npc-grid">${BACKSTAGE_NPCS.map(renderNpcCard).join("")}</div>
+            </div>
+            <div>
+              <h3 class="hh-subhead is-violet" style="font-size:16px;margin-bottom:12px;">✨ 7 大战斗奇遇 NPC &amp; 邪异宝箱决策指南</h3>
+              <div class="npc-grid">${QUEST_NPCS.map(renderNpcCard).join("")}</div>
+            </div>
+          </div>`;
+      } else if (stState.tab === "midboss") {
+        const PRESET_DIFFS = [1, 3, 4, 5, 6, 8, 10, 15, 20, 25];
+        const asc = Math.max(0, stState.diff - 1);
+        const diffTitle = stState.diff >= 6 ? `难度 ${stState.diff}（疯魔 ${stState.diff - 5} · Asc ${asc}）` : `难度 ${stState.diff}（Asc ${asc}）`;
+        body.innerHTML = `
+          <div class="mb-scaler-bar">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <div style="font-size:15px;font-weight:900;color:var(--hot);">当前模拟难度：${esc(diffTitle)}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">按官方 <code>m_flAscensionBonusHealthPerLevel (+9%)</code>、<code>+6% 攻</code> 与疯魔 6+ <code>0.333×</code> 平滑缩放 + 终局 Boss <code>CreatureLevelUp</code> 实时计算</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:12px;color:var(--muted);">自定义层数：</span>
+                <input id="mb-diff-input" type="number" min="1" max="50" value="${stState.diff}" style="width:72px;background:rgba(10,12,22,0.9);border:1px solid var(--hot);border-radius:8px;padding:5px 8px;color:var(--ink);font-weight:800;" />
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              ${PRESET_DIFFS.map((d) => `<button class="hh-qfilter ${stState.diff === d ? "active" : ""}" data-mb-d="${d}">${d >= 6 ? `难${d} (疯魔${d - 5})` : `难度 ${d}`}</button>`).join("")}
+            </div>
+          </div>
+
+          <div class="mb-grid">
+            ${BOSS_LIST.map((b) => {
+              const sc = scaleStats(b, stState.diff);
+              const halfMr = b.name.includes("阿哈利姆") ? Math.min(98, sc.mr + 6) : sc.mr;
+              return `
+                <article class="mb-card ${b.isFinal ? "is-final" : ""}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <strong style="font-size:15.5px;color:${b.isFinal ? "var(--hot)" : "var(--ink)"};">${esc(b.name)}</strong>
+                    <span class="badge ${b.isFinal ? "b-new" : "b-act2"}">${esc(b.act)}</span>
+                  </div>
+                  <div class="mb-stat-row">
+                    <div class="mb-stat"><span>血量 (+${sc.hpPct}%)</span><strong style="color:var(--green);">${sc.hp.toLocaleString()}</strong></div>
+                    <div class="mb-stat"><span>攻击 (+${sc.atkPct}%)</span><strong>${sc.atk.toLocaleString()}</strong></div>
+                    <div class="mb-stat"><span>护甲</span><strong style="color:var(--hot);">${sc.arm}</strong></div>
+                    <div class="mb-stat"><span>魔抗</span><strong style="color:var(--violet);">${sc.mr}%${halfMr !== sc.mr ? `→${halfMr}%` : ""}</strong></div>
+                  </div>
+                  <div style="font-size:12px;color:var(--blue);"><strong>⚡ 50%血机制/词缀：</strong>${esc(b.elite50)}</div>
+                  <div class="npc-advice">💡 ${esc(b.tip)}</div>
+                </article>`;
+            }).join("")}
+          </div>`;
+
+        body.querySelectorAll("[data-mb-d]").forEach((btn) => {
+          btn.addEventListener("click", () => { stState.diff = parseInt(btn.dataset.mbD, 10); renderStages(); });
+        });
+        if ($("mb-diff-input")) {
+          $("mb-diff-input").addEventListener("change", () => {
+            stState.diff = Math.max(1, Math.min(50, parseInt($("mb-diff-input").value, 10) || 1));
+            renderStages();
+          });
+        }
+      } else if (stState.tab === "tools") {
+        body.innerHTML = `
+          <div class="npc-grid">
+            <article class="npc-card">
+              <div class="npc-name" style="color:var(--hot);">🛠️ 4 大强化工具与精确价格</div>
+              <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:7px;line-height:1.55;">
+                <li><strong style="color:var(--ink);">强化升级工具（1,500g）</strong>：将指定已镶嵌强化升 1 档品质（普通→罕见→稀有→传说→远古）。</li>
+                <li><strong style="color:var(--ink);">强化提取工具（500g）</strong>：无损拆下旧装备上的顶级宝石，换大件不浪费。</li>
+                <li><strong style="color:var(--ink);">强化复制工具（3,125g）</strong>：直接复制一颗核心宝石（高难最值投资，配合强化增幅起飞）。</li>
+                <li><strong style="color:var(--ink);">邪异净化工具（1,000g）</strong>：洗掉普通宝石附带的邪异负面诅咒，或直接摧毁纯邪异宝石。</li>
+              </ul>
+              <div class="npc-advice">💡 限时特惠栏有概率刷出 8 折强化工具；配合「奇异交易所」限时特惠槽位升级出现率大幅提升！</div>
+            </article>
+
+            <article class="npc-card">
+              <div class="npc-name" style="color:var(--blue);">🎲 官方宝石价格与基础品质掉率</div>
+              <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:7px;line-height:1.55;">
+                <li><strong>商店默认宝石价格（<code>m_vecDefaultAffixGoldCosts</code>）</strong>：普通 <code>250g</code> · 罕见 <code>500g</code> · 稀有 <code>800g</code> · 传说 <code>1,200g</code>。</li>
+                <li><strong>基础品质概率（未算齿轮运气加成）</strong>：罕见 <code>30%</code> · 稀有 <code>8%</code> · 传说 <code>1%</code>（每过 1 关 <code>+0.2%</code> 递进！）。</li>
+                <li><strong>邪异宝石解锁门槛</strong>：从 <strong>难度 3（Asc 2）</strong> 起开始刷新，<strong>难度 5</strong> 刷新率翻倍（×2）。</li>
+              </ul>
+              <div class="npc-advice">💡 想算具体关卡与刷新费？可点右上角百科进入 <a href="#/patch" data-st-go="patch">⚡ 7029 热修中心 → 商店刷新与传说概率计算器</a>！</div>
+            </article>
+
+            <article class="npc-card">
+              <div class="npc-name" style="color:var(--violet);">🔩 装备精准镶孔数（Sockets）规则</div>
+              <p class="npc-desc">迷幻奇境中，每件大件或古董可镶嵌的宝石孔数 = <strong>它递归拆解后的基础散件总数（不含合成卷轴）</strong>！</p>
+              <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--muted);display:grid;gap:5px;">
+                <li>例如 <strong>永恒遗物</strong> = 毛毛帽 + 智力斗篷 + 神秘法杖 → <strong>3 孔</strong>；</li>
+                <li>例如 <strong>秘术师铠甲（奥术师护甲）</strong> = 圣化护服 + 洞察烟斗 + 玄冥盾牌 → <strong>多达 6+ 孔</strong>！</li>
+              </ul>
+              <div class="npc-advice">💡 本站 <a href="#/heroes" data-st-go="heroes">🧙 选英雄速查</a> 与 <a href="#/shop" data-st-go="shop">🛒 装备商店池</a> 现已自动为每件大件/古董标出 <strong>🔩 X孔</strong>！</div>
+            </article>
+          </div>`;
+        body.querySelectorAll("[data-st-go]").forEach((a) => {
+          a.addEventListener("click", (ev) => { ev.preventDefault(); navigateTo(a.dataset.stGo); });
+        });
+      }
+    }
+
+    document.querySelectorAll("[data-st-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => { stState.tab = btn.dataset.stTab; renderStages(); });
+    });
+
+    renderStages();
+  }
+
+  // =========================================================================
+  // Strange Exchange 64-Node Permanent Cog Upgrade Simulator (#upgrades-hub)
+  // =========================================================================
+  function initUpgradesSim() {
+    if (!$("ug-dashboard") || !$("ug-branches") || !DATA) return;
+
+    const blessings = DATA.entries.filter((e) => e.category === "blessing").map((e) => {
+      const sub = e.subtag || "";
+      const parts = sub.split("·").map((x) => x.trim());
+      const branch = parts[1] || "其他";
+      const nodeM = sub.match(/节点\s*(\d+)/);
+      const ptsM = sub.match(/(\d+)\s*升级点/);
+      const isStart = sub.includes("起始节点");
+      return {
+        id: e.id,
+        title: e.title,
+        en: e.en,
+        icon: e.icon,
+        branch,
+        nodeId: nodeM ? parseInt(nodeM[1], 10) : 0,
+        pts: ptsM ? parseInt(ptsM[1], 10) : 1,
+        isStart,
+        rows: e.rows || [],
+      };
+    });
+
+    const totalPtsAll = blessings.reduce((a, b) => a + b.pts, 0);
+    let selected = new Set(JSON.parse(localStorage.getItem("midway_ug_nodes") || "[]"));
+
+    function saveSel() {
+      localStorage.setItem("midway_ug_nodes", JSON.stringify([...selected]));
+    }
+
+    function cogsForPoints(n) {
+      if (n <= 0) return 0;
+      return n * (19 + n);
+    }
+
+    function renderUG() {
+      const selList = blessings.filter((b) => selected.has(b.id));
+      const usedPts = selList.reduce((a, b) => a + b.pts, 0);
+      const needCogs = cogsForPoints(usedPts);
+
+      const totals = {};
+      selList.forEach((b) => {
+        b.rows.forEach((r) => {
+          const val = parseFloat(String(r.raw || (r.tiers && r.tiers[0]) || "0").replace(/[^\d.-]/g, ""));
+          if (!isNaN(val) && val !== 0) {
+            const lbl = r.label || r.key;
+            totals[lbl] = (totals[lbl] || 0) + val;
+          }
+        });
+      });
+
+      const totalChips = Object.entries(totals).map(([lbl, val]) => {
+        const vStr = Number.isInteger(val) ? val : val.toFixed(1);
+        return `<span class="ug-total-chip">${esc(lbl)} ${val > 0 ? "+" : ""}${vStr}</span>`;
+      }).join("");
+
+      $("ug-dashboard").innerHTML = `
+        <div class="ug-dash">
+          <div class="ug-kpis">
+            <div class="ug-kpi"><span>已激活节点</span><strong>${selList.length} / ${blessings.length}</strong><small>64 节点全解包</small></div>
+            <div class="ug-kpi"><span>已耗升级点数</span><strong style="color:var(--blue);">${usedPts} / ${totalPtsAll}</strong><small>满级共需 ${totalPtsAll} 点</small></div>
+            <div class="ug-kpi"><span>预计所需齿轮</span><strong style="color:var(--green);">${needCogs.toLocaleString()}</strong><small>按 20 + 2n 递增公式</small></div>
+            <div class="ug-kpi"><span>已生效属性项</span><strong style="color:var(--violet);">${Object.keys(totals).length} 项</strong><small>自动保存至本地</small></div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:800;color:var(--hot);margin-bottom:7px;">✨ 当前加点累计属性汇总：</div>
+            <div class="ug-totals">${totalChips || '<span style="font-size:12.5px;color:var(--dim);">点击下方任意节点开始模拟加点，或点右上角「🔥 推荐高难加点」一键预览！</span>'}</div>
+          </div>
+        </div>`;
+
+      const branchOrder = ["商店", "输出", "生存", "续航", "宝石", "机动", "功能"];
+      const branches = [...new Set([...branchOrder, ...blessings.map((b) => b.branch)])];
+
+      $("ug-branches").innerHTML = branches.map((br) => {
+        const list = blessings.filter((b) => b.branch === br).sort((a, b) => (b.isStart - a.isStart) || (a.pts - b.pts) || (a.nodeId - b.nodeId));
+        if (!list.length) return "";
+        const onCnt = list.filter((b) => selected.has(b.id)).length;
+        const brPts = list.filter((b) => selected.has(b.id)).reduce((s, x) => s + x.pts, 0);
+        const brMaxPts = list.reduce((s, x) => s + x.pts, 0);
+        return `
+          <div class="ug-branch">
+            <div class="ug-branch-head">
+              <h3 class="ug-branch-title">
+                <span>⚙️ ${esc(br)}分支</span>
+                <span class="badge b-act2">${onCnt} / ${list.length} 节点</span>
+                <span style="font-size:12px;color:var(--hot);font-weight:700;">${brPts} / ${brMaxPts} 点</span>
+              </h3>
+              <button class="hh-mini-btn" data-ug-toggle-br="${esc(br)}">${onCnt === list.length ? "取消本分支" : "点满本分支"}</button>
+            </div>
+            <div class="ug-nodes-grid">
+              ${list.map((b) => {
+                const on = selected.has(b.id);
+                return `
+                  <button class="ug-node ${on ? "is-on" : ""}" data-ug-id="${esc(b.id)}" title="${esc(b.en)} · 节点 ${b.nodeId}">
+                    ${b.icon ? `<img class="ug-node-ico" src="${imgUrl(b.icon)}" alt="" loading="lazy" />` : ""}
+                    <div class="ug-node-main">
+                      <div class="ug-node-name">${esc(b.title)}</div>
+                      <div class="ug-node-meta">
+                        <span>节点 #${b.nodeId}</span>
+                        ${b.isStart ? '<span style="color:var(--green);font-weight:700;">起始</span>' : ""}
+                      </div>
+                    </div>
+                    <span class="ug-node-pts">${b.pts}点</span>
+                  </button>`;
+              }).join("")}
+            </div>
+          </div>`;
+      }).join("");
+
+      $("ug-branches").querySelectorAll("[data-ug-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.ugId;
+          if (selected.has(id)) selected.delete(id);
+          else selected.add(id);
+          saveSel();
+          renderUG();
+        });
+      });
+
+      $("ug-branches").querySelectorAll("[data-ug-toggle-br]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const br = btn.dataset.ugToggleBr;
+          const list = blessings.filter((b) => b.branch === br);
+          const allOn = list.every((b) => selected.has(b.id));
+          list.forEach((b) => { if (allOn) selected.delete(b.id); else selected.add(b.id); });
+          saveSel();
+          renderUG();
+        });
+      });
+    }
+
+    if ($("ug-fill-all")) {
+      $("ug-fill-all").addEventListener("click", () => {
+        selected = new Set(blessings.map((b) => b.id));
+        saveSel();
+        renderUG();
+      });
+    }
+    if ($("ug-clear-all")) {
+      $("ug-clear-all").addEventListener("click", () => {
+        selected.clear();
+        saveSel();
+        renderUG();
+      });
+    }
+    if ($("ug-preset-high")) {
+      $("ug-preset-high").addEventListener("click", () => {
+        selected = new Set(
+          blessings
+            .filter((b) => ["商店", "宝石", "生存", "输出"].includes(b.branch))
+            .map((b) => b.id)
+        );
+        saveSel();
+        renderUG();
+      });
+    }
+
+    renderUG();
   }
 
   init().catch((err) => { $("result-meta").textContent = "加载 catalog.json 失败：" + err.message; });
