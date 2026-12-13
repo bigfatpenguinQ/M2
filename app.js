@@ -4193,6 +4193,43 @@
       return new Date(ms).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
     }
 
+    const KNOWN_PATCH_NOTES = {
+      "7030": "熊战士 A 杖激怒 CD 修复 · 噬魂鬼自动机狂暴 35%→30%（掉血 1→4%/s）· 琼英碧灵文案清理",
+      "7029": "新增「笨拙（Clumsy）」精英词缀 · 迷幻奇境机制与数值热修",
+      "7028": "纪念品「纷争面纱（Veil of Avernus）」修复与英雄平衡微调",
+      "7026": "终局 Boss 不再吃法克逃课减伤 · 亲王短刀补回 -40% 法克被动 · 迷幻奇境大平衡",
+      "7022": "裂魂人被动与部分英雄/纪念品交互修复",
+      "7021": "限时特惠槽位（LimitedTimeOffer）机制与商店池微调",
+      "7020": "暗黑狂欢第 2 幕大型更新：破晓辰星 & 贝格至友上线、4 件新古董、疯魔模式与阿哈利姆隐藏关",
+      "7015": "基础客户端与迷幻奇境前置资源更新",
+    };
+
+    function formatDotaCommitSummary(c) {
+      if (c.version && KNOWN_PATCH_NOTES[c.version]) {
+        return KNOWN_PATCH_NOTES[c.version];
+      }
+      const raw = String(c.message || "");
+      const filesM = raw.match(/(\d+)\s*files?/i);
+      const fileCnt = filesM ? `${filesM[1]} 个客户端文件变动` : "客户端文件热修";
+      const dcFiles = [...raw.matchAll(/dark_carnival\/[^\s,]+/g)].map((m) => m[0].split("/").pop());
+      const uniqueDc = [...new Set(dcFiles)].slice(0, 2);
+      if (uniqueDc.length) {
+        return `${fileCnt}（涉及迷幻奇境：${uniqueDc.join("、")} 等）`;
+      }
+      const clean = raw.replace(/^\d+\s*\|\s*\d+\s*files?\s*\|\s*/i, "").trim();
+      return `${fileCnt}${clean ? ` · ${clean.slice(0, 64)}` : ""}`;
+    }
+
+    function formatSiteCommitSummary(c) {
+      const m = String(c.message || "").replace(/^(feat|fix|chore|style|docs)(\([^)]+\))?:\s*/i, "").trim();
+      if (m.includes("Stages/NPCs")) return "新增关卡/16位NPC决策、N1-N50 Boss动态缩放、64节点齿轮树与装备镶孔数";
+      if (m.includes("OpenDota Match ID")) return "上线 Cloudflare 免费比赛编号自动抓取排行榜与实时热修监控";
+      if (m.includes("Dark Carnival multi-view SPA")) return "升级暗黑狂欢多页面架构、奥运领奖台排行榜、英雄梯度榜与全局速查";
+      if (m.includes("Hero Hub")) return "新增「点英雄秒查装备与纪念品」一站式面板";
+      if (m.includes("Aghanim") || m.includes("boss") || m.includes("MR")) return "补齐疯魔高难 Boss 护甲/魔抗精确缩放表";
+      return m;
+    }
+
     function renderMonitorContent(data) {
       if (!data || !data.ok) {
         return `<div class="hh-empty">暂时无法连接 Cloudflare 监控节点，请稍后重试。</div>`;
@@ -4203,7 +4240,7 @@
       const lb = data.leaderboard_stats || {};
 
       const filesHtml = (data.latest_dota_files || []).length
-        ? `<div>
+        ? `<div style="min-width:0;">
             <div class="hh-subhead is-blue" style="margin-top:0;">📂 最新客户端 ${esc(latestVer)} 改动的迷幻奇境文件（${data.latest_dota_files.length} 个）</div>
             <div class="lm-files-wrap">
               ${data.latest_dota_files.map((f) => `<span class="lm-file-chip">${esc(f.file)} (+${f.additions}/-${f.deletions})</span>`).join("")}
@@ -4214,19 +4251,19 @@
       const dotaListHtml = (data.dota_commits || []).map((c, i) => `
         <div class="lm-commit-row ${i === 0 ? "is-latest" : ""}">
           <span class="badge ${i === 0 ? "b-new" : "b-act2"}">${c.version ? `Client ${esc(c.version)}` : esc(c.sha)}</span>
-          <a class="lm-commit-msg" href="${esc(c.url)}" target="_blank" rel="noopener" title="${esc(c.message)}">${esc(c.message)}</a>
-          <span style="font-size:11.5px;color:var(--dim);white-space:nowrap;">${esc(fmtRelTime(c.date))}</span>
+          <a class="lm-commit-msg" href="${esc(c.url)}" target="_blank" rel="noopener" title="${esc(c.message)}">${esc(formatDotaCommitSummary(c))}</a>
+          <span class="lm-commit-meta"><span>${esc(fmtRelTime(c.date))}</span><a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:var(--hot);">Diff ↗</a></span>
         </div>`).join("");
 
       const siteListHtml = (data.site_commits || []).map((c) => `
         <div class="lm-commit-row">
           <code style="color:var(--green);">${esc(c.sha)}</code>
-          <a class="lm-commit-msg" href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.message)}</a>
-          <span style="font-size:11.5px;color:var(--dim);white-space:nowrap;">${esc(fmtRelTime(c.date))}</span>
+          <a class="lm-commit-msg" href="${esc(c.url)}" target="_blank" rel="noopener" title="${esc(c.message)}">${esc(formatSiteCommitSummary(c))}</a>
+          <span class="lm-commit-meta"><span>${esc(fmtRelTime(c.date))}</span></span>
         </div>`).join("");
 
       return `
-        <div style="display:grid;gap:14px;">
+        <div style="display:grid;gap:14px;min-width:0;">
           <div class="lm-summary-grid">
             <div class="lm-stat-box">
               <span>Dota 2 官方最新客户端</span>
@@ -4247,12 +4284,12 @@
 
           ${filesHtml}
 
-          <div>
+          <div style="min-width:0;">
             <div class="hh-subhead" style="margin-top:0;">⚡ Dota 2 官方迷幻奇境热修时间线（GameTracking-Dota2 实况）</div>
             <div class="lm-list">${dotaListHtml || '<div class="hh-empty">暂无提交记录</div>'}</div>
           </div>
 
-          <div>
+          <div style="min-width:0;">
             <div class="hh-subhead is-green" style="margin-top:0;">🌐 本图鉴站最新更新记录（dota2midway.site）</div>
             <div class="lm-list">${siteListHtml || '<div class="hh-empty">暂无更新记录</div>'}</div>
           </div>
