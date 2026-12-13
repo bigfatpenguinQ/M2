@@ -16,6 +16,7 @@
         <span class="brand-ver">7029</span>
       </a>
       <nav class="nav" aria-label="主导航">
+        <a href="#hero-hub">选英雄速查</a>
         <a href="#comp-builder">高难配队</a>
         <a href="#catalog">查图鉴</a>
         <a href="#shop-matrix">装备池</a>
@@ -33,6 +34,7 @@
       </div>
     </div>
     <nav class="mobile-subnav" aria-label="快捷导航">
+      <a href="#hero-hub">选英雄速查</a>
       <a href="#comp-builder">高难配队</a>
       <a href="#catalog">查图鉴</a>
       <a href="#shop-matrix">装备池</a>
@@ -53,12 +55,13 @@
           直读客户端 <code>7029</code> 官方简中文本与 <strong>1,360</strong> 张 VPK 原版高清图标，全量收录 <strong id="hero-total-cnt">1,187</strong> 条强化、古董、纪念品与精英词缀，内置 <strong>7016 → 7029 逐项对比</strong> 与高难 4 人互动配队器。
         </p>
         <div class="hero-primary-cta">
-          <a class="btn-primary" href="#comp-builder">⚔️ 难5+ / 疯魔配队器</a>
-          <button class="btn-ghost" id="cta-hero-skills">✦ 按英雄查技能与强化</button>
+          <a class="btn-primary" href="#hero-hub">🧙 点英雄查装备 &amp; 纪念品</a>
+          <a class="btn-ghost" href="#comp-builder">⚔️ 难5+ / 疯魔配队器</a>
           <a class="btn-ghost btn-hotfix" href="#patch7020">⚡ 7029 热修解包</a>
         </div>
         <div class="hero-quick-links">
-          <a class="hero-mini-link" href="#shop-matrix">🛒 装备池</a>
+          <a class="hero-mini-link" href="#shop-matrix">🛒 反查装备池</a>
+          <button class="hero-mini-link" id="cta-hero-skills">✦ 技能宝石</button>
           <button class="hero-mini-link" id="cta-antiques">🏺 古董树</button>
           <button class="hero-mini-link" id="cta-patch">✨ 改动 (<span id="cta-patch-cnt">333</span>)</button>
           <a class="hero-mini-link" href="#boss-guide">👑 木偶王</a>
@@ -135,6 +138,32 @@
       </div>
     </div>
   </div>
+
+  <!-- One-Click Hero Hub: Click Any Hero -> All Equipment & All Souvenirs -->
+  <section class="sec" id="hero-hub">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="kicker">HERO LOADOUT &amp; SOUVENIR HUB · 31 PLAYABLE HEROES</div>
+          <h2>点英雄秒查：能出什么装备 &amp; 能拿什么纪念品</h2>
+          <p class="sec-sub">点选下方任意英雄（支持俗称搜索：电狗、火女、大锤、卡尔、蛤蟆、白牛等），同屏展开完整商店出装池、古董配方、衍生中间件、专属/共享纪念品与镶嵌词条。</p>
+        </div>
+      </div>
+
+      <!-- 31-Hero Picker Bar -->
+      <div class="hh-picker-card">
+        <div class="hh-picker-bar">
+          <input id="hh-search" class="search-input hh-search-input" type="search"
+            placeholder="搜英雄名或俗称：电狗、火女、大锤、卡尔、蛤蟆、白牛、奶绿、松鼠、炸弹人、马戏、船长..." />
+          <div class="hh-quick-filters" id="hh-quick-filters"></div>
+        </div>
+        <div class="hh-hero-grid" id="hh-hero-grid"></div>
+      </div>
+
+      <!-- Unified Selected Hero Dossier -->
+      <div id="hh-dossier"></div>
+    </div>
+  </section>
 
   <!-- High-Difficulty Interactive Team Comp Builder (Insanity 5+ / 疯魔) -->
   <section class="sec" id="comp-builder">

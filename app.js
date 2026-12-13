@@ -806,7 +806,9 @@
     // CTAs & nav
     $("cta-patch").addEventListener("click", () => { state.category = ""; state.hero = ""; state.q = ""; state.entryId = ""; state.patchOnly = true; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); });
     $("cta-antiques").addEventListener("click", () => { state.category = "antique"; state.hero = ""; state.q = ""; state.entryId = ""; state.patchOnly = false; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); });
-    $("cta-relics").addEventListener("click", () => { state.category = "relic"; state.hero = ""; state.q = ""; state.entryId = ""; state.patchOnly = false; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); });
+    $("cta-relics").addEventListener("click", () => {
+      if ($("hero-hub")) $("hero-hub").scrollIntoView({ behavior: "smooth" });
+    });
     if ($("cta-hero-skills")) $("cta-hero-skills").addEventListener("click", () => { state.category = "hero"; state.q = ""; state.entryId = ""; state.patchOnly = false; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); $("hero-select").focus(); });
     if ($("nav-antiques")) $("nav-antiques").addEventListener("click", (ev) => { ev.preventDefault(); $("cta-antiques").click(); });
     document.querySelectorAll("[data-quick]").forEach((el) => {
@@ -855,6 +857,7 @@
     });
     updateCalculator();
 
+    initHeroHub();
     initShopMatrix();
     initCompBuilder();
 
@@ -912,7 +915,7 @@
 
     // Lightweight scroll-spy for sticky navigation (clears cleanly at top of page)
     const navLinks = [...document.querySelectorAll(".nav a[href^='#'], .mobile-subnav a[href^='#']")];
-    const spyIds = ["comp-builder", "catalog", "shop-matrix", "difficulty-guide", "boss-guide", "aghanim-guide", "patch7020"];
+    const spyIds = ["hero-hub", "comp-builder", "catalog", "shop-matrix", "difficulty-guide", "boss-guide", "aghanim-guide", "patch7020"];
     const spyEls = spyIds.map((id) => $(id)).filter(Boolean);
     const setActiveNav = (activeId) => {
       navLinks.forEach((a) => {
@@ -2188,6 +2191,692 @@
     });
 
     renderCB();
+  }
+
+  // =========================================================================
+  // One-Click Hero Hub (#hero-hub) — Equipment & Souvenirs All-in-One
+  // =========================================================================
+  function initHeroHub() {
+    if (!$("hh-hero-grid") || !$("hh-dossier") || !DATA) return;
+
+    const HERO_ALIASES = {
+      shredder: ["伐木机", "锯子", "飞锯", "timbersaw"],
+      keeper_of_the_light: ["光法", "老头", "白胡子", "kotl"],
+      legion_commander: ["军团", "lc"],
+      kez: ["凯", "鸟人", "武士鸟"],
+      venomancer: ["剧毒", "veno"],
+      arc_warden: ["电狗", "守望者", "双狗", "aw", "zet"],
+      techies: ["炸弹人", "炸弹", "地雷"],
+      troll_warlord: ["巨魔", "战将", "troll"],
+      dazzle: ["暗牧", "戴泽", "薄葬"],
+      axe: ["斧王", "转转", "红胖"],
+      kunkka: ["船长", "水船", "coco"],
+      largo: ["蛤蟆", "青蛙", "吟游诗人", "青蛙哥"],
+      hoodwink: ["松鼠", "小松鼠", "森海"],
+      crystal_maiden: ["冰女", "水晶", "cm"],
+      ursa: ["拍拍", "拍拍熊", "熊战"],
+      sniper: ["火枪", "狙击", "老头炮台", "炮台"],
+      mars: ["马尔斯", "玛尔斯", "战神"],
+      marci: ["马戏", "玛西", "拳女"],
+      muerta: ["奶绿", "琼英", "女枪", "死神"],
+      snapfire: ["老奶奶", "奶奶", "电炎", "喷火"],
+      gyrocopter: ["飞机", "直升机", "炮台", "gyro"],
+      dawnbreaker: ["大锤", "破晓", "锤妹", "db"],
+      invoker: ["卡尔", "祈求", "冰雷火"],
+      oracle: ["神谕", "神谕者"],
+      mirana: ["白虎", "兔女", "月之女祭司", "pom"],
+      lina: ["火女", "莉娜"],
+      void_spirit: ["紫猫", "虚灵", "vs"],
+      spirit_breaker: ["白牛", "裂魂", "裂魂人", "sb"],
+      bex: ["贝格", "小丑狗", "贝格至友"],
+      windrunner: ["风行", "风行者", "wr"],
+      dark_seer: ["黑贤", "兔子", "ds"],
+    };
+
+    const smData = DATA.shop_matrix || { items: [], comp_meta: {}, lto_global: [] };
+    const ITEM_MAP = {};
+    (smData.items || []).forEach((it) => { ITEM_MAP[it.id] = it; });
+    const COMP_META = smData.comp_meta || {};
+
+    // Index relics & souvenir affixes & hero skill gems once
+    const ALL_RELICS = DATA.entries.filter((e) => e.category === "relic");
+    const SOUVENIRS_BY_RELIC = {};
+    DATA.entries.forEach((e) => {
+      if (e.category === "souvenir" && e.target) {
+        if (!SOUVENIRS_BY_RELIC[e.target]) SOUVENIRS_BY_RELIC[e.target] = [];
+        SOUVENIRS_BY_RELIC[e.target].push(e);
+      }
+    });
+    const SKILLS_BY_HERO = {};
+    DATA.entries.forEach((e) => {
+      if (e.category === "hero" && e.hero) {
+        if (!SKILLS_BY_HERO[e.hero]) SKILLS_BY_HERO[e.hero] = [];
+        SKILLS_BY_HERO[e.hero].push(e);
+      }
+    });
+
+    function heroItemStatus(slug, itemId) {
+      const h = HERO_MAP[slug];
+      if (!h) return null;
+      if ((h.shop_antiques || []).some((x) => x.id === itemId)) return { mode: "direct", label: "古董直合" };
+      if ((h.shop_items || []).some((x) => x.id === itemId)) return { mode: "direct", label: "商店直购" };
+      if ((h.lto_upgrades || []).some((u) => u.upgrade_id === itemId)) return { mode: "via", label: "专属升阶" };
+      const it = ITEM_MAP[itemId];
+      if (it && it.via_heroes && it.via_heroes[slug]) {
+        const pName = ITEM_MAP[it.via_heroes[slug][0]]?.cn || "";
+        return { mode: "via", label: pName ? `${pName}带出` : "合成带出" };
+      }
+      if (it && it.lto_global) return { mode: "lto", label: "限时全员" };
+      return null;
+    }
+
+    function recipeSummary(itemId) {
+      const entry = ENTRY_MAP[itemId];
+      if (entry && entry.recipes && entry.recipes.length) {
+        const r0 = entry.recipes[0];
+        return r0.components.map((c) => c.cn).join(" + ") + (r0.scroll_cost ? ` + 卷轴${r0.scroll_cost}` : "");
+      }
+      const meta = COMP_META[itemId];
+      if (meta && meta.recipes && meta.recipes.length) {
+        const r0 = meta.recipes[0];
+        const parts = (r0.comps || []).map((cid) => COMP_META[cid]?.cn || ITEM_MAP[cid]?.cn || cid);
+        return parts.join(" + ") + (r0.scroll_cost ? ` + 卷轴${r0.scroll_cost}` : "");
+      }
+      return "";
+    }
+
+    function renderRecipePills(itemId) {
+      const meta = COMP_META[itemId];
+      if (!meta || !meta.recipes || !meta.recipes.length) return "";
+      const r0 = meta.recipes[0];
+      const chips = (r0.comps || []).map((cid, idx) => {
+        const cm = COMP_META[cid] || ITEM_MAP[cid] || {};
+        const name = cm.cn || cid;
+        const ico = cm.icon || "";
+        return `${idx > 0 ? '<span class="plus-sep">+</span>' : ""}
+          <span class="comp-chip">
+            ${ico ? `<img src="${imgUrl(ico)}" alt="" decoding="async" onerror="this.style.display='none'">` : ""}
+            ${esc(name)}
+          </span>`;
+      }).join("");
+      return `
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">
+          ${chips}
+          ${r0.scroll_cost > 0 ? `<span class="plus-sep">+</span><span class="recipe-scroll">卷轴 ${r0.scroll_cost.toLocaleString()} 金</span>` : ""}
+        </div>`;
+    }
+
+    const RADAR_ITEMS = [
+      { id: "item_dc_arcanists_armor", label: "🛡️ 奥术师护甲" },
+      { id: "item_mage_slayer", label: "🗡️ 法师克星" },
+      { id: "item_wind_waker", label: "🌪️ 风之杖" },
+      { id: "item_dc_vindicators_axe", label: "🪓 复仇者之斧" },
+      { id: "item_boots_of_bearing", label: "👢 宽容之靴" },
+      { id: "item_dc_force_boots", label: "💨 原力靴" },
+      { id: "item_satanic", label: "🩸 撒旦" },
+      { id: "item_radiance", label: "☀️ 辉耀" },
+    ];
+
+    const QUICK_FILTERS = [
+      { key: "all", label: "全部英雄", test: () => true },
+      { key: "arcanist", label: "🛡️ 有奥术师护甲", test: (h) => Boolean(heroItemStatus(h.slug, "item_dc_arcanists_armor")) },
+      { key: "mageslayer", label: "🗡️ 有法师克星", test: (h) => { const st = heroItemStatus(h.slug, "item_mage_slayer"); return Boolean(st && st.mode !== "lto"); } },
+      { key: "windwaker", label: "🌪️ 有风之杖", test: (h) => Boolean(heroItemStatus(h.slug, "item_wind_waker")) },
+      { key: "vindicator", label: "🪓 有复仇者之斧", test: (h) => Boolean(heroItemStatus(h.slug, "item_dc_vindicators_axe")) },
+      { key: "new_act2", label: "✨ 新英雄/2幕", test: (h) => h.tag === "NEW" || h.tag === "ACT2" },
+    ];
+
+    const urlHero = new URLSearchParams(location.search).get("hh") || "";
+    const savedHero = localStorage.getItem("midway_hh_hero") || "";
+    const initialHero = HERO_MAP[urlHero] ? urlHero : (HERO_MAP[savedHero] ? savedHero : (HERO_MAP["arc_warden"] ? "arc_warden" : DATA.heroes[0].slug));
+
+    const hhState = {
+      hero: initialHero,
+      search: "",
+      qfilter: "all",
+      view: "all", // all | equip | relic | skill
+      innerQ: "",
+    };
+
+    function heroMatchesPicker(h) {
+      const qf = QUICK_FILTERS.find((x) => x.key === hhState.qfilter);
+      if (qf && !qf.test(h)) return false;
+      const q = hhState.search.trim().toLowerCase();
+      if (!q) return true;
+      const hay = [h.cn, h.en, h.slug, ...(HERO_ALIASES[h.slug] || [])].join(" ").toLowerCase();
+      return hay.includes(q);
+    }
+
+    function renderPicker() {
+      $("hh-quick-filters").innerHTML = QUICK_FILTERS.map((f) => {
+        const cnt = DATA.heroes.filter(f.test).length;
+        return `<button class="hh-qfilter ${hhState.qfilter === f.key ? "active" : ""}" data-hh-qf="${f.key}">${f.label} (${cnt})</button>`;
+      }).join("");
+
+      $("hh-quick-filters").querySelectorAll("[data-hh-qf]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          hhState.qfilter = btn.dataset.hhQf;
+          renderPicker();
+          const vis = DATA.heroes.filter(heroMatchesPicker);
+          if (vis.length && !vis.some((h) => h.slug === hhState.hero)) {
+            hhState.hero = vis[0].slug;
+            localStorage.setItem("midway_hh_hero", hhState.hero);
+            renderDossier();
+          }
+        });
+      });
+
+      const list = DATA.heroes.filter(heroMatchesPicker);
+      if (!list.length) {
+        $("hh-hero-grid").innerHTML = `<div class="hh-empty" style="grid-column:1/-1;">没有找到匹配的英雄，试试搜「电狗 / 火女 / 大锤 / 卡尔 / 蛤蟆 / 白牛」</div>`;
+        return;
+      }
+
+      $("hh-hero-grid").innerHTML = list.map((h) => {
+        const tagHtml = h.tag === "NEW"
+          ? `<span class="hh-tile-tag is-new">NEW</span>`
+          : (h.tag === "ACT2" ? `<span class="hh-tile-tag is-act2">2幕</span>` : "");
+        return `
+          <button class="hh-hero-tile ${hhState.hero === h.slug ? "active" : ""}" data-hh-hero="${esc(h.slug)}" title="${esc(h.cn)} (${esc(h.en)}) · ${(h.shop_items || []).length}大件 / ${(h.shop_antiques || []).length}古董 / ${h.total_relics}纪念品">
+            ${tagHtml}
+            <img src="${imgUrl(h.icon)}" alt="${esc(h.cn)}" loading="lazy" decoding="async" />
+            <span class="hh-hero-tile-name">${esc(h.cn)}</span>
+          </button>`;
+      }).join("");
+
+      $("hh-hero-grid").querySelectorAll("[data-hh-hero]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          hhState.hero = btn.dataset.hhHero;
+          hhState.innerQ = "";
+          localStorage.setItem("midway_hh_hero", hhState.hero);
+          renderPicker();
+          renderDossier();
+        });
+      });
+    }
+
+    function renderAffixStrip(relicId) {
+      const affixes = SOUVENIRS_BY_RELIC[relicId] || [];
+      if (!affixes.length) return "";
+      return `
+        <details class="hh-affix-strip">
+          <summary>💎 查看可镶嵌纪念品词条（${affixes.length} 条 · 4档品质数值）</summary>
+          <div class="hh-affix-list">
+            ${affixes.map((a) => `
+              <div class="hh-affix-item">
+                <div class="hh-affix-title">
+                  <span>${esc(a.title.includes("·") ? a.title.split("·").slice(1).join("·").trim() : a.title)}</span>
+                  ${patchBadge(a)}
+                </div>
+                ${renderStatTable(a.rows)}
+              </div>
+            `).join("")}
+          </div>
+        </details>`;
+    }
+
+    function renderDossier() {
+      const h = HERO_MAP[hhState.hero] || DATA.heroes[0];
+      if (!h) return;
+      const iq = hhState.innerQ.trim().toLowerCase();
+      const matchText = (...parts) => !iq || parts.filter(Boolean).join(" ").toLowerCase().includes(iq);
+
+      // 1. Equipment data for this hero
+      const antiques = (h.shop_antiques || []).filter((it) => {
+        const e = ENTRY_MAP[it.id];
+        return matchText(it.cn, it.id, e?.en, e?.desc, recipeSummary(it.id));
+      });
+      const shopItems = (h.shop_items || []).filter((it) => {
+        const sm = ITEM_MAP[it.id];
+        return matchText(it.cn, it.id, sm?.en, recipeSummary(it.id));
+      });
+      const comps = (smData.items || [])
+        .filter((it) => it.kind === "component" && (it.via_heroes || {})[h.slug])
+        .sort((a, b) => (b.cost || 0) - (a.cost || 0))
+        .filter((it) => {
+          const parents = (it.via_heroes[h.slug] || []).map((pid) => ITEM_MAP[pid]?.cn || pid).join(" ");
+          return matchText(it.cn, it.en, it.id, parents, recipeSummary(it.id));
+        });
+      const ltoUpgrades = (h.lto_upgrades || []).filter((u) => matchText(u.upgrade_cn, u.base_cn, u.upgrade_id));
+      const regularIds = new Set([...(h.shop_items || []).map((x) => x.id), ...(h.shop_antiques || []).map((x) => x.id)]);
+      const ltoGlobalExtra = (smData.items || [])
+        .filter((it) => it.lto_global && !regularIds.has(it.id))
+        .sort((a, b) => (b.cost || 0) - (a.cost || 0))
+        .filter((it) => matchText(it.cn, it.en, it.id, recipeSummary(it.id)));
+
+      const totalEquipCnt = (h.shop_items || []).length + (h.shop_antiques || []).length + (smData.items || []).filter((it) => it.kind === "component" && (it.via_heroes || {})[h.slug]).length;
+
+      // 2. Souvenirs (Relics) for this hero
+      const heroRelics = ALL_RELICS.filter((r) => r.hero === h.slug || (r.heroes && r.heroes.includes(h.slug)));
+      const filterRelic = (r) => {
+        const aff = (SOUVENIRS_BY_RELIC[r.id] || []).map((a) => a.title + " " + (a.rows || []).map((x) => x.label).join(" ")).join(" ");
+        return matchText(r.title, r.en, r.id, r.desc, aff);
+      };
+      const exclRelics = heroRelics.filter((r) => r.exclusive).filter(filterRelic);
+      const primaryRelics = heroRelics.filter((r) => !r.exclusive && (r.primary_heroes || []).includes(h.slug)).filter(filterRelic);
+      const extraRelics = heroRelics.filter((r) => !r.exclusive && !(r.primary_heroes || []).includes(h.slug)).filter(filterRelic);
+
+      // 3. Skill Gems for this hero
+      const heroSkills = (SKILLS_BY_HERO[h.slug] || []).filter((s) =>
+        matchText(s.title, s.en, s.subtag, s.desc, ...(s.rows || []).map((r) => r.label))
+      );
+
+      const badge = h.tag === "NEW"
+        ? '<span class="badge b-new">✨ 7020 全新英雄</span>'
+        : (h.tag === "ACT2" ? '<span class="badge b-act2">第2幕新解锁</span>' : "");
+      const aliases = (HERO_ALIASES[h.slug] || []).filter((a) => /[\u4e00-\u9fa5]/.test(a) && a !== h.cn).slice(0, 3);
+
+      // Endgame Key Item Radar
+      const radarHtml = RADAR_ITEMS.map((ri) => {
+        const st = heroItemStatus(h.slug, ri.id);
+        if (!st) {
+          return `<span class="hh-radar-chip is-missing" title="${esc(h.cn)} 商店无法刷出此装备">${ri.label} <span class="hh-radar-src">无</span></span>`;
+        }
+        const cls = st.mode === "direct" ? "has-direct" : (st.mode === "via" ? "has-via" : "has-lto");
+        return `<button class="hh-radar-chip ${cls}" data-hh-jump-sm="${esc(ri.id)}" title="点击反查还有哪些英雄能出 ${esc(ri.label)}">
+          ${ri.label} <span class="hh-radar-src">${esc(st.label)}</span>
+        </button>`;
+      }).join("");
+
+      // Render Equipment Section
+      const renderAntiqueCard = (it) => {
+        const e = ENTRY_MAP[it.id];
+        const recTxt = recipeSummary(it.id);
+        const hasActiveGem = Boolean(e?.scaling?.active?.length);
+        const hasStatGem = Boolean(e?.scaling?.stat?.length);
+        const gemTag = hasActiveGem
+          ? `<span class="hh-scale-tag is-active-gem" title="受「物品主动技能」宝石加成">💎 吃主动宝石</span>`
+          : (hasStatGem ? `<span class="hh-scale-tag" title="受「物品基础属性」宝石加成">💎 吃属性宝石</span>` : "");
+        const pinned = PINS.has(it.id);
+        return `
+          <details class="hh-eq-card is-antique">
+            <summary>
+              ${it.icon ? `<img class="hh-item-ico" src="${imgUrl(it.icon)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ""}
+              <div class="hh-eq-main">
+                <div class="hh-eq-top">
+                  <span class="hh-eq-name">${esc(it.cn)}</span>
+                  ${it.cost ? `<span class="hh-eq-cost">${it.cost.toLocaleString()}g</span>` : ""}
+                  ${gemTag}
+                  ${e ? patchBadge(e) : ""}
+                </div>
+                <div class="hh-eq-sub">${recTxt ? `配方：${esc(recTxt)}` : esc(e?.desc || "")}</div>
+              </div>
+              <span class="plus-icon">+</span>
+            </summary>
+            <div class="hh-eq-body">
+              ${e ? renderAntiqueBody(e) : `<div style="color:var(--dim);">暂无更多详情</div>`}
+              <div class="hh-eq-foot">
+                <button class="hh-mini-btn" data-hh-jump-sm="${esc(it.id)}">🔍 反查还有谁能买</button>
+                <button class="pin-btn ${pinned ? "pinned" : ""}" data-hh-pin="${esc(it.id)}" title="${pinned ? "移出收藏" : "加入收藏"}">${pinned ? "★ 已收藏" : "☆ 收藏"}</button>
+              </div>
+            </div>
+          </details>`;
+      };
+
+      const renderRegularItemCard = (it, extraLabel = "") => {
+        const recTxt = recipeSummary(it.id);
+        const sm = ITEM_MAP[it.id];
+        return `
+          <details class="hh-eq-card">
+            <summary>
+              ${it.icon ? `<img class="hh-item-ico" src="${imgUrl(it.icon)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ""}
+              <div class="hh-eq-main">
+                <div class="hh-eq-top">
+                  <span class="hh-eq-name">${esc(it.cn)}</span>
+                  ${it.cost ? `<span class="hh-eq-cost">${it.cost.toLocaleString()}g</span>` : ""}
+                  ${extraLabel ? `<span class="hh-scale-tag">${esc(extraLabel)}</span>` : ""}
+                </div>
+                <div class="hh-eq-sub">${recTxt ? `合成：${esc(recTxt)}` : esc(sm?.en || it.id)}</div>
+              </div>
+              <span class="plus-icon">+</span>
+            </summary>
+            <div class="hh-eq-body">
+              ${renderRecipePills(it.id) || `<div style="color:var(--dim);">基础成品 / 无需二次合成</div>`}
+              <div class="hh-eq-foot">
+                <code style="color:var(--dim);font-size:11px;">${esc(it.id)}</code>
+                <button class="hh-mini-btn" data-hh-jump-sm="${esc(it.id)}">🔍 反查还有谁能买</button>
+              </div>
+            </div>
+          </details>`;
+      };
+
+      const equipSectionHtml = `
+        <div class="hh-block">
+          <div class="hh-block-head">
+            <h4 class="hh-block-title">🛒 ${esc(h.cn)} 能出的全部装备</h4>
+            <span class="hh-block-hint">点击任意装备展开合成配方、属性与宝石放大明细</span>
+          </div>
+
+          <div>
+            <div class="hh-subhead">🏺 专属可合古董（${antiques.length} 件）</div>
+            ${antiques.length
+              ? `<div class="hh-eq-grid">${antiques.map(renderAntiqueCard).join("")}</div>`
+              : `<div class="hh-empty">当前筛选条件下无匹配古董</div>`}
+          </div>
+
+          <div>
+            <div class="hh-subhead is-blue">⚔️ 商店成品大件（${shopItems.length} 件）</div>
+            ${shopItems.length
+              ? `<div class="hh-eq-grid">${shopItems.map((x) => renderRegularItemCard(x)).join("")}</div>`
+              : `<div class="hh-empty">当前筛选条件下无匹配常规大件</div>`}
+          </div>
+
+          ${comps.length ? `
+            <div>
+              <div class="hh-subhead is-green">🧩 随合成路线刷出的关键中间件 / 散件（${comps.length} 件）</div>
+              <div class="hh-eq-grid is-compact">
+                ${comps.map((c) => {
+                  const parents = (c.via_heroes[h.slug] || []).slice(0, 2).map((pid) => ITEM_MAP[pid]?.cn || pid).join("/");
+                  return renderRegularItemCard(c, `由 ${parents} 带出`);
+                }).join("")}
+              </div>
+            </div>` : ""}
+
+          ${ltoUpgrades.length ? `
+            <div>
+              <div class="hh-subhead">⚡ 专属限时特惠自动升阶（${ltoUpgrades.length} 件）</div>
+              <div class="hh-eq-grid is-compact">
+                ${ltoUpgrades.map((u) => renderRegularItemCard({ id: u.upgrade_id, cn: u.upgrade_cn, icon: u.upgrade_icon, cost: 0 }, `由 ${u.base_cn} 升阶`)).join("")}
+              </div>
+            </div>` : ""}
+
+          ${ltoGlobalExtra.length ? `
+            <details class="nested-extra" ${iq ? "open" : ""}>
+              <summary>🎲 展开全局限时特惠全员池（${ltoGlobalExtra.length} 件 · 全 31 英雄均有机会刷出，如 BKB / 神杖 / 宽容鞋 / 跳刀等）</summary>
+              <div class="hh-eq-grid is-compact" style="margin-top:10px;">
+                ${ltoGlobalExtra.map((x) => renderRegularItemCard(x, "限时全员")).join("")}
+              </div>
+            </details>` : ""}
+        </div>`;
+
+      // Render Souvenirs (Relics) Section
+      const renderSharedRelicCard = (r, poolTag) => {
+        const pinned = PINS.has(r.id);
+        const affCnt = (SOUVENIRS_BY_RELIC[r.id] || []).length;
+        return `
+          <details class="hh-relic-card">
+            <summary>
+              ${r.icon ? `<img class="hh-relic-ico is-sm" src="${imgUrl(r.icon)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ""}
+              <div class="hh-eq-main">
+                <div class="hh-eq-top">
+                  <span class="hh-eq-name">${esc(r.title)}</span>
+                  <span class="hh-scale-tag">${poolTag}</span>
+                  ${affCnt ? `<span style="font-size:11px;color:var(--violet);">${affCnt}词条</span>` : ""}
+                  ${patchBadge(r)}
+                </div>
+                <div class="hh-relic-preview">${esc(r.desc || r.en || "")}</div>
+              </div>
+              <span class="plus-icon">+</span>
+            </summary>
+            <div class="hh-relic-body">
+              ${r.desc ? `<div class="entry-desc" style="white-space:pre-line;">${esc(r.desc)}</div>` : ""}
+              ${r.desc_en && r.desc_en !== r.desc ? `<div class="entry-desc-en en-only">${esc(r.desc_en)}</div>` : ""}
+              ${renderDiffBox(r)}
+              ${renderAffixStrip(r.id)}
+              <div class="hh-eq-foot">
+                <span style="font-size:11.5px;color:var(--dim);">${(r.heroes || []).length ? `共 ${r.heroes.length} 名英雄共享` : ""}</span>
+                <button class="pin-btn ${pinned ? "pinned" : ""}" data-hh-pin="${esc(r.id)}">${pinned ? "★ 已收藏" : "☆ 收藏"}</button>
+              </div>
+            </div>
+          </details>`;
+      };
+
+      const relicSectionHtml = `
+        <div class="hh-block">
+          <div class="hh-block-head">
+            <h4 class="hh-block-title">✧ ${esc(h.cn)} 能拿到的全部纪念品（共 ${exclRelics.length + primaryRelics.length + extraRelics.length} 件）</h4>
+            <span class="hh-block-hint">专属纪念品直接展开全文；共享纪念品点击可看详细效果与 4 档镶嵌词条</span>
+          </div>
+
+          <div>
+            <div class="hh-subhead">⭐ 本英雄专属纪念品（${exclRelics.length} 件 · 必看核心）</div>
+            ${exclRelics.length ? `
+              <div class="hh-excl-grid">
+                ${exclRelics.map((r) => {
+                  const pinned = PINS.has(r.id);
+                  return `
+                    <article class="hh-excl-card">
+                      <div class="hh-excl-head">
+                        ${r.icon ? `<img class="hh-relic-ico" src="${imgUrl(r.icon)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ""}
+                        <div class="hh-eq-main">
+                          <div class="hh-eq-top">
+                            <span class="hh-eq-name" style="font-size:15px;">${esc(r.title)}</span>
+                            <span class="badge b-new" style="font-size:10px;">专属</span>
+                            ${patchBadge(r)}
+                          </div>
+                          ${r.en ? `<div style="font-size:11.5px;color:var(--dim);margin-top:2px;">${esc(r.en)}</div>` : ""}
+                        </div>
+                        <button class="pin-btn ${pinned ? "pinned" : ""}" data-hh-pin="${esc(r.id)}" title="${pinned ? "移出收藏" : "加入收藏"}">${pinned ? "★" : "☆"}</button>
+                      </div>
+                      <div class="hh-excl-desc">${esc(r.desc || "")}</div>
+                      ${renderDiffBox(r)}
+                      ${renderAffixStrip(r.id)}
+                    </article>`;
+                }).join("")}
+              </div>` : `<div class="hh-empty">当前筛选条件下无匹配专属纪念品</div>`}
+          </div>
+
+          <div>
+            <div class="hh-subhead is-violet">🔸 主池共享纪念品（${primaryRelics.length} 件 · 高概率）</div>
+            ${primaryRelics.length
+              ? `<div class="hh-relic-grid">${primaryRelics.map((r) => renderSharedRelicCard(r, "主池")).join("")}</div>`
+              : `<div class="hh-empty">当前筛选条件下无匹配主池共享纪念品</div>`}
+          </div>
+
+          <div>
+            <div class="hh-subhead is-blue">🔹 补充池共享纪念品（${extraRelics.length} 件 · 额外池）</div>
+            ${extraRelics.length
+              ? `<div class="hh-relic-grid">${extraRelics.map((r) => renderSharedRelicCard(r, "补充池")).join("")}</div>`
+              : `<div class="hh-empty">当前筛选条件下无匹配补充池纪念品</div>`}
+          </div>
+        </div>`;
+
+      // Render Skill Gems Section
+      const skillSectionHtml = `
+        <div class="hh-block">
+          <div class="hh-block-head">
+            <h4 class="hh-block-title">✦ ${esc(h.cn)} 专属技能宝石（${heroSkills.length} 条）</h4>
+            <span class="hh-block-hint">涵盖普通 / 罕见 / 稀有 / 传说 4 档镶嵌数值与 7020–7029 改动对比</span>
+          </div>
+          ${heroSkills.length
+            ? `<div class="results">${heroSkills.map((s) => renderCard(s, true)).join("")}</div>`
+            : `<div class="hh-empty">当前筛选条件下无匹配技能宝石</div>`}
+        </div>`;
+
+      let contentHtml = "";
+      if (hhState.view === "all") contentHtml = equipSectionHtml + relicSectionHtml;
+      else if (hhState.view === "equip") contentHtml = equipSectionHtml;
+      else if (hhState.view === "relic") contentHtml = relicSectionHtml;
+      else if (hhState.view === "skill") contentHtml = skillSectionHtml;
+
+      $("hh-dossier").innerHTML = `
+        <div class="hh-dossier">
+          <div class="hh-dossier-head">
+            <div class="hh-dossier-id">
+              <img class="hh-dossier-avatar" src="${imgUrl(h.icon)}" alt="${esc(h.cn)}" />
+              <div>
+                <div class="hh-dossier-title">
+                  <h3>${esc(h.cn)}</h3>
+                  <span class="hh-dossier-en">${esc(h.en)}</span>
+                  ${badge}
+                  ${aliases.map((a) => `<span class="hh-alias-pill">${esc(a)}</span>`).join("")}
+                </div>
+                <div class="hh-dossier-stats">
+                  <span>常规大件 <strong>${(h.shop_items || []).length}</strong></span>
+                  <span>可合古董 <strong>${(h.shop_antiques || []).length}</strong></span>
+                  <span>衍生中间件 <strong>${(smData.items || []).filter((it) => it.kind === "component" && (it.via_heroes || {})[h.slug]).length}</strong></span>
+                  <span>专属纪念品 <strong style="color:var(--hot);">${h.exclusive_relics}</strong></span>
+                  <span>总纪念品 <strong>${h.total_relics}</strong></span>
+                  <span>技能宝石 <strong>${(SKILLS_BY_HERO[h.slug] || []).length}</strong></span>
+                </div>
+              </div>
+            </div>
+            <div class="hh-dossier-actions">
+              <button class="btn-ghost cb-sm-btn" id="hh-copy-btn">📋 复制该英雄出装 &amp; 纪念品</button>
+              <button class="clear-btn cb-sm-btn" id="hh-open-catalog">🔍 主图鉴深度筛查 →</button>
+            </div>
+          </div>
+
+          <div class="hh-radar">
+            <span class="hh-radar-label">高难关键装速判：</span>
+            ${radarHtml}
+          </div>
+
+          <div class="hh-controls">
+            <div class="hh-view-tabs" role="tablist">
+              <button class="hh-vtab ${hhState.view === "all" ? "active" : ""}" data-hh-view="all">⚡ 全部总览（装备+纪念品）</button>
+              <button class="hh-vtab ${hhState.view === "equip" ? "active" : ""}" data-hh-view="equip">🛒 只看装备 (${totalEquipCnt})</button>
+              <button class="hh-vtab ${hhState.view === "relic" ? "active" : ""}" data-hh-view="relic">✧ 只看纪念品 (${heroRelics.length})</button>
+              <button class="hh-vtab ${hhState.view === "skill" ? "active" : ""}" data-hh-view="skill">✦ 技能宝石 (${(SKILLS_BY_HERO[h.slug] || []).length})</button>
+            </div>
+            <input id="hh-inner-q" class="search-input hh-inner-search" type="search" value="${esc(hhState.innerQ)}"
+              placeholder="在 ${esc(h.cn)} 内搜关键词：护甲、充能、魔抗、大招..." />
+          </div>
+
+          ${contentHtml}
+        </div>`;
+
+      // Bind dossier events
+      $("hh-dossier").querySelectorAll("[data-hh-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          hhState.view = btn.dataset.hhView;
+          renderDossier();
+        });
+      });
+
+      const innerInput = $("hh-inner-q");
+      if (innerInput) {
+        let innerTimer = null;
+        innerInput.addEventListener("input", () => {
+          const val = innerInput.value;
+          clearTimeout(innerTimer);
+          innerTimer = setTimeout(() => {
+            hhState.innerQ = val;
+            renderDossier();
+            const again = $("hh-inner-q");
+            if (again) { again.focus(); again.setSelectionRange(val.length, val.length); }
+          }, 120);
+        });
+      }
+
+      $("hh-dossier").querySelectorAll("[data-hh-jump-sm]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (window.__openShopMatrixItem) window.__openShopMatrixItem(btn.dataset.hhJumpSm);
+        });
+      });
+
+      $("hh-dossier").querySelectorAll("[data-hh-pin]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const id = btn.dataset.hhPin;
+          if (PINS.has(id)) PINS.delete(id);
+          else PINS.add(id);
+          savePins();
+          renderDossier();
+        });
+      });
+
+      $("hh-dossier").querySelectorAll("[data-pick-hero-inline]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const slug = el.dataset.pickHeroInline;
+          if (HERO_MAP[slug]) {
+            hhState.hero = slug;
+            hhState.innerQ = "";
+            localStorage.setItem("midway_hh_hero", slug);
+            renderPicker();
+            renderDossier();
+            $("hero-hub").scrollIntoView({ behavior: "smooth" });
+          }
+        });
+      });
+
+      $("hh-dossier").querySelectorAll("[data-jump-antique]").forEach((el) => {
+        el.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          state.category = "antique";
+          state.hero = "";
+          state.entryId = el.dataset.jumpAntique;
+          state.page = 1;
+          render();
+          $("catalog").scrollIntoView({ behavior: "smooth" });
+        });
+      });
+
+      if ($("hh-open-catalog")) {
+        $("hh-open-catalog").addEventListener("click", () => {
+          state.category = "";
+          state.hero = h.slug;
+          state.entryId = "";
+          state.page = 1;
+          render();
+          $("catalog").scrollIntoView({ behavior: "smooth" });
+        });
+      }
+
+      if ($("hh-copy-btn")) {
+        $("hh-copy-btn").addEventListener("click", async () => {
+          const exclNames = heroRelics.filter((r) => r.exclusive).map((r) => r.title).join(" / ");
+          const antNames = (h.shop_antiques || []).map((x) => x.cn).join("、");
+          const itemNames = (h.shop_items || []).map((x) => x.cn).join("、");
+          const compNames = (smData.items || [])
+            .filter((it) => it.kind === "component" && (it.via_heroes || {})[h.slug])
+            .slice(0, 12)
+            .map((x) => x.cn)
+            .join("、");
+          const txt = [
+            `【迷幻奇境 · ${h.cn} (${h.en}) 装备与纪念品速查】`,
+            `⭐ 专属纪念品(${h.exclusive_relics})：${exclNames}`,
+            `🏺 可合古董(${(h.shop_antiques || []).length})：${antNames}`,
+            `⚔️ 商店大件(${(h.shop_items || []).length})：${itemNames}`,
+            compNames ? `🧩 合成带出中间件：${compNames}` : "",
+            `🌐 完整图鉴：https://dota2midway.site/?hh=${h.slug}#hero-hub`,
+          ].filter(Boolean).join("\n");
+          try {
+            await navigator.clipboard.writeText(txt);
+            $("hh-copy-btn").textContent = "已复制清单 ✓";
+            setTimeout(() => { if ($("hh-copy-btn")) $("hh-copy-btn").textContent = "📋 复制该英雄出装 & 纪念品"; }, 1800);
+          } catch {
+            window.prompt("复制英雄装备与纪念品清单：", txt);
+          }
+        });
+      }
+    }
+
+    // Bind hero search input
+    let searchTimer = null;
+    if ($("hh-search")) {
+      $("hh-search").addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          hhState.search = $("hh-search").value;
+          renderPicker();
+          const vis = DATA.heroes.filter(heroMatchesPicker);
+          if (vis.length === 1 && vis[0].slug !== hhState.hero) {
+            hhState.hero = vis[0].slug;
+            localStorage.setItem("midway_hh_hero", hhState.hero);
+            renderPicker();
+            renderDossier();
+          }
+        }, 80);
+      });
+    }
+
+    window.__openHeroHub = (slug) => {
+      if (!HERO_MAP[slug]) return;
+      hhState.hero = slug;
+      hhState.qfilter = "all";
+      hhState.search = "";
+      hhState.innerQ = "";
+      if ($("hh-search")) $("hh-search").value = "";
+      localStorage.setItem("midway_hh_hero", slug);
+      renderPicker();
+      renderDossier();
+      $("hero-hub").scrollIntoView({ behavior: "smooth" });
+    };
+
+    renderPicker();
+    renderDossier();
   }
 
   init().catch((err) => { $("result-meta").textContent = "加载 catalog.json 失败：" + err.message; });
