@@ -350,6 +350,82 @@
         margin-top: 2px;
       }
 
+      /* Per-Difficulty Replay Pick-Rate Strip in Hero Banner */
+      .hc-diff-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 10px;
+        border-radius: var(--radius-sm);
+        background: rgba(11, 7, 18, 0.62);
+        border: 1px solid rgba(229, 193, 107, 0.22);
+      }
+      .hc-diff-strip-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--gold);
+        margin-right: 4px;
+        white-space: nowrap;
+      }
+      .hc-diff-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(229, 193, 107, 0.22);
+        font-size: 11px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+        transition: all 0.14s ease;
+      }
+      .hc-diff-pill:hover {
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.14);
+        color: var(--text);
+      }
+      .hc-diff-pill.is-high {
+        border-color: rgba(229, 193, 107, 0.42);
+        background: rgba(229, 193, 107, 0.1);
+      }
+      .hc-diff-pill.is-extreme {
+        border-color: rgba(255, 92, 112, 0.44);
+        background: rgba(255, 92, 112, 0.1);
+      }
+      .hc-diff-pill strong {
+        color: var(--text);
+        font-weight: 700;
+      }
+      .hc-item-diff-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .hc-item-diff-btn {
+        height: 24px;
+        padding: 0 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text-dim);
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .hc-item-diff-btn:hover {
+        border-color: var(--border-strong);
+        color: var(--text);
+      }
+      .hc-item-diff-btn.is-active {
+        color: #160e22;
+        background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+        border-color: var(--gold-bright);
+        font-weight: 700;
+      }
+
       /* Curated Guidance 3-Col Card */
       .hc-guide-grid {
         display: grid;
@@ -1001,6 +1077,7 @@
   const heroViewState = {
     railAttr: 'all', // all | str | agi | int | universal
     railQuery: '',
+    itemDiffTab: '6-9', // '6-9' | '1-5' | 'mixed'
     shopTab: 'all',  // all | core | antique | lto | stat_gem | active_gem
     relicTab: 'exclusive', // exclusive | shared | skill_affix | relic_affix
   };
@@ -1038,6 +1115,84 @@
       return DC.meta.item_meta[String(hid)].top_items || [];
     }
     return [];
+  }
+
+  function findBucketHero(bucketKey, slug) {
+    const bd = DC.meta && DC.meta.by_difficulty;
+    const b = bd && bd.buckets && bd.buckets[bucketKey];
+    if (!b || !Array.isArray(b.heroes)) return null;
+    return b.heroes.find((h) => h.slug === slug) || null;
+  }
+
+  function getHeroDiffStats(slug) {
+    const defs = [
+      { key: '1-3', label: '难1–难3', cls: '' },
+      { key: '4-5', label: '难4–难5', cls: '' },
+      { key: '6-9', label: '难6–难9', cls: 'is-high' },
+      { key: '10+', label: '难10+', cls: 'is-extreme' },
+    ];
+    const bd = DC.meta && DC.meta.by_difficulty;
+    const buckets = (bd && bd.buckets) || {};
+    return defs.map((d) => {
+      const b = buckets[d.key];
+      const h = b && Array.isArray(b.heroes) ? b.heroes.find((x) => x.slug === slug) : null;
+      return {
+        ...d,
+        runCount: b ? Number(b.run_count || 0) : 0,
+        picks: h ? Number(h.picks || 0) : 0,
+        pickRate: h && h.pick_rate_pct !== undefined ? Number(h.pick_rate_pct) : null,
+        avgClear: h ? Number(h.avg_clear_sec || 0) : 0,
+      };
+    });
+  }
+
+  function getHeroItemsByDiffTab(slug, tab) {
+    if (tab === '6-9') {
+      const h69 = findBucketHero('6-9', slug);
+      const items = (h69 && Array.isArray(h69.top_items) ? h69.top_items : [])
+        .filter((ti) => DC.itemById[ti.key])
+        .slice(0, 8);
+      return {
+        items,
+        isReplay: true,
+        picks: h69 ? Number(h69.picks || 0) : 0,
+        scopeLabel: '难6–难9 录像实证通关出装',
+      };
+    }
+    if (tab === '1-5') {
+      const h13 = findBucketHero('1-3', slug);
+      const h45 = findBucketHero('4-5', slug);
+      const totalPicks = (h13 ? Number(h13.picks || 0) : 0) + (h45 ? Number(h45.picks || 0) : 0);
+      const merged = {};
+      [h13, h45].forEach((src) => {
+        if (!src || !Array.isArray(src.top_items)) return;
+        src.top_items.forEach((ti) => {
+          if (!ti || !ti.key) return;
+          merged[ti.key] = (merged[ti.key] || 0) + Number(ti.picks || 0);
+        });
+      });
+      const items = Object.keys(merged)
+        .filter((k) => DC.itemById[k])
+        .map((k) => ({
+          key: k,
+          picks: merged[k],
+          pickrate: totalPicks > 0 ? Number(((merged[k] / totalPicks) * 100).toFixed(1)) : 0,
+        }))
+        .sort((a, b) => b.picks - a.picks)
+        .slice(0, 8);
+      return {
+        items,
+        isReplay: true,
+        picks: totalPicks,
+        scopeLabel: '难1–难5 录像实证通关出装',
+      };
+    }
+    return {
+      items: getHeroTopItems(slug).filter((ti) => DC.itemById[ti.key]).slice(0, 8),
+      isReplay: false,
+      picks: 0,
+      scopeLabel: '全难度混合（难1–难25 含胜负）出装',
+    };
   }
 
   function getHeroTierBadge(slug) {
@@ -1220,7 +1375,11 @@
     const avgDur = meta ? Number(meta.avg_win_duration || 0) : 0;
     const picks = meta ? Number(meta.picks || 0) : 0;
     const tierInfo = getHeroTierBadge(hero.slug);
-    const topItems = getHeroTopItems(hero.slug).slice(0, 8);
+    const diffStats = getHeroDiffStats(hero.slug);
+    const hasByDiff = Boolean(DC.meta && DC.meta.by_difficulty && DC.meta.by_difficulty.buckets);
+    const activeItemTab = hasByDiff ? heroViewState.itemDiffTab : 'mixed';
+    const itemBundle = getHeroItemsByDiffTab(hero.slug, activeItemTab);
+    const topItems = itemBundle.items;
     const bgImg = HERO_LOADING_BG[hero.slug] || 'art/brand/curtain_bg.webp';
 
     // Filtered Rail Heroes
@@ -1346,11 +1505,11 @@
                 <!-- Live 300k-Match Meta KPIs -->
                 <div class="hc-banner-kpis">
                   <div class="hc-mini-kpi">
-                    <div class="hc-mini-kpi-l">全服真实胜率</div>
+                    <div class="hc-mini-kpi-l">全难度混合胜率</div>
                     <div class="hc-mini-kpi-v" style="color:${wrColor(wr)}">${wr !== null ? `${wr.toFixed(2)}%` : '同步中…'}</div>
                   </div>
                   <div class="hc-mini-kpi">
-                    <div class="hc-mini-kpi-l">出场率 · 样本量</div>
+                    <div class="hc-mini-kpi-l">全难度混合出场率</div>
                     <div class="hc-mini-kpi-v text-gold-bright">${pr !== null ? `${pr.toFixed(1)}%` : '—'} <span style="font-size:11px;font-family:var(--font-sans);color:var(--text-muted)">${picks ? DC.fmtCompact(picks) : ''}</span></div>
                   </div>
                   <div class="hc-mini-kpi">
@@ -1361,6 +1520,18 @@
                     <div class="hc-mini-kpi-l">专属纪念品 / 商店装</div>
                     <div class="hc-mini-kpi-v text-cyan">${exclRelics.length} <span style="font-size:12px;color:var(--text-muted)">/ ${pool.length}装</span></div>
                   </div>
+                </div>
+
+                <!-- Per-Difficulty Replay-Verified Pick Rate Strip -->
+                <div class="hc-diff-strip">
+                  <span class="hc-diff-strip-label">📊 各难度通关出场率</span>
+                  ${diffStats.map((ds) => `
+                    <a href="#/meta?bucket=${encodeURIComponent(ds.key)}" class="hc-diff-pill ${ds.cls}" title="点击查看 ${DC.esc(ds.label)} 全部录像实证数据">
+                      <span>${DC.esc(ds.label)}</span>
+                      <strong>${ds.pickRate !== null ? `${ds.pickRate.toFixed(1)}%` : '—'}</strong>
+                      ${ds.runCount ? `<span class="text-muted">(${ds.picks}/${ds.runCount}局)</span>` : ''}
+                    </a>
+                  `).join('')}
                 </div>
               </div>
             </div>
@@ -1413,30 +1584,39 @@
             </div>
 
             <div class="velvet-card card-pad">
-              <div class="flex-between" style="margin-bottom:12px">
-                <h2 class="display-title" style="font-size:16px;color:var(--gold-bright)">🔥 实时大数据高频出装 Top 8</h2>
-                <span class="text-muted" style="font-size:11.5px">点击查看合成树</span>
+              <div class="flex-between" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
+                <h2 class="display-title" style="font-size:16px;color:var(--gold-bright)">🔥 热门出装 Top 8</h2>
+                <div class="hc-item-diff-tabs" id="hc-item-diff-tabs">
+                  <button type="button" class="hc-item-diff-btn${activeItemTab === '6-9' ? ' is-active' : ''}" data-idiff="6-9">难6–难9 出装</button>
+                  <button type="button" class="hc-item-diff-btn${activeItemTab === '1-5' ? ' is-active' : ''}" data-idiff="1-5">难1–难5 出装</button>
+                  <button type="button" class="hc-item-diff-btn${activeItemTab === 'mixed' ? ' is-active' : ''}" data-idiff="mixed">全难度胜负出装</button>
+                </div>
+              </div>
+              <div class="flex-between" style="margin-bottom:10px;font-size:11px;color:var(--text-muted)">
+                <span>口径：${DC.esc(itemBundle.scopeLabel)}${itemBundle.isReplay && itemBundle.picks ? `（${itemBundle.picks} 局样本）` : ''}</span>
+                <span>点击查看合成树</span>
               </div>
               ${topItems.length ? `
                 <div class="hc-top-items-grid">
                   ${topItems.map((ti) => {
                     const it = DC.itemById[ti.key];
                     if (!it) return '';
-                    const iwr = normPct(ti.winrate);
+                    const iwr = itemBundle.isReplay ? null : normPct(ti.winrate);
                     const ipr = normPct(ti.pickrate);
                     return `
                       <button type="button" class="hc-meta-item-card" data-open-recipe="${DC.esc(ti.key)}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', ti.key)}>
                         ${it.icon ? `<img src="${DC.esc(it.icon)}" alt="${DC.esc(it.cn)}" loading="lazy">` : ''}
                         <span class="hc-meta-item-name">${DC.esc(DC.cleanName(it.cn))}</span>
                         <span class="hc-meta-item-stats">
-                          <strong class="text-emerald">${iwr !== null ? `${iwr.toFixed(0)}%胜` : '—'}</strong>
-                          <span class="text-muted"> · ${ipr !== null ? `${ipr.toFixed(0)}%选` : ''}</span>
+                          ${itemBundle.isReplay
+                            ? `<strong class="text-gold-bright">${ipr !== null ? `${ipr.toFixed(0)}%装配` : '—'}</strong><span class="text-muted"> · ${ti.picks || 0}次</span>`
+                            : `<strong class="text-emerald">${iwr !== null ? `${iwr.toFixed(0)}%胜` : '—'}</strong><span class="text-muted"> · ${ipr !== null ? `${ipr.toFixed(0)}%选` : ''}</span>`}
                         </span>
                       </button>
                     `;
                   }).join('')}
                 </div>
-              ` : `<div class="empty-state" style="padding:26px 14px">正在同步全服出装胜率样本…</div>`}
+              ` : `<div class="empty-state" style="padding:26px 14px">${hasByDiff ? '该难度区间暂无该英雄出装样本，请切换上方「难6–难9 出装」或「全难度胜负出装」查看。' : '正在同步分难度出装样本…'}</div>`}
             </div>
           </section>
 
@@ -1619,6 +1799,16 @@
     const addCompBtn = container.querySelector('#hc-add-comp-btn');
     if (addCompBtn) {
       addCompBtn.addEventListener('click', () => addHeroToCompAndGo(hero.slug));
+    }
+
+    const itemDiffTabs = container.querySelector('#hc-item-diff-tabs');
+    if (itemDiffTabs) {
+      itemDiffTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-idiff]');
+        if (!btn) return;
+        heroViewState.itemDiffTab = btn.getAttribute('data-idiff') || '6-9';
+        renderHeroes(container, { slug: hero.slug });
+      });
     }
 
     const shopTabs = container.querySelector('#hc-shop-tabs');

@@ -694,6 +694,22 @@
           height: 22px;
         }
       }
+      @media (max-width: 420px) {
+        #view-builder .b-sockets-row {
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: flex-start;
+          row-gap: 7px;
+        }
+        #view-builder .b-sockets-list {
+          flex: 1 1 100%;
+          flex-wrap: wrap;
+          overflow-x: visible;
+        }
+        #view-builder .b-mult-pill {
+          margin-left: auto;
+        }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -745,7 +761,7 @@
     souvPool: 'exclusive', // 'exclusive' | 'shared' | 'all'
     souvQ: '',
     bossId: 'cogliacci_transformed',
-    insanityLv: 25,
+    diffLv: 25,
     importedLabel: '',
   };
 
@@ -780,7 +796,7 @@
 
   function formatDiffLabel(n) {
     const d = clamp(Number(n) || 1, 1, 50);
-    return d > 5 ? `N${d} · 疯魔 ${d - 5}` : `N${d}`;
+    return `难 ${d}`;
   }
 
   function maxSocketsFor(itemId) {
@@ -815,7 +831,7 @@
       cursed: state.cursed.slice(),
       souvenirs: state.souvenirs.slice(),
       bossId: state.bossId,
-      insanityLv: state.insanityLv,
+      diffLv: state.diffLv,
     };
     DC.saveState();
   }
@@ -901,7 +917,7 @@
       applied = true;
     }
     if (params.n) {
-      state.insanityLv = clamp(parseInt(params.n, 10) || 25, 1, 50);
+      state.diffLv = clamp(parseInt(params.n, 10) || 25, 1, 50);
       applied = true;
     }
     return applied;
@@ -921,7 +937,7 @@
         for (let i = 0; i < 6; i++) normalizeSlotSockets(i, 0);
         state.souvenirs = Array.from({ length: 4 }, (_, i) => (saved.souvenirs && saved.souvenirs[i] && DC.entryById[saved.souvenirs[i]] ? saved.souvenirs[i] : ''));
         if (saved.bossId && DC.bossById[saved.bossId]) state.bossId = saved.bossId;
-        if (saved.insanityLv) state.insanityLv = clamp(Number(saved.insanityLv), 1, 50);
+        if (saved.diffLv) state.diffLv = clamp(Number(saved.diffLv), 1, 50);
       } else {
         loadDefaultSampleBuild(params && params.slug ? params.slug : 'mars');
       }
@@ -1290,7 +1306,7 @@
     const hpRate = Number(sc.health_per_level_pct || 900) / 10000;
     const dmgRate = Number(sc.damage_per_level_pct || 600) / 10000;
 
-    const diff = clamp(state.insanityLv, 1, 50);
+    const diff = clamp(state.diffLv, 1, 50);
     const asc = Math.max(0, diff - 1);
     const effLvls = asc <= (startLv - 1) ? asc : (startLv - 1) + (asc - (startLv - 1)) * redFactor;
     const hpMult = 1 + hpRate * effLvls;
@@ -1416,7 +1432,7 @@
     sp.set('cur', state.cursed.map((c) => (c ? '1' : '0')).join(''));
     sp.set('rel', state.souvenirs.join(','));
     sp.set('boss', state.bossId);
-    sp.set('n', String(state.insanityLv));
+    sp.set('n', String(state.diffLv));
     return `#/builder/${encodeURIComponent(state.hero)}?${sp.toString()}`;
   }
 
@@ -2188,7 +2204,7 @@
         <div>
           <div class="section-kicker">THEATER ARMORY PRO · 客户端 ${DC.esc((DC.data && DC.data.version) || '7030')}</div>
           <h1 class="section-title">剧场战备台 Pro · 装备构筑、宝石镶孔与 Boss 木桩模拟</h1>
-          <p class="section-sub">支持全 31 英雄逐孔宝石品质调节、邪异诅咒 +50% 词缀倍率、齿轮树联动、Boss 疯魔 N1–N50 实战 TTK 木桩与 1200×630 高清分享卡导出。</p>
+          <p class="section-sub">支持全 31 英雄逐孔宝石品质调节、邪异诅咒 +50% 词缀倍率、齿轮树联动、Boss 难 1–难 50 实战 TTK 木桩与 1200×630 高清分享卡导出。</p>
         </div>
         ${state.importedLabel ? `<span class="tag-pill text-emerald">已载入：${DC.esc(state.importedLabel)}</span>` : ''}
       </div>
@@ -2388,7 +2404,7 @@
             </div>
 
             <div class="flex-wrap" style="margin-bottom:10px;gap:5px">
-              ${[1, 5, 10, 20, 25, 50].map((n) => `<button type="button" class="pill-tab${bossSim.diff === n ? ' is-active' : ''}" data-b-n="${n}" style="padding:3px 9px;font-size:11px;white-space:nowrap">${DC.esc(formatDiffLabel(n))}</button>`).join('')}
+              ${[1, 5, 6, 8, 10, 15, 25, 50].map((n) => `<button type="button" class="pill-tab${bossSim.diff === n ? ' is-active' : ''}" data-b-n="${n}" style="padding:3px 9px;font-size:11px;white-space:nowrap">${DC.esc(formatDiffLabel(n))}</button>`).join('')}
             </div>
 
             <!-- Boss Scaled Stats -->
@@ -2497,7 +2513,7 @@
       });
     }
 
-    // Boss select & Insanity slider
+    // Boss select & Difficulty slider
     const bossSel = container.querySelector('#b-boss-select');
     if (bossSel) {
       bossSel.addEventListener('change', () => {
@@ -2509,9 +2525,9 @@
     const nSlider = container.querySelector('#b-n-slider');
     if (nSlider) {
       nSlider.addEventListener('input', () => {
-        state.insanityLv = clamp(parseInt(nSlider.value, 10) || 25, 1, 50);
+        state.diffLv = clamp(parseInt(nSlider.value, 10) || 25, 1, 50);
         const nLbl = container.querySelector('#b-n-label');
-        if (nLbl) nLbl.textContent = formatDiffLabel(state.insanityLv);
+        if (nLbl) nLbl.textContent = formatDiffLabel(state.diffLv);
       });
       nSlider.addEventListener('change', () => {
         persistState();
@@ -2784,10 +2800,10 @@
         return;
       }
 
-      // Quick Insanity preset
+      // Quick Difficulty preset
       const nBtn = target.closest('[data-b-n]');
       if (nBtn) {
-        state.insanityLv = clamp(parseInt(nBtn.getAttribute('data-b-n'), 10) || 25, 1, 50);
+        state.diffLv = clamp(parseInt(nBtn.getAttribute('data-b-n'), 10) || 25, 1, 50);
         persistState();
         rerender();
       }

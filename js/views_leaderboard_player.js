@@ -20,9 +20,8 @@
       parsed: true,
       radiantWin: true,
       difficulty: 25,
-      insanity: 20,
-      estTier: '难 25 世界纪录基准',
-      diffLabel: '难度 25 · 疯魔 20',
+      estTier: '',
+      diffLabel: '难 25',
       boss: '科里奥克奇（木偶王）',
       clearTimeSec: 2417,
       clearTimeStr: '40:17',
@@ -82,9 +81,8 @@
       parsed: true,
       radiantWin: true,
       difficulty: 24,
-      insanity: 19,
-      estTier: '难 24 世界纪录基准',
-      diffLabel: '难度 24 · 疯魔 19',
+      estTier: '',
+      diffLabel: '难 24',
       boss: '科里奥克奇（木偶王）',
       clearTimeSec: 2520,
       clearTimeStr: '42:00',
@@ -144,9 +142,8 @@
       parsed: true,
       radiantWin: true,
       difficulty: 23,
-      insanity: 18,
-      estTier: '难 23 极速秒Boss基准',
-      diffLabel: '难度 23 · 疯魔 18',
+      estTier: '',
+      diffLabel: '难 23',
       boss: '科里奥克奇（木偶王）',
       clearTimeSec: 2282,
       clearTimeStr: '38:02',
@@ -206,9 +203,8 @@
       parsed: true,
       radiantWin: true,
       difficulty: 22,
-      insanity: 17,
-      estTier: '难 22 双盾体系基准',
-      diffLabel: '难度 22 · 疯魔 17',
+      estTier: '',
+      diffLabel: '难 22',
       boss: '科里奥克奇（木偶王）',
       clearTimeSec: 2878,
       clearTimeStr: '47:58',
@@ -417,6 +413,7 @@
         white-space: nowrap;
       }
       #view-leaderboard .lb-diff-gold,
+      #view-player .lb-diff-gold,
       #match-modal .lb-diff-gold {
         display: inline-flex;
         align-items: center;
@@ -431,6 +428,7 @@
         flex-shrink: 0;
       }
       #view-leaderboard .lb-diff-violet,
+      #view-player .lb-diff-violet,
       #match-modal .lb-diff-violet {
         display: inline-flex;
         align-items: center;
@@ -446,6 +444,7 @@
         flex-shrink: 0;
       }
       #view-leaderboard .lb-diff-live,
+      #view-player .lb-diff-live,
       #match-modal .lb-diff-live {
         display: inline-flex;
         align-items: center;
@@ -454,11 +453,105 @@
         border-radius: 999px;
         font-size: 11.5px;
         font-weight: 600;
-        color: var(--emerald);
-        background: var(--emerald-soft);
-        border: 1px solid rgba(52, 211, 153, 0.35);
+        color: var(--text-dim);
+        background: rgba(255, 255, 255, 0.055);
+        border: 1px dashed rgba(255, 255, 255, 0.22);
         white-space: nowrap;
         flex-shrink: 0;
+      }
+      /* 2-Row Difficulty Classification Filter Bar */
+      #view-leaderboard .lb-diff-bar {
+        padding: 13px 16px;
+        margin-bottom: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #view-leaderboard .lb-diff-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #view-leaderboard .lb-diff-row-label {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--gold);
+        white-space: nowrap;
+        min-width: 78px;
+      }
+      #view-leaderboard .lb-diff-pills {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+      }
+      #view-leaderboard .lb-diff-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(15, 10, 24, 0.72);
+        color: var(--text-dim);
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        transition: all 0.15s ease;
+      }
+      #view-leaderboard .lb-diff-pill:hover {
+        border-color: var(--gold);
+        color: var(--text);
+        background: rgba(229, 193, 107, 0.12);
+      }
+      #view-leaderboard .lb-diff-pill.is-active {
+        color: #1a1004;
+        background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+        border-color: var(--gold-bright);
+        font-weight: 800;
+        box-shadow: 0 0 14px rgba(229, 193, 107, 0.35);
+      }
+      #view-leaderboard .lb-diff-pill.is-exact {
+        padding: 3px 9px;
+        font-size: 11.5px;
+        border-radius: 8px;
+      }
+      #view-leaderboard .lb-diff-pill .cnt {
+        opacity: 0.8;
+        font-weight: 600;
+      }
+      #view-leaderboard .lb-diff-pill.is-active .cnt {
+        opacity: 0.92;
+        font-weight: 800;
+      }
+      /* Active Scope Summary Banner */
+      #view-leaderboard .lb-scope-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 14px;
+        padding: 10px 14px;
+        margin-bottom: 12px;
+        border-radius: var(--radius-sm);
+        background: linear-gradient(135deg, rgba(44, 30, 66, 0.85), rgba(18, 12, 30, 0.92));
+        border: 1px solid rgba(229, 193, 107, 0.36);
+      }
+      #view-leaderboard .lb-scope-text {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.45;
+      }
+      #view-leaderboard .lb-scope-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
       }
       #view-leaderboard .lb-unparsed-pill,
       #match-modal .lb-unparsed-pill {
@@ -783,6 +876,16 @@
           text-overflow: unset;
           line-height: 1.35;
         }
+        #view-leaderboard .lb-diff-bar {
+          padding: 11px 12px;
+        }
+        #view-leaderboard .lb-diff-row-label {
+          min-width: auto;
+          width: 100%;
+        }
+        #view-leaderboard .lb-scope-banner {
+          padding: 10px 12px;
+        }
         #match-modal .rr-summary-grid {
           gap: 7px;
           margin-bottom: 10px;
@@ -919,12 +1022,12 @@
       return `<span class="lb-diff-gold">👑 ${DC.esc(run.diffLabel || `难 ${run.difficulty}`)}</span>`;
     }
     if (Number(run.difficulty) > 0) {
-      return `<span class="lb-diff-gold">难 ${run.difficulty}${Number(run.insanity) > 0 ? ` · 疯魔${run.insanity}` : ''}</span>`;
+      return `<span class="lb-diff-gold">难 ${Number(run.difficulty)}${run.diffVerified ? ' ✓' : ''}</span>`;
     }
     if (run.estTier) {
-      return `<span class="lb-diff-violet">${DC.esc(run.estTier)}</span>`;
+      return '<span class="lb-diff-violet">难6+ (阿哈利姆)</span>';
     }
-    return `<span class="lb-diff-live">实测胜局</span>`;
+    return '<span class="lb-diff-live">未定级</span>';
   }
 
   function renderBossBadge(bossStr) {
@@ -1016,7 +1119,7 @@
             <div class="text-muted" style="font-size:11px">${hasDmg ? `约 <span class="nw-nowrap">${DC.fmtCompact(currentRun.totalDmgM * 1e6)}</span>` : '点击右上角刷新深度解析'}</div>
           </div>
           <div class="rr-sum-card">
-            <div class="text-muted" style="font-size:11px">终局 Boss 总伤</div>
+            <div class="text-muted" style="font-size:11px">终局真 Boss 伤</div>
             <div class="tabular" style="font-size:17px;font-weight:800;color:${hasBossDmg ? 'var(--crimson-bright)' : 'var(--text-muted)'}">${hasBossDmg ? DC.fmtCompact(currentRun.totalBossDmg) : '待深解析'}</div>
             <div class="text-muted" style="font-size:11px">${DC.esc(currentRun.boss || '木偶王')}</div>
           </div>
@@ -1124,7 +1227,7 @@
                   <div style="margin-top:3px">${dmgDisplay}</div>
                 </div>
                 <div class="rr-stat-box">
-                  <div class="text-muted" style="font-size:11px">对 Boss 伤害</div>
+                  <div class="text-muted" style="font-size:11px">真 Boss 本体伤</div>
                   <div style="margin-top:3px">${bossDmgDisplay}</div>
                 </div>
                 <div class="rr-stat-box">
@@ -1321,10 +1424,13 @@
   }
 
   // ==========================================================================
-  // VIEW 1: #/leaderboard — Global 2,169-Run Leaderboard
+  // VIEW 1: #/leaderboard — Global Difficulty-Classified Leaderboard
   // ==========================================================================
   const lbState = {
     sort: 'diff', // diff | speed | dmg | boss_dmg | heal | recent
+    diffBucket: 'verified', // verified | 1-3 | 4-5 | 6-9 | 10plus | all | unknown | '' (when diffExact set)
+    diffExact: '', // e.g. '8', '20', '21'
+    diffCounts: null,
     hero: '',
     boss: '',
     parsedOnly: false,
@@ -1340,9 +1446,10 @@
     error: '',
     championsLoaded: false,
     champions: {
+      maxDiff: null,
+      maxDiffParsed: null,
       fastest: null,
       aghanim: null,
-      maxDmg: null,
       maxBossDmg: null,
       maxHeal: null,
     },
@@ -1356,23 +1463,63 @@
   let lbContainer = null;
   let lbSearchTimer = null;
 
+  function normalizeDiffBucket(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (!s) return 'verified';
+    if (s === '10+' || s === '10 ' || s === '10plus' || s === '10') return '10plus';
+    if (['verified', '1-3', '4-5', '6-9', 'all', 'unknown'].includes(s)) return s;
+    return 'verified';
+  }
+
+  function getEffectiveDiffCounts() {
+    const fallback = (DC.meta && DC.meta.d1_counts && DC.meta.d1_counts.diff_counts) || null;
+    const src = lbState.diffCounts || fallback || {};
+    return {
+      verified_total: Number(src.verified_total || 0),
+      unknown_total: Number(src.unknown_total || 0),
+      by_diff: (src.by_diff && typeof src.by_diff === 'object') ? src.by_diff : {},
+      buckets: (src.buckets && typeof src.buckets === 'object') ? src.buckets : { '1-3': 0, '4-5': 0, '6-9': 0, '10+': 0 },
+    };
+  }
+
+  function syncLeaderboardUrl() {
+    if (DC.state.route !== 'leaderboard') return;
+    let nextHash = '#/leaderboard';
+    if (lbState.diffExact) {
+      nextHash = `#/leaderboard?diff=${encodeURIComponent(lbState.diffExact)}`;
+    } else if (lbState.diffBucket && lbState.diffBucket !== 'verified') {
+      nextHash = `#/leaderboard?diff_bucket=${encodeURIComponent(lbState.diffBucket)}`;
+    }
+    if (window.location.hash !== nextHash) {
+      try { window.history.replaceState(null, '', nextHash); } catch { /* ignore */ }
+    }
+  }
+
   async function fetchChampionsOnce() {
     if (lbState.championsLoaded) return;
     lbState.championsLoaded = true;
     try {
-      const [spRes, aghRes, dmgRes, bdmgRes, healRes] = await Promise.allSettled([
+      const [topDiffRes, spRes, aghRes, bdmgRes, healRes] = await Promise.allSettled([
+        DC.apiGet('/api/runs?diff_bucket=verified&sort=diff&limit=3'),
         DC.apiGet('/api/runs?sort=speed&limit=1'),
         DC.apiGet('/api/runs?boss=aghanim&limit=1'),
-        DC.apiGet('/api/runs?sort=dmg&limit=1'),
         DC.apiGet('/api/runs?sort=boss_dmg&limit=1'),
         DC.apiGet('/api/runs?sort=heal&limit=1'),
       ]);
       const pick = (r) => (r.status === 'fulfilled' && r.value && r.value.runs && r.value.runs[0]) || null;
+      const topRuns = (topDiffRes.status === 'fulfilled' && topDiffRes.value && Array.isArray(topDiffRes.value.runs)) ? topDiffRes.value.runs : [];
+      lbState.champions.maxDiff = topRuns[0] || null;
+      lbState.champions.maxDiffParsed = topRuns.find((r) => r && r.parsed) || topRuns[1] || null;
       lbState.champions.fastest = pick(spRes);
       lbState.champions.aghanim = pick(aghRes);
-      lbState.champions.maxDmg = pick(dmgRes);
+      if (aghRes.status === 'fulfilled' && aghRes.value && aghRes.value.total) {
+        lbState.aghanimTotal = Number(aghRes.value.total);
+      }
       lbState.champions.maxBossDmg = pick(bdmgRes);
       lbState.champions.maxHeal = pick(healRes);
+      if (topDiffRes.status === 'fulfilled' && topDiffRes.value && topDiffRes.value.diff_counts && !lbState.diffCounts) {
+        lbState.diffCounts = topDiffRes.value.diff_counts;
+      }
       Object.values(lbState.champions).forEach(cacheRun);
       if (lbContainer && DC.state.route === 'leaderboard') renderLeaderboardDOM();
     } catch { /* non-fatal */ }
@@ -1387,6 +1534,12 @@
     sp.set('limit', String(lbState.limit));
     sp.set('offset', String((lbState.page - 1) * lbState.limit));
     sp.set('sort', lbState.sort);
+    if (lbState.diffExact) {
+      sp.set('diff', String(lbState.diffExact));
+    } else if (lbState.diffBucket) {
+      const apiBucket = lbState.diffBucket === '10+' ? '10plus' : lbState.diffBucket;
+      sp.set('diff_bucket', apiBucket);
+    }
     if (lbState.hero) sp.set('hero', lbState.hero);
     if (lbState.boss) sp.set('boss', lbState.boss);
     if (lbState.parsedOnly) sp.set('parsed', '1');
@@ -1399,7 +1552,10 @@
       lbState.total = Number(res.total || 0);
       lbState.globalTotal = Number(res.global_total || lbState.total);
       lbState.parsedTotal = Number(res.parsed_total || 0);
-      lbState.aghanimTotal = Number(res.aghanim_total || 0);
+      lbState.aghanimTotal = Number(res.aghanim_total || lbState.aghanimTotal || 0);
+      if (res.diff_counts && typeof res.diff_counts === 'object') {
+        lbState.diffCounts = res.diff_counts;
+      }
     } catch (err) {
       lbState.error = err && err.message ? err.message : '加载榜单失败';
     } finally {
@@ -1463,22 +1619,39 @@
 
   function renderChampionsHall() {
     const topBench = CURATED_BENCHMARKS[0];
+    const metaCounts = (DC.meta && DC.meta.d1_counts) || {};
     const metaFastest = DC.meta && Array.isArray(DC.meta.speedruns) && DC.meta.speedruns[0];
+    const liveTop = lbState.champions.maxDiff;
+    const liveTopParsed = lbState.champions.maxDiffParsed;
     const liveFastest = lbState.champions.fastest;
-    const fastTime = (metaFastest && metaFastest.duration_str) || (liveFastest && liveFastest.clearTimeStr) || '20:26';
-    const fastId = (metaFastest && metaFastest.match_id) || (liveFastest && liveFastest.match_id) || '';
-    const fastHeroes = (metaFastest && metaFastest.slugs) || (liveFastest && liveFastest.squad) || [];
+    const fastTime = (liveFastest && liveFastest.clearTimeStr) || (metaFastest && metaFastest.duration_str) || '20:26';
+    const fastId = (liveFastest && liveFastest.match_id) || (metaFastest && metaFastest.match_id) || '';
+    const fastHeroes = (liveFastest && liveFastest.squad) || (metaFastest && metaFastest.slugs) || [];
+    const fastDiffTxt = liveFastest && Number(liveFastest.difficulty) > 0 ? `难 ${liveFastest.difficulty}${liveFastest.diffVerified ? ' ✓' : ''} · ` : '';
 
     const agh = lbState.champions.aghanim;
-    const maxDmg = lbState.champions.maxDmg;
+    const aghTotal = lbState.aghanimTotal || Number(metaCounts.aghanim_runs || 3);
     const maxBoss = lbState.champions.maxBossDmg;
     const maxHeal = lbState.champions.maxHeal;
+    const topDiffNum = (liveTop && Number(liveTop.difficulty)) || Number(metaCounts.max_difficulty || 21);
 
     const cards = [
       {
         flag: 'art/ui/flag_gold.png',
-        kicker: '最高难度纪录 · 世界纪录基准',
-        val: '难 25 · 疯魔 20',
+        kicker: '最高难度（实证）· LIVE D1',
+        val: `难 ${topDiffNum} ✓`,
+        sub: liveTop
+          ? `${DC.cleanName(liveTop.author)} · #${liveTop.match_id} · ${liveTop.clearTimeStr}${liveTopParsed && liveTopParsed.match_id !== liveTop.match_id ? ` · 难${liveTopParsed.difficulty}已深解析` : ''}`
+          : '录像精校实证最高通关',
+        heroes: liveTop ? liveTop.squad : [],
+        cls: 'is-gold',
+        openId: liveTop ? liveTop.match_id : '9139140741',
+        badge: 'D1 实证 #1',
+      },
+      {
+        flag: 'art/ui/flag_gold.png',
+        kicker: '难 25 世界纪录基准',
+        val: '难 25',
         sub: `${topBench.author} · ${topBench.clearTimeStr} · 木偶王 ${topBench.bossTimeStr}`,
         heroes: topBench.squad,
         cls: 'is-gold',
@@ -1489,7 +1662,7 @@
         flag: 'art/ui/flag_gold.png',
         kicker: '全服最快通关 · 极速竞速',
         val: fastTime,
-        sub: fastId ? `对局 #${fastId} · 点击查看完整 4 人战报` : '实时竞速记录',
+        sub: fastId ? `${fastDiffTxt}对局 #${fastId} · 点击查看完整 4 人战报` : '实时竞速记录',
         heroes: fastHeroes,
         cls: 'is-gold',
         openId: fastId,
@@ -1497,39 +1670,33 @@
       },
       {
         flag: 'art/ui/flag_red.png',
-        kicker: '隐藏关阿哈利姆击杀',
-        val: agh ? (agh.difficulty > 0 ? `难 ${agh.difficulty} · ${agh.clearTimeStr}` : agh.clearTimeStr) : '加载中…',
-        sub: agh ? `${DC.cleanName(agh.author)} · Boss伤 ${DC.fmtCompact(agh.totalBossDmg)}` : '疯魔 6+ 拉比克隐藏终局',
+        kicker: `隐藏关阿哈利姆 (${DC.fmtNum(aghTotal)} 局)`,
+        val: agh ? (Number(agh.difficulty) > 0 ? `难 ${agh.difficulty}${agh.diffVerified ? ' ✓' : ''} · ${agh.clearTimeStr}` : agh.clearTimeStr) : '最高难 8',
+        sub: agh ? `${DC.cleanName(agh.author)} · 真Boss伤 ${DC.fmtCompact(agh.totalBossDmg)}` : '难6+ 阿哈利姆隐藏终局',
         heroes: agh ? agh.squad : [],
         cls: 'is-crimson',
         openId: agh ? agh.match_id : '',
-        badge: '隐藏终局',
-      },
-      {
-        flag: 'art/ui/flag_silver.png',
-        kicker: '最高全队总伤害',
-        val: maxDmg && maxDmg.totalDmgM > 0 ? `${Number(maxDmg.totalDmgM).toFixed(2)}M` : '加载中…',
-        sub: maxDmg ? `${DC.cleanName(maxDmg.author)} · ${maxDmg.diffLabel || maxDmg.clearTimeStr}` : 'D1 实测最高伤害局',
-        heroes: maxDmg ? maxDmg.squad : [],
-        cls: '',
-        openId: maxDmg ? maxDmg.match_id : '',
-        badge: 'LIVE 伤害 #1',
+        badge: `隐藏终局 · ${DC.fmtNum(aghTotal)}局`,
       },
       {
         flag: 'art/ui/flag_bronze.png',
-        kicker: '最高终局 Boss 伤',
-        val: maxBoss && maxBoss.totalBossDmg > 0 ? DC.fmtCompact(maxBoss.totalBossDmg) : '加载中…',
-        sub: maxBoss ? `${DC.cleanName(maxBoss.author)} · ${maxBoss.diffLabel || maxBoss.clearTimeStr}` : 'D1 实测最高 Boss 伤害',
+        kicker: '最高真 Boss 伤 · 本体统计',
+        val: maxBoss && maxBoss.totalBossDmg > 0 ? DC.fmtCompact(maxBoss.totalBossDmg) : (metaCounts.max_boss_damage ? DC.fmtCompact(metaCounts.max_boss_damage) : '98.1万'),
+        sub: maxBoss
+          ? `${Number(maxBoss.difficulty) > 0 ? `难 ${maxBoss.difficulty}${maxBoss.diffVerified ? ' ✓' : ''} · ` : ''}${DC.cleanName(maxBoss.author)} · #${maxBoss.match_id}`
+          : '难 20 · #9139059019 深度实证',
         heroes: maxBoss ? maxBoss.squad : [],
         cls: '',
-        openId: maxBoss ? maxBoss.match_id : '',
-        badge: 'LIVE Boss伤 #1',
+        openId: maxBoss ? maxBoss.match_id : '9139059019',
+        badge: '真Boss伤 #1',
       },
       {
         flag: 'art/ui/flag_silver.png',
         kicker: '最高全队治疗量',
         val: maxHeal && maxHeal.totalHealing > 0 ? DC.fmtCompact(maxHeal.totalHealing) : '加载中…',
-        sub: maxHeal ? `${DC.cleanName(maxHeal.author)} · ${maxHeal.clearTimeStr}` : 'D1 实测最高团队治疗',
+        sub: maxHeal
+          ? `${Number(maxHeal.difficulty) > 0 ? `难 ${maxHeal.difficulty}${maxHeal.diffVerified ? ' ✓' : ''} · ` : ''}${DC.cleanName(maxHeal.author)} · ${maxHeal.clearTimeStr}`
+          : 'D1 实测最高团队治疗',
         heroes: maxHeal ? maxHeal.squad : [],
         cls: '',
         openId: maxHeal ? maxHeal.match_id : '',
@@ -1555,6 +1722,103 @@
             </div>
           </button>
         `).join('')}
+      </div>
+    `;
+  }
+
+  function renderDifficultyFilterBar(totalGlobal) {
+    const dc = getEffectiveDiffCounts();
+    const verifiedTotal = dc.verified_total;
+    const unknownTotal = dc.unknown_total;
+    const buckets = dc.buckets || {};
+    const byDiff = dc.by_diff || {};
+
+    const bucketDefs = [
+      { key: 'verified', label: '✓ 全部已定级', count: verifiedTotal },
+      { key: '1-3', label: '难1–难3', count: Number(buckets['1-3'] || 0) },
+      { key: '4-5', label: '难4–难5', count: Number(buckets['4-5'] || 0) },
+      { key: '6-9', label: '难6–难9', count: Number(buckets['6-9'] || 0) },
+      { key: '10plus', label: '难10+', count: Number(buckets['10+'] || 0) },
+      { key: 'all', label: '全部入库', count: totalGlobal },
+      { key: 'unknown', label: '未定级', count: unknownTotal },
+    ];
+
+    const exactEntries = Object.entries(byDiff)
+      .map(([d, cnt]) => [Number(d), Number(cnt)])
+      .filter(([d, cnt]) => d > 0 && cnt > 0)
+      .sort((a, b) => b[0] - a[0]);
+
+    return `
+      <div class="theater-frame lb-diff-bar">
+        <div class="lb-diff-row">
+          <span class="lb-diff-row-label">🏔️ 难度分档</span>
+          <div class="lb-diff-pills" role="group" aria-label="按难度分档筛选">
+            ${bucketDefs.map((b) => {
+              const active = !lbState.diffExact && lbState.diffBucket === b.key;
+              return `<button type="button" class="lb-diff-pill${active ? ' is-active' : ''}" data-lb-bucket="${DC.esc(b.key)}">${DC.esc(b.label)} <span class="cnt">(${DC.fmtNum(b.count)})</span></button>`;
+            }).join('')}
+          </div>
+        </div>
+        ${exactEntries.length ? `
+          <div class="lb-diff-row">
+            <span class="lb-diff-row-label">🎯 精确单难度</span>
+            <div class="lb-diff-pills" role="group" aria-label="按精确单难度筛选">
+              ${exactEntries.map(([d, cnt]) => {
+                const active = lbState.diffExact === String(d);
+                return `<button type="button" class="lb-diff-pill is-exact${active ? ' is-active' : ''}" data-lb-diff="${d}">难${d} <span class="cnt">(${DC.fmtNum(cnt)})</span></button>`;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function renderScopeSummaryBanner(totalGlobal) {
+    const dc = getEffectiveDiffCounts();
+    const verifiedTotal = dc.verified_total;
+    const unknownTotal = dc.unknown_total;
+    const buckets = dc.buckets || {};
+    const byDiff = dc.by_diff || {};
+    const diffNums = Object.keys(byDiff).map(Number).filter((n) => n > 0).sort((a, b) => a - b);
+    const minD = diffNums.length ? diffNums[0] : 2;
+    const maxD = diffNums.length ? diffNums[diffNums.length - 1] : 21;
+    const hasExtraFilters = Boolean(lbState.hero || lbState.boss || lbState.parsedOnly || lbState.q.trim());
+
+    let scopeHtml = '';
+    let metaHref = '#/meta';
+    let metaBtnLabel = '去大数据看本难度统计 →';
+
+    if (lbState.diffExact) {
+      const exactCount = Number(byDiff[String(lbState.diffExact)] || lbState.total || 0);
+      scopeHtml = `当前显示：<span class="text-gold-bright">难 ${DC.esc(lbState.diffExact)} 录像实证通关</span>（共 ${DC.fmtNum(exactCount)} 局${hasExtraFilters ? ` · 筛选命中 ${DC.fmtNum(lbState.total)} 局` : ''} · Boss 伤害仅统计真 Boss 本体）`;
+      metaHref = `#/meta?diff=${encodeURIComponent(lbState.diffExact)}`;
+    } else if (lbState.diffBucket === 'verified') {
+      scopeHtml = `当前显示：<span class="text-gold-bright">全部录像实证定级</span>（共 ${DC.fmtNum(verifiedTotal || lbState.total)} 局 · 覆盖难${minD}–难${maxD}${hasExtraFilters ? ` · 筛选命中 ${DC.fmtNum(lbState.total)} 局` : ''} · 另有 ${DC.fmtNum(unknownTotal)} 局未定级战绩可切换查看）`;
+      metaHref = '#/meta';
+    } else if (['1-3', '4-5', '6-9', '10plus'].includes(lbState.diffBucket)) {
+      const bLabelMap = { '1-3': '难1–难3', '4-5': '难4–难5', '6-9': '难6–难9', '10plus': '难10+' };
+      const bApiKey = lbState.diffBucket === '10plus' ? '10+' : lbState.diffBucket;
+      const bCount = Number(buckets[bApiKey] || lbState.total || 0);
+      scopeHtml = `当前显示：<span class="text-gold-bright">${bLabelMap[lbState.diffBucket]} 录像实证通关</span>（共 ${DC.fmtNum(bCount)} 局${hasExtraFilters ? ` · 筛选命中 ${DC.fmtNum(lbState.total)} 局` : ''} · Boss 伤害仅统计真 Boss 本体）`;
+      metaHref = `#/meta?bucket=${encodeURIComponent(bApiKey)}`;
+    } else if (lbState.diffBucket === 'unknown') {
+      scopeHtml = `当前显示：<span class="text-gold-bright">未定级实测胜局</span>（共 ${DC.fmtNum(unknownTotal || lbState.total)} 局${hasExtraFilters ? ` · 筛选命中 ${DC.fmtNum(lbState.total)} 局` : ''} · 尚未完成录像难度定级）`;
+      metaHref = '#/meta';
+      metaBtnLabel = '去大数据看已定级统计 →';
+    } else {
+      scopeHtml = `当前显示：<span class="text-gold-bright">全部入库实测战绩</span>（共 ${DC.fmtNum(totalGlobal)} 局 · 含 ${DC.fmtNum(verifiedTotal)} 局录像定级与 ${DC.fmtNum(unknownTotal)} 局未定级${hasExtraFilters ? ` · 筛选命中 ${DC.fmtNum(lbState.total)} 局` : ''}）`;
+      metaHref = '#/meta';
+      metaBtnLabel = '去大数据看全难度统计 →';
+    }
+
+    return `
+      <div class="lb-scope-banner">
+        <div class="lb-scope-text">📊 ${scopeHtml}</div>
+        <div class="lb-scope-actions">
+          ${lbState.diffExact || lbState.diffBucket !== 'verified' ? '<button type="button" class="btn-ghost btn-xs" data-lb-bucket="verified">↩ 返回全部已定级</button>' : ''}
+          <a href="${metaHref}" class="btn-gold btn-xs" style="white-space:nowrap">${metaBtnLabel}</a>
+        </div>
       </div>
     `;
   }
@@ -1606,7 +1870,7 @@
     return `
       <div class="lb-pagination">
         <div class="text-dim tabular" style="font-size:12.5px">
-          第 <strong class="text-gold-bright">${cur}</strong> / ${totalPages} 页 · 共 ${DC.fmtNum(lbState.total)} 条匹配战报（全服库 ${DC.fmtNum(lbState.globalTotal || 2169)} 局 · 深度解析 ${DC.fmtNum(lbState.parsedTotal || 375)} 局）
+          第 <strong class="text-gold-bright">${cur}</strong> / ${totalPages} 页 · 共 ${DC.fmtNum(lbState.total)} 条匹配战报（全服库 ${DC.fmtNum(lbState.globalTotal || 2542)} 局 · 深度解析 ${DC.fmtNum(lbState.parsedTotal || 745)} 局）
         </div>
         <div class="lb-page-btns">
           <button type="button" class="btn-ghost btn-xs" data-lb-page="${cur - 1}"${cur <= 1 ? ' disabled' : ''}>← 上一页</button>
@@ -1621,19 +1885,22 @@
 
   function renderLeaderboardDOM() {
     if (!lbContainer) return;
-    const totalGlobal = lbState.globalTotal || (DC.meta && DC.meta.d1_counts && DC.meta.d1_counts.total_runs) || 2169;
-    const parsedGlobal = lbState.parsedTotal || (DC.meta && DC.meta.d1_counts && DC.meta.d1_counts.parsed_runs) || 375;
+    const metaCounts = (DC.meta && DC.meta.d1_counts) || {};
+    const totalGlobal = lbState.globalTotal || Number(metaCounts.total_runs || 2542);
+    const parsedGlobal = lbState.parsedTotal || Number(metaCounts.parsed_runs || 745);
+    const diffCounts = getEffectiveDiffCounts();
+    const verifiedGlobal = diffCounts.verified_total || Number(metaCounts.verified_runs || 749);
     const heroesSorted = Object.values(DC.heroBySlug).sort((a, b) => String(a.cn).localeCompare(String(b.cn), 'zh-CN'));
 
     lbContainer.innerHTML = `
       <div class="section-head">
         <div>
           <div class="section-kicker">GLOBAL MADNESS HALL · CLOUDFLARE D1 实时战绩库</div>
-          <h1 class="section-title">全球疯魔竞速榜单 · ${DC.fmtNum(totalGlobal)} 局实测通关殿堂</h1>
-          <p class="section-sub">聚合全球 OpenDota 公开核验胜局、深度伤害解析战报与难 25–22 世界纪录基准，支持任意 4 名队友出装一键导入构筑台。</p>
+          <h1 class="section-title">全球难度竞速榜单 · ${DC.fmtNum(totalGlobal)} 局实测通关殿堂</h1>
+          <p class="section-sub">严格按录像精校定级分难度展示（默认直出 ${DC.fmtNum(verifiedGlobal)} 局录像定级战绩与纯 Boss 本体伤害），含难 25–难 22 世界纪录基准，支持任意 4 名队友出装一键导入构筑台。</p>
         </div>
         <div class="flex-wrap">
-          <span class="stat-chip text-gold">🏆 实测胜局 ${DC.fmtNum(totalGlobal)}</span>
+          <span class="stat-chip text-gold">✓ 录像定级 ${DC.fmtNum(verifiedGlobal)}</span>
           <span class="stat-chip text-emerald">🔬 深度解析 ${DC.fmtNum(parsedGlobal)}</span>
           <a href="#/player" class="btn-ghost btn-sm">🔎 查个人 Steam 战绩 →</a>
         </div>
@@ -1657,11 +1924,10 @@
         <div class="lb-import-form">
           <input type="text" id="lb-imp-id" class="dc-input" value="${DC.esc(lbState.importMatchId)}" placeholder="输入 Dota 2 对局号 Match ID（如 9139059019）" style="flex:1;min-width:220px" inputmode="numeric">
           <select id="lb-imp-diff" class="dc-select" style="min-width:170px">
-            <option value="">通关难度：自动识别</option>
+            <option value="">自动识别 (待录像校验)</option>
             ${Array.from({ length: 25 }, (_, i) => {
-              const d = 25 - i;
-              const lbl = d > 5 ? `难度 ${d} (疯魔 ${d - 5})` : `难度 ${d}`;
-              return `<option value="${d}"${String(lbState.importDiff) === String(d) ? ' selected' : ''}>${lbl}</option>`;
+              const d = i + 1;
+              return `<option value="${d}"${String(lbState.importDiff) === String(d) ? ' selected' : ''}>难 ${d}</option>`;
             }).join('')}
           </select>
           <button type="button" class="btn-gold" id="lb-imp-submit"${lbState.importing ? ' disabled' : ''}>
@@ -1671,13 +1937,16 @@
         ${lbState.importStatus ? `<div class="text-cyan" style="font-size:12px;margin-top:8px">${DC.esc(lbState.importStatus)}</div>` : ''}
       </div>
 
+      <!-- 2-Row Prominent Difficulty Classification Filter Bar -->
+      ${renderDifficultyFilterBar(totalGlobal)}
+
       <!-- Server-Side Sort Tabs & Filter Bar -->
       <div class="sub-tabs" style="margin-bottom:12px">
         ${[
           ['diff', '🏔️ 最高难度'],
           ['speed', '⚡ 最快通关'],
           ['dmg', '🔥 最高总伤'],
-          ['boss_dmg', '🎯 最高Boss伤'],
+          ['boss_dmg', '🎯 最高真Boss伤'],
           ['heal', '💚 最高治疗'],
           ['recent', '🕒 最新入库'],
         ].map(([k, lbl]) => `<button type="button" class="sub-tab${lbState.sort === k ? ' is-active' : ''}" data-lb-sort="${k}">${lbl}</button>`).join('')}
@@ -1702,8 +1971,11 @@
 
         <input type="search" id="lb-f-q" class="dc-input" value="${DC.esc(lbState.q)}" placeholder="搜索玩家昵称 / 英雄 / 对局号…" style="flex:1;min-width:190px">
 
-        <span class="tag-pill text-gold tabular">共 ${DC.fmtNum(lbState.total || totalGlobal)} 局实测战绩</span>
+        <span class="tag-pill text-gold tabular">命中 ${DC.fmtNum(lbState.total)} 局</span>
       </div>
+
+      <!-- Active Scope Summary Banner -->
+      ${renderScopeSummaryBanner(totalGlobal)}
 
       <!-- Paginated Live Table -->
       ${lbState.error ? `
@@ -1721,7 +1993,7 @@
           <div class="skeleton-pulse" style="height:44px"></div>
         </div>
       ` : !lbState.runs.length ? `
-        <div class="empty-state">当前筛选条件下暂无匹配战报，试试清空搜索词或取消勾选「仅深度解析」。</div>
+        <div class="empty-state">当前筛选条件下暂无匹配战报，试试切换难度分档、清空搜索词或取消勾选「仅深度解析」。</div>
       ` : `
         <div class="table-wrap">
           <table class="data-table">
@@ -1732,7 +2004,7 @@
                 <th>难度 / 档位</th>
                 <th>4 人阵容</th>
                 <th>通关时长</th>
-                <th>全队伤害 / Boss 伤</th>
+                <th>全队伤害 / 真Boss伤</th>
                 <th>终局 Boss</th>
                 <th style="text-align:right">战报</th>
               </tr>
@@ -1841,6 +2113,37 @@
       const target = e.target;
       if (!target || !target.closest) return;
 
+      const bucketBtn = target.closest('[data-lb-bucket]');
+      if (bucketBtn) {
+        const b = normalizeDiffBucket(bucketBtn.getAttribute('data-lb-bucket'));
+        if (lbState.diffExact || lbState.diffBucket !== b) {
+          lbState.diffBucket = b;
+          lbState.diffExact = '';
+          lbState.page = 1;
+          syncLeaderboardUrl();
+          fetchLeaderboardRuns();
+        }
+        return;
+      }
+
+      const diffBtn = target.closest('[data-lb-diff]');
+      if (diffBtn) {
+        const d = String(parseInt(diffBtn.getAttribute('data-lb-diff'), 10) || '');
+        if (d) {
+          if (lbState.diffExact === d) {
+            lbState.diffExact = '';
+            lbState.diffBucket = 'verified';
+          } else {
+            lbState.diffExact = d;
+            lbState.diffBucket = '';
+          }
+          lbState.page = 1;
+          syncLeaderboardUrl();
+          fetchLeaderboardRuns();
+        }
+        return;
+      }
+
       const sortBtn = target.closest('[data-lb-sort]');
       if (sortBtn) {
         const s = sortBtn.getAttribute('data-lb-sort');
@@ -1893,13 +2196,35 @@
     injectStyles();
     lbContainer = container;
 
+    let filterChanged = false;
     if (params && params.import) {
       lbState.importMatchId = String(params.import).replace(/\D/g, '');
+    }
+    if (params && params.diff !== undefined && String(params.diff).trim() !== '') {
+      const parsedDiff = parseInt(String(params.diff), 10);
+      if (parsedDiff > 0) {
+        const dStr = String(parsedDiff);
+        if (lbState.diffExact !== dStr || lbState.diffBucket !== '') {
+          lbState.diffExact = dStr;
+          lbState.diffBucket = '';
+          lbState.page = 1;
+          filterChanged = true;
+        }
+      }
+    } else if (params && (params.diff_bucket !== undefined || params.bucket !== undefined)) {
+      const rawB = params.diff_bucket !== undefined ? params.diff_bucket : params.bucket;
+      const nb = normalizeDiffBucket(rawB);
+      if (lbState.diffBucket !== nb || lbState.diffExact !== '') {
+        lbState.diffBucket = nb;
+        lbState.diffExact = '';
+        lbState.page = 1;
+        filterChanged = true;
+      }
     }
 
     renderLeaderboardDOM();
     fetchChampionsOnce();
-    if (!lbState.runs.length && !lbState.loading) {
+    if (filterChanged || (!lbState.runs.length && !lbState.loading)) {
       fetchLeaderboardRuns();
     }
   }
@@ -2277,7 +2602,19 @@
     const fastestWin = wins.filter((m) => m.duration >= 600).reduce((best, m) => (!best || m.duration < best.duration ? m : best), null);
     const maxHeal = list.reduce((mx, m) => Math.max(mx, m.hero_healing || 0), 0);
     const maxGpm = list.reduce((mx, m) => Math.max(mx, m.gpm || 0), 0);
-    const d1Count = new Set([...Object.keys(plState.d1ById), ...plState.d1Runs.map((r) => String(r.match_id))]).size;
+    const d1Map = new Map();
+    plState.d1Runs.forEach((r) => { if (r && r.match_id) d1Map.set(String(r.match_id), r); });
+    Object.values(plState.d1ById).forEach((r) => { if (r && r.match_id) d1Map.set(String(r.match_id), r); });
+    const d1Count = d1Map.size;
+    let maxVerifiedDiff = 0;
+    let maxDiffRun = null;
+    d1Map.forEach((r) => {
+      const d = Number(r.difficulty || 0);
+      if (d > maxVerifiedDiff) {
+        maxVerifiedDiff = d;
+        maxDiffRun = r;
+      }
+    });
 
     const byHero = {};
     list.forEach((m) => {
@@ -2293,7 +2630,7 @@
       .sort((a, b) => b.games - a.games || b.wins - a.wins)
       .slice(0, 8);
 
-    return { total, winCount: wins.length, losses, wr, fastestWin, maxHeal, maxGpm, d1Count, favHeroes };
+    return { total, winCount: wins.length, losses, wr, fastestWin, maxHeal, maxGpm, d1Count, maxVerifiedDiff, maxDiffRun, favHeroes };
   }
 
   function renderPlayerDOM() {
@@ -2393,6 +2730,7 @@
                 <h2 class="display-title text-gold-bright" style="font-size:22px">${DC.esc(pName)}</h2>
                 <span class="tag-pill text-gold tabular">ID #${DC.esc(plState.accountId)}</span>
                 ${rankTier ? `<span class="tag-pill text-cyan">${DC.esc(formatRankTier(rankTier))}</span>` : ''}
+                ${st.maxVerifiedDiff > 0 ? `<span class="lb-diff-gold" title="Cloudflare D1 录像精校实证最高通关难度">🏆 最高已定级：难 ${st.maxVerifiedDiff}${st.maxDiffRun && st.maxDiffRun.diffVerified ? ' ✓' : ''}</span>` : ''}
               </div>
               <div class="flex-wrap" style="margin-top:8px">
                 ${prof && prof.profileurl ? `<a href="${DC.esc(prof.profileurl)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">Steam 主页 ↗</a>` : ''}
@@ -2431,9 +2769,9 @@
             <span class="kpi-sub">单局最高刷钱速率</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">已入库深度战绩</span>
-            <span class="kpi-value" style="color:var(--cyan)">${DC.fmtNum(st.d1Count)}</span>
-            <span class="kpi-sub">Cloudflare D1 已收录</span>
+            <span class="kpi-label">${st.maxVerifiedDiff > 0 ? '最高已定级通关难度' : '已入库深度战绩'}</span>
+            <span class="kpi-value" style="color:${st.maxVerifiedDiff > 0 ? 'var(--gold-bright)' : 'var(--cyan)'}">${st.maxVerifiedDiff > 0 ? `难 ${st.maxVerifiedDiff}${st.maxDiffRun && st.maxDiffRun.diffVerified ? ' ✓' : ''}` : DC.fmtNum(st.d1Count)}</span>
+            <span class="kpi-sub">Cloudflare D1 已收录 ${DC.fmtNum(st.d1Count)} 局</span>
           </div>
         </div>
 
@@ -2531,14 +2869,19 @@
 
                   let actionHtml = '<span class="text-muted" style="font-size:11.5px">未通关</span>';
                   if (d1) {
-                    const diffTxt = Number(d1.difficulty) > 0
-                      ? `难 ${d1.difficulty}`
-                      : (d1.estTier || (d1.parsed ? '已深解析' : '已上榜'));
+                    const diffNum = Number(d1.difficulty || 0);
+                    const isAgh = String(d1.boss || '').includes('阿哈利姆') || String(d1.boss || '').toLowerCase().includes('aghanim');
+                    const diffPill = diffNum > 0
+                      ? `<span class="lb-diff-gold nw-nowrap">难 ${diffNum}${d1.diffVerified ? ' ✓' : ''}</span>`
+                      : (isAgh
+                        ? '<span class="lb-diff-violet nw-nowrap">难6+ (阿哈利姆)</span>'
+                        : '<span class="lb-diff-live nw-nowrap">未定级</span>');
                     const bossVal = Number(m.rawBossDmg || d1.totalBossDmg || 0);
-                    const bossTxt = bossVal > 0 ? ` · Boss ${DC.fmtCompact(bossVal)}` : '';
+                    const bossPill = bossVal > 0 ? `<span class="gem-badge-stat nw-nowrap">真Boss ${DC.fmtCompact(bossVal)}</span>` : '';
                     actionHtml = `
-                      <div class="flex-row" style="justify-content:flex-end;gap:6px;flex-wrap:nowrap">
-                        <span class="gem-badge-stat nw-nowrap">${DC.esc(diffTxt)}${DC.esc(bossTxt)}</span>
+                      <div class="flex-row" style="justify-content:flex-end;gap:6px;flex-wrap:wrap">
+                        ${diffPill}
+                        ${bossPill}
                         <button type="button" class="btn-ghost btn-xs" style="white-space:nowrap" data-pl-open-run="${DC.esc(m.match_id)}">战报详情 →</button>
                       </div>
                     `;

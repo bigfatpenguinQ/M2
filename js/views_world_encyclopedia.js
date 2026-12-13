@@ -1139,15 +1139,7 @@
   }
 
   function getDifficultyName(n) {
-    const names = {
-      1: 'N1 小丑',
-      2: 'N2 王牌小丑',
-      3: 'N3 宫廷小丑',
-      4: 'N4 花衣小丑',
-      5: 'N5 木偶王',
-    };
-    if (names[n]) return names[n];
-    return `N${n} 疯魔 ${n - 5}`;
+    return `难 ${n}`;
   }
 
   function calcBossStatsAtDiff(boss, diffN) {
@@ -1251,13 +1243,14 @@
     const st = calcBossStatsAtDiff(boss, bossState.diff);
     const role = getBossRoleMeta(boss);
     const jumps = [
-      { n: 1, label: 'N1 普通' },
-      { n: 5, label: 'N5 难5' },
-      { n: 6, label: 'N6 疯魔1' },
-      { n: 10, label: 'N10 疯魔5' },
-      { n: 15, label: 'N15' },
-      { n: 25, label: 'N25' },
-      { n: 50, label: 'N50' },
+      { n: 1, label: '难 1' },
+      { n: 5, label: '难 5' },
+      { n: 6, label: '难 6' },
+      { n: 8, label: '难 8' },
+      { n: 10, label: '难 10' },
+      { n: 15, label: '难 15' },
+      { n: 25, label: '难 25' },
+      { n: 50, label: '难 50' },
     ];
 
     const selectorHtml = `
@@ -1288,7 +1281,7 @@
           <div class="flex-wrap">
             <span class="boss-role-tag ${role.cls}">${role.label}</span>
             <span class="tag-pill text-gold">${DC.esc(boss.act || '')}</span>
-            ${boss.id === 'aghanim' ? '<span class="tag-pill text-crimson">仅 N6 疯魔 1+ 触发</span>' : ''}
+            ${boss.id === 'aghanim' ? '<span class="tag-pill text-crimson">仅 难 6 及以上触发</span>' : ''}
           </div>
 
           <div class="boss-stage-title-row">
@@ -1474,7 +1467,7 @@
 
         <div class="econ-sim-grid">
           <div class="econ-field">
-            <label for="sim-diff">目标难度（N1–N25）</label>
+            <label for="sim-diff">目标难度（难 1–难 25）</label>
             <select id="sim-diff" class="dc-select" data-econ-ctrl="simDiff">
               ${Array.from({ length: 25 }, (_, i) => i + 1).map((n) => `<option value="${n}"${bossState.simDiff === n ? ' selected' : ''}>${getDifficultyName(n)} (升格 ${n - 1})</option>`).join('')}
             </select>
@@ -1633,8 +1626,8 @@
             <li><span class="mk">精英宝箱掉落权重</span><span class="mv">金币 ${rwGold}% · 书 ${rwTome}% · 币+石 ${rwGoldAffix}% · 币+命 ${rwGoldLife}%</span></li>
             <li><span class="mk">精英宝箱金币公式</span><span class="mv">${chest.base_gold || 175}g + 变体 ${chest.variant_gold || 80}g + 每关 ${chest.gold_per_round || 10}g</span></li>
             <li><span class="mk">经验书属性成长</span><span class="mv">主属性 +${chest.tome_primary_stat || 5} / 全才全属性 +${chest.tome_universal_stat || 2}</span></li>
-            <li><span class="mk">宝石伴生邪异起始难度</span><span class="mv">升格 ${ascCfg.augment_eldritch_start || 2}（N${(ascCfg.augment_eldritch_start || 2) + 1} 宫廷小丑起）</span></li>
-            <li><span class="mk">纪念品伴生邪异起始难度</span><span class="mv">升格 ${ascCfg.souvenir_eldritch_start || 2}（N${(ascCfg.souvenir_eldritch_start || 2) + 1} 宫廷小丑起）</span></li>
+            <li><span class="mk">宝石伴生邪异起始难度</span><span class="mv">升格 ${ascCfg.augment_eldritch_start || 2}（难 ${(ascCfg.augment_eldritch_start || 2) + 1} 起）</span></li>
+            <li><span class="mk">纪念品伴生邪异起始难度</span><span class="mv">升格 ${ascCfg.souvenir_eldritch_start || 2}（难 ${(ascCfg.souvenir_eldritch_start || 2) + 1} 起）</span></li>
             <li><span class="mk">宝石品质基础概率</span><span class="mv">罕见 ${Math.round((shop.affix_odds && shop.affix_odds.uncommon || 0.3) * 100)}% · 稀有 ${Math.round((shop.affix_odds && shop.affix_odds.rare || 0.08) * 100)}% · 传说 ${((shop.affix_odds && shop.affix_odds.legendary || 0.01) * 100).toFixed(1)}%</span></li>
           </ul>
         </div>
@@ -1760,15 +1753,15 @@
         <div class="agha-banner-content">
           <div class="flex-wrap" style="margin-bottom:8px">
             <span class="boss-role-tag boss-role-secret">隐藏终局 Boss · 第 16 关</span>
-            <span class="tag-pill text-crimson">硬门槛：疯魔 1（难 6 / 升格 5）及以上</span>
+            <span class="tag-pill text-crimson">硬门槛：难 6 及以上</span>
             <span class="tag-pill text-gold">解锁 2 项隐藏成就</span>
           </div>
           <h2 class="boss-stage-name" style="color:#e9d5ff">巅峰法师 · 阿哈利姆 隐藏关完整攻略</h2>
           <p class="text-dim" style="margin:8px 0 12px;font-size:13.5px;line-height:1.65">
-            在 N1–N5 常规难度下拉比克刷新率为 0%。仅在 <strong>N6（疯魔 1）及以上难度</strong>，全队可通过「拉比克窃法之书」或「破碎神杖」开启 3-3 隐藏传送门，直面拥有 70%+ 高额魔抗与全屏时空裂隙的巅峰法师！
+            在 难 1–难 5 常规难度下拉比克刷新率为 0%。仅在 <strong>难 6 及以上难度</strong>，全队可通过「拉比克窃法之书」或「破碎神杖」开启 3-3 隐藏传送门，直面拥有 70%+ 高额魔抗与全屏时空裂隙的巅峰法师！
           </p>
           <div class="flex-wrap">
-            <button type="button" class="btn-gold btn-sm" data-jump-boss="aghanim">查看阿哈利姆全技能与 N6–N50 数值 →</button>
+            <button type="button" class="btn-gold btn-sm" data-jump-boss="aghanim">查看阿哈利姆全技能与 难 6–难 50 数值 →</button>
             <button type="button" class="btn-ghost btn-sm" data-open-recipe="item_ultimate_scepter">查看阿哈利姆神杖合成树</button>
           </div>
         </div>
@@ -1782,7 +1775,7 @@
           </div>
           <h3 class="display-title" style="font-size:19px;color:var(--emerald);margin-top:8px">方案 A：拉比克「阿哈利姆之书」路线</h3>
           <ol class="agha-step-list">
-            <li>确认房间难度为 <strong>N6（疯魔 1）或更高</strong>（前 5 难度拉比克不会登场）。</li>
+            <li>确认房间难度为 <strong>难 6 或更高</strong>（难 1–难 5 拉比克不会登场）。</li>
             <li>打完 <strong>1-1 常规战</strong> 进入气闸后，若有 25% 概率刷出大魔导师拉比克，队伍任意 1 人立即花费 <strong>500 金币</strong>购买《阿哈利姆之书》。</li>
             <li><strong class="text-crimson">核心铁律：全程把书留在物品栏/背包中，绝对不要吃掉或卖掉！</strong></li>
             <li>一路打到 <strong>3-3 竞技场坚守战</strong> 后的气闸，拉比克会 <strong>100% 必定回访</strong>；携带书的队友与他对话献书，激活角落的 2×2 传送压力板。</li>
@@ -1811,10 +1804,10 @@
             <div class="section-kicker" style="color:var(--crimson-bright)">CRITICAL RESISTANCE WARNING</div>
             <h3 class="display-title" style="font-size:19px;color:#ffe4e8">⚠ 70%+ 高额魔抗警告与破局阵容推荐</h3>
           </div>
-          <span class="stat-chip text-crimson">N6 魔抗 65% · N8 魔抗 77% · N10 魔抗 89%</span>
+          <span class="stat-chip text-crimson">难 6 魔抗 65% · 难 8 魔抗 77% · 难 10 魔抗 89%</span>
         </div>
         <p class="text-dim" style="margin:0 0 14px;font-size:13px;line-height:1.65">
-          阿哈利姆与木偶王一样出生即随升格等级获得 <strong>每级 +2 护甲 / +6% 魔抗</strong>！在疯魔 2 以上纯法核输出会严重刮痧，强烈建议队伍配置至少 1 名<strong>物理核心 / 破甲减甲位 / 纯粹伤害核心</strong>，搭配团队减伤与保命道具硬渡高频点名！
+          阿哈利姆与木偶王一样出生即随升格等级获得 <strong>每级 +2 护甲 / +6% 魔抗</strong>！在 难 7 以上纯法核输出会严重刮痧，强烈建议队伍配置至少 1 名<strong>物理核心 / 破甲减甲位 / 纯粹伤害核心</strong>，搭配团队减伤与保命道具硬渡高频点名！
         </p>
 
         <div class="card-grid-2">
@@ -2926,7 +2919,7 @@
           <div>
             <div class="section-kicker" style="color:var(--crimson-bright)">11 ELDRITCH CURSES (ASCENSION 2+)</div>
             <h3 class="section-title">邪异诅咒惩罚体系（${eldritches.length} 种）</h3>
-            <p class="section-sub">自 N3 宫廷小丑（升格 2）起，强力宝石与纪念品可能伴生邪异负面代价；可在商店购买 <strong>1,000g「邪异净化工具」</strong>定向洗除副作用。</p>
+            <p class="section-sub">自 难 3（升格 2）起，强力宝石与纪念品可能伴生邪异负面代价；可在商店购买 <strong>1,000g「邪异净化工具」</strong>定向洗除副作用。</p>
           </div>
           <span class="tag-pill text-crimson">宝石伴生 vs 纪念品伴生双轨数值</span>
         </div>
@@ -3127,7 +3120,7 @@
           <div class="kpi-sub">最近巡检：${DC.esc(checkedAt)}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">D1 疯魔榜单累计收录</div>
+          <div class="kpi-label">D1 排行榜累计收录</div>
           <div class="kpi-value">${d1Runs !== null ? DC.fmtNum(d1Runs) : '—'}</div>
           <div class="kpi-sub">${up && up.leaderboard_stats ? `当前最高通关：难 ${up.leaderboard_stats.max_difficulty}` : '实时连接 Cloudflare D1'}</div>
         </div>

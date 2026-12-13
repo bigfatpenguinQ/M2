@@ -2003,7 +2003,7 @@
         });
         actions.push({
           isAction: true,
-          title: `作为对局 Match ID 导入疯魔榜单：${q}`,
+          title: `作为对局 Match ID 导入排行榜：${q}`,
           sub: '跳转至「榜单」页面并自动填入对局 ID 发起解析入库',
           icon: 'art/ui/obj_boss.png',
           tag: '导对局',
