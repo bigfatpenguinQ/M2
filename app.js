@@ -3639,47 +3639,100 @@
     const ITEM_LOOKUP = {};
     (DATA.shop_matrix?.items || []).forEach((it) => { ITEM_LOOKUP[it.id] = it; });
 
-    const lbState = { bracket: "all", metric: "diff", hero: "" };
+    const lbState = { bracket: "all", metric: "diff", hero: "", showAll: false };
 
     const BRACKETS = [
-      { key: "all", label: "全部核验战报" },
-      { key: "i20", label: "🏔️ 疯魔 20+ (难25)" },
-      { key: "i15", label: "🔥 疯魔 15–19 (难20–24)" },
-      { key: "i6",  label: "⚡ 疯魔 6–14" },
-      { key: "d5",  label: "👑 难度 5 木偶王" },
+      { key: "all",  label: "全部核验战报" },
+      { key: "i20",  label: "🏔️ 疯魔 20+ (难25)" },
+      { key: "i15",  label: "🔥 疯魔 15–19 (难20–24)" },
+      { key: "i6",   label: "⚡ 疯魔 6–14" },
+      { key: "d5",   label: "👑 难度 5 木偶王" },
+      { key: "live", label: "🌐 OpenDota 实况抓取" },
     ];
     const METRICS = [
       { key: "diff", label: "🏔️ 最高难度" },
-      { key: "boss", label: "⚡ 木偶王速杀" },
       { key: "time", label: "⏱️ 最快通关" },
+      { key: "boss", label: "⚡ 木偶王速杀" },
       { key: "dmg",  label: "💥 最高全队伤害" },
+      { key: "bdmg", label: "👑 最高 Boss 伤" },
+      { key: "heal", label: "💚 最高全队治疗" },
     ];
 
+    function runHealing(r) {
+      if (typeof r.totalHealing === "number" && r.totalHealing > 0) return r.totalHealing;
+      return (r.squad || []).reduce((acc, p) => {
+        const n = parseInt(String(p.healing || "0").replace(/[^\d]/g, ""), 10);
+        return acc + (isNaN(n) ? 0 : n);
+      }, 0);
+    }
+
+    function runBossDmg(r) {
+      if (typeof r.totalBossDmg === "number" && r.totalBossDmg > 0) return r.totalBossDmg;
+      return (r.squad || []).reduce((acc, p) => {
+        const m = String(p.bossDmg || "").replace(/,/g, "").match(/^(\d+)/);
+        return acc + (m ? parseInt(m[1], 10) : 0);
+      }, 0);
+    }
+
     function metricDisplay(r) {
-      if (lbState.metric === "boss") return { main: r.bossTimeStr, sub: r.diffLabel };
-      if (lbState.metric === "time") return { main: r.clearTimeStr, sub: r.diffLabel };
-      if (lbState.metric === "dmg")  return { main: `${r.totalDmgM.toFixed(2)}M`, sub: r.diffLabel };
-      return { main: `难度 ${r.difficulty}`, sub: r.insanity ? `疯魔 ${r.insanity} · Boss ${r.bossTimeStr}` : `木偶王 · Boss ${r.bossTimeStr}` };
+      if (lbState.metric === "boss") return { main: r.bossTimeSec < 9000 ? r.bossTimeStr : r.clearTimeStr, sub: r.diffLabel };
+      if (lbState.metric === "time") return { main: r.clearTimeStr, sub: `${r.diffLabel} · ${r.boss}` };
+      if (lbState.metric === "dmg")  return { main: r.totalDmgM > 0 ? `${r.totalDmgM.toFixed(2)}M` : "—", sub: `${r.diffLabel} · ${r.clearTimeStr}` };
+      if (lbState.metric === "bdmg") {
+        const bd = runBossDmg(r);
+        return { main: bd > 0 ? `${(bd / 10000).toFixed(1)} 万` : "—", sub: `${r.diffLabel} · ${r.boss}` };
+      }
+      if (lbState.metric === "heal") {
+        const hl = runHealing(r);
+        return { main: hl > 0 ? `${(hl / 10000).toFixed(1)} 万` : "—", sub: `${r.diffLabel} · ${r.clearTimeStr}` };
+      }
+      if (r.difficulty > 0) {
+        return { main: `难度 ${r.difficulty}`, sub: r.insanity ? `疯魔 ${r.insanity} · ${r.bossTimeStr !== "—" ? `Boss ${r.bossTimeStr}` : r.clearTimeStr}` : `木偶王 · ${r.clearTimeStr}` };
+      }
+      return { main: r.clearTimeStr, sub: `${r.diffLabel} · ${r.boss}` };
     }
 
     function getSortedRuns() {
       let list = LEADERBOARD_RUNS.filter((r) => {
-        if (lbState.bracket !== "all" && r.bracket !== lbState.bracket) return false;
+        if (lbState.bracket === "live" && !r.isLive) return false;
+        else if (lbState.bracket !== "all" && lbState.bracket !== "live" && r.bracket !== lbState.bracket) return false;
         if (lbState.hero && !r.squad.some((p) => p.slug === lbState.hero)) return false;
+        if (lbState.metric === "boss" && r.bossTimeSec >= 9000) return false;
+        if (lbState.metric === "dmg" && !(r.totalDmgM > 0)) return false;
+        if (lbState.metric === "bdmg" && !(runBossDmg(r) > 0)) return false;
+        if (lbState.metric === "heal" && !(runHealing(r) > 0)) return false;
         return true;
       });
       if (lbState.metric === "boss") list.sort((a, b) => a.bossTimeSec - b.bossTimeSec);
-      else if (lbState.metric === "time") list.sort((a, b) => a.clearTimeSec - b.clearTimeSec);
-      else if (lbState.metric === "dmg") list.sort((a, b) => b.totalDmgM - a.totalDmgM);
-      else list.sort((a, b) => (b.difficulty - a.difficulty) || (a.bossTimeSec - b.bossTimeSec));
+      else if (lbState.metric === "time") list.sort((a, b) => (a.clearTimeSec || 99999) - (b.clearTimeSec || 99999));
+      else if (lbState.metric === "dmg") list.sort((a, b) => (b.totalDmgM || 0) - (a.totalDmgM || 0));
+      else if (lbState.metric === "bdmg") list.sort((a, b) => runBossDmg(b) - runBossDmg(a));
+      else if (lbState.metric === "heal") list.sort((a, b) => runHealing(b) - runHealing(a));
+      else list.sort((a, b) => (b.difficulty - a.difficulty) || (a.bossTimeSec - b.bossTimeSec) || (a.clearTimeSec - b.clearTimeSec));
       return list;
     }
 
     function renderLB() {
-      if ($("lb-count-pill")) $("lb-count-pill").textContent = `已收录 ${LEADERBOARD_RUNS.length} 场核心核验战报`;
+      if ($("lb-count-pill")) $("lb-count-pill").textContent = `全榜共收录 ${LEADERBOARD_RUNS.length} 场核验胜局`;
 
-      const heroOpts = [...new Set(LEADERBOARD_RUNS.flatMap((r) => r.squad.map((p) => p.slug)))]
-        .map((s) => HERO_MAP[s]).filter(Boolean);
+      // Compute hot hero counts across all runs
+      const heroCounts = {};
+      LEADERBOARD_RUNS.forEach((r) => {
+        (r.squad || []).forEach((p) => { heroCounts[p.slug] = (heroCounts[p.slug] || 0) + 1; });
+      });
+      const hotHeroes = Object.entries(heroCounts)
+        .filter(([s]) => HERO_MAP[s])
+        .sort((a, b) => b[1] - a[1]);
+
+      const hotStripHtml = hotHeroes.slice(0, 12).map(([slug, cnt]) => {
+        const h = HERO_MAP[slug];
+        const on = lbState.hero === slug;
+        return `<button class="hh-qfilter ${on ? "active" : ""}" data-lb-hero-chip="${esc(slug)}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;">
+          <img src="${imgUrl(h.icon)}" alt="" style="width:20px;height:12px;object-fit:cover;border-radius:3px;" />
+          <span>${esc(h.cn)}</span>
+          <span style="opacity:0.7;font-size:11px;">${cnt}</span>
+        </button>`;
+      }).join("");
 
       $("lb-filter-rows").innerHTML = `
         <div class="lb-frow">
@@ -3691,18 +3744,34 @@
           ${METRICS.map((m) => `<button class="hh-qfilter ${lbState.metric === m.key ? "active" : ""}" data-lb-m="${m.key}">${m.label}</button>`).join("")}
           <select id="lb-hero-sel" class="sel" style="margin-left:auto;min-width:165px;">
             <option value="">按上榜英雄筛选（全部）</option>
-            ${heroOpts.map((h) => `<option value="${esc(h.slug)}" ${lbState.hero === h.slug ? "selected" : ""}>${esc(h.cn)} (${esc(h.en)})</option>`).join("")}
+            ${hotHeroes.map(([slug, cnt]) => {
+              const h = HERO_MAP[slug];
+              return `<option value="${esc(slug)}" ${lbState.hero === slug ? "selected" : ""}>${esc(h.cn)} (${cnt}场)</option>`;
+            }).join("")}
           </select>
+        </div>
+        <div class="lb-frow">
+          <span class="tl-ctrl-lbl">🔥 榜单高频英雄：</span>
+          ${lbState.hero ? `<button class="hh-qfilter" data-lb-hero-chip="">全部英雄</button>` : ""}
+          ${hotStripHtml}
         </div>`;
 
       $("lb-filter-rows").querySelectorAll("[data-lb-br]").forEach((b) => {
-        b.addEventListener("click", () => { lbState.bracket = b.dataset.lbBr; renderLB(); });
+        b.addEventListener("click", () => { lbState.bracket = b.dataset.lbBr; lbState.showAll = false; renderLB(); });
       });
       $("lb-filter-rows").querySelectorAll("[data-lb-m]").forEach((b) => {
-        b.addEventListener("click", () => { lbState.metric = b.dataset.lbM; renderLB(); });
+        b.addEventListener("click", () => { lbState.metric = b.dataset.lbM; lbState.showAll = false; renderLB(); });
+      });
+      $("lb-filter-rows").querySelectorAll("[data-lb-hero-chip]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const slug = b.dataset.lbHeroChip;
+          lbState.hero = lbState.hero === slug ? "" : slug;
+          lbState.showAll = false;
+          renderLB();
+        });
       });
       if ($("lb-hero-sel")) {
-        $("lb-hero-sel").addEventListener("change", () => { lbState.hero = $("lb-hero-sel").value; renderLB(); });
+        $("lb-hero-sel").addEventListener("change", () => { lbState.hero = $("lb-hero-sel").value; lbState.showAll = false; renderLB(); });
       }
 
       const runs = getSortedRuns();
@@ -3762,12 +3831,13 @@
           }).join("")}
         </div>`;
 
-      // Dense Ranked Table
+      // Dense Ranked Table (Top 20 with Expand All toggle)
+      const visibleRuns = lbState.showAll ? runs : runs.slice(0, 20);
       $("lb-table-wrap").innerHTML = `
         <div class="lb-table-card">
           <div class="lb-table-head">
             <h3>📋 全部核验冲层榜单（点击任意行展开 4 人完整装备与纪念品）</h3>
-            <span style="font-size:12px;color:var(--dim);">共 ${runs.length} 场战报</span>
+            <span style="font-size:12px;color:var(--dim);">显示 ${visibleRuns.length} / 共 ${runs.length} 场战报</span>
           </div>
           <div class="lb-table-scroll">
             <table class="lb-table">
@@ -3775,15 +3845,19 @@
                 <tr>
                   <th>#</th>
                   <th>4 人阵容</th>
-                  <th>难度 / 层数</th>
-                  <th>木偶王用时</th>
+                  <th>难度 / 标签</th>
+                  <th>Boss / 治疗 / 伤害</th>
                   <th>总用时</th>
                   <th>核心体系与战报亮点</th>
                   <th>车队 / 复盘</th>
                 </tr>
               </thead>
               <tbody>
-                ${runs.map((r, i) => `
+                ${visibleRuns.map((r, i) => {
+                  const healStr = runHealing(r) > 0 ? `奶 ${(runHealing(r) / 10000).toFixed(1)}万` : "";
+                  const dmgStr = r.totalDmgM > 0 ? `总伤 ${r.totalDmgM.toFixed(2)}M` : "";
+                  const subMetric = [r.bossTimeStr !== "—" ? r.bossTimeStr : "", dmgStr, healStr].filter(Boolean).join(" · ") || "—";
+                  return `
                   <tr data-lb-open="${esc(r.id)}">
                     <td><span class="lb-rank-num rank-${i + 1}">#${i + 1}</span></td>
                     <td>
@@ -3796,8 +3870,8 @@
                       <div class="lb-tbl-names">${r.squad.map((p) => esc(HERO_MAP[p.slug]?.cn || p.slug)).join(" · ")}</div>
                     </td>
                     <td><strong style="color:var(--hot);">${esc(r.diffLabel)}</strong></td>
-                    <td><strong style="color:var(--green);">${esc(r.bossTimeStr)}</strong></td>
-                    <td>${esc(r.clearTimeStr)}</td>
+                    <td><strong style="color:var(--green);font-size:12.5px;">${esc(subMetric)}</strong></td>
+                    <td><strong>${esc(r.clearTimeStr)}</strong></td>
                     <td>
                       <div style="font-weight:700;color:var(--ink);">${esc(r.title)}</div>
                       <div style="font-size:11.5px;color:var(--dim);margin-top:2px;">${r.tags.join(" · ")}</div>
@@ -3806,12 +3880,22 @@
                       <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">${esc(r.author)}</div>
                       <button class="hh-mini-btn" type="button">查看 4 人复盘 →</button>
                     </td>
-                  </tr>
-                `).join("")}
+                  </tr>`;
+                }).join("")}
               </tbody>
             </table>
           </div>
+          ${runs.length > 20 ? `
+            <div style="padding:12px 16px;text-align:center;border-top:1px solid var(--line);">
+              <button class="btn-ghost cb-sm-btn" id="lb-toggle-all">
+                ${lbState.showAll ? "收起至前 20 名 ↑" : `展开查看全部 ${runs.length} 场战报 ↓`}
+              </button>
+            </div>` : ""}
         </div>`;
+
+      if ($("lb-toggle-all")) {
+        $("lb-toggle-all").addEventListener("click", () => { lbState.showAll = !lbState.showAll; renderLB(); });
+      }
 
       document.querySelectorAll("#leaderboard [data-lb-open]").forEach((el) => {
         el.addEventListener("click", () => openLeaderboardReport(el.dataset.lbOpen));
@@ -3952,7 +4036,7 @@
     // Hydrate live runs from Cloudflare D1 on load
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/runs?limit=60`);
+        const res = await fetch(`${API_BASE}/api/runs?limit=120`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (data.ok && Array.isArray(data.runs)) {
