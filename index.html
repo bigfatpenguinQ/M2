@@ -7,93 +7,167 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Sticky Top Navigation -->
+  <!-- Sticky Top App Navigation -->
   <header class="top">
     <div class="wrap top-inner">
-      <a class="brand" href="#top">
+      <a class="brand" href="#/" data-route="home">
         <span class="brand-mark">✷</span>
         <span>迷幻奇境图鉴</span>
         <span class="brand-ver">7029</span>
       </a>
       <nav class="nav" aria-label="主导航">
-        <a href="#hero-hub">选英雄速查</a>
-        <a href="#comp-builder">高难配队</a>
-        <a href="#catalog">查图鉴</a>
-        <a href="#shop-matrix">装备池</a>
-        <a href="#difficulty-guide">难度机制</a>
-        <a href="#boss-guide">木偶王</a>
-        <a href="#aghanim-guide">阿哈利姆</a>
-        <a href="#patch7020">7029热修</a>
+        <a href="#/tier" data-route="tier">👑 英雄梯度</a>
+        <a href="#/heroes" data-route="heroes">🧙 选英雄速查</a>
+        <a href="#/leaderboard" data-route="leaderboard" class="nav-lb-link">🏆 排行榜 <span class="nav-new-pill">新</span></a>
+        <a href="#/comp" data-route="comp">⚔️ 高难配队</a>
+        <div class="nav-dropdown" id="nav-compendium">
+          <button type="button" class="nav-drop-btn" id="nav-drop-btn" aria-expanded="false">📚 图鉴百科 <span class="nav-caret">▾</span></button>
+          <div class="nav-drop-menu" id="nav-drop-menu" role="menu">
+            <a href="#/shop" data-route="shop" role="menuitem"><strong>🛒 装备商店池</strong><span>31英雄 × 150装备双向反查与交集</span></a>
+            <a href="#/catalog" data-route="catalog" role="menuitem"><strong>✦ 全量词条图鉴</strong><span>1,187条技能、古董、纪念品与奇遇</span></a>
+            <a href="#/boss" data-route="boss" role="menuitem"><strong>👑 难度与双 Boss 攻略</strong><span>疯魔缩放公式 · 木偶王 · 隐藏阿哈利姆</span></a>
+            <a href="#/patch" data-route="patch" role="menuitem"><strong>⚡ 7029 热修中心</strong><span>7016 → 7029 逐版解包 Diff 与概率计算器</span></a>
+          </div>
+        </div>
       </nav>
       <div class="top-actions">
+        <button class="icon-pill-btn quick-search-trigger" id="open-quick-search" title="全局秒搜英雄、装备、古董、纪念品（快捷键 /）">
+          🔍 速查 <kbd>/</kbd>
+        </button>
         <button class="icon-pill-btn top-join-pill" data-open-wechat title="扫码加入 M2 微信开黑群 / 进入 KOOK 语音房">💬 进群</button>
         <button class="icon-pill-btn" id="toggle-en" aria-pressed="false" title="显示或隐藏英文原名与英文说明对照">EN</button>
         <button class="icon-pill-btn tray-btn" id="open-tray" title="打开本局收藏的古董/纪念品/宝石">
-          ★ 收藏 <span class="tray-count" id="tray-count">0</span>
+          ★ <span class="tray-count" id="tray-count">0</span>
         </button>
       </div>
     </div>
     <nav class="mobile-subnav" aria-label="快捷导航">
-      <a href="#hero-hub">选英雄速查</a>
-      <a href="#comp-builder">高难配队</a>
-      <a href="#catalog">查图鉴</a>
-      <a href="#shop-matrix">装备池</a>
-      <a href="#difficulty-guide">难度机制</a>
-      <a href="#boss-guide">木偶王</a>
-      <a href="#aghanim-guide">阿哈利姆</a>
-      <a href="#patch7020">7029热修</a>
+      <a href="#/" data-route="home">首页</a>
+      <a href="#/tier" data-route="tier">英雄梯度</a>
+      <a href="#/heroes" data-route="heroes">选英雄速查</a>
+      <a href="#/leaderboard" data-route="leaderboard">🏆 排行榜</a>
+      <a href="#/comp" data-route="comp">高难配队</a>
+      <a href="#/shop" data-route="shop">装备池</a>
+      <a href="#/catalog" data-route="catalog">全图鉴</a>
+      <a href="#/boss" data-route="boss">Boss攻略</a>
+      <a href="#/patch" data-route="patch">7029热修</a>
     </nav>
   </header>
 
-  <!-- Hero Banner -->
-  <section class="hero" id="top">
-    <div class="wrap hero-grid">
-      <div class="hero-left">
-        <div class="kicker">DOTA 2 暗黑狂欢第二幕 · CLIENT 7029 实况解包</div>
-        <h1>迷幻奇境 <em>全量图鉴</em></h1>
-        <p class="hero-sub">
-          直读客户端 <code>7029</code> 官方简中文本与 <strong>1,360</strong> 张 VPK 原版高清图标，全量收录 <strong id="hero-total-cnt">1,187</strong> 条强化、古董、纪念品与精英词缀，内置 <strong>7016 → 7029 逐项对比</strong> 与高难 4 人互动配队器。
-        </p>
-        <div class="hero-primary-cta">
-          <a class="btn-primary" href="#hero-hub">🧙 点英雄查装备 &amp; 纪念品</a>
-          <a class="btn-ghost" href="#comp-builder">⚔️ 难5+ / 疯魔配队器</a>
-          <a class="btn-ghost btn-hotfix" href="#patch7020">⚡ 7029 热修解包</a>
-        </div>
-        <div class="hero-quick-links">
-          <a class="hero-mini-link" href="#shop-matrix">🛒 反查装备池</a>
-          <button class="hero-mini-link" id="cta-hero-skills">✦ 技能宝石</button>
-          <button class="hero-mini-link" id="cta-antiques">🏺 古董树</button>
-          <button class="hero-mini-link" id="cta-patch">✨ 改动 (<span id="cta-patch-cnt">333</span>)</button>
-          <a class="hero-mini-link" href="#boss-guide">👑 木偶王</a>
-          <a class="hero-mini-link" href="#aghanim-guide">🔮 阿哈利姆</a>
-          <button class="hero-mini-link" id="cta-relics">🧙 31英雄池</button>
-        </div>
-        <div class="hero-community-card">
-          <div class="hero-qr-box" data-open-wechat title="微信直接扫码进群（点击放大二维码）">
-            <img src="art/wechat_group_qr.jpg" alt="迷幻奇境微信开黑群二维码" />
-            <span class="hero-qr-cap">扫码进微信群</span>
-          </div>
-          <div class="hero-comm-info">
-            <div class="hero-comm-title">找队友稳过难 5 木偶王 &amp; 疯魔阿哈利姆（M2 开黑群）</div>
-            <div class="hero-comm-sub">扫左侧微信群码或直进 KOOK 13 个 4 人语音房：</div>
-            <div class="hero-comm-btns">
-              <button class="wechat-qr-btn" data-open-wechat title="点击放大微信开黑群二维码">💬 放大群码</button>
-              <a class="kook-join-btn" href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" title="永久有效 · 点击加入或直接搜 KOOK 服务器 ID: 43627612">🎧 KOOK: 43627612</a>
-              <button class="steam-copy-btn" data-copy-steam="359749304" title="点击复制 Steam 好友代码">
-                <span>Steam</span>
-                <span class="steam-id-code">359749304</span>
-                <span class="steam-copy-hint">复制</span>
-              </button>
+  <!-- ======================== VIEW: HOME ======================== -->
+  <div class="app-view active" data-view="home">
+    <!-- Dark Carnival Theater Stage Hero -->
+    <section class="hero carnival-stage" id="top">
+      <div class="wrap">
+        <div class="stage-frame">
+          <div class="stage-lights" aria-hidden="true"></div>
+          <div class="stage-body">
+            <div class="stage-kicker">DOTA 2 暗黑狂欢 · 第 2 幕 · 混乱寰宇 · CLIENT 7029 实况解包</div>
+            <h1>迷幻奇境 <em>全能资料库</em></h1>
+            <p class="stage-sub">
+              直读客户端 <code>7029</code> 官方简中文本与 <strong>1,360</strong> 张 VPK 原版高清图标，全量收录 <strong id="hero-total-cnt">1,187</strong> 条强化、古董、纪念品与商店装备池，涵盖 <strong>英雄梯度榜</strong>、<strong>疯魔 25 冲层排行榜</strong> 与 <strong>高难 4 人互动配队器</strong>。
+            </p>
+            <div class="stage-meta-pills">
+              <span class="stage-pill">⚡ 基于 7.42b / Client 7029 数据</span>
+              <span class="stage-pill is-gold">🏆 当前全网最高纪录：难度 25（疯魔 20）</span>
+              <button class="stage-pill is-btn" id="stage-open-search">🔍 按 <code>/</code> 全站秒搜任意英雄与装备</button>
+            </div>
+
+            <!-- 5-Tile Horizontal Quick Launch Deck -->
+            <div class="stage-deck">
+              <a class="stage-tile" href="#/tier" data-route="tier">
+                <div class="stage-tile-top"><span>👑 英雄梯度榜</span><span class="stage-tile-arrow">→</span></div>
+                <p>S+ / S / A / B / C 疯魔冲层强度与推荐纪念品</p>
+              </a>
+              <a class="stage-tile is-featured" href="#/heroes" data-route="heroes">
+                <div class="stage-tile-top"><span>🧙 选英雄速查</span><span class="stage-tile-arrow">→</span></div>
+                <p>点 1 个英雄同屏看完能出什么装备 &amp; 全部纪念品</p>
+              </a>
+              <a class="stage-tile is-gold-tile" href="#/leaderboard" data-route="leaderboard">
+                <div class="stage-tile-top"><span>🏆 冲层排行榜</span><span class="stage-tile-badge">新</span></div>
+                <p>难 25 榜一阵容复盘 · 奥运领奖台与 4 人战报</p>
+              </a>
+              <a class="stage-tile" href="#/comp" data-route="comp">
+                <div class="stage-tile-top"><span>⚔️ 高难配队器</span><span class="stage-tile-arrow">→</span></div>
+                <p>选 1 人自动推平替，生成难 5+ / 疯魔全套攻略</p>
+              </a>
+              <a class="stage-tile" href="#/shop" data-route="shop">
+                <div class="stage-tile-top"><span>🛒 装备商店池</span><span class="stage-tile-arrow">→</span></div>
+                <p>150 件大件古董反查共有英雄 &amp; 多选求交集</p>
+              </a>
             </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="hero-right">
+    <!-- Scope Strip -->
+    <div class="wrap">
+      <div class="scope">
+        <div class="scope-cell">
+          <div class="scope-num" id="st-affixes">—</div>
+          <div class="scope-label">镶嵌强化定义（技能+纪念品+物品）</div>
+        </div>
+        <div class="scope-cell">
+          <div class="scope-num" id="st-relics">—</div>
+          <div class="scope-label">纪念品本体（31 英雄全池）</div>
+        </div>
+        <div class="scope-cell">
+          <div class="scope-num hot" id="st-antiques">—</div>
+          <div class="scope-label">古董定义（含 4 件 7020 新古董）</div>
+        </div>
+        <div class="scope-cell">
+          <div class="scope-num" id="st-events">—</div>
+          <div class="scope-label">奇遇强化 & 高难精英词缀</div>
+        </div>
+        <div class="scope-cell">
+          <div class="scope-num green" id="st-diff">—</div>
+          <div class="scope-label">7020–7029 新增 / 改动条目</div>
+        </div>
+        <div class="scope-cell">
+          <div class="scope-num" style="font-size:16px;padding-top:4px;">客户端快照 7029</div>
+          <div class="scope-label">本地 VPK 原图 · 对比基准 <code>7016</code></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Home Section 1: Hall of Fame Top-3 Preview -->
+    <section class="sec home-sec">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="kicker">HALL OF FAME · HIGHEST DIFFICULTY CLEARS</div>
+            <h2>🏆 冲层排行榜 · 巅峰战报速览</h2>
+            <p class="sec-sub">收录全网已验证最高疯魔层数与经典开荒体系，点击任意战报卡即可展开 4 位队友完整装备、纪念品与伤害复盘。</p>
+          </div>
+          <a class="btn-primary" href="#/leaderboard" data-route="leaderboard">查看完整排行榜 &amp; 领奖台 →</a>
+        </div>
+        <div id="home-lb-preview"></div>
+      </div>
+    </section>
+
+    <!-- Home Section 2: Quick 31-Hero Portrait Wall -->
+    <section class="sec home-sec">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="kicker">CHOOSE YOUR HERO · 31 PLAYABLE HEROES</div>
+            <h2>🧙 点选任意英雄，直达专属装备与纪念品</h2>
+            <p class="sec-sub">点击下方头像立刻进入该英雄一站式页面：高难关键装雷达、古董配方、衍生中间件、专属/共享纪念品与技能宝石。</p>
+          </div>
+          <a class="btn-ghost" href="#/heroes" data-route="heroes">进入英雄全能速查 →</a>
+        </div>
+        <div id="home-hero-strip"></div>
+      </div>
+    </section>
+
+    <!-- Home Section 3: 7029 Hotfix Spotlight + Community Squad Hub -->
+    <section class="sec home-sec">
+      <div class="wrap home-bottom-grid">
         <div class="spotlight">
           <div class="spotlight-head">
             <span class="spotlight-title">⚡ 7029 / 7028 最新热修速览</span>
-            <a href="#patch7020" class="spotlight-more">查看全部热修 →</a>
+            <a href="#/patch" data-route="patch" class="spotlight-more">查看全部热修 →</a>
           </div>
           <ul class="spotlight-list" id="spotlight-list"></ul>
           <div class="spotlight-foot">
@@ -105,40 +179,91 @@
             <button class="quick-chip" data-quick="gyro">直升机</button>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- Scope Strip -->
-  <div class="wrap">
-    <div class="scope">
-      <div class="scope-cell">
-        <div class="scope-num" id="st-affixes">—</div>
-        <div class="scope-label">镶嵌强化定义（技能+纪念品+物品）</div>
+        <div class="home-comm-panel">
+          <div class="hero-community-card" style="margin-top:0;height:100%;">
+            <div class="hero-qr-box" data-open-wechat title="微信直接扫码进群（点击放大二维码）">
+              <img src="art/wechat_group_qr.jpg" alt="迷幻奇境微信开黑群二维码" />
+              <span class="hero-qr-cap">扫码进微信群</span>
+            </div>
+            <div class="hero-comm-info">
+              <div class="hero-comm-title">找队友稳过难 5 木偶王 &amp; 疯魔冲层（M2 开黑群）</div>
+              <div class="hero-comm-sub">扫左侧微信群码或直进 KOOK 13 个 4 人语音房，也欢迎把你的高难胜局战报投稿上榜！</div>
+              <div class="hero-comm-btns">
+                <button class="wechat-qr-btn" data-open-wechat title="点击放大微信开黑群二维码">💬 放大群码</button>
+                <a class="kook-join-btn" href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" title="永久有效 · 点击加入或直接搜 KOOK 服务器 ID: 43627612">🎧 KOOK: 43627612</a>
+                <button class="steam-copy-btn" data-copy-steam="359749304" title="点击复制 Steam 好友代码">
+                  <span>Steam</span>
+                  <span class="steam-id-code">359749304</span>
+                  <span class="steam-copy-hint">复制</span>
+                </button>
+              </div>
+              <div class="home-quick-enc">
+                <a class="hero-mini-link" href="#/boss" data-route="boss">👑 木偶王 &amp; 阿哈利姆攻略</a>
+                <a class="hero-mini-link" href="#/catalog" data-route="catalog">✦ 1,187 条全量图鉴</a>
+                <button class="hero-mini-link" id="cta-patch">✨ 改动 (<span id="cta-patch-cnt">333</span>)</button>
+                <button class="hero-mini-link" id="cta-antiques">🏺 古董树</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="scope-cell">
-        <div class="scope-num" id="st-relics">—</div>
-        <div class="scope-label">纪念品本体（31 英雄全池）</div>
-      </div>
-      <div class="scope-cell">
-        <div class="scope-num hot" id="st-antiques">—</div>
-        <div class="scope-label">古董定义（含 4 件 7020 新古董）</div>
-      </div>
-      <div class="scope-cell">
-        <div class="scope-num" id="st-events">—</div>
-        <div class="scope-label">奇遇强化 & 高难精英词缀</div>
-      </div>
-      <div class="scope-cell">
-        <div class="scope-num green" id="st-diff">—</div>
-        <div class="scope-label">7020–7029 新增 / 改动条目</div>
-      </div>
-      <div class="scope-cell">
-        <div class="scope-num" style="font-size:16px;padding-top:4px;">客户端快照 7029</div>
-        <div class="scope-label">本地 VPK 原图 · 对比基准 <code>7016</code></div>
-      </div>
-    </div>
+    </section>
   </div>
 
+  <!-- ======================== VIEW: TIER LIST ======================== -->
+  <div class="app-view" data-view="tier">
+    <section class="sec" id="tier-list">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="kicker">BEST HEROES · META TIER LIST · PATCH 7.42B / CLIENT 7029</div>
+            <h2>👑 英雄推荐与高难梯度榜（S+ / S / A / B / C）</h2>
+            <p class="sec-sub">结合疯魔 6–25 实况通关数据与 7029 商店装备池/纪念品强度整理，支持按难度区间与团队定位筛选；点击任意英雄直达全套装备与纪念品。</p>
+          </div>
+          <div class="tl-jump-pills" id="tl-jump-pills"></div>
+        </div>
+        <div class="tl-controls" id="tl-controls"></div>
+        <div id="tl-body"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================== VIEW: LEADERBOARD ======================== -->
+  <div class="app-view" data-view="leaderboard">
+    <section class="sec" id="leaderboard">
+      <div class="wrap">
+        <div class="lb-head-card">
+          <div class="lb-head-top">
+            <div>
+              <div class="kicker">HALL OF FAME · VERIFIED HIGH-DIFFICULTY RECORDS</div>
+              <h2>🏆 迷幻奇境 · 高难冲层排行榜</h2>
+              <p class="sec-sub">收录社区公开验证的最高疯魔层数、木偶王速杀与经典高容错通关战报；点击任意名次可展开 4 位队友完整出装、纪念品与强化复盘。</p>
+            </div>
+            <div class="lb-head-actions">
+              <button class="btn-primary" id="open-lb-submit">📤 提交你的胜局战报</button>
+              <a class="btn-ghost" href="#/comp" data-route="comp">⚔️ 去配队器抄作业</a>
+            </div>
+          </div>
+          <div class="lb-meta-badges">
+            <span class="stage-pill">⚡ Patch 7.42b / Client 7029</span>
+            <span class="stage-pill is-gold" id="lb-record-pill">🏔️ 当前最高：难度 25（疯魔 20）</span>
+            <span class="stage-pill" id="lb-count-pill">已收录精选核验战报</span>
+          </div>
+          <div class="lb-filter-rows" id="lb-filter-rows"></div>
+        </div>
+
+        <!-- Olympic 2-1-3 Podium -->
+        <div id="lb-podium"></div>
+
+        <!-- Dense Ranked Table -->
+        <div id="lb-table-wrap"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================== VIEW: HEROES ======================== -->
+  <div class="app-view" data-view="heroes">
   <!-- One-Click Hero Hub: Click Any Hero -> All Equipment & All Souvenirs -->
   <section class="sec" id="hero-hub">
     <div class="wrap">
@@ -165,6 +290,10 @@
     </div>
   </section>
 
+  </div><!-- /view:heroes -->
+
+  <!-- ======================== VIEW: COMP BUILDER ======================== -->
+  <div class="app-view" data-view="comp">
   <!-- High-Difficulty Interactive Team Comp Builder (Insanity 5+ / 疯魔) -->
   <section class="sec" id="comp-builder">
     <div class="wrap">
@@ -206,6 +335,10 @@
     </div>
   </section>
 
+  </div><!-- /view:comp-part1 -->
+
+  <!-- ======================== VIEW: CATALOG ======================== -->
+  <div class="app-view" data-view="catalog">
   <!-- Main Catalog -->
   <section class="sec" id="catalog">
     <div class="wrap">
@@ -273,6 +406,10 @@
     </div>
   </section>
 
+  </div><!-- /view:catalog -->
+
+  <!-- ======================== VIEW: SHOP MATRIX ======================== -->
+  <div class="app-view" data-view="shop">
   <!-- Hero x Item Shop Pool Matrix (Bidirectional Lookup) -->
   <section class="sec" id="shop-matrix">
     <div class="wrap">
@@ -337,6 +474,18 @@
     </div>
   </section>
 
+  </div><!-- /view:shop -->
+
+  <!-- ======================== VIEW: BOSS & DIFFICULTY ======================== -->
+  <div class="app-view" data-view="boss">
+    <div class="wrap" style="padding-top:20px;">
+      <div class="boss-subbar">
+        <span style="font-size:12px;font-weight:800;color:var(--hot);">快速定位：</span>
+        <a class="hh-qfilter active" href="#difficulty-guide" data-boss-jump="difficulty-guide">📊 难度 1~5 与疯魔缩放</a>
+        <a class="hh-qfilter" href="#boss-guide" data-boss-jump="boss-guide">👑 终局 Boss · 木偶王全阶段</a>
+        <a class="hh-qfilter" href="#aghanim-guide" data-boss-jump="aghanim-guide">🔮 隐藏 Boss · 阿哈利姆 8 技能</a>
+      </div>
+    </div>
   <!-- Difficulty 1-5, Insanity & Hidden Boss Aghanim -->
   <section class="sec" id="difficulty-guide">
     <div class="wrap">
@@ -1074,6 +1223,10 @@
     </div>
   </section>
 
+  </div><!-- /view:boss -->
+
+  <!-- ======================== VIEW: PATCH 7020-7029 ======================== -->
+  <div class="app-view" data-view="patch">
   <!-- 7020-7029 Patch Details, Hotfixes, Reroll Calculator & Boss Meta -->
   <section class="sec" id="patch7020">
     <div class="wrap">
@@ -1260,6 +1413,10 @@
     </div>
   </section>
 
+  </div><!-- /view:patch -->
+
+  <!-- Build Notes (shown inside Comp view) -->
+  <div class="app-view" data-view="comp">
   <!-- Build Notes -->
   <section class="sec" id="builds">
     <div class="wrap">
@@ -1301,6 +1458,7 @@
       </div>
     </div>
   </section>
+  </div><!-- /view:comp-builds -->
 
   <!-- Footer -->
   <footer id="sources">
@@ -1385,6 +1543,75 @@
         <a class="kook-join-btn" href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" style="padding:7px 14px;font-size:13px;">
           <span>🎧 直达 M2 KOOK 语音开黑 (ID: 43627612 · 永不过期)</span>
         </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spotlight Quick Search Modal (Shortcut: /) -->
+  <div class="modal-backdrop" id="quick-search-backdrop">
+    <div class="modal qs-modal" role="dialog" aria-label="全站快捷速查">
+      <div class="qs-head">
+        <span class="qs-icon">🔍</span>
+        <input id="qs-input" class="qs-input" type="search" autocomplete="off"
+          placeholder="输入英雄/俗称、装备、古董或纪念品（如：电狗、奥术师护甲、法克、散弹、马尔斯、卡尔）..." />
+        <button class="clear-btn" id="close-quick-search" style="padding:4px 10px;">ESC</button>
+      </div>
+      <div class="qs-body" id="qs-results"></div>
+      <div class="qs-foot">
+        <span>按 <code>↑</code> <code>↓</code> 选择，<code>Enter</code> 直达，<code>ESC</code> 关闭</span>
+        <span>支持 31 英雄俗称 · 150 装备 · 186 纪念品 · 555 技能宝石</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard 4-Hero Match Report Modal -->
+  <div class="modal-backdrop" id="lb-report-backdrop">
+    <div class="modal lb-report-modal" role="dialog" aria-label="4人完整通关战报复盘">
+      <div class="modal-head">
+        <strong id="lb-report-title">🏆 通关战报复盘</strong>
+        <button class="clear-btn" id="close-lb-report" style="padding:4px 10px;">关闭</button>
+      </div>
+      <div class="modal-body" id="lb-report-body"></div>
+    </div>
+  </div>
+
+  <!-- Submit Run Modal -->
+  <div class="modal-backdrop" id="lb-submit-backdrop">
+    <div class="modal lb-submit-modal" role="dialog" aria-label="提交胜局战报上榜">
+      <div class="modal-head">
+        <strong>📤 提交你的高难胜局战报上榜</strong>
+        <button class="clear-btn" id="close-lb-submit" style="padding:4px 10px;">关闭</button>
+      </div>
+      <div class="modal-body" id="lb-submit-body">
+        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.6;">
+          填入你的 <strong>Dota 2 比赛编号</strong> 与阵容信息，一键生成标准战报——可<strong>直接提交到 GitHub 审核收录</strong>，或<strong>复制发到微信群 / KOOK</strong> 经站长核验后永久登上排行榜！
+        </p>
+        <div class="lbs-grid">
+          <label class="lbs-field"><span>比赛编号（Match ID）</span><input id="lbs-match" type="text" placeholder="例如：9138981234" /></label>
+          <label class="lbs-field"><span>通关难度</span>
+            <select id="lbs-diff">
+              <option value="难度 25（疯魔 20）">难度 25（疯魔 20）</option>
+              <option value="难度 20+（疯魔 15+）">难度 20+（疯魔 15+）</option>
+              <option value="难度 15（疯魔 10）">难度 15（疯魔 10）</option>
+              <option value="难度 10（疯魔 5）">难度 10（疯魔 5）</option>
+              <option value="难度 6~9（疯魔 1~4）" selected>难度 6~9（疯魔 1~4）</option>
+              <option value="难度 5（木偶王）">难度 5（木偶王）</option>
+            </select>
+          </label>
+          <label class="lbs-field"><span>终局 Boss</span>
+            <select id="lbs-boss">
+              <option value="科里奥克奇（木偶王）">科里奥克奇（木偶王）</option>
+              <option value="阿哈利姆（隐藏关）">阿哈利姆（隐藏关）</option>
+            </select>
+          </label>
+          <label class="lbs-field"><span>总用时 / Boss 用时</span><input id="lbs-time" type="text" placeholder="例如：39:40 / Boss 2分10秒" /></label>
+          <label class="lbs-field lbs-full"><span>4 人阵容（中文或俗称）</span><input id="lbs-heroes" type="text" placeholder="例如：军团 + 老奶奶 + 玛西 + 暗牧" /></label>
+          <label class="lbs-field lbs-full"><span>车队昵称 &amp; 核心出装/纪念品亮点</span><textarea id="lbs-notes" rows="3" placeholder="例如：军团叠900层攻，老奶奶散弹+多头蛇，玛西护卫盾+大炮秒Boss..."></textarea></label>
+        </div>
+        <div class="lbs-actions">
+          <button class="btn-primary" id="lbs-copy-btn">📋 复制战报发微信群 / KOOK</button>
+          <button class="btn-ghost" id="lbs-gh-btn">🚀 一键发 GitHub 投稿上榜 ↗</button>
+        </div>
       </div>
     </div>
   </div>

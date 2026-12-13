@@ -25,6 +25,72 @@
   let ENTRY_MAP = {};
   let ANTIQUE_IDS = new Set();
   let PINS = new Set(JSON.parse(localStorage.getItem("midway_7020_pins") || "[]"));
+  let currentRoute = "home";
+  const VALID_ROUTES = new Set(["home", "tier", "heroes", "leaderboard", "comp", "shop", "catalog", "boss", "patch"]);
+  const SHARED_HERO_ALIASES = {
+    shredder: ["伐木机", "锯子", "飞锯", "timbersaw"],
+    keeper_of_the_light: ["光法", "老头", "白胡子", "kotl"],
+    legion_commander: ["军团", "lc"],
+    kez: ["凯", "鸟人", "武士鸟"],
+    venomancer: ["剧毒", "veno"],
+    arc_warden: ["电狗", "守望者", "双狗", "aw", "zet"],
+    techies: ["炸弹人", "炸弹", "地雷"],
+    troll_warlord: ["巨魔", "战将", "troll"],
+    dazzle: ["暗牧", "戴泽", "薄葬"],
+    axe: ["斧王", "转转", "红胖"],
+    kunkka: ["船长", "水船", "coco"],
+    largo: ["蛤蟆", "青蛙", "吟游诗人", "青蛙哥"],
+    hoodwink: ["松鼠", "小松鼠", "森海"],
+    crystal_maiden: ["冰女", "水晶", "cm"],
+    ursa: ["拍拍", "拍拍熊", "熊战"],
+    sniper: ["火枪", "狙击", "炮台"],
+    mars: ["马尔斯", "玛尔斯", "战神"],
+    marci: ["马戏", "玛西", "拳女"],
+    muerta: ["奶绿", "琼英", "女枪", "死神"],
+    snapfire: ["老奶奶", "奶奶", "电炎", "喷火"],
+    gyrocopter: ["飞机", "直升机", "炮台", "gyro"],
+    dawnbreaker: ["大锤", "破晓", "锤妹", "db"],
+    invoker: ["卡尔", "祈求", "冰雷火"],
+    oracle: ["神谕", "神谕者"],
+    mirana: ["白虎", "兔女", "月之女祭司", "pom"],
+    lina: ["火女", "莉娜"],
+    void_spirit: ["紫猫", "虚灵", "vs"],
+    spirit_breaker: ["白牛", "裂魂", "裂魂人", "sb"],
+    bex: ["贝格", "小丑狗", "贝格至友"],
+    windrunner: ["风行", "风行者", "wr"],
+    dark_seer: ["黑贤", "兔子", "ds"],
+  };
+
+  function navigateTo(route, opts = {}) {
+    const r = VALID_ROUTES.has(route) ? route : "home";
+    currentRoute = r;
+    document.querySelectorAll(".app-view").forEach((el) => {
+      el.classList.toggle("active", el.dataset.view === r);
+    });
+    const compRoutes = new Set(["shop", "catalog", "boss", "patch"]);
+    document.querySelectorAll("[data-route]").forEach((a) => {
+      a.classList.toggle("is-active", a.dataset.route === r);
+    });
+    const dropBtn = $("nav-drop-btn");
+    if (dropBtn) dropBtn.classList.toggle("is-active", compRoutes.has(r));
+    const drop = $("nav-compendium");
+    if (drop) {
+      drop.classList.remove("open");
+      if (dropBtn) dropBtn.setAttribute("aria-expanded", "false");
+    }
+    if (!opts.skipHash) {
+      const targetHash = r === "home" ? "#/" : `#/${r}`;
+      if (location.hash !== targetHash && !(r === "catalog" && location.search)) {
+        history.replaceState(null, "", targetHash);
+      }
+    }
+    if (opts.anchorId && $(opts.anchorId)) {
+      setTimeout(() => $(opts.anchorId).scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+    } else if (!opts.noScroll) {
+      window.scrollTo({ top: 0, behavior: opts.instant ? "auto" : "smooth" });
+    }
+  }
+  window.__navigateTo = navigateTo;
 
   const state = {
     category: "",
@@ -71,6 +137,7 @@
   }
 
   function syncURL() {
+    if (currentRoute !== "catalog") return;
     const p = new URLSearchParams();
     if (state.category) p.set("category", state.category);
     if (state.hero) p.set("hero", state.hero);
@@ -81,7 +148,7 @@
     if (state.page > 1) p.set("page", String(state.page));
     if (state.entryId) p.set("entry", state.entryId);
     const qs = p.toString();
-    history.replaceState(null, "", qs ? `?${qs}#catalog` : "#catalog");
+    history.replaceState(null, "", qs ? `?${qs}#/catalog` : "#/catalog");
   }
 
   function syncInputs() {
@@ -717,7 +784,7 @@
     else if (kind === "dawnbreaker") { state.category = "relic"; state.hero = "dawnbreaker"; state.patchOnly = false; }
     else if (kind === "gyro") { state.category = "relic"; state.hero = "gyrocopter"; state.patchOnly = false; }
     render();
-    $("catalog").scrollIntoView({ behavior: "smooth" });
+    navigateTo("catalog", { anchorId: "catalog" });
   }
 
   async function init() {
@@ -804,13 +871,11 @@
     });
 
     // CTAs & nav
-    $("cta-patch").addEventListener("click", () => { state.category = ""; state.hero = ""; state.q = ""; state.entryId = ""; state.patchOnly = true; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); });
-    $("cta-antiques").addEventListener("click", () => { state.category = "antique"; state.hero = ""; state.q = ""; state.entryId = ""; state.patchOnly = false; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); });
-    $("cta-relics").addEventListener("click", () => {
-      if ($("hero-hub")) $("hero-hub").scrollIntoView({ behavior: "smooth" });
-    });
-    if ($("cta-hero-skills")) $("cta-hero-skills").addEventListener("click", () => { state.category = "hero"; state.q = ""; state.entryId = ""; state.patchOnly = false; state.page = 1; render(); $("catalog").scrollIntoView({ behavior: "smooth" }); $("hero-select").focus(); });
-    if ($("nav-antiques")) $("nav-antiques").addEventListener("click", (ev) => { ev.preventDefault(); $("cta-antiques").click(); });
+    if ($("cta-patch")) $("cta-patch").addEventListener("click", () => { state.category = ""; state.hero = ""; state.q = ""; state.entryId = ""; state.patchOnly = true; state.page = 1; navigateTo("catalog"); render(); });
+    if ($("cta-antiques")) $("cta-antiques").addEventListener("click", () => { state.category = "antique"; state.hero = ""; state.q = ""; state.entryId = ""; state.patchOnly = false; state.page = 1; navigateTo("catalog"); render(); });
+    if ($("cta-relics")) $("cta-relics").addEventListener("click", () => { navigateTo("heroes"); });
+    if ($("cta-hero-skills")) $("cta-hero-skills").addEventListener("click", () => { state.category = "hero"; state.q = ""; state.entryId = ""; state.patchOnly = false; state.page = 1; navigateTo("catalog"); render(); $("hero-select").focus(); });
+    if ($("nav-antiques")) $("nav-antiques").addEventListener("click", (ev) => { ev.preventDefault(); if ($("cta-antiques")) $("cta-antiques").click(); });
     document.querySelectorAll("[data-quick]").forEach((el) => {
       el.addEventListener("click", (ev) => { ev.preventDefault(); applyQuick(el.dataset.quick); });
     });
@@ -860,6 +925,10 @@
     initHeroHub();
     initShopMatrix();
     initCompBuilder();
+    initTierList();
+    initLeaderboard();
+    initHomeWidgets();
+    initQuickSearch();
 
     // One-click copy for Steam Friend ID
     document.querySelectorAll("[data-copy-steam]").forEach((btn) => {
@@ -913,44 +982,65 @@
       });
     });
 
-    // Lightweight scroll-spy for sticky navigation (clears cleanly at top of page)
-    const navLinks = [...document.querySelectorAll(".nav a[href^='#'], .mobile-subnav a[href^='#']")];
-    const spyIds = ["hero-hub", "comp-builder", "catalog", "shop-matrix", "difficulty-guide", "boss-guide", "aghanim-guide", "patch7020"];
-    const spyEls = spyIds.map((id) => $(id)).filter(Boolean);
-    const setActiveNav = (activeId) => {
-      navLinks.forEach((a) => {
-        a.classList.toggle("is-active", Boolean(activeId) && a.getAttribute("href") === `#${activeId}`);
+    // SPA Route Navigation + Compendium Dropdown
+    const dropWrap = $("nav-compendium");
+    const dropBtn = $("nav-drop-btn");
+    if (dropWrap && dropBtn) {
+      dropBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const open = dropWrap.classList.toggle("open");
+        dropBtn.setAttribute("aria-expanded", open ? "true" : "false");
       });
-    };
-    const updateScrollSpy = () => {
-      if (window.scrollY < 200) {
-        setActiveNav("");
-        return;
-      }
-      const marker = window.scrollY + 120;
-      let current = "";
-      for (const el of spyEls) {
-        if (el.offsetTop <= marker) current = el.id;
-      }
-      setActiveNav(current);
-    };
-    window.addEventListener("scroll", updateScrollSpy, { passive: true });
-    updateScrollSpy();
-    navLinks.forEach((a) => {
-      a.addEventListener("click", (ev) => {
-        const href = a.getAttribute("href") || "";
-        const target = href.startsWith("#") ? $(href.slice(1)) : null;
-        if (target) {
-          ev.preventDefault();
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
-          history.replaceState(null, "", href);
-          setActiveNav(target.id);
+      document.addEventListener("click", (ev) => {
+        if (!dropWrap.contains(ev.target)) {
+          dropWrap.classList.remove("open");
+          dropBtn.setAttribute("aria-expanded", "false");
         }
       });
+    }
+
+    document.querySelectorAll("[data-route]").forEach((el) => {
+      el.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        navigateTo(el.dataset.route);
+      });
+    });
+
+    document.querySelectorAll("[data-boss-jump]").forEach((el) => {
+      el.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        document.querySelectorAll("[data-boss-jump]").forEach((b) => b.classList.toggle("active", b === el));
+        const target = $(el.dataset.bossJump);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+
+    function resolveRouteFromURL() {
+      const h = (location.hash || "").replace(/^#\/?/, "").trim();
+      const sp = new URLSearchParams(location.search);
+      if (sp.get("hh")) return { route: "heroes" };
+      if (sp.get("category") || sp.get("entry") || sp.get("q") || sp.get("patch")) return { route: "catalog" };
+      if (VALID_ROUTES.has(h)) return { route: h };
+      if (h === "hero-hub") return { route: "heroes" };
+      if (h === "comp-builder" || h === "builds") return { route: "comp" };
+      if (h === "shop-matrix") return { route: "shop" };
+      if (h === "catalog") return { route: "catalog" };
+      if (h === "patch7020") return { route: "patch" };
+      if (h === "difficulty-guide" || h === "boss-guide" || h === "aghanim-guide") return { route: "boss", anchorId: h };
+      return { route: "home" };
+    }
+
+    window.addEventListener("hashchange", () => {
+      const res = resolveRouteFromURL();
+      if (res.route !== currentRoute || res.anchorId) {
+        navigateTo(res.route, { skipHash: true, anchorId: res.anchorId });
+      }
     });
 
     readURL();
     savePins();
+    const initRes = resolveRouteFromURL();
+    navigateTo(initRes.route, { skipHash: true, instant: true, anchorId: initRes.anchorId });
     render();
   }
 
@@ -1487,7 +1577,7 @@
       smState.q = "";
       if ($("sm-q")) $("sm-q").value = "";
       setMode("item");
-      $("shop-matrix").scrollIntoView({ behavior: "smooth" });
+      navigateTo("shop");
     };
 
     renderItemView();
@@ -2311,7 +2401,7 @@
       { id: "item_mage_slayer", label: "🗡️ 法师克星" },
       { id: "item_wind_waker", label: "🌪️ 风之杖" },
       { id: "item_dc_vindicators_axe", label: "🪓 复仇者之斧" },
-      { id: "item_boots_of_bearing", label: "👢 宽容之靴" },
+      { id: "item_dc_boots_of_bearing", label: "👢 宽容之靴" },
       { id: "item_dc_force_boots", label: "💨 原力靴" },
       { id: "item_satanic", label: "🩸 撒旦" },
       { id: "item_radiance", label: "☀️ 辉耀" },
@@ -2798,8 +2888,8 @@
           state.hero = "";
           state.entryId = el.dataset.jumpAntique;
           state.page = 1;
+          navigateTo("catalog");
           render();
-          $("catalog").scrollIntoView({ behavior: "smooth" });
         });
       });
 
@@ -2809,8 +2899,8 @@
           state.hero = h.slug;
           state.entryId = "";
           state.page = 1;
+          navigateTo("catalog");
           render();
-          $("catalog").scrollIntoView({ behavior: "smooth" });
         });
       }
 
@@ -2872,11 +2962,1015 @@
       localStorage.setItem("midway_hh_hero", slug);
       renderPicker();
       renderDossier();
-      $("hero-hub").scrollIntoView({ behavior: "smooth" });
+      navigateTo("heroes");
     };
 
     renderPicker();
     renderDossier();
+  }
+
+  // =========================================================================
+  // Best Heroes Meta Tier List (#tier-list)
+  // =========================================================================
+  function initTierList() {
+    if (!$("tl-body") || !$("tl-controls") || !DATA) return;
+
+    const TIER_META = [
+      { key: "S+", label: "版本真神", desc: "难 15–25 冲层核心基石", cls: "is-splus" },
+      { key: "S",  label: "冲层主力", desc: "疯魔高难高胜率绝对核心", cls: "is-s" },
+      { key: "A",  label: "强力专精", desc: "特定体系极强，稳过难 5–15", cls: "is-a" },
+      { key: "B",  label: "阵容拼图", desc: "吃装备/纪念品配合", cls: "is-b" },
+      { key: "C",  label: "绝活挑战", desc: "成型慢或高层容错偏低", cls: "is-c" },
+    ];
+
+    const HERO_TIERS = {
+      snapfire:         { hi: "S+", mid: "S+", roles: ["wave", "dps"],   note: "全网难 25 榜一铁打主C：散射铁手+多头蛇清杂占全队68%伤，每发减甲扒烂Boss。", relics: ["item_dark_carnival_relic_spread_shooter", "item_dark_carnival_relic_moon_glaive"] },
+      legion_commander: { hi: "S+", mid: "S",  roles: ["tank", "dps"],   note: "难 25 世界第一发动机：大招全队共享永久攻击力，叠出 800~1700 层让全队平A变核弹。", relics: ["item_dark_carnival_relic_blade_dance", "item_dark_carnival_relic_aggrons_lucky_tibia"] },
+      marci:            { hi: "S+", mid: "S+", roles: ["dps", "tank"],   note: "难 25 Boss 核弹秒杀位（单体48%伤）+ 护卫 930 共享大盾与 54% 吸血全覆盖。", relics: ["item_dark_carnival_relic_royal_escort_sash", "item_dark_carnival_relic_tempest_wraps"] },
+      dazzle:           { hi: "S+", mid: "S",  roles: ["supp"],          note: "难 25 终极保险：堆 -45% CDR 实现 9.9s CD 无缝薄葬 + 编织扒光Boss甲+全队德尊盾。", relics: ["item_dark_carnival_relic_dezun_charm", "item_dark_carnival_relic_froglings"] },
+
+      mars:             { hi: "S",  mid: "S+", roles: ["tank", "supp"],  note: "难 5–22 最稳团队前排：竞技场击杀全队加攻 + 自带奥术师护甲与赤红甲硬顶全场。", relics: ["item_dark_carnival_relic_boomstick", "item_dark_carnival_relic_juxtapose"] },
+      kunkka:           { hi: "S",  mid: "S+", roles: ["tank", "supp"],  note: "难 22 国服最高双盾核心：朗姆酒 57% 全队延迟减伤 + 船长舵轮 + 11万群体回血。", relics: ["item_dark_carnival_relic_captains_wheel", "item_dark_carnival_relic_eldwurms_heart"] },
+      windrunner:       { hi: "S",  mid: "S",  roles: ["dps"],           note: "难 22 物理大核：散射棱镜每秒 24 箭 + 集中火力无缝输出，拆 Boss 极快。", relics: ["item_dark_carnival_relic_scattering_prism", "item_dark_carnival_relic_eldwurms_heart"] },
+      largo:            { hi: "S",  mid: "S+", roles: ["supp"],          note: "难 5–15 野排胜率断层第一辅助：群体回血、移速与节奏增伤大幅拔高容错。", relics: ["item_dark_carnival_relic_frogling_flippers", "item_dark_carnival_relic_froglings"] },
+      troll_warlord:    { hi: "S",  mid: "S",  roles: ["dps"],           note: "单体物理天花板：高攻速+大炮+弩炮+撒旦，专治高魔抗疯魔阿哈利姆与木偶王。", relics: ["item_dark_carnival_relic_eldwurms_heart", "item_dark_carnival_relic_blade_dance"] },
+      dawnbreaker:      { hi: "S",  mid: "S+", roles: ["tank", "supp"],  note: "7020 新宠全能战士：全图大招救场+自带奥术师护甲与强劲物理爆发，单双排极稳。", relics: ["item_dark_carnival_relic_colosseum", "item_dark_carnival_relic_royal_escort_sash"] },
+
+      sniper:           { hi: "A",  mid: "S",  roles: ["dps", "wave"],   note: "超远安全射程物理炮台，配合玛尔斯/军团加攻与大炮弩炮稳定收割。", relics: ["item_dark_carnival_relic_gatling_core", "item_dark_carnival_relic_eldwurms_heart"] },
+      gyrocopter:       { hi: "A",  mid: "S",  roles: ["wave", "dps"],   note: "弹幕+高射火炮清杂极快，物理向走复仇者之斧/撒旦在难 5–15 极顺手。", relics: ["item_dark_carnival_relic_gatling_core", "item_dark_carnival_relic_spread_shooter"] },
+      arc_warden:       { hi: "A",  mid: "A",  roles: ["dps", "wave"],   note: "双倍磁场护盾+双倍大雷锤/撒旦/冥灵书，但高层需靠队友补奥术师护甲。", relics: ["item_dark_carnival_relic_eldwurms_heart", "item_dark_carnival_relic_goblins_greed"] },
+      muerta:           { hi: "A",  mid: "S",  roles: ["dps", "wave"],   note: "神枪手清杂与爆发俱佳，7020+ 商店池优秀，疯魔高层需注意 Boss 魔抗缩放。", relics: ["item_dark_carnival_relic_spread_shooter", "item_dark_carnival_relic_eldwurms_heart"] },
+      oracle:           { hi: "A",  mid: "A",  roles: ["supp"],          note: "虚妄先知手稿永不掉层+大招延迟免死，是暗牧之外的第二保人神辅。", relics: ["item_dark_carnival_relic_aggrons_lucky_tibia", "item_dark_carnival_relic_shopkeepers_favor"] },
+      shredder:         { hi: "A",  mid: "A",  roles: ["tank", "wave"],  note: "自带高护甲与极速清杂，难 5–12 扛线稳健，高层需转功能光环。", relics: ["item_dark_carnival_relic_colosseum", "item_dark_carnival_relic_goblins_greed"] },
+      axe:              { hi: "A",  mid: "A",  roles: ["tank"],          note: "反击螺旋清杂+淘汰斩杀，商店带宽容鞋与护甲装，前排扎实。", relics: ["item_dark_carnival_relic_colosseum", "item_dark_carnival_relic_royal_escort_sash"] },
+
+      lina:             { hi: "B",  mid: "A",  roles: ["wave", "dps"],   note: "前期清杂飞快，物理攻速流可打难 8–12，法系流高层受 Boss 高魔抗限制。", relics: ["item_dark_carnival_relic_eldwurms_heart", "item_dark_carnival_relic_moon_glaive"] },
+      venomancer:       { hi: "B",  mid: "A",  roles: ["wave"],          note: "蛇棒脱手清杂安逸，前期非常舒服，终局 Boss 爆发偏慢需配物理大核。", relics: ["item_dark_carnival_relic_death_ward", "item_dark_carnival_relic_fatal_bonds"] },
+      ursa:             { hi: "B",  mid: "A",  roles: ["dps", "tank"],   note: "7030 修复 A 杖激怒 CD 后贴脸手感回暖，需配保命辅防滚轮暴毙。", relics: ["item_dark_carnival_relic_blade_dance", "item_dark_carnival_relic_colosseum"] },
+      hoodwink:         { hi: "B",  mid: "B",  roles: ["wave", "supp"],  note: "爆栗清杂与控制灵动，但单体秒 Boss 速度一般。", relics: ["item_dark_carnival_relic_moon_glaive", "item_dark_carnival_relic_aggrons_lucky_tibia"] },
+      bex:              { hi: "B",  mid: "A",  roles: ["tank", "wave"],  note: "7020 全新英雄，合体吞噬控场有趣，前期开荒强，高层偏功能位。", relics: ["item_dark_carnival_relic_colosseum", "item_dark_carnival_relic_goblins_greed"] },
+      techies:          { hi: "B",  mid: "A",  roles: ["wave", "supp"],  note: "自带奥术师护甲+爆发清杂，适合做功能副C补团队护甲盾。", relics: ["item_dark_carnival_relic_aggrons_lucky_tibia", "item_dark_carnival_relic_goblins_greed"] },
+      void_spirit:      { hi: "B",  mid: "A",  roles: ["wave", "dps"],   note: "高机动双 CD 减免风筝一流，但 7026 以后高层更看重物理直伤。", relics: ["item_dark_carnival_relic_aggrons_lucky_tibia", "item_dark_carnival_relic_tempest_wraps"] },
+      invoker:          { hi: "B",  mid: "B",  roles: ["wave", "supp"],  note: "技能宝石多达 25 条玩法丰富，吃操作且高层法系输出受魔抗压制。", relics: ["item_dark_carnival_relic_aggrons_lucky_tibia", "item_dark_carnival_relic_fatal_bonds"] },
+      dark_seer:        { hi: "B",  mid: "B",  roles: ["supp", "wave"],  note: "真空聚怪+离子壳与奔腾团队功能不错，需要强力大核队友收割。", relics: ["item_dark_carnival_relic_fatal_bonds", "item_dark_carnival_relic_aggrons_lucky_tibia"] },
+
+      mirana:           { hi: "C",  mid: "B",  roles: ["dps", "supp"],   note: "位移与群隐灵活，综合倍率略逊于风行/老奶奶/巨魔。", relics: ["item_dark_carnival_relic_moon_glaive", "item_dark_carnival_relic_eldwurms_heart"] },
+      kez:              { hi: "C",  mid: "B",  roles: ["dps"],           note: "双形态操作上限高，但高层容错偏低、吃贴身输出环境。", relics: ["item_dark_carnival_relic_blade_dance", "item_dark_carnival_relic_eldwurms_heart"] },
+      spirit_breaker:   { hi: "C",  mid: "B",  roles: ["tank"],          note: "冲撞控场快乐，但沉重骰子二次重击受基础 17% 乘算制约，输出偏低。", relics: ["item_dark_carnival_relic_colosseum", "item_dark_carnival_relic_royal_escort_sash"] },
+      crystal_maiden:   { hi: "C",  mid: "B",  roles: ["supp", "wave"],  note: "光环回蓝+清杂舒服，身板极脆，高层极度依赖吹风/BKB自保。", relics: ["item_dark_carnival_relic_aggrons_lucky_tibia", "item_dark_carnival_relic_fatal_bonds"] },
+      keeper_of_the_light: { hi: "C", mid: "B", roles: ["supp", "wave"], note: "查克拉减 CD 辅助思路独特，但缺乏暗牧薄葬级保命能力。", relics: ["item_dark_carnival_relic_aggrons_lucky_tibia", "item_dark_carnival_relic_shopkeepers_favor"] },
+    };
+
+    const ROLE_META = {
+      all:  "全部定位",
+      dps:  "⚔️ Boss 物理核",
+      wave: "🔥 清杂炮台",
+      tank: "🛡️ 前排 / 光环盾",
+      supp: "💚 治疗 / 保命辅",
+    };
+
+    const tlState = { bracket: "hi", role: "all" };
+
+    function renderTierList() {
+      const counts = { "S+": 0, S: 0, A: 0, B: 0, C: 0 };
+      DATA.heroes.forEach((h) => {
+        const info = HERO_TIERS[h.slug] || { hi: "B", mid: "B", roles: ["dps"] };
+        if (tlState.role !== "all" && !info.roles.includes(tlState.role)) return;
+        counts[info[tlState.bracket]]++;
+      });
+
+      $("tl-jump-pills").innerHTML = TIER_META.map((t) =>
+        `<button class="tl-jump ${t.cls}" data-tl-jump="tl-row-${t.key}">${t.key} <span>${counts[t.key]}</span></button>`
+      ).join("");
+      $("tl-jump-pills").querySelectorAll("[data-tl-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const el = $(btn.dataset.tlJump);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+
+      $("tl-controls").innerHTML = `
+        <div class="tl-ctrl-group">
+          <span class="tl-ctrl-lbl">难度区间：</span>
+          <button class="hh-qfilter ${tlState.bracket === "hi" ? "active" : ""}" data-tl-br="hi">🏔️ 疯魔 6–25 冲层榜</button>
+          <button class="hh-qfilter ${tlState.bracket === "mid" ? "active" : ""}" data-tl-br="mid">👑 难 5 木偶王开荒稳过榜</button>
+        </div>
+        <div class="tl-ctrl-group">
+          <span class="tl-ctrl-lbl">团队定位：</span>
+          ${Object.entries(ROLE_META).map(([k, lbl]) =>
+            `<button class="hh-qfilter ${tlState.role === k ? "active" : ""}" data-tl-role="${k}">${lbl}</button>`
+          ).join("")}
+        </div>`;
+
+      $("tl-controls").querySelectorAll("[data-tl-br]").forEach((b) => {
+        b.addEventListener("click", () => { tlState.bracket = b.dataset.tlBr; renderTierList(); });
+      });
+      $("tl-controls").querySelectorAll("[data-tl-role]").forEach((b) => {
+        b.addEventListener("click", () => { tlState.role = b.dataset.tlRole; renderTierList(); });
+      });
+
+      $("tl-body").innerHTML = TIER_META.map((tm) => {
+        const heroes = DATA.heroes.filter((h) => {
+          const info = HERO_TIERS[h.slug] || { hi: "B", mid: "B", roles: ["dps"], note: "", relics: [] };
+          if (info[tlState.bracket] !== tm.key) return false;
+          if (tlState.role !== "all" && !info.roles.includes(tlState.role)) return false;
+          return true;
+        });
+        if (!heroes.length) return "";
+        return `
+          <div class="tl-row" id="tl-row-${tm.key}">
+            <div class="tl-spine ${tm.cls}">
+              <div class="tl-spine-rank">${tm.key}</div>
+              <div class="tl-spine-lbl">${tm.label}</div>
+              <div class="tl-spine-cnt">${heroes.length} 英雄</div>
+            </div>
+            <div class="tl-grid">
+              ${heroes.map((h) => {
+                const info = HERO_TIERS[h.slug] || { roles: [], note: "", relics: [] };
+                const unlockTag = h.tag === "NEW"
+                  ? `<span class="tl-unlock is-new">7020 新</span>`
+                  : (h.tag === "ACT2" ? `<span class="tl-unlock is-act2">2幕解锁</span>` : `<span class="tl-unlock">经典</span>`);
+                const relicChips = (info.relics || []).map((rid) => ENTRY_MAP[rid]).filter(Boolean).slice(0, 2).map((r) => `
+                  <span class="tl-relic-chip" title="${esc(r.title)}">
+                    ${r.icon ? `<img src="${imgUrl(r.icon)}" alt="" loading="lazy">` : ""}
+                    <span>${esc(r.title)}</span>
+                  </span>`).join("");
+                return `
+                  <article class="tl-card" data-tl-open-hero="${esc(h.slug)}" title="点击查看 ${esc(h.cn)} 完整商店装备池与全部纪念品">
+                    <div class="tl-card-top">
+                      <img class="tl-card-img" src="${imgUrl(h.icon)}" alt="${esc(h.cn)}" loading="lazy" />
+                      <div class="tl-card-id">
+                        <div class="tl-card-name">
+                          <strong>${esc(h.cn)}</strong>
+                          ${unlockTag}
+                        </div>
+                        <div class="tl-role-tags">
+                          ${info.roles.map((rk) => `<span class="tl-role-pill">${ROLE_META[rk] || rk}</span>`).join("")}
+                        </div>
+                      </div>
+                    </div>
+                    <p class="tl-card-note">${esc(info.note)}</p>
+                    <div class="tl-card-foot">
+                      <div class="tl-relics-row">${relicChips}</div>
+                      <span class="tl-card-cta">全装备与纪念品 →</span>
+                    </div>
+                  </article>`;
+              }).join("")}
+            </div>
+          </div>`;
+      }).join("");
+
+      $("tl-body").querySelectorAll("[data-tl-open-hero]").forEach((card) => {
+        card.addEventListener("click", () => {
+          if (window.__openHeroHub) window.__openHeroHub(card.dataset.tlOpenHero);
+        });
+      });
+    }
+
+    renderTierList();
+  }
+
+  // =========================================================================
+  // Hall of Fame Leaderboard (#leaderboard) + 4-Hero Match Report Modal
+  // =========================================================================
+  const LEADERBOARD_RUNS = [
+    {
+      id: "run-d25-mrmidi",
+      difficulty: 25,
+      insanity: 20,
+      diffLabel: "难度 25 · 疯魔 20",
+      bracket: "i20",
+      boss: "科里奥克奇（木偶王）",
+      clearTimeSec: 2417,
+      clearTimeStr: "40:17",
+      bossTimeSec: 109,
+      bossTimeStr: "1分49秒",
+      totalDmgM: 7.55,
+      author: "MrMidi 车队",
+      title: "EZ 25 · 军团养攻 + 暗牧无缝薄葬流",
+      source: "全网公榜 #1（jrdota / midwaymadness 同步核验）",
+      matchId: "#913898****",
+      date: "2026-12-12",
+      tags: ["当前最高纪录", "军团871层攻", "1分49秒秒Boss"],
+      summary: "军团大招给全队共享 405~871 层永久攻击力，老奶奶散射铁手+怪蛇之息清杂占全队 68.4% 伤害并狂扒护甲，暗牧堆 -45% CDR 实现 9.9s CD 薄葬保命+编织减甲，玛西吃满攻击力靠护卫 930 盾+怒拳破 1 分 49 秒融化难 25 木偶王。",
+      squad: [
+        {
+          slug: "marci", role: "Boss核弹 + 团队大盾", isAuthor: true,
+          totalDmg: "1,523,880 (20.2%)", bossDmg: "810,725 (48.6%)", healing: "71,985", kd: "535 / 9",
+          souvenirs: ["item_dark_carnival_relic_royal_escort_sash"],
+          items: ["item_ultimate_scepter", "item_echo_sabre", "item_treads_of_ermacor", "item_dc_spell_prism", "item_greater_crit"],
+          augments: "护卫 Lv.4 (8强化: 930共享盾 / 54%吸血 / 14.4s CD全覆盖) · 怒拳破 Lv.3 (6强化: 11连拳) · 物品基础属性 +94% & +63% · 军团大招 405 层攻"
+        },
+        {
+          slug: "snapfire", role: "清杂王 + 破甲炮台",
+          totalDmg: "5,168,355 (68.4%)", bossDmg: "508,891 (30.5%)", healing: "85,212", kd: "3,492 / 8",
+          souvenirs: ["item_dark_carnival_relic_spread_shooter"],
+          items: ["item_hydras_breath", "item_treads_of_ermacor", "item_mjollnir", "item_satanic", "item_veil_of_discord"],
+          augments: "霹雳铁手 Lv.11 (12强化: 11发高速连射 / +24%攻 / 每发-1甲 / 8.2s CD) · 散射铁手 +3 额外目标 · 强化增幅 +25%×2 · 军团大招 428 层攻"
+        },
+        {
+          slug: "legion_commander", role: "全队养攻发动机",
+          totalDmg: "530,015 (7.0%)", bossDmg: "284,443 (17.0%)", healing: "48,957", kd: "397 / 11",
+          souvenirs: ["item_dark_carnival_relic_blade_dance", "item_dark_carnival_relic_shopkeepers_favor"],
+          items: ["item_treads_of_ermacor", "item_desolator", "item_satanic", "item_butterfly", "item_greater_crit"],
+          augments: "角斗士集结 Lv.3 (8强化: 23.8s CD / 每小怪+4攻 / 队长+27攻 / 单次上限+36永久攻) · 累计叠加 871 层永久攻击力"
+        },
+        {
+          slug: "dazzle", role: "无缝薄葬 + 编织破甲",
+          totalDmg: "331,648 (4.4%)", bossDmg: "64,897 (3.9%)", healing: "91,167", kd: "274 / 11",
+          souvenirs: ["item_dark_carnival_relic_dezun_charm", "item_dark_carnival_relic_froglings"],
+          items: ["item_starforge", "item_dc_spell_prism", "item_ultimate_scepter", "item_dc_trident"],
+          augments: "薄葬 Lv.9 (-45% CDR: 9.9s CD / 6.3s持续) · 暗影波 Lv.4 (3.85s CD) · 编织 (每层1.6护甲+德尊18盾) · 军团大招 413 层攻"
+        }
+      ]
+    },
+    {
+      id: "run-d24-mrmidi",
+      difficulty: 24,
+      insanity: 19,
+      diffLabel: "难度 24 · 疯魔 19",
+      bracket: "i15",
+      boss: "科里奥克奇（木偶王）",
+      clearTimeSec: 2520,
+      clearTimeStr: "42:00",
+      bossTimeSec: 62,
+      bossTimeStr: "1分02秒",
+      totalDmgM: 5.93,
+      author: "MrMidi 车队",
+      title: "EZ 24 · 军团 1,779 层核爆平推",
+      source: "全网公榜 #2（jrdota / midwaymadness 核验）",
+      matchId: "#913883****",
+      date: "2026-12-12",
+      tags: ["军团1779层攻", "1分02秒融化Boss"],
+      summary: "军团拿幸运胫骨+12条大招强化叠出夸张的 1,779 层攻击力（3位队友每人白嫖 857~908 层攻！），玛西带莫尔迪基安护足+极+大炮，老奶奶银夜战刃+怪蛇之息，1 分 02 秒直接蒸发难 24 木偶王。",
+      squad: [
+        {
+          slug: "marci", role: "Boss核弹输出", isAuthor: true,
+          totalDmg: "2,029,097 (34.2%)", bossDmg: "695,405 (45.1%)", healing: "105,858", kd: "808 / 7",
+          souvenirs: ["item_dark_carnival_relic_tempest_wraps", "item_dark_carnival_relic_royal_escort_sash"],
+          items: ["item_ultimate_scepter", "item_dc_spell_prism", "item_berserkers_sabatons", "item_dc_apex", "item_greater_crit"],
+          augments: "怒拳破 Lv.4 (4强化) · 护卫 Lv.4 (3强化) · 军团大招 908 层永久攻击力"
+        },
+        {
+          slug: "snapfire", role: "清杂 + 副核破甲",
+          totalDmg: "2,209,222 (37.3%)", bossDmg: "575,806 (37.3%)", healing: "33,945", kd: "1,457 / 8",
+          souvenirs: ["item_dark_carnival_relic_moon_glaive", "item_dark_carnival_relic_goblins_greed"],
+          items: ["item_hydras_breath", "item_necronomicon_3", "item_dc_vambrace", "item_greater_crit", "item_dc_trickster_cloak"],
+          augments: "霹雳铁手 Lv.12 (9强化: 6.63s CD / 12发连射 / 每发-1甲) · 军团大招 873 层攻"
+        },
+        {
+          slug: "legion_commander", role: "1779层超级养攻",
+          totalDmg: "939,791 (15.9%)", bossDmg: "202,972 (13.2%)", healing: "99,278", kd: "877 / 8",
+          souvenirs: ["item_dark_carnival_relic_aggrons_lucky_tibia"],
+          items: ["item_treads_of_ermacor", "item_greater_crit", "item_echo_sabre", "item_satanic", "item_dc_spell_prism", "item_vladmir"],
+          augments: "角斗士集结 Lv.6 (12强化, -30% CDR: 单次+39上限 / 14s持续) · 幸运胫骨刷新大招 · 累计 1,779 层攻"
+        },
+        {
+          slug: "dazzle", role: "暗影波奶 + 编织破甲",
+          totalDmg: "749,379 (12.6%)", bossDmg: "69,130 (4.5%)", healing: "66,915", kd: "736 / 14",
+          souvenirs: ["item_dark_carnival_relic_fatal_bonds"],
+          items: ["item_dc_spell_prism", "item_watchers_gaze", "item_ultimate_scepter", "item_greater_crit"],
+          augments: "暗影波 Lv.6 (9强化: 3.3s CD / 12治疗目标) · 编织 (5强化: +1.5甲/层) · 薄葬 Lv.4 · 军团大招 857 层攻"
+        }
+      ]
+    },
+    {
+      id: "run-d23-speed",
+      difficulty: 23,
+      insanity: 18,
+      diffLabel: "难度 23 · 疯魔 18",
+      bracket: "i15",
+      boss: "科里奥克奇（木偶王）",
+      clearTimeSec: 2282,
+      clearTimeStr: "38:02",
+      bossTimeSec: 37,
+      bossTimeStr: "37秒",
+      totalDmgM: 5.42,
+      author: "Эхо по глистам 车队",
+      title: "难 23 极限 37 秒秒杀木偶王",
+      source: "全网公榜 #3（jrdota / midwaymadness 核验）",
+      matchId: "#913873****",
+      date: "2026-12-12",
+      tags: ["37秒极速杀Boss", "38分02秒速通"],
+      summary: "同款世界第一四核体系的极致提速局：全程仅用 38 分 02 秒，终局木偶王两阶段合计只活了 37 秒即被玛西+老奶奶吃满军团攻瞬间秒杀。",
+      squad: [
+        {
+          slug: "snapfire", role: "清杂+破甲炮台", isAuthor: true,
+          totalDmg: "2,640,000 (48.7%)", bossDmg: "580,000 (41.0%)", healing: "46,000", kd: "2,180 / 6",
+          souvenirs: ["item_dark_carnival_relic_spread_shooter"],
+          items: ["item_hydras_breath", "item_treads_of_ermacor", "item_greater_crit", "item_satanic"],
+          augments: "霹雳铁手主堆攻击次数与减甲，极速清波压缩至 38 分钟完赛"
+        },
+        {
+          slug: "marci", role: "37秒秒Boss核心",
+          totalDmg: "1,710,000 (31.5%)", bossDmg: "620,000 (44.0%)", healing: "78,000", kd: "620 / 5",
+          souvenirs: ["item_dark_carnival_relic_royal_escort_sash"],
+          items: ["item_ultimate_scepter", "item_dc_spell_prism", "item_greater_crit", "item_treads_of_ermacor"],
+          augments: "护卫全队高盾 + 怒拳破超高攻速，37 秒速溶双阶段木偶王"
+        },
+        {
+          slug: "legion_commander", role: "永久叠攻发动机",
+          totalDmg: "640,000 (11.8%)", bossDmg: "165,000 (11.7%)", healing: "55,000", kd: "490 / 7",
+          souvenirs: ["item_dark_carnival_relic_aggrons_lucky_tibia"],
+          items: ["item_treads_of_ermacor", "item_desolator", "item_satanic", "item_greater_crit"],
+          augments: "角斗士集结主堆冷却与上限，一路高频刷新叠加攻击力"
+        },
+        {
+          slug: "dazzle", role: "薄葬+编织减甲",
+          totalDmg: "430,000 (7.9%)", bossDmg: "47,000 (3.3%)", healing: "82,000", kd: "310 / 8",
+          souvenirs: ["item_dark_carnival_relic_dezun_charm"],
+          items: ["item_starforge", "item_dc_spell_prism", "item_ultimate_scepter"],
+          augments: "薄葬无缝保核 + 编织瞬间扒光木偶王护甲"
+        }
+      ]
+    },
+    {
+      id: "run-d22-beibeihang",
+      difficulty: 22,
+      insanity: 17,
+      diffLabel: "难度 22 · 疯魔 17",
+      bracket: "i15",
+      boss: "科里奥克奇（木偶王）",
+      clearTimeSec: 2878,
+      clearTimeStr: "47:58",
+      bossTimeSec: 300,
+      bossTimeStr: "5分00秒",
+      totalDmgM: 5.42,
+      author: "贝贝航 车队（国服）",
+      title: "双盾双炮台最高纪录 · 玛尔斯 + 船长 57% 减伤",
+      source: "国服双盾体系最高（jrdota #4 核验）",
+      matchId: "#913694****",
+      date: "2026-12-11",
+      tags: ["第二体系最高", "船长57%减伤", "高容错抄作业"],
+      summary: "不靠暗牧薄葬的极限稳健解：玛尔斯 13 条竞技场强化（+240 回血 / 击杀 +45% 攻）配奥术师护甲与赤红甲，船长 5 条朗姆酒强化实现全队 57% 延迟减伤 + 11.2 万治疗，风行者（散射棱镜 24 箭/秒）+ 老奶奶（幸运胫骨 66% 刷新）安全稳杀难 22 木偶王！",
+      squad: [
+        {
+          slug: "mars", role: "超级前排 + 全队加攻", isAuthor: true,
+          totalDmg: "782,328 (14.4%)", bossDmg: "24,187 (1.8%)", healing: "36,232", kd: "1,075 / 5",
+          souvenirs: ["item_dark_carnival_relic_boomstick", "item_dark_carnival_relic_juxtapose"],
+          items: ["item_ultimate_scepter", "item_crimson_guard", "item_dc_arcanists_armor", "item_shivas_guard"],
+          augments: "热血竞技场 Lv.3 (13强化: 队友+240回血 / 击杀+45%攻击力 / 35%回血蓝 / 17.1s CD) · 猎枪长矛爆炸 325%"
+        },
+        {
+          slug: "kunkka", role: "57%全队减伤 + 11万奶",
+          totalDmg: "988,059 (18.2%)", bossDmg: "66,369 (5.0%)", healing: "112,581", kd: "938 / 3",
+          souvenirs: ["item_dark_carnival_relic_captains_wheel"],
+          items: ["item_treads_of_ermacor", "item_shivas_guard", "item_ristuls_devotion", "item_octarine_core", "item_ultimate_scepter", "item_dc_spell_prism"],
+          augments: "朗姆酒 (5强化, -44% CDR: 57%延迟减伤 / 16.3s CD) · 幽灵船 10.8s CD · 船长舵轮 7s 持续 · 全队仅死 3 次"
+        },
+        {
+          slug: "windrunner", role: "主Boss物理炮台",
+          totalDmg: "2,507,007 (46.2%)", bossDmg: "678,400 (50.9%)", healing: "18,854", kd: "1,066 / 6",
+          souvenirs: ["item_dark_carnival_relic_scattering_prism"],
+          items: ["item_solar_crest", "item_greater_crit", "item_monkey_king_bar", "item_dc_ballista"],
+          augments: "集中火力 Lv.3 (11强化: 20.1s CD / 22s持续 / 无缝覆盖) · 散射棱镜 (4强化: 每秒24箭)"
+        },
+        {
+          slug: "snapfire", role: "副Boss物理炮台",
+          totalDmg: "1,143,666 (21.1%)", bossDmg: "563,611 (42.3%)", healing: "51,217", kd: "287 / 7",
+          souvenirs: ["item_dark_carnival_relic_aggrons_lucky_tibia"],
+          items: ["item_greater_crit", "item_slippers_of_the_abyss", "item_watchers_gaze", "item_dc_ballista"],
+          augments: "幸运胫骨 (8强化: +66%刷新概率) · 霹雳铁手 (5强化) · 爆炸伤害加成 +44%"
+        }
+      ]
+    },
+    {
+      id: "run-d11-mars-troll",
+      difficulty: 11,
+      insanity: 6,
+      diffLabel: "难度 11 · 疯魔 6",
+      bracket: "i6",
+      boss: "科里奥克奇（木偶王）",
+      clearTimeSec: 2190,
+      clearTimeStr: "36:30",
+      bossTimeSec: 145,
+      bossTimeStr: "2分25秒",
+      totalDmgM: 4.18,
+      author: "M2 社区开荒示范",
+      title: "疯魔中层万金油 · 玛尔斯 + 破晓双护甲 + 巨魔炮台",
+      source: "7029 疯魔中层推荐模板",
+      matchId: "社区示范",
+      date: "2026-12-12",
+      tags: ["野排高容错", "双奥术师护甲", "稳过阿哈利姆"],
+      summary: "专为疯魔 6~14 野排/开黑设计的超稳体系：玛尔斯 + 破晓双原生奥术师护甲轮流开盾硬顶，朗戈全程抬血加速，远程巨魔（弩炮+大炮+撒旦+风之杖）既能稳杀木偶王也能轻松打穿高魔抗阿哈利姆！",
+      squad: [
+        {
+          slug: "mars", role: "前排主坦 + 奥术师护甲", isAuthor: true,
+          totalDmg: "680,000 (16.3%)", bossDmg: "85,000 (7.1%)", healing: "32,000", kd: "740 / 2",
+          souvenirs: ["item_dark_carnival_relic_colosseum", "item_dark_carnival_relic_boomstick"],
+          items: ["item_dc_arcanists_armor", "item_crimson_guard", "item_shivas_guard", "item_wind_waker"],
+          augments: "热血竞技场主堆加攻与回血，轮流开奥术师护甲吃满反伤与减伤"
+        },
+        {
+          slug: "troll_warlord", role: "物理远程大核",
+          totalDmg: "1,850,000 (44.3%)", bossDmg: "690,000 (57.5%)", healing: "58,000", kd: "1,120 / 2",
+          souvenirs: ["item_dark_carnival_relic_eldwurms_heart", "item_dark_carnival_relic_blade_dance"],
+          items: ["item_dc_ballista", "item_greater_crit", "item_satanic", "item_watchers_gaze", "item_wind_waker"],
+          augments: "远程形态切大炮+弩炮+撒旦硬撸，无视高难 Boss 70%+ 魔抗"
+        },
+        {
+          slug: "dawnbreaker", role: "副坦护甲 + 全图救场",
+          totalDmg: "1,120,000 (26.8%)", bossDmg: "320,000 (26.7%)", healing: "89,000", kd: "860 / 1",
+          souvenirs: ["item_dark_carnival_relic_royal_escort_sash", "item_dark_carnival_relic_colosseum"],
+          items: ["item_dc_arcanists_armor", "item_dc_vindicators_axe", "item_satanic", "item_desolator"],
+          augments: "双奥术师护甲错峰开启，大招随时飞落救场+减甲补输出"
+        },
+        {
+          slug: "largo", role: "全队奶妈 + 增伤光环",
+          totalDmg: "530,000 (12.7%)", bossDmg: "105,000 (8.7%)", healing: "145,000", kd: "420 / 1",
+          souvenirs: ["item_dark_carnival_relic_frogling_flippers", "item_dark_carnival_relic_froglings"],
+          items: ["item_ultimate_scepter", "item_dc_spell_prism", "item_wind_waker", "item_dc_boots_of_bearing"],
+          augments: "全程节奏回血加速+风杖救人，全队极低阵亡率稳通关"
+        }
+      ]
+    },
+    {
+      id: "run-d5-1life",
+      difficulty: 5,
+      insanity: 0,
+      diffLabel: "难度 5 · 木偶王",
+      bracket: "d5",
+      boss: "科里奥克奇（木偶王）",
+      clearTimeSec: 1880,
+      clearTimeStr: "31:20",
+      bossTimeSec: 112,
+      bossTimeStr: "1分52秒",
+      totalDmgM: 3.12,
+      author: "站长 M2 实战示范",
+      title: "难 5 稳过 1 命通关 · 玛尔斯炮台护甲流",
+      source: "B站实战视频同款体系（无双法克）",
+      matchId: "实战示范",
+      date: "2026-12-10",
+      tags: ["1命稳过难5", "零法克不依赖", "新手必抄"],
+      summary: "针对 7026 以后法克削弱打造的最亲民难 5 通关阵容：玛尔斯大招养全队攻击力 + 奥术师护甲充能硬顶，火枪/飞机双炮台安全输出，朗戈稳血兜底，31 分钟轻松 1 命过难 5 解锁疯魔模式！",
+      squad: [
+        {
+          slug: "mars", role: "护甲核心 + 加攻前排", isAuthor: true,
+          totalDmg: "540,000 (17.3%)", bossDmg: "65,000 (8.2%)", healing: "28,000", kd: "620 / 0",
+          souvenirs: ["item_dark_carnival_relic_colosseum"],
+          items: ["item_dc_arcanists_armor", "item_crimson_guard", "item_shivas_guard"],
+          augments: "竞技场加攻 + 奥术师护甲充能宝石，硬顶木偶王真身爆发"
+        },
+        {
+          slug: "sniper", role: "超远炮台主C",
+          totalDmg: "1,290,000 (41.3%)", bossDmg: "410,000 (51.9%)", healing: "14,000", kd: "980 / 0",
+          souvenirs: ["item_dark_carnival_relic_gatling_core"],
+          items: ["item_greater_crit", "item_dc_ballista", "item_satanic", "item_mjollnir"],
+          augments: "站在安全边缘白嫖玛尔斯加攻，稳定融化木偶王两阶段"
+        },
+        {
+          slug: "gyrocopter", role: "清杂副C炮台",
+          totalDmg: "920,000 (29.5%)", bossDmg: "245,000 (31.0%)", healing: "22,000", kd: "890 / 0",
+          souvenirs: ["item_dark_carnival_relic_spread_shooter"],
+          items: ["item_dc_vindicators_axe", "item_satanic", "item_greater_crit", "item_wind_waker"],
+          augments: "复仇者之斧+高射火炮清场极快，风杖躲滚轮零失误"
+        },
+        {
+          slug: "largo", role: "核心奶妈辅助",
+          totalDmg: "370,000 (11.9%)", bossDmg: "70,000 (8.9%)", healing: "118,000", kd: "310 / 0",
+          souvenirs: ["item_dark_carnival_relic_frogling_flippers"],
+          items: ["item_ultimate_scepter", "item_dc_boots_of_bearing", "item_wind_waker"],
+          augments: "全队续航+移速光环，轻松 0 阵亡拿宇宙之王套装"
+        }
+      ]
+    }
+  ];
+
+  function openLeaderboardReport(runId) {
+    const run = LEADERBOARD_RUNS.find((r) => r.id === runId);
+    if (!run || !$("lb-report-backdrop")) return;
+    const ITEM_LOOKUP = {};
+    (DATA?.shop_matrix?.items || []).forEach((it) => { ITEM_LOOKUP[it.id] = it; });
+    Object.entries(DATA?.shop_matrix?.comp_meta || {}).forEach(([k, v]) => {
+      if (!ITEM_LOOKUP[k]) ITEM_LOOKUP[k] = { id: k, cn: v.cn, icon: v.icon, cost: v.cost };
+    });
+
+    let activeSlot = 0;
+    function renderModal() {
+      const m = run.squad[activeSlot] || run.squad[0];
+      const h = HERO_MAP[m.slug] || { cn: m.slug, en: m.slug, icon: "" };
+      $("lb-report-title").textContent = `🏆 ${run.diffLabel} · ${run.title}`;
+      $("lb-report-body").innerHTML = `
+        <div class="lbr-meta">
+          <span class="badge b-new">${esc(run.diffLabel)}</span>
+          <span class="badge b-act2">👑 ${esc(run.boss)} · ${esc(run.bossTimeStr)}</span>
+          <span class="badge b-chg">⏱️ 总用时 ${esc(run.clearTimeStr)}</span>
+          <span class="lbr-src">${esc(run.author)} · ${esc(run.matchId)} · ${esc(run.date)}</span>
+        </div>
+        <p class="lbr-summary">${esc(run.summary)}</p>
+
+        <div class="lbr-tabs">
+          ${run.squad.map((p, idx) => {
+            const ph = HERO_MAP[p.slug] || { cn: p.slug, icon: "" };
+            return `<button class="lbr-tab ${idx === activeSlot ? "active" : ""}" data-lbr-slot="${idx}">
+              ${ph.icon ? `<img src="${imgUrl(ph.icon)}" alt="${esc(ph.cn)}" />` : ""}
+              <div>
+                <strong>${esc(ph.cn)}</strong>
+                <span>${esc(p.role)}</span>
+              </div>
+            </button>`;
+          }).join("")}
+        </div>
+
+        <div class="lbr-player-card">
+          <div class="lbr-player-head">
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${h.icon ? `<img class="hh-dossier-avatar" style="width:78px;height:44px;" src="${imgUrl(h.icon)}" alt="${esc(h.cn)}" />` : ""}
+              <div>
+                <div style="font-size:17px;font-weight:900;color:var(--ink);">${esc(h.cn)} <span style="font-size:12.5px;color:var(--hot);font-weight:700;">· ${esc(m.role)}</span></div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">击杀 / 阵亡：<strong>${esc(m.kd)}</strong></div>
+              </div>
+            </div>
+            <button class="btn-ghost cb-sm-btn" id="lbr-jump-hero">🧙 查 ${esc(h.cn)} 全部装备与纪念品 →</button>
+          </div>
+
+          <div class="lbr-stats-grid">
+            <div class="lbr-stat"><span>全场总伤害</span><strong>${esc(m.totalDmg)}</strong></div>
+            <div class="lbr-stat"><span>Boss 伤害</span><strong style="color:var(--hot);">${esc(m.bossDmg)}</strong></div>
+            <div class="lbr-stat"><span>治疗量</span><strong style="color:var(--green);">${esc(m.healing)}</strong></div>
+          </div>
+
+          <div>
+            <div class="hh-subhead" style="margin-top:0;">✧ 核心纪念品</div>
+            <div class="lbr-chip-row">
+              ${(m.souvenirs || []).map((rid) => {
+                const r = ENTRY_MAP[rid];
+                return `<span class="lbr-chip is-relic">
+                  ${r?.icon ? `<img src="${imgUrl(r.icon)}" alt="" />` : ""}
+                  <span>${esc(r?.title || rid)}</span>
+                </span>`;
+              }).join("")}
+            </div>
+          </div>
+
+          <div>
+            <div class="hh-subhead is-blue" style="margin-top:0;">🛒 关键成型装备与古董</div>
+            <div class="lbr-chip-row">
+              ${(m.items || []).map((iid) => {
+                const it = ITEM_LOOKUP[iid] || ENTRY_MAP[iid];
+                return `<span class="lbr-chip">
+                  ${it?.icon ? `<img src="${imgUrl(it.icon)}" alt="" />` : ""}
+                  <span>${esc(it?.cn || it?.title || iid)}</span>
+                </span>`;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="lbr-aug-box">
+            <strong>💎 核心宝石与强化思路：</strong>${esc(m.augments)}
+          </div>
+        </div>
+      `;
+
+      $("lb-report-body").querySelectorAll("[data-lbr-slot]").forEach((b) => {
+        b.addEventListener("click", () => {
+          activeSlot = parseInt(b.dataset.lbrSlot, 10);
+          renderModal();
+        });
+      });
+      if ($("lbr-jump-hero")) {
+        $("lbr-jump-hero").addEventListener("click", () => {
+          $("lb-report-backdrop").classList.remove("open");
+          if (window.__openHeroHub) window.__openHeroHub(m.slug);
+        });
+      }
+    }
+
+    renderModal();
+    $("lb-report-backdrop").classList.add("open");
+  }
+
+  function initLeaderboard() {
+    if (!$("lb-podium") || !$("lb-table-wrap") || !DATA) return;
+
+    const ITEM_LOOKUP = {};
+    (DATA.shop_matrix?.items || []).forEach((it) => { ITEM_LOOKUP[it.id] = it; });
+
+    const lbState = { bracket: "all", metric: "diff", hero: "" };
+
+    const BRACKETS = [
+      { key: "all", label: "全部核验战报" },
+      { key: "i20", label: "🏔️ 疯魔 20+ (难25)" },
+      { key: "i15", label: "🔥 疯魔 15–19 (难20–24)" },
+      { key: "i6",  label: "⚡ 疯魔 6–14" },
+      { key: "d5",  label: "👑 难度 5 木偶王" },
+    ];
+    const METRICS = [
+      { key: "diff", label: "🏔️ 最高难度" },
+      { key: "boss", label: "⚡ 木偶王速杀" },
+      { key: "time", label: "⏱️ 最快通关" },
+      { key: "dmg",  label: "💥 最高全队伤害" },
+    ];
+
+    function metricDisplay(r) {
+      if (lbState.metric === "boss") return { main: r.bossTimeStr, sub: r.diffLabel };
+      if (lbState.metric === "time") return { main: r.clearTimeStr, sub: r.diffLabel };
+      if (lbState.metric === "dmg")  return { main: `${r.totalDmgM.toFixed(2)}M`, sub: r.diffLabel };
+      return { main: `难度 ${r.difficulty}`, sub: r.insanity ? `疯魔 ${r.insanity} · Boss ${r.bossTimeStr}` : `木偶王 · Boss ${r.bossTimeStr}` };
+    }
+
+    function getSortedRuns() {
+      let list = LEADERBOARD_RUNS.filter((r) => {
+        if (lbState.bracket !== "all" && r.bracket !== lbState.bracket) return false;
+        if (lbState.hero && !r.squad.some((p) => p.slug === lbState.hero)) return false;
+        return true;
+      });
+      if (lbState.metric === "boss") list.sort((a, b) => a.bossTimeSec - b.bossTimeSec);
+      else if (lbState.metric === "time") list.sort((a, b) => a.clearTimeSec - b.clearTimeSec);
+      else if (lbState.metric === "dmg") list.sort((a, b) => b.totalDmgM - a.totalDmgM);
+      else list.sort((a, b) => (b.difficulty - a.difficulty) || (a.bossTimeSec - b.bossTimeSec));
+      return list;
+    }
+
+    function renderLB() {
+      if ($("lb-count-pill")) $("lb-count-pill").textContent = `已收录 ${LEADERBOARD_RUNS.length} 场核心核验战报`;
+
+      const heroOpts = [...new Set(LEADERBOARD_RUNS.flatMap((r) => r.squad.map((p) => p.slug)))]
+        .map((s) => HERO_MAP[s]).filter(Boolean);
+
+      $("lb-filter-rows").innerHTML = `
+        <div class="lb-frow">
+          <span class="tl-ctrl-lbl">难度段位：</span>
+          ${BRACKETS.map((b) => `<button class="hh-qfilter ${lbState.bracket === b.key ? "active" : ""}" data-lb-br="${b.key}">${b.label}</button>`).join("")}
+        </div>
+        <div class="lb-frow">
+          <span class="tl-ctrl-lbl">榜单维度：</span>
+          ${METRICS.map((m) => `<button class="hh-qfilter ${lbState.metric === m.key ? "active" : ""}" data-lb-m="${m.key}">${m.label}</button>`).join("")}
+          <select id="lb-hero-sel" class="sel" style="margin-left:auto;min-width:165px;">
+            <option value="">按上榜英雄筛选（全部）</option>
+            ${heroOpts.map((h) => `<option value="${esc(h.slug)}" ${lbState.hero === h.slug ? "selected" : ""}>${esc(h.cn)} (${esc(h.en)})</option>`).join("")}
+          </select>
+        </div>`;
+
+      $("lb-filter-rows").querySelectorAll("[data-lb-br]").forEach((b) => {
+        b.addEventListener("click", () => { lbState.bracket = b.dataset.lbBr; renderLB(); });
+      });
+      $("lb-filter-rows").querySelectorAll("[data-lb-m]").forEach((b) => {
+        b.addEventListener("click", () => { lbState.metric = b.dataset.lbM; renderLB(); });
+      });
+      if ($("lb-hero-sel")) {
+        $("lb-hero-sel").addEventListener("change", () => { lbState.hero = $("lb-hero-sel").value; renderLB(); });
+      }
+
+      const runs = getSortedRuns();
+      if (!runs.length) {
+        $("lb-podium").innerHTML = `<div class="hh-empty">当前筛选条件下暂无战报，点击右上角「提交你的胜局战报」抢占榜一！</div>`;
+        $("lb-table-wrap").innerHTML = "";
+        return;
+      }
+
+      // Olympic 2 - 1 - 3 Podium
+      const top3 = runs.slice(0, 3);
+      const podiumOrder = top3.length === 3
+        ? [{ run: top3[1], rank: 2 }, { run: top3[0], rank: 1 }, { run: top3[2], rank: 3 }]
+        : top3.map((r, i) => ({ run: r, rank: i + 1 }));
+
+      $("lb-podium").innerHTML = `
+        <div class="lb-podium-grid">
+          ${podiumOrder.map(({ run, rank }) => {
+            const md = metricDisplay(run);
+            const medal = rank === 1 ? "👑 #1" : (rank === 2 ? "🥈 #2" : "🥉 #3");
+            const coreIcons = [...new Set(run.squad.flatMap((p) => p.items.slice(0, 2)))].slice(0, 6);
+            return `
+              <article class="lb-pod-card rank-${rank}" data-lb-open="${esc(run.id)}">
+                <div class="lb-pod-head">
+                  <span class="lb-rank-pill rank-${rank}">${medal}</span>
+                  <span class="lb-pod-date">${esc(run.date)}</span>
+                </div>
+                <div class="lb-pod-metric">
+                  <strong>${esc(md.main)}</strong>
+                  <span>${esc(md.sub)}</span>
+                </div>
+                <div class="lb-pod-squad">
+                  ${run.squad.map((p) => {
+                    const ph = HERO_MAP[p.slug] || { cn: p.slug, icon: "" };
+                    return `<div class="lb-sq-tile">
+                      ${ph.icon ? `<img src="${imgUrl(ph.icon)}" alt="${esc(ph.cn)}" />` : ""}
+                      <span>${esc(ph.cn)}</span>
+                    </div>`;
+                  }).join("")}
+                </div>
+                <div class="lb-pod-title">${esc(run.title)}</div>
+                <div class="lb-pod-author">${esc(run.author)} · 总用时 ${esc(run.clearTimeStr)}</div>
+                <div class="lb-pod-tags">
+                  ${run.tags.map((t) => `<span class="lb-tag">${esc(t)}</span>`).join("")}
+                </div>
+                <div class="lb-pod-icons">
+                  ${coreIcons.map((iid) => {
+                    const it = ITEM_LOOKUP[iid] || ENTRY_MAP[iid];
+                    return it?.icon ? `<img src="${imgUrl(it.icon)}" alt="${esc(it.cn || it.title)}" title="${esc(it.cn || it.title)}" />` : "";
+                  }).join("")}
+                </div>
+                <div class="lb-pod-foot">
+                  <span class="lb-pod-src">${esc(run.source)}</span>
+                  <span class="lb-report-cta">4人战报复盘 →</span>
+                </div>
+              </article>`;
+          }).join("")}
+        </div>`;
+
+      // Dense Ranked Table
+      $("lb-table-wrap").innerHTML = `
+        <div class="lb-table-card">
+          <div class="lb-table-head">
+            <h3>📋 全部核验冲层榜单（点击任意行展开 4 人完整装备与纪念品）</h3>
+            <span style="font-size:12px;color:var(--dim);">共 ${runs.length} 场战报</span>
+          </div>
+          <div class="lb-table-scroll">
+            <table class="lb-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>4 人阵容</th>
+                  <th>难度 / 层数</th>
+                  <th>木偶王用时</th>
+                  <th>总用时</th>
+                  <th>核心体系与战报亮点</th>
+                  <th>车队 / 复盘</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${runs.map((r, i) => `
+                  <tr data-lb-open="${esc(r.id)}">
+                    <td><span class="lb-rank-num rank-${i + 1}">#${i + 1}</span></td>
+                    <td>
+                      <div class="lb-tbl-squad">
+                        ${r.squad.map((p) => {
+                          const ph = HERO_MAP[p.slug] || { cn: p.slug, icon: "" };
+                          return ph.icon ? `<img src="${imgUrl(ph.icon)}" alt="${esc(ph.cn)}" title="${esc(ph.cn)} (${esc(p.role)})" />` : "";
+                        }).join("")}
+                      </div>
+                      <div class="lb-tbl-names">${r.squad.map((p) => esc(HERO_MAP[p.slug]?.cn || p.slug)).join(" · ")}</div>
+                    </td>
+                    <td><strong style="color:var(--hot);">${esc(r.diffLabel)}</strong></td>
+                    <td><strong style="color:var(--green);">${esc(r.bossTimeStr)}</strong></td>
+                    <td>${esc(r.clearTimeStr)}</td>
+                    <td>
+                      <div style="font-weight:700;color:var(--ink);">${esc(r.title)}</div>
+                      <div style="font-size:11.5px;color:var(--dim);margin-top:2px;">${r.tags.join(" · ")}</div>
+                    </td>
+                    <td>
+                      <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">${esc(r.author)}</div>
+                      <button class="hh-mini-btn" type="button">查看 4 人复盘 →</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+
+      document.querySelectorAll("#leaderboard [data-lb-open]").forEach((el) => {
+        el.addEventListener("click", () => openLeaderboardReport(el.dataset.lbOpen));
+      });
+    }
+
+    // Bind report & submit modals
+    if ($("close-lb-report")) $("close-lb-report").addEventListener("click", () => $("lb-report-backdrop").classList.remove("open"));
+    if ($("lb-report-backdrop")) $("lb-report-backdrop").addEventListener("click", (ev) => {
+      if (ev.target === $("lb-report-backdrop")) $("lb-report-backdrop").classList.remove("open");
+    });
+    if ($("open-lb-submit")) $("open-lb-submit").addEventListener("click", () => $("lb-submit-backdrop").classList.add("open"));
+    if ($("close-lb-submit")) $("close-lb-submit").addEventListener("click", () => $("lb-submit-backdrop").classList.remove("open"));
+    if ($("lb-submit-backdrop")) $("lb-submit-backdrop").addEventListener("click", (ev) => {
+      if (ev.target === $("lb-submit-backdrop")) $("lb-submit-backdrop").classList.remove("open");
+    });
+
+    function buildSubmitText() {
+      const mid = ($("lbs-match")?.value || "").trim() || "待补充";
+      const diff = $("lbs-diff")?.value || "难度 6+";
+      const boss = $("lbs-boss")?.value || "科里奥克奇";
+      const tm = ($("lbs-time")?.value || "").trim() || "待补充";
+      const heroes = ($("lbs-heroes")?.value || "").trim() || "待补充";
+      const notes = ($("lbs-notes")?.value || "").trim() || "待补充";
+      return `【迷幻奇境排行榜投稿】\n• 比赛编号：${mid}\n• 通关难度：${diff}\n• 终局Boss：${boss}\n• 通关用时：${tm}\n• 4人阵容：${heroes}\n• 车队与亮点：${notes}\n• 投稿来源：https://dota2midway.site/#/leaderboard`;
+    }
+
+    if ($("lbs-copy-btn")) {
+      $("lbs-copy-btn").addEventListener("click", async () => {
+        const txt = buildSubmitText();
+        try {
+          await navigator.clipboard.writeText(txt);
+          $("lbs-copy-btn").textContent = "已复制战报，可发群里审核 ✓";
+          setTimeout(() => { $("lbs-copy-btn").textContent = "📋 复制战报发微信群 / KOOK"; }, 2200);
+        } catch {
+          window.prompt("复制投稿战报：", txt);
+        }
+      });
+    }
+    if ($("lbs-gh-btn")) {
+      $("lbs-gh-btn").addEventListener("click", () => {
+        const diff = $("lbs-diff")?.value || "高难";
+        const mid = ($("lbs-match")?.value || "").trim();
+        const title = encodeURIComponent(`[排行榜投稿] ${diff} ${mid ? `Match ${mid}` : ""}`.trim());
+        const body = encodeURIComponent(buildSubmitText());
+        window.open(`https://github.com/bigfatpenguinQ/M2/issues/new?title=${title}&body=${body}`, "_blank", "noopener");
+      });
+    }
+
+    renderLB();
+  }
+
+  // =========================================================================
+  // Home View Widgets (Top-3 Hall of Fame Preview + 31-Hero Quick Strip)
+  // =========================================================================
+  function initHomeWidgets() {
+    if ($("home-lb-preview")) {
+      const top3 = [LEADERBOARD_RUNS[0], LEADERBOARD_RUNS[2], LEADERBOARD_RUNS[3]];
+      $("home-lb-preview").innerHTML = `
+        <div class="home-lb-grid">
+          ${top3.map((r, i) => `
+            <article class="home-lb-card" data-home-lb="${esc(r.id)}">
+              <div class="home-lb-top">
+                <span class="lb-rank-pill rank-${i + 1}">${i === 0 ? "👑 最高纪录" : (i === 1 ? "⚡ 37秒速杀" : "🛡️ 国服双盾最高")}</span>
+                <span class="home-lb-diff">${esc(r.diffLabel)}</span>
+              </div>
+              <div class="home-lb-title">${esc(r.title)}</div>
+              <div class="home-lb-squad">
+                ${r.squad.map((p) => {
+                  const ph = HERO_MAP[p.slug] || { cn: p.slug, icon: "" };
+                  return `<div class="home-lb-hero">
+                    ${ph.icon ? `<img src="${imgUrl(ph.icon)}" alt="${esc(ph.cn)}" loading="lazy" />` : ""}
+                    <span>${esc(ph.cn)}</span>
+                  </div>`;
+                }).join("")}
+              </div>
+              <div class="home-lb-foot">
+                <span>${esc(r.author)} · Boss ${esc(r.bossTimeStr)}</span>
+                <span style="color:var(--hot);font-weight:700;">看 4 人出装 →</span>
+              </div>
+            </article>`).join("")}
+        </div>`;
+
+      $("home-lb-preview").querySelectorAll("[data-home-lb]").forEach((card) => {
+        card.addEventListener("click", () => openLeaderboardReport(card.dataset.homeLb));
+      });
+    }
+
+    if ($("home-hero-strip") && DATA) {
+      $("home-hero-strip").innerHTML = `
+        <div class="hh-hero-grid">
+          ${DATA.heroes.map((h) => {
+            const tagHtml = h.tag === "NEW"
+              ? `<span class="hh-tile-tag is-new">NEW</span>`
+              : (h.tag === "ACT2" ? `<span class="hh-tile-tag is-act2">2幕</span>` : "");
+            return `
+              <button class="hh-hero-tile" data-home-hero="${esc(h.slug)}" title="点击查看 ${esc(h.cn)} 全部装备、古董与纪念品">
+                ${tagHtml}
+                <img src="${imgUrl(h.icon)}" alt="${esc(h.cn)}" loading="lazy" decoding="async" />
+                <span class="hh-hero-tile-name">${esc(h.cn)}</span>
+              </button>`;
+          }).join("")}
+        </div>`;
+
+      $("home-hero-strip").querySelectorAll("[data-home-hero]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (window.__openHeroHub) window.__openHeroHub(btn.dataset.homeHero);
+        });
+      });
+    }
+  }
+
+  // =========================================================================
+  // Spotlight Quick Search Modal (Shortcut: / or Cmd+K)
+  // =========================================================================
+  function initQuickSearch() {
+    const backdrop = $("quick-search-backdrop");
+    const input = $("qs-input");
+    const resWrap = $("qs-results");
+    if (!backdrop || !input || !resWrap || !DATA) return;
+
+    let activeIdx = 0;
+    let currentHits = [];
+
+    function openQS() {
+      backdrop.classList.add("open");
+      input.value = "";
+      renderQS("");
+      setTimeout(() => input.focus(), 30);
+    }
+    function closeQS() {
+      backdrop.classList.remove("open");
+    }
+
+    function executeHit(hit) {
+      closeQS();
+      if (!hit) return;
+      if (hit.type === "hero") {
+        if (window.__openHeroHub) window.__openHeroHub(hit.id);
+      } else if (hit.type === "item") {
+        if (window.__openShopMatrixItem) window.__openShopMatrixItem(hit.id);
+      } else if (hit.type === "entry") {
+        state.category = hit.cat || "";
+        state.hero = "";
+        state.q = "";
+        state.entryId = hit.id;
+        state.page = 1;
+        navigateTo("catalog");
+        render();
+      }
+    }
+
+    function renderQS(rawQ) {
+      const q = rawQ.trim().toLowerCase();
+      const hits = [];
+      if (!q) {
+        // Default popular suggestions
+        ["arc_warden", "mars", "snapfire", "legion_commander", "marci", "dazzle", "invoker"].forEach((slug) => {
+          const h = HERO_MAP[slug];
+          if (h) hits.push({ type: "hero", id: h.slug, title: h.cn, sub: `${h.en} · ${(h.shop_items || []).length}大件 / ${(h.shop_antiques || []).length}古董 / ${h.total_relics}纪念品`, icon: h.icon, tag: "英雄速查" });
+        });
+        ["item_dc_arcanists_armor", "item_mage_slayer", "item_dc_vindicators_axe", "item_wind_waker"].forEach((iid) => {
+          const it = (DATA.shop_matrix?.items || []).find((x) => x.id === iid);
+          if (it) hits.push({ type: "item", id: it.id, title: it.cn, sub: `${it.en} · ${it.cost ? it.cost + "g" : "装备池反查"}`, icon: it.icon, tag: "装备反查" });
+        });
+      } else {
+        DATA.heroes.forEach((h) => {
+          const hay = [h.cn, h.en, h.slug, ...(SHARED_HERO_ALIASES[h.slug] || [])].join(" ").toLowerCase();
+          if (hay.includes(q)) {
+            hits.push({ type: "hero", id: h.slug, title: h.cn, sub: `${h.en} · 点开看全部装备与纪念品`, icon: h.icon, tag: "英雄速查" });
+          }
+        });
+        (DATA.shop_matrix?.items || []).forEach((it) => {
+          const hay = `${it.cn} ${it.en} ${it.id}`.toLowerCase();
+          if (hay.includes(q)) {
+            hits.push({ type: "item", id: it.id, title: it.cn, sub: `${it.en}${it.cost ? ` · ${it.cost.toLocaleString()}g` : ""}`, icon: it.icon, tag: "商店装备" });
+          }
+        });
+        DATA.entries.forEach((e) => {
+          if (hits.length >= 28) return;
+          if (e.category === "relic" || e.category === "antique" || e.category === "hero") {
+            if ((e.title + " " + e.en + " " + e.id).toLowerCase().includes(q)) {
+              hits.push({ type: "entry", id: e.id, cat: e.category, title: e.title, sub: `${CAT_META[e.category]?.label || e.category} · ${e.en || ""}`, icon: e.icon, tag: CAT_META[e.category]?.label || "图鉴" });
+            }
+          }
+        });
+      }
+
+      currentHits = hits.slice(0, 18);
+      activeIdx = 0;
+
+      if (!currentHits.length) {
+        resWrap.innerHTML = `<div class="hh-empty">没找到匹配「${esc(rawQ)}」的英雄、装备或纪念品</div>`;
+        return;
+      }
+
+      resWrap.innerHTML = currentHits.map((h, i) => `
+        <button class="qs-row ${i === 0 ? "active" : ""}" data-qs-idx="${i}">
+          ${h.icon ? `<img class="qs-ico ${h.type === "hero" ? "is-hero" : ""}" src="${imgUrl(h.icon)}" alt="" />` : `<span class="qs-ico-ph">✦</span>`}
+          <div class="qs-main">
+            <strong>${esc(h.title)}</strong>
+            <span>${esc(h.sub)}</span>
+          </div>
+          <span class="qs-tag">${esc(h.tag)}</span>
+        </button>`).join("");
+
+      resWrap.querySelectorAll("[data-qs-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => executeHit(currentHits[parseInt(btn.dataset.qsIdx, 10)]));
+      });
+    }
+
+    if ($("open-quick-search")) $("open-quick-search").addEventListener("click", openQS);
+    if ($("stage-open-search")) $("stage-open-search").addEventListener("click", openQS);
+    if ($("close-quick-search")) $("close-quick-search").addEventListener("click", closeQS);
+    backdrop.addEventListener("click", (ev) => { if (ev.target === backdrop) closeQS(); });
+
+    input.addEventListener("input", () => renderQS(input.value));
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        if (currentHits.length) {
+          activeIdx = (activeIdx + 1) % currentHits.length;
+          resWrap.querySelectorAll(".qs-row").forEach((r, i) => r.classList.toggle("active", i === activeIdx));
+          resWrap.querySelector(".qs-row.active")?.scrollIntoView({ block: "nearest" });
+        }
+      } else if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        if (currentHits.length) {
+          activeIdx = (activeIdx - 1 + currentHits.length) % currentHits.length;
+          resWrap.querySelectorAll(".qs-row").forEach((r, i) => r.classList.toggle("active", i === activeIdx));
+          resWrap.querySelector(".qs-row.active")?.scrollIntoView({ block: "nearest" });
+        }
+      } else if (ev.key === "Enter") {
+        ev.preventDefault();
+        executeHit(currentHits[activeIdx]);
+      }
+    });
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        closeQS();
+        if ($("lb-report-backdrop")) $("lb-report-backdrop").classList.remove("open");
+        if ($("lb-submit-backdrop")) $("lb-submit-backdrop").classList.remove("open");
+        return;
+      }
+      const tag = (document.activeElement?.tagName || "").toLowerCase();
+      const inInput = tag === "input" || tag === "textarea" || tag === "select";
+      if ((ev.key === "/" && !inInput) || ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k")) {
+        ev.preventDefault();
+        openQS();
+      }
+    });
   }
 
   init().catch((err) => { $("result-meta").textContent = "加载 catalog.json 失败：" + err.message; });
