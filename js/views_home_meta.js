@@ -194,6 +194,124 @@
         margin-top: 2px;
       }
 
+      /* 100k Replay-Verified Database Auto-Growth Progress Bar */
+      .hm-100k-card {
+        padding: 12px 15px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(135deg, rgba(36, 24, 52, 0.9), rgba(14, 9, 24, 0.95));
+        border: 1px solid rgba(229, 193, 107, 0.34);
+        box-shadow: inset 0 1px 0 rgba(247, 220, 148, 0.14), 0 6px 20px rgba(4, 2, 10, 0.35);
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .hm-100k-card.is-meta {
+        margin-bottom: 16px;
+      }
+      .hm-100k-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .hm-100k-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-display);
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--gold-bright);
+      }
+      .hm-100k-counter {
+        font-size: 12.5px;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+      }
+      .hm-100k-track {
+        position: relative;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(229, 193, 107, 0.18);
+        overflow: hidden;
+      }
+      .hm-100k-fill {
+        position: relative;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #b8861e 0%, #e5c16b 55%, #fff0b8 100%);
+        box-shadow: 0 0 14px rgba(247, 220, 148, 0.65), 0 0 4px rgba(255, 240, 184, 0.9);
+        transition: width 0.5s ease;
+      }
+      .hm-100k-pills {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .hm-100k-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(229, 193, 107, 0.2);
+        color: var(--text-dim);
+        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+      }
+      a.hm-100k-pill:hover {
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.14);
+        color: var(--text);
+      }
+      .hm-100k-pill.is-gold {
+        border-color: rgba(229, 193, 107, 0.42);
+        background: rgba(229, 193, 107, 0.1);
+        color: var(--gold-bright);
+      }
+      .hm-100k-pill.is-emerald {
+        border-color: rgba(52, 211, 153, 0.38);
+        background: rgba(16, 185, 129, 0.1);
+        color: var(--emerald);
+      }
+      .hm-100k-pill.is-crimson {
+        border-color: rgba(255, 92, 112, 0.4);
+        background: rgba(255, 92, 112, 0.1);
+        color: #ff94a2;
+      }
+      .mt-wr-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .mt-wr-pill.hm-wr-high {
+        background: rgba(16, 185, 129, 0.16);
+        border: 1px solid rgba(52, 211, 153, 0.46);
+        color: var(--emerald);
+      }
+      .mt-wr-pill.hm-wr-mid {
+        background: rgba(229, 193, 107, 0.16);
+        border: 1px solid rgba(247, 220, 148, 0.48);
+        color: var(--gold-bright);
+      }
+      .mt-wr-pill.hm-wr-low {
+        background: rgba(255, 92, 112, 0.15);
+        border: 1px solid rgba(255, 92, 112, 0.48);
+        color: #ff8a9a;
+      }
+
       /* Home 31 Hero Portrait Showcase Grid */
       .hm-hero-grid {
         display: grid;
@@ -495,7 +613,17 @@
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(229, 193, 107, 0.28);
-        color: var(--emerald);
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      .mt-compare-wl-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 11.5px;
+        color: var(--text-dim);
         font-variant-numeric: tabular-nums;
       }
       .mt-compare-stats {
@@ -827,7 +955,7 @@
       }
       .mt-hero-row {
         display: grid;
-        grid-template-columns: 44px 190px 132px 118px 82px minmax(200px, 1fr) 136px;
+        grid-template-columns: 44px 182px 132px 118px 86px minmax(210px, 1fr) 128px;
         align-items: center;
         gap: 12px;
         padding: 10px 14px;
@@ -929,15 +1057,18 @@
         font-variant-numeric: tabular-nums;
         color: var(--emerald);
         margin-top: 2px;
-        line-height: 1;
+        line-height: 1.05;
       }
+      .mt-item-wr.hm-wr-high { color: var(--emerald); }
+      .mt-item-wr.hm-wr-mid  { color: var(--gold-bright); }
+      .mt-item-wr.hm-wr-low  { color: var(--crimson-bright); }
       .mt-item-pr {
-        font-size: 10px;
-        font-weight: 700;
+        font-size: 9.5px;
+        font-weight: 600;
         font-variant-numeric: tabular-nums;
-        color: var(--gold-bright);
-        margin-top: 2px;
-        line-height: 1;
+        color: var(--text-muted);
+        margin-top: 1px;
+        line-height: 1.05;
       }
       .mt-row-actions {
         display: flex;
@@ -1136,6 +1267,58 @@
     return 'hm-wr-low';
   }
 
+  function diffWrColorClass(wr) {
+    if (wr === null || wr === undefined || Number.isNaN(Number(wr))) return 'text-dim';
+    const n = Number(wr);
+    if (n >= 75) return 'hm-wr-high';
+    if (n >= 55) return 'hm-wr-mid';
+    return 'hm-wr-low';
+  }
+
+  function render100kProgressBar(meta, isMetaPage) {
+    const vp = (meta && meta.verified_progress) || null;
+    const bd = (meta && meta.by_difficulty) || null;
+    const d1 = (meta && meta.d1_counts) || null;
+    const totalMatches = Number((vp && vp.total_matches) ?? (bd && bd.total_matches) ?? (d1 && d1.verified_matches) ?? 1140);
+    const totalWins = Number((vp && vp.total_wins) ?? (bd && bd.total_wins) ?? (d1 && d1.verified_wins) ?? 888);
+    const totalLosses = Number((vp && vp.total_losses) ?? (bd && bd.total_losses) ?? (d1 && d1.verified_losses) ?? 252);
+    const target = Number((vp && vp.target) || 100000);
+    const progressPct = vp && vp.progress_pct !== undefined ? Number(vp.progress_pct) : Number(((totalMatches / target) * 100).toFixed(2));
+    const fillWidth = Math.max(1.6, Math.min(100, progressPct));
+    const high6 = Number((vp && vp.high_diff_6plus) ?? 539);
+    const high8 = Number((vp && vp.high_diff_8plus) ?? 74);
+    const high10 = Number((vp && vp.high_diff_10plus) ?? 42);
+    const lastHarvestAt = (vp && vp.last_harvest_at) || (meta && meta.updated_at) || null;
+    const clearRate = vp && vp.overall_clear_rate_pct !== undefined
+      ? Number(vp.overall_clear_rate_pct)
+      : (totalMatches > 0 ? Number(((totalWins / totalMatches) * 100).toFixed(1)) : 0);
+
+    return `
+      <div class="hm-100k-card${isMetaPage ? ' is-meta' : ''}">
+        <div class="hm-100k-head">
+          <div class="hm-100k-title">
+            <span class="hm-live-dot" aria-hidden="true"></span>
+            <span>10 万局录像实证数据库 · 24h 自动扩库进度条</span>
+          </div>
+          <div class="hm-100k-counter">
+            已实证定级 <strong class="text-gold-bright">${DC.fmtNum(totalMatches)}</strong> / ${DC.fmtNum(target)} 局 (<strong class="text-emerald">${progressPct.toFixed(2)}%</strong>)
+          </div>
+        </div>
+        <div class="hm-100k-track" role="progressbar" aria-valuenow="${progressPct.toFixed(2)}" aria-valuemin="0" aria-valuemax="100" aria-label="10万局录像实证数据库扩库进度">
+          <div class="hm-100k-fill" style="width:${fillWidth.toFixed(2)}%"></div>
+        </div>
+        <div class="hm-100k-pills">
+          <a href="#/meta?bucket=6-9" class="hm-100k-pill is-gold">难6+ ${DC.fmtNum(high6)}局</a>
+          <a href="#/meta?diff=8" class="hm-100k-pill is-gold">难8+ ${DC.fmtNum(high8)}局</a>
+          <a href="#/meta?bucket=10%2B" class="hm-100k-pill is-crimson">难10+ ${DC.fmtNum(high10)}局</a>
+          <span class="hm-100k-pill is-emerald">${DC.fmtNum(totalWins)}胜 / ${DC.fmtNum(totalLosses)}负 · 总胜率 ${clearRate.toFixed(1)}%</span>
+          <span class="hm-100k-pill">最近入库 ${lastHarvestAt ? DC.timeAgo(lastHarvestAt) : '同步中…'}</span>
+          <span class="hm-100k-pill">每 4 小时自动抓取</span>
+        </div>
+      </div>
+    `;
+  }
+
   function getHeroTopItems(slug) {
     const hm = DC.getHeroMeta(slug);
     if (hm && Array.isArray(hm.top_items) && hm.top_items.length) return hm.top_items;
@@ -1231,38 +1414,75 @@
       if (slug) bySlug[slug] = dh;
     });
 
+    const dsWrPrior = dataset && dataset.win_rate_pct !== undefined && dataset.win_rate_pct !== null
+      ? Number(dataset.win_rate_pct) / 100
+      : 0.7;
+
     const items = heroes.map((h, idx) => {
       const dh = bySlug[h.slug] || null;
-      const picks = dh ? Number(dh.picks || 0) : 0;
+      const games = dh ? Number(dh.games ?? dh.picks ?? 0) : 0;
+      const wins = dh ? Number(dh.wins ?? 0) : 0;
+      const losses = dh ? Number(dh.losses ?? Math.max(0, games - wins)) : 0;
+      const picks = dh ? Number(dh.picks ?? games) : 0;
       const pickRate = dh && dh.pick_rate_pct !== undefined ? Number(dh.pick_rate_pct) : 0;
+      const winRate = dh && dh.win_rate_pct !== undefined && dh.win_rate_pct !== null
+        ? Number(dh.win_rate_pct)
+        : (games > 0 ? Number(((wins / games) * 100).toFixed(1)) : null);
       const avgClear = dh ? Number(dh.avg_clear_sec || 0) : 0;
       const avgDeaths = dh && dh.avg_deaths !== undefined && dh.avg_deaths !== null ? Number(dh.avg_deaths) : null;
       const topItems = (dh && Array.isArray(dh.top_items)) ? dh.top_items : [];
+      const smoothedWr = games > 0 ? (wins + 5 * dsWrPrior) / (games + 5) : 0;
       return {
         hero: h,
         slug: h.slug,
         idx,
+        games,
+        wins,
+        losses,
         picks,
         pickRate,
+        winRate,
+        smoothedWr,
         avgClear,
         avgDeaths,
         topItems,
         roles: classifyHeroRoles(h),
+        score: 0,
         tier: 'C',
         tierCls: 'tier-badge-c',
         rank: idx + 1,
       };
     });
 
+    const activeItems = items.filter((x) => x.games > 0);
+    if (activeItems.length) {
+      const wrs = activeItems.map((x) => x.smoothedWr);
+      const minWr = Math.min(...wrs);
+      const maxWr = Math.max(...wrs);
+      const prs = activeItems.map((x) => Math.log10((x.pickRate || 0) + 1));
+      const minPr = Math.min(...prs);
+      const maxPr = Math.max(...prs);
+
+      items.forEach((x) => {
+        if (x.games <= 0) {
+          x.score = -1;
+          return;
+        }
+        const wrNorm = maxWr > minWr ? (x.smoothedWr - minWr) / (maxWr - minWr) : 0.5;
+        const prNorm = maxPr > minPr ? (Math.log10((x.pickRate || 0) + 1) - minPr) / (maxPr - minPr) : 0.5;
+        x.score = wrNorm * 0.55 + prNorm * 0.45;
+      });
+    }
+
     const sorted = items.slice().sort((a, b) => {
-      if (b.picks !== a.picks) return b.picks - a.picks;
-      if (b.pickRate !== a.pickRate) return b.pickRate - a.pickRate;
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.games !== a.games) return b.games - a.games;
       return (a.avgClear || 99999) - (b.avgClear || 99999);
     });
 
     sorted.forEach((item, rank) => {
       item.rank = rank + 1;
-      if (item.picks <= 0) {
+      if (item.games <= 0) {
         item.tier = '—';
         item.tierCls = 'tier-badge-c';
       } else if (rank < 4) {
@@ -1319,19 +1539,25 @@
     const meta = DC.meta;
     const gs = (meta && meta.global_stats) || null;
     const d1 = (meta && meta.d1_counts) || null;
+    const vp = (meta && meta.verified_progress) || null;
     const bd = (meta && meta.by_difficulty) || null;
     const buckets = (bd && bd.buckets) || {};
-    const countsByBucket = (bd && bd.counts_by_bucket) || {};
+    const countsByBucket = (vp && vp.counts_by_bucket) || (bd && bd.counts_by_bucket) || {};
+    const countsByDiff = (vp && vp.counts_by_diff) || (bd && bd.counts_by_diff) || {};
     const ver = (DC.data && DC.data.version) || '7030';
     const entryCount = (DC.data && DC.data.summary && DC.data.summary.total) || (DC.data && DC.data.entries ? DC.data.entries.length : 1187);
 
+    const vpTotal = Number((vp && vp.total_matches) ?? (bd && bd.total_matches) ?? (d1 && d1.verified_matches) ?? 1140);
+    const vpWins = Number((vp && vp.total_wins) ?? (bd && bd.total_wins) ?? (d1 && d1.verified_wins) ?? 888);
+    const vpLosses = Number((vp && vp.total_losses) ?? (bd && bd.total_losses) ?? (d1 && d1.verified_losses) ?? 252);
+    const vpDiffCount = Object.keys(countsByDiff).length || 18;
+    const vpMaxDiff = Number((vp && vp.max_difficulty) ?? (bd && bd.max_difficulty) ?? (d1 && d1.max_difficulty) ?? 21);
+
     const kpiMatches = gs ? DC.fmtCompact(gs.total_matches) : '859.5万';
     const kpiMatchesSub = gs ? `难1–难25混合 · 通关率 ${Number(gs.clear_rate).toFixed(1)}%` : '难1–难25混合';
-    const kpiVerified = d1 ? `${DC.fmtNum(d1.verified_runs)} 局` : '749 局';
-    const kpiVerifiedSub = d1
-      ? `最高难${d1.max_difficulty || 21} / 共 ${DC.fmtNum(d1.total_runs)} 局`
-      : '最高难21 / 共 2,542 局';
-    const kpiItems = d1 ? `${DC.fmtNum(d1.item_rows)} 条` : '11,121 条';
+    const kpiVerified = `${DC.fmtNum(vpTotal)} 局`;
+    const kpiVerifiedSub = `${DC.fmtNum(vpWins)}胜/${DC.fmtNum(vpLosses)}负 · 覆盖${vpDiffCount}个难度 · 最高难${vpMaxDiff}`;
+    const kpiItems = d1 ? `${DC.fmtNum(d1.item_rows)} 条` : '12,911 条';
     const kpiCatalog = `Client ${ver}`;
 
     // 31 Heroes filtered & sorted
@@ -1361,14 +1587,21 @@
     const top6HighDiff = b69 && Array.isArray(b69.heroes) && b69.heroes.length
       ? b69.heroes
           .slice()
-          .sort((a, b) => Number(b.picks || 0) - Number(a.picks || 0))
+          .sort((a, b) => Number(b.games ?? b.picks ?? 0) - Number(a.games ?? a.picks ?? 0))
           .slice(0, 6)
           .map((dh) => {
             const slug = dh.slug || DC.HERO_ID_TO_SLUG[Number(dh.hero_id)];
+            const games = Number(dh.games ?? dh.picks ?? 0);
+            const wins = Number(dh.wins ?? 0);
+            const losses = Number(dh.losses ?? Math.max(0, games - wins));
+            const winRate = dh.win_rate_pct !== undefined && dh.win_rate_pct !== null ? Number(dh.win_rate_pct) : null;
             return {
               slug,
               hero: DC.heroBySlug[slug],
-              picks: Number(dh.picks || 0),
+              games,
+              wins,
+              losses,
+              winRate,
               pickRate: Number(dh.pick_rate_pct || 0),
               avgClear: Number(dh.avg_clear_sec || 0),
             };
@@ -1377,7 +1610,10 @@
       : ranked.slice(0, 6).map((r) => ({
           slug: r.slug,
           hero: r.hero,
-          picks: 0,
+          games: 0,
+          wins: 0,
+          losses: 0,
+          winRate: null,
           pickRate: r.pr || 0,
           avgClear: r.avgDur || 0,
         }));
@@ -1386,10 +1622,10 @@
     const highDiffComps = b69 && Array.isArray(b69.top_comps) && b69.top_comps.length
       ? b69.top_comps.slice(0, 4)
       : [
-          { slugs: ['ursa', 'snapfire', 'mars', 'dawnbreaker'], run_count: 1, avg_clear_sec: 1925, fastest_sec: 1925 },
-          { slugs: ['sniper', 'ursa', 'shredder', 'techies'], run_count: 1, avg_clear_sec: 2116, fastest_sec: 2116 },
-          { slugs: ['legion_commander', 'snapfire', 'mars', 'marci'], run_count: 2, avg_clear_sec: 2740, fastest_sec: 2671 },
-          { slugs: ['mars', 'sniper', 'lina', 'oracle'], run_count: 1, avg_clear_sec: 2420, fastest_sec: 2420 },
+          { slugs: ['ursa', 'snapfire', 'mars', 'dawnbreaker'], games: 1, wins: 1, losses: 0, win_rate_pct: 100, run_count: 1, avg_clear_sec: 1925, fastest_sec: 1925 },
+          { slugs: ['sniper', 'ursa', 'shredder', 'techies'], games: 1, wins: 1, losses: 0, win_rate_pct: 100, run_count: 1, avg_clear_sec: 2116, fastest_sec: 2116 },
+          { slugs: ['legion_commander', 'snapfire', 'mars', 'marci'], games: 2, wins: 2, losses: 0, win_rate_pct: 100, run_count: 2, avg_clear_sec: 2740, fastest_sec: 2671 },
+          { slugs: ['mars', 'sniper', 'lina', 'oracle'], games: 1, wins: 1, losses: 0, win_rate_pct: 100, run_count: 1, avg_clear_sec: 2420, fastest_sec: 2420 },
         ];
 
     // Highlight 3: Fastest Speedrun
@@ -1413,7 +1649,7 @@
               <p class="hm-value-prop">
                 <span>Valve 客户端 ${DC.esc(ver)} 底层解包</span>
                 <span class="vp-sep">◆</span>
-                <span>按 难1–难21 录像精确分层统计</span>
+                <span>按 难1–难${vpMaxDiff} 录像精确分层 + 真胜率统计</span>
                 <span class="vp-sep">◆</span>
                 <span>免费开源无广 · 中英双语图鉴</span>
               </p>
@@ -1430,8 +1666,8 @@
                 <span class="text-emerald">${DC.esc(kpiMatchesSub)}</span>
               </div>
             </a>
-            <a href="#/leaderboard" class="kpi-card hm-kpi-card">
-              <span class="kpi-label">录像实证定级</span>
+            <a href="#/meta?bucket=verified_all" class="kpi-card hm-kpi-card">
+              <span class="kpi-label">录像实证定级（含胜负）</span>
               <span class="kpi-value">${DC.esc(kpiVerified)}</span>
               <div class="hm-kpi-sub-row">
                 <span class="text-cyan">${DC.esc(kpiVerifiedSub)}</span>
@@ -1452,6 +1688,9 @@
               </div>
             </a>
           </div>
+
+          <!-- 100k Replay-Verified Database 24h Auto-Growth Progress Bar -->
+          ${render100kProgressBar(meta, false)}
 
           <!-- Quick Dual Action Bar -->
           <form class="hm-action-bar" id="hm-quick-form" autocomplete="off">
@@ -1524,9 +1763,9 @@
                   <img class="hm-mini-vert" src="${DC.esc(r.hero.vert_icon || r.hero.icon)}" alt="${DC.esc(r.hero.cn)}" loading="lazy">
                   <div class="hm-top-hero-info">
                     <div class="hm-top-hero-name">${DC.nameHtml(r.hero)}</div>
-                    <div class="hm-top-hero-sub">${r.picks ? `${r.picks} 局通关 · 均时 ${DC.fmtTime(r.avgClear)}` : '录像实证同步中…'}</div>
+                    <div class="hm-top-hero-sub">${r.games ? `${r.games} 局 (${r.wins}胜/${r.losses}负) · 出场 ${r.pickRate.toFixed(1)}%` : '录像实证同步中…'}</div>
                   </div>
-                  <span class="hm-wr-val text-gold-bright">${r.pickRate ? `${r.pickRate.toFixed(1)}%` : '—'}</span>
+                  <span class="hm-wr-val ${r.games >= 3 && r.winRate !== null ? diffWrColorClass(r.winRate) : 'text-gold-bright'}">${r.games >= 3 && r.winRate !== null ? `${r.winRate.toFixed(1)}%胜` : (r.pickRate ? `${r.pickRate.toFixed(1)}%` : '—')}</span>
                 </a>
               `).join('')}
             </div>
@@ -1535,13 +1774,16 @@
           <!-- Card 2: 难6–难9 实战通关阵容 Top 4 -->
           <div class="hm-hl-card">
             <div class="hm-hl-head">
-              <h3 class="hm-hl-title">🤝 难6–难9 实战通关阵容 Top 4</h3>
+              <h3 class="hm-hl-title">🤝 难6–难9 实战阵容 Top 4</h3>
               <a href="#/comp" class="text-gold" style="font-size:12px;font-weight:600">配阵分析 →</a>
             </div>
             <div class="hm-comp-list">
               ${highDiffComps.map((c, i) => {
                 const slugs = (c.slugs || (c.hero_ids || []).map((id) => DC.HERO_ID_TO_SLUG[id])).filter((s) => DC.heroBySlug[s]);
-                const fastestSec = c.fastest_sec || c.avg_clear_sec || 0;
+                const games = Number(c.games ?? c.run_count ?? 1);
+                const wins = Number(c.wins ?? c.run_count ?? 0);
+                const losses = Number(c.losses ?? Math.max(0, games - wins));
+                const cwr = c.win_rate_pct !== undefined && c.win_rate_pct !== null ? Number(c.win_rate_pct) : null;
                 return `
                   <div class="hm-comp-card">
                     <div class="flex-between">
@@ -1552,10 +1794,10 @@
                           return `<a href="#/hero/${DC.esc(s)}" ${DC.tipAttrs('hero', s)}><img class="hm-comp-av" src="${DC.esc(h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy"></a>`;
                         }).join('')}
                       </div>
-                      <span class="hm-wr-val text-emerald">${DC.fmtTime(fastestSec)}</span>
+                      <span class="hm-wr-val ${cwr !== null ? diffWrColorClass(cwr) : 'text-emerald'}">${cwr !== null ? `${cwr.toFixed(0)}%胜` : DC.fmtTime(c.fastest_sec || c.avg_clear_sec)}</span>
                     </div>
                     <div class="flex-between" style="font-size:11.5px">
-                      <span class="text-muted tabular">难6–难9 · ${c.run_count || 1} 局实证 · 均时 ${DC.fmtTime(c.avg_clear_sec)}</span>
+                      <span class="text-muted tabular">难6–难9 · ${games}局 (${wins}胜/${losses}负)${c.avg_clear_sec ? ` · ${DC.fmtTime(c.avg_clear_sec)}` : ''}</span>
                       <button type="button" class="btn-ghost btn-xs" data-load-comp="${DC.esc(slugs.join(','))}">载入配阵 →</button>
                     </div>
                   </div>
@@ -1572,10 +1814,10 @@
             </div>
 
             <div class="hm-diff-jumps">
-              <a href="#/meta?bucket=1-3" class="hm-diff-jump-pill">难1–难3 <span class="text-muted">${countsByBucket['1-3'] || 181}局</span></a>
-              <a href="#/meta?bucket=4-5" class="hm-diff-jump-pill">难4–难5 <span class="text-muted">${countsByBucket['4-5'] || 316}局</span></a>
-              <a href="#/meta?bucket=6-9" class="hm-diff-jump-pill is-gold">难6–难9 <span>${countsByBucket['6-9'] || 245}局</span></a>
-              <a href="#/meta?bucket=10%2B" class="hm-diff-jump-pill is-crimson">难10+ <span>${countsByBucket['10+'] || 7}局</span></a>
+              <a href="#/meta?bucket=1-3" class="hm-diff-jump-pill">难1–难3 <span class="text-muted">${countsByBucket['1-3'] || 208}局</span></a>
+              <a href="#/meta?bucket=4-5" class="hm-diff-jump-pill">难4–难5 <span class="text-muted">${countsByBucket['4-5'] || 393}局</span></a>
+              <a href="#/meta?bucket=6-9" class="hm-diff-jump-pill is-gold">难6–难9 <span>${countsByBucket['6-9'] || 497}局</span></a>
+              <a href="#/meta?bucket=10%2B" class="hm-diff-jump-pill is-crimson">难10+ <span>${countsByBucket['10+'] || 42}局</span></a>
               <a href="#/meta?bucket=global_mixed" class="hm-diff-jump-pill is-amber">全服859万大盘 →</a>
             </div>
 
@@ -1862,6 +2104,13 @@
       return `<div class="empty-state" style="padding:36px">正在同步各难度录像实证数据…</div>`;
     }
 
+    const totalMatches = Number(ds.total_matches ?? ds.run_count ?? 0);
+    const totalWins = Number(ds.wins ?? ds.run_count ?? 0);
+    const totalLosses = Number(ds.losses ?? Math.max(0, totalMatches - totalWins));
+    const winRatePct = ds.win_rate_pct !== undefined && ds.win_rate_pct !== null
+      ? Number(ds.win_rate_pct)
+      : (totalMatches > 0 ? Number(((totalWins / totalMatches) * 100).toFixed(1)) : 0);
+
     const allDiffHeroes = computeDiffRankedHeroes(ds);
     const tierCounts = { 'S+': 0, 'S': 0, 'A': 0, 'B': 0, 'C': 0 };
     allDiffHeroes.forEach((r) => {
@@ -1881,15 +2130,22 @@
       return true;
     });
 
-    const sortKey = ['pr', 'picks', 'dur', 'deaths'].includes(metaState.sort) ? metaState.sort : 'pr';
-    if (sortKey === 'picks') {
-      list.sort((a, b) => b.picks - a.picks || b.pickRate - a.pickRate);
+    const sortKey = ['tier', 'wr', 'pr', 'dur'].includes(metaState.sort) ? metaState.sort : 'tier';
+    if (sortKey === 'wr') {
+      list.sort((a, b) => {
+        const aOk = a.games >= 3 ? 1 : 0;
+        const bOk = b.games >= 3 ? 1 : 0;
+        if (bOk !== aOk) return bOk - aOk;
+        if (aOk && bOk && (b.winRate || 0) !== (a.winRate || 0)) return (b.winRate || 0) - (a.winRate || 0);
+        if (b.games !== a.games) return b.games - a.games;
+        return (b.winRate || 0) - (a.winRate || 0);
+      });
+    } else if (sortKey === 'pr') {
+      list.sort((a, b) => b.pickRate - a.pickRate || b.games - a.games);
     } else if (sortKey === 'dur') {
       list.sort((a, b) => (a.avgClear || 99999) - (b.avgClear || 99999));
-    } else if (sortKey === 'deaths') {
-      list.sort((a, b) => (a.avgDeaths !== null ? a.avgDeaths : 999) - (b.avgDeaths !== null ? b.avgDeaths : 999));
     } else {
-      list.sort((a, b) => b.pickRate - a.pickRate || b.picks - a.picks);
+      list.sort((a, b) => a.rank - b.rank);
     }
 
     const maxPr = Math.max(15, ...allDiffHeroes.map((x) => x.pickRate || 0));
@@ -1901,46 +2157,46 @@
       <section class="mt-scope-banner is-verified">
         <div class="mt-scope-head">
           <div>
-            <div class="mt-scope-title">当前统计范围：${DC.esc(scopeLabel)} 录像实证通关数据（共 ${DC.fmtNum(ds.run_count)} 局）</div>
-            <p class="mt-scope-note">数据口径：逐局解包 Dota 2 官方录像 <code>m_nCustomGameDifficulty</code> 实证定级，仅统计该难度真实通关记录，绝不混入其他难度</p>
+            <div class="mt-scope-title">当前统计范围：${DC.esc(scopeLabel)} 录像实证胜负数据（共 ${DC.fmtNum(totalMatches)} 局 · ${DC.fmtNum(totalWins)}胜 / ${DC.fmtNum(totalLosses)}负）</div>
+            <p class="mt-scope-note">数据口径：逐局解包 Dota 2 官方录像 <code>m_nCustomGameDifficulty</code> 实证定级，完整收录本难度通关胜局与团灭败局以计算真实通关胜率，绝不混入其他难度</p>
           </div>
-          <a href="${DC.esc(lbLink)}" class="btn-gold btn-sm">去榜单看本难度全部战绩 →</a>
+          <a href="${DC.esc(lbLink)}" class="btn-gold btn-sm">去榜单看本难度通关战报 →</a>
         </div>
 
         <div class="mt-scope-kpis">
           <div class="mt-scope-kpi">
-            <span class="mt-scope-kpi-l">实证通关局数</span>
-            <span class="mt-scope-kpi-v text-emerald">${DC.fmtNum(ds.run_count)} 局</span>
-            <span class="mt-scope-kpi-sub">录像精确校验</span>
+            <span class="mt-scope-kpi-l">总实证局数</span>
+            <span class="mt-scope-kpi-v text-gold-bright">${DC.fmtNum(totalMatches)} 局</span>
+            <span class="mt-scope-kpi-sub">${DC.fmtNum(totalWins)}胜 / ${DC.fmtNum(totalLosses)}负</span>
+          </div>
+          <div class="mt-scope-kpi">
+            <span class="mt-scope-kpi-l">真实通关胜率</span>
+            <span class="mt-scope-kpi-v ${diffWrColorClass(winRatePct)}">${winRatePct.toFixed(1)}%</span>
+            <span class="mt-scope-kpi-sub">录像胜负实证计算</span>
           </div>
           <div class="mt-scope-kpi">
             <span class="mt-scope-kpi-l">平均通关耗时</span>
-            <span class="mt-scope-kpi-v">${DC.fmtTime(ds.avg_clear_sec)}</span>
-            <span class="mt-scope-kpi-sub">本难度均值</span>
+            <span class="mt-scope-kpi-v">${ds.avg_clear_sec ? DC.fmtTime(ds.avg_clear_sec) : '—'}</span>
+            <span class="mt-scope-kpi-sub">${!ds.avg_clear_sec && ds.avg_duration_sec ? `场均时长 ${DC.fmtTime(ds.avg_duration_sec)}` : '胜局通关均值'}</span>
           </div>
           <div class="mt-scope-kpi">
             <span class="mt-scope-kpi-l">最快通关纪录</span>
             <span class="mt-scope-kpi-v text-gold-bright">
-              ${ds.fastest_match_id
+              ${ds.fastest_match_id && ds.fastest_sec
                 ? `<a href="#/leaderboard?import=${DC.esc(ds.fastest_match_id)}" style="color:var(--gold-bright);text-decoration:underline">${DC.fmtTime(ds.fastest_sec)}</a>`
-                : DC.fmtTime(ds.fastest_sec)}
+                : (ds.fastest_sec ? DC.fmtTime(ds.fastest_sec) : '暂无胜局')}
             </span>
             <span class="mt-scope-kpi-sub">${ds.fastest_match_id ? `点击看 #${DC.esc(String(ds.fastest_match_id).slice(-5))}` : '本难度最速'}</span>
           </div>
           <div class="mt-scope-kpi">
-            <span class="mt-scope-kpi-l">场均团队死亡</span>
+            <span class="mt-scope-kpi-l">场均死亡</span>
             <span class="mt-scope-kpi-v text-crimson">${ds.avg_deaths !== undefined && ds.avg_deaths !== null ? Number(ds.avg_deaths).toFixed(1) : '—'}</span>
             <span class="mt-scope-kpi-sub">4人合计死亡</span>
           </div>
           <div class="mt-scope-kpi">
-            <span class="mt-scope-kpi-l">平均 Boss 伤 (真Boss白名单)</span>
+            <span class="mt-scope-kpi-l">平均真Boss伤</span>
             <span class="mt-scope-kpi-v text-cyan">${ds.avg_boss_dmg ? DC.fmtCompact(ds.avg_boss_dmg) : '—'}</span>
-            <span class="mt-scope-kpi-sub">仅计中/终局Boss</span>
-          </div>
-          <div class="mt-scope-kpi">
-            <span class="mt-scope-kpi-l">阿哈利姆击杀数</span>
-            <span class="mt-scope-kpi-v" style="color:#d8b4fe">${DC.fmtNum(ds.aghanim_count || 0)} 次</span>
-            <span class="mt-scope-kpi-sub">仅难6及以上触发</span>
+            <span class="mt-scope-kpi-sub">${ds.aghanim_count ? `含阿哈利姆 ${DC.fmtNum(ds.aghanim_count)} 次` : '仅计中/终局Boss'}</span>
           </div>
         </div>
       </section>
@@ -1950,8 +2206,8 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">DIFFICULTY-SPECIFIC ITEM META · TOP ${coreItems.length}</div>
-            <h2 class="section-title">${DC.esc(scopeLabel)} · 高频核心出装总览</h2>
-            <p class="section-sub">统计该难度每局 4 人通关阵容的真实成品装备出场率（>100% 表示单局常有多人出装）· 点击任意装备查看合成树与宝石规则</p>
+            <h2 class="section-title">${DC.esc(scopeLabel)} · 高频核心出装与真实胜率</h2>
+            <p class="section-sub">统计该难度每局 4 人阵容的真实成品装备出场率（>100% 表示单局常有多人出装）与真实胜率 · 点击任意装备查看合成树与宝石规则</p>
           </div>
         </div>
         ${coreItems.length ? `
@@ -1959,12 +2215,16 @@
             ${coreItems.map((ci) => {
               const it = DC.itemById[ci.key];
               if (!it) return '';
+              const cPicks = Number(ci.picks || 0);
+              const cWins = Number(ci.wins ?? 0);
+              const cLosses = Math.max(0, cPicks - cWins);
+              const cWr = ci.win_rate_pct !== undefined && ci.win_rate_pct !== null ? Number(ci.win_rate_pct) : null;
               return `
                 <button type="button" class="mt-core-item-card" data-open-recipe="${DC.esc(ci.key)}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', ci.key)}>
                   ${it.icon ? `<img src="${DC.esc(it.icon)}" alt="${DC.esc(it.cn)}" loading="lazy">` : ''}
                   <span class="mt-core-item-name">${DC.esc(DC.cleanName(it.cn))}</span>
-                  <span class="mt-core-item-rate">${Number(ci.per_run_pct || 0).toFixed(1)}%/局</span>
-                  <span class="mt-core-item-sub">人均 ${Number(ci.per_player_pct || 0).toFixed(0)}% · ${ci.picks}次</span>
+                  <span class="mt-core-item-rate ${cPicks >= 3 && cWr !== null ? diffWrColorClass(cWr) : ''}">${cPicks >= 3 && cWr !== null ? `胜率 ${cWr.toFixed(1)}%` : `${cWins}胜/${cLosses}负`}</span>
+                  <span class="mt-core-item-sub">${Number(ci.per_run_pct || 0).toFixed(0)}%/局 · ${cWins}胜/${cLosses}负</span>
                 </button>
               `;
             }).join('')}
@@ -1972,13 +2232,13 @@
         ` : `<div class="empty-state">该难度暂无足够出装记录。</div>`}
       </section>
 
-      <!-- This Difficulty's 31-Hero Tier & Popularity Table -->
+      <!-- This Difficulty's 31-Hero Tier, True Winrate & Popularity Table -->
       <section class="section-block">
         <div class="section-head">
           <div>
             <div class="section-kicker">REPLAY-VERIFIED 31-HERO MATRIX · ${DC.esc(scopeLabel)}</div>
-            <h2 class="section-title">${DC.esc(scopeLabel)} · 全 31 英雄通关热度与本难度专属出装</h2>
-            <p class="section-sub">按本难度录像通关出场率自动分层 · 右侧装备为该英雄在「${DC.esc(scopeLabel)}」的真实装配率，点击展开递归合成树</p>
+            <h2 class="section-title">${DC.esc(scopeLabel)} · 全 31 英雄真实胜率、出场率与核心出装</h2>
+            <p class="section-sub">结合本难度贝叶斯平滑真实胜率与出场率综合分层（样本 &lt; 3 局不强算胜率）· 右侧装备展示本难度 Top 5 核心出装与胜率，点击展开递归合成树</p>
           </div>
           <div class="mt-tier-summary" id="mt-tier-pills" style="margin:0">
             <button type="button" class="pill-tab${metaState.tierFilter === 'all' ? ' is-active' : ''}" data-tier="all">全部 ${allDiffHeroes.length}</button>
@@ -2000,10 +2260,10 @@
             <button type="button" class="pill-tab${metaState.unlock === 'cog' ? ' is-active' : ''}" data-unlock="cog">100齿轮</button>
           </div>
           <select id="mt-sort-select" class="dc-select" aria-label="排序方式">
-            <option value="pr"${sortKey === 'pr' ? ' selected' : ''}>排序：通关出场率</option>
-            <option value="picks"${sortKey === 'picks' ? ' selected' : ''}>排序：通关局数</option>
+            <option value="tier"${sortKey === 'tier' ? ' selected' : ''}>排序：综合梯度</option>
+            <option value="wr"${sortKey === 'wr' ? ' selected' : ''}>排序：真实胜率</option>
+            <option value="pr"${sortKey === 'pr' ? ' selected' : ''}>排序：出场率</option>
             <option value="dur"${sortKey === 'dur' ? ' selected' : ''}>排序：最快均时</option>
-            <option value="deaths"${sortKey === 'deaths' ? ' selected' : ''}>排序：最低场均死亡</option>
           </select>
           <input type="search" id="mt-search-input" class="dc-input" style="flex:1 1 160px;min-width:140px"
             placeholder="搜英雄或简称（军团 / 火星 / 火枪）…" value="${DC.esc(metaState.query)}">
@@ -2013,12 +2273,15 @@
           ${list.length ? list.map((r) => {
             const h = r.hero;
             const attr = DC.ATTR_META[h.primary_attr] || DC.ATTR_META.all;
-            const barFill = r.pickRate > 0 ? Math.max(6, Math.min(100, (r.pickRate / maxPr) * 100)) : 0;
-            const barGrad = r.rank <= 4
+            const hasReliableWr = r.games >= 3 && r.winRate !== null;
+            const wrBarFill = hasReliableWr ? Math.max(6, Math.min(100, r.winRate)) : 0;
+            const wrCls = hasReliableWr ? diffWrColorClass(r.winRate) : 'text-muted';
+            const wrBarGrad = wrCls === 'hm-wr-high'
               ? 'linear-gradient(90deg,#10b981,#34d399)'
-              : r.rank <= 10
+              : wrCls === 'hm-wr-mid'
                 ? 'linear-gradient(90deg,#d99b26,#f7dc94)'
-                : 'linear-gradient(90deg,#7c3aed,#c084fc)';
+                : 'linear-gradient(90deg,#b91c1c,#ff5c70)';
+            const prBarFill = r.pickRate > 0 ? Math.max(6, Math.min(100, (r.pickRate / maxPr) * 100)) : 0;
             const top5 = (r.topItems || []).filter((ti) => DC.itemById[ti.key]).slice(0, 5);
             return `
               <div class="mt-hero-row">
@@ -2038,30 +2301,40 @@
                   </div>
                 </div>
                 <div class="mt-metric-box">
+                  ${hasReliableWr ? `
+                    <div class="mt-metric-val ${wrCls}">${r.winRate.toFixed(1)}%</div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:${wrBarFill.toFixed(0)}%;background:${wrBarGrad}"></div></div>
+                    <div class="mt-metric-sub">真实胜率 · ${r.wins}胜/${r.losses}负</div>
+                  ` : `
+                    <div class="mt-metric-val"><span class="text-muted" style="font-size:13px">样本${r.games}局</span></div>
+                    <div class="mt-metric-sub">${r.games > 0 ? `${r.wins}胜/${r.losses}负` : '本难度暂无记录'}</div>
+                  `}
+                </div>
+                <div class="mt-metric-box">
                   <div class="mt-metric-val text-gold-bright">${r.pickRate.toFixed(1)}%</div>
-                  <div class="progress-bar"><div class="progress-fill" style="width:${barFill.toFixed(0)}%;background:${barGrad}"></div></div>
-                  <div class="mt-metric-sub">${r.picks} / ${ds.run_count} 局通关</div>
+                  <div class="progress-bar"><div class="progress-fill" style="width:${prBarFill.toFixed(0)}%;background:linear-gradient(90deg,#b8861e,#f7dc94)"></div></div>
+                  <div class="mt-metric-sub">${r.games} 场 (${r.wins}胜/${r.losses}负)</div>
                 </div>
                 <div class="mt-metric-box">
-                  <div class="mt-metric-val" style="font-size:14.5px">${r.avgClear ? DC.fmtTime(r.avgClear) : '—'}</div>
-                  <div class="mt-metric-sub">本难度均时</div>
-                </div>
-                <div class="mt-metric-box">
-                  <div class="mt-metric-val ${r.avgDeaths !== null && r.avgDeaths <= 3.5 ? 'text-emerald' : r.avgDeaths !== null && r.avgDeaths >= 6 ? 'text-crimson' : ''}" style="font-size:14px">${r.avgDeaths !== null ? r.avgDeaths.toFixed(1) : '—'}</div>
-                  <div class="mt-metric-sub">场均死亡</div>
+                  <div class="mt-metric-val" style="font-size:13.5px">${r.avgClear ? DC.fmtTime(r.avgClear) : '—'}</div>
+                  <div class="mt-metric-sub">死 ${r.avgDeaths !== null ? r.avgDeaths.toFixed(1) : '—'}</div>
                 </div>
                 <div class="mt-items-strip">
                   ${top5.length ? top5.map((ti) => {
                     const it = DC.itemById[ti.key];
                     if (!it) return '';
+                    const tPicks = Number(ti.picks || 0);
+                    const tWr = ti.win_rate_pct !== undefined && ti.win_rate_pct !== null ? Number(ti.win_rate_pct) : null;
                     const ipr = normPct(ti.pickrate);
                     return `
                       <button type="button" class="mt-item-pill" data-open-recipe="${DC.esc(ti.key)}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', ti.key)}>
                         ${it.icon ? `<img src="${DC.esc(it.icon)}" alt="${DC.esc(it.cn)}" loading="lazy">` : ''}
-                        <span class="mt-item-pr">${ipr !== null ? `${ipr.toFixed(0)}%` : `${ti.picks}次`}</span>
+                        ${tPicks >= 3 && tWr !== null
+                          ? `<span class="mt-item-wr ${diffWrColorClass(tWr)}">${tWr.toFixed(0)}%胜</span><span class="mt-item-pr">${ipr !== null ? `${ipr.toFixed(0)}%选` : `${tPicks}次`}</span>`
+                          : `<span class="mt-item-pr" style="color:var(--gold-bright)">${ipr !== null ? `${ipr.toFixed(0)}%选` : `${tPicks}次`}</span>`}
                       </button>
                     `;
-                  }).join('') : `<span class="text-muted" style="font-size:12px">${r.picks ? '暂无出装明细' : '本难度暂无通关记录'}</span>`}
+                  }).join('') : `<span class="text-muted" style="font-size:12px">${r.games ? '暂无出装明细' : '本难度暂无实证记录'}</span>`}
                 </div>
                 <div class="mt-row-actions">
                   <a href="#/hero/${DC.esc(h.slug)}" class="btn-ghost btn-xs">详情</a>
@@ -2078,8 +2351,8 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">VERIFIED 4-HERO SQUADS · ${DC.esc(scopeLabel)}</div>
-            <h2 class="section-title">${DC.esc(scopeLabel)} · 实证通关 4 人阵容</h2>
-            <p class="section-sub">全部来自「${DC.esc(scopeLabel)}」真实通关录像 · 一键载入「4人配阵」自动检查 10 件高难保命/光环装商店池覆盖</p>
+            <h2 class="section-title">${DC.esc(scopeLabel)} · 实证 4 人阵容与真实胜率</h2>
+            <p class="section-sub">全部来自「${DC.esc(scopeLabel)}」真实录像胜负统计 · 一键载入「4人配阵」自动检查 10 件高难保命/光环装商店池覆盖</p>
           </div>
           <a href="${DC.esc(lbLink)}" class="btn-ghost btn-sm">查看本难度完整战报 →</a>
         </div>
@@ -2089,8 +2362,9 @@
             <thead>
               <tr>
                 <th style="width:54px">排名</th>
-                <th>4 人通关阵容（悬停看英雄 / 点击直达）</th>
-                <th>本难度通关数</th>
+                <th>4 人实战阵容（悬停看英雄 / 点击直达）</th>
+                <th>实证场次 (胜/负)</th>
+                <th>真实胜率</th>
                 <th>平均通关时长</th>
                 <th>最快纪录</th>
                 <th style="text-align:right">配阵协同分析</th>
@@ -2099,6 +2373,13 @@
             <tbody>
               ${comps.length ? comps.map((c, idx) => {
                 const slugs = (c.slugs || (c.hero_ids || []).map((id) => DC.HERO_ID_TO_SLUG[id])).filter((s) => DC.heroBySlug[s]);
+                const cGames = Number(c.games ?? c.run_count ?? 0);
+                const cWins = Number(c.wins ?? c.run_count ?? 0);
+                const cLosses = Number(c.losses ?? Math.max(0, cGames - cWins));
+                const cWr = c.win_rate_pct !== undefined && c.win_rate_pct !== null
+                  ? Number(c.win_rate_pct)
+                  : (cGames > 0 ? Number(((cWins / cGames) * 100).toFixed(1)) : null);
+                const cWrCls = cWr !== null ? diffWrColorClass(cWr) : 'text-dim';
                 return `
                   <tr>
                     <td><span class="hm-rank-num${idx < 3 ? ` r${idx + 1}` : ''}">${idx + 1}</span></td>
@@ -2116,21 +2397,24 @@
                       </div>
                     </td>
                     <td>
-                      <div style="font-weight:700">${DC.fmtNum(c.run_count)} 局</div>
-                      <div class="text-muted" style="font-size:11px">占比 ${Number(c.share_pct || 0).toFixed(1)}%</div>
+                      <div style="font-weight:700">${DC.fmtNum(cGames)} 局</div>
+                      <div class="text-muted" style="font-size:11px">${DC.fmtNum(cWins)}胜 / ${DC.fmtNum(cLosses)}负 · 占 ${Number(c.share_pct || 0).toFixed(1)}%</div>
                     </td>
-                    <td><strong>${DC.fmtTime(c.avg_clear_sec)}</strong></td>
+                    <td style="min-width:110px">
+                      <span class="mt-wr-pill ${cWrCls}">${cWr !== null ? `${cWr.toFixed(1)}%` : '—'}</span>
+                    </td>
+                    <td><strong>${c.avg_clear_sec ? DC.fmtTime(c.avg_clear_sec) : '—'}</strong></td>
                     <td>
-                      ${c.fastest_match_id
+                      ${c.fastest_match_id && c.fastest_sec
                         ? `<a href="#/leaderboard?import=${DC.esc(c.fastest_match_id)}" class="text-gold-bright" style="font-weight:700;text-decoration:underline">${DC.fmtTime(c.fastest_sec)}</a>`
-                        : `<strong>${DC.fmtTime(c.fastest_sec)}</strong>`}
+                        : `<strong>${c.fastest_sec ? DC.fmtTime(c.fastest_sec) : '—'}</strong>`}
                     </td>
                     <td style="text-align:right">
                       <button type="button" class="btn-gold btn-xs" data-load-comp="${DC.esc(slugs.join(','))}">载入 4 人配阵 →</button>
                     </td>
                   </tr>
                 `;
-              }).join('') : `<tr><td colspan="6" style="text-align:center;padding:28px" class="text-dim">该难度暂无多局重复阵容样本。</td></tr>`}
+              }).join('') : `<tr><td colspan="7" style="text-align:center;padding:28px" class="text-dim">该难度暂无多局重复阵容样本。</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -2483,15 +2767,20 @@
 
     const meta = DC.meta;
     const gs = (meta && meta.global_stats) || null;
+    const vp = (meta && meta.verified_progress) || null;
     const bd = (meta && meta.by_difficulty) || null;
     const buckets = (bd && bd.buckets) || {};
     const byExact = (bd && bd.by_exact) || {};
-    const countsByBucket = (bd && bd.counts_by_bucket) || {};
-    const countsByDiff = (bd && bd.counts_by_diff) || {};
-    const verifiedTotal = (bd && bd.verified_total) || (meta && meta.d1_counts && meta.d1_counts.verified_runs) || 749;
-    const maxDiff = (bd && bd.max_difficulty) || (meta && meta.d1_counts && meta.d1_counts.max_difficulty) || 21;
+    const countsByBucket = (vp && vp.counts_by_bucket) || (bd && bd.counts_by_bucket) || {};
+    const countsByDiff = (vp && vp.counts_by_diff) || (bd && bd.counts_by_diff) || {};
+    const verifiedTotal = Number((vp && vp.total_matches) ?? (bd && bd.total_matches) ?? (bd && bd.verified_total) ?? (meta && meta.d1_counts && meta.d1_counts.verified_matches) ?? 1140);
+    const verifiedWins = Number((vp && vp.total_wins) ?? (bd && bd.total_wins) ?? (meta && meta.d1_counts && meta.d1_counts.verified_wins) ?? 888);
+    const verifiedLosses = Number((vp && vp.total_losses) ?? (bd && bd.total_losses) ?? (meta && meta.d1_counts && meta.d1_counts.verified_losses) ?? 252);
+    const maxDiff = Number((vp && vp.max_difficulty) ?? (bd && bd.max_difficulty) ?? (meta && meta.d1_counts && meta.d1_counts.max_difficulty) ?? 21);
 
-    const exactKeys = Object.keys(byExact).sort((a, b) => Number(a) - Number(b));
+    const exactKeys = Array.from(new Set([...Object.keys(byExact), ...Object.keys(countsByDiff)]))
+      .filter((k) => Number(k) > 0)
+      .sort((a, b) => Number(a) - Number(b));
 
     // If an exact difficulty was requested but not yet loaded or doesn't exist, keep state gracefully
     const isMixed = metaState.mode === 'bucket' && metaState.bucket === 'global_mixed';
@@ -2525,31 +2814,45 @@
         <div>
           <div class="section-kicker">DIFFICULTY-CLASSIFIED META ENGINE · REPLAY-VERIFIED & GLOBAL TELEMETRY</div>
           <h1 class="section-title">分难度大数据与 31 英雄实战图谱</h1>
-          <p class="section-sub">严格按 Dota 2 官方录像难度（难1–难${maxDiff}）分层统计英雄热度、出装与 4 人阵容，绝不混入其他难度；同时保留 859.5 万局全服大盘走势</p>
+          <p class="section-sub">严格按 Dota 2 官方录像难度（难1–难${maxDiff}）分层统计真实胜率、出场率、核心出装与 4 人阵容，绝不混入其他难度；同时保留 859.5 万局全服大盘走势</p>
         </div>
         <div class="flex-wrap">
-          <span class="stat-chip text-emerald">🎬 录像实证 ${DC.fmtNum(verifiedTotal)} 局（最高难${maxDiff}）</span>
+          <span class="stat-chip text-emerald">🎬 录像实证 ${DC.fmtNum(verifiedTotal)} 局（${DC.fmtNum(verifiedWins)}胜/${DC.fmtNum(verifiedLosses)}负 · 最高难${maxDiff}）</span>
           ${gs ? `<span class="stat-chip text-gold">📊 7日全服 ${DC.fmtCompact(gs.total_matches)}</span>` : ''}
           ${meta && meta.updated_at ? `<span class="tag-pill">更新：${DC.timeAgo(meta.updated_at)}</span>` : '<span class="tag-pill text-amber">实时数据同步中…</span>'}
         </div>
       </div>
+
+      <!-- 100k Replay-Verified Database Auto-Growth Progress Bar -->
+      ${render100kProgressBar(meta, true)}
 
       <!-- 1. 4-Column "各难度实战速览对比卡" -->
       <div class="mt-compare-grid" id="mt-compare-grid">
         ${compareDefs.map((cd) => {
           const b = buckets[cd.key] || null;
           const isActive = metaState.mode === 'bucket' && metaState.bucket === cd.key;
+          const bTotal = b ? Number(b.total_matches ?? b.run_count ?? 0) : 0;
+          const bWins = b ? Number(b.wins ?? b.run_count ?? 0) : 0;
+          const bLosses = b ? Number(b.losses ?? Math.max(0, bTotal - bWins)) : 0;
+          const bWr = b && b.win_rate_pct !== undefined && b.win_rate_pct !== null
+            ? Number(b.win_rate_pct)
+            : (bTotal > 0 ? Number(((bWins / bTotal) * 100).toFixed(1)) : null);
           const top3 = b && Array.isArray(b.heroes)
-            ? b.heroes.slice().sort((x, y) => Number(y.picks || 0) - Number(x.picks || 0)).slice(0, 3)
+            ? b.heroes.slice().sort((x, y) => Number(y.games ?? y.picks ?? 0) - Number(x.games ?? x.picks ?? 0)).slice(0, 3)
             : [];
           return `
             <button type="button" class="mt-compare-card${isActive ? ' is-active' : ''}${cd.extreme ? ' is-extreme' : ''}" data-pick-bucket="${DC.esc(cd.key)}">
               <div class="mt-compare-head">
                 <span class="mt-compare-title">${DC.esc(cd.title)}</span>
-                <span class="mt-compare-count">${b ? `${DC.fmtNum(b.run_count)} 局实证` : '同步中…'}${DC.esc(cd.extra)}</span>
+                ${bWr !== null
+                  ? `<span class="mt-wr-pill ${diffWrColorClass(bWr)}">真实胜率 ${bWr.toFixed(1)}%</span>`
+                  : `<span class="mt-compare-count">同步中…</span>`}
+              </div>
+              <div class="mt-compare-wl-row">
+                <span><strong style="color:var(--text)">${b ? `${DC.fmtNum(bTotal)} 局` : '—'}</strong> (${DC.fmtNum(bWins)}胜 / ${DC.fmtNum(bLosses)}负)${DC.esc(cd.extra)}</span>
               </div>
               <div class="mt-compare-stats">
-                <span>均时 <strong>${b ? DC.fmtTime(b.avg_clear_sec) : '—'}</strong></span>
+                <span>均时 <strong>${b && b.avg_clear_sec ? DC.fmtTime(b.avg_clear_sec) : '—'}</strong></span>
                 <span>场均死亡 <strong>${b && b.avg_deaths !== undefined ? Number(b.avg_deaths).toFixed(1) : '—'}</strong></span>
               </div>
               <div class="mt-compare-heroes">
@@ -2575,19 +2878,19 @@
         <div class="mt-sel-row" id="mt-bucket-bar">
           <span class="mt-sel-label">🎯 难度分区</span>
           <button type="button" class="mt-bucket-btn${metaState.mode === 'bucket' && metaState.bucket === '6-9' ? ' is-active' : ''}" data-pick-bucket="6-9">
-            难6–难9 (${DC.fmtNum(countsByBucket['6-9'] || 0)}局)
+            难6–难9 (${DC.fmtNum(countsByBucket['6-9'] ?? (buckets['6-9'] && buckets['6-9'].total_matches) ?? 0)}局)
           </button>
           <button type="button" class="mt-bucket-btn${metaState.mode === 'bucket' && metaState.bucket === '10+' ? ' is-active' : ''}" data-pick-bucket="10+">
-            难10+ (${DC.fmtNum(countsByBucket['10+'] || 0)}局)
+            难10+ (${DC.fmtNum(countsByBucket['10+'] ?? (buckets['10+'] && buckets['10+'].total_matches) ?? 0)}局)
           </button>
           <button type="button" class="mt-bucket-btn${metaState.mode === 'bucket' && metaState.bucket === '4-5' ? ' is-active' : ''}" data-pick-bucket="4-5">
-            难4–难5 (${DC.fmtNum(countsByBucket['4-5'] || 0)}局)
+            难4–难5 (${DC.fmtNum(countsByBucket['4-5'] ?? (buckets['4-5'] && buckets['4-5'].total_matches) ?? 0)}局)
           </button>
           <button type="button" class="mt-bucket-btn${metaState.mode === 'bucket' && metaState.bucket === '1-3' ? ' is-active' : ''}" data-pick-bucket="1-3">
-            难1–难3 (${DC.fmtNum(countsByBucket['1-3'] || 0)}局)
+            难1–难3 (${DC.fmtNum(countsByBucket['1-3'] ?? (buckets['1-3'] && buckets['1-3'].total_matches) ?? 0)}局)
           </button>
           <button type="button" class="mt-bucket-btn${metaState.mode === 'bucket' && metaState.bucket === 'verified_all' ? ' is-active' : ''}" data-pick-bucket="verified_all">
-            全部录像定级 (${DC.fmtNum(countsByBucket.verified_all || verifiedTotal)}局)
+            全部录像定级 (${DC.fmtNum(countsByBucket.verified_all ?? verifiedTotal)}局)
           </button>
           <button type="button" class="mt-bucket-btn is-mixed${isMixed ? ' is-active' : ''}" data-pick-bucket="global_mixed">
             全服全难度混合 (${gs ? DC.fmtCompact(gs.total_matches) : '859.5万'}局 · 含胜负)
@@ -2597,10 +2900,15 @@
         <div class="mt-sel-row" id="mt-exact-bar">
           <span class="mt-sel-label">🔬 单难度精筛</span>
           ${exactKeys.length ? exactKeys.map((dk) => {
-            const cnt = countsByDiff[dk] !== undefined ? countsByDiff[dk] : (byExact[dk] ? byExact[dk].run_count : 0);
+            const ex = byExact[dk] || null;
+            const cnt = Number(countsByDiff[dk] ?? (ex && (ex.total_matches ?? ex.run_count)) ?? 0);
+            const exWins = ex ? Number(ex.wins ?? ex.run_count ?? 0) : 0;
+            const exLosses = ex ? Number(ex.losses ?? Math.max(0, cnt - exWins)) : 0;
+            const exWr = ex && ex.win_rate_pct !== undefined && ex.win_rate_pct !== null ? Number(ex.win_rate_pct) : null;
             const isActive = metaState.mode === 'exact' && String(metaState.exactDiff) === String(dk);
+            const tip = ex ? `难${dk}：共 ${cnt} 局 (${exWins}胜/${exLosses}负${exWr !== null ? ` · 真实胜率 ${exWr.toFixed(1)}%` : ''})` : `难${dk} (${cnt}局)`;
             return `
-              <button type="button" class="mt-exact-btn${isActive ? ' is-active' : ''}" data-pick-diff="${DC.esc(dk)}">
+              <button type="button" class="mt-exact-btn${isActive ? ' is-active' : ''}" data-pick-diff="${DC.esc(dk)}" title="${DC.esc(tip)}">
                 难${DC.esc(dk)} (${cnt})
               </button>
             `;

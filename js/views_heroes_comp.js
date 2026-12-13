@@ -1124,6 +1124,14 @@
     return b.heroes.find((h) => h.slug === slug) || null;
   }
 
+  function diffWrColor(wr) {
+    if (wr === null || wr === undefined || Number.isNaN(Number(wr))) return 'var(--text-dim)';
+    const n = Number(wr);
+    if (n >= 75) return 'var(--emerald)';
+    if (n >= 55) return 'var(--gold-bright)';
+    return 'var(--crimson-bright)';
+  }
+
   function getHeroDiffStats(slug) {
     const defs = [
       { key: '1-3', label: '难1–难3', cls: '' },
@@ -1136,11 +1144,21 @@
     return defs.map((d) => {
       const b = buckets[d.key];
       const h = b && Array.isArray(b.heroes) ? b.heroes.find((x) => x.slug === slug) : null;
+      const games = h ? Number(h.games ?? h.picks ?? 0) : 0;
+      const wins = h ? Number(h.wins ?? 0) : 0;
+      const losses = h ? Number(h.losses ?? Math.max(0, games - wins)) : 0;
+      const winRate = h && h.win_rate_pct !== undefined && h.win_rate_pct !== null
+        ? Number(h.win_rate_pct)
+        : (games > 0 ? Number(((wins / games) * 100).toFixed(1)) : null);
       return {
         ...d,
-        runCount: b ? Number(b.run_count || 0) : 0,
-        picks: h ? Number(h.picks || 0) : 0,
+        totalMatches: b ? Number(b.total_matches ?? b.run_count ?? 0) : 0,
+        games,
+        wins,
+        losses,
+        picks: games,
         pickRate: h && h.pick_rate_pct !== undefined ? Number(h.pick_rate_pct) : null,
+        winRate,
         avgClear: h ? Number(h.avg_clear_sec || 0) : 0,
       };
     });
@@ -1155,28 +1173,32 @@
       return {
         items,
         isReplay: true,
-        picks: h69 ? Number(h69.picks || 0) : 0,
-        scopeLabel: '难6–难9 录像实证通关出装',
+        picks: h69 ? Number(h69.games ?? h69.picks ?? 0) : 0,
+        scopeLabel: '难6–难9 录像实证胜负出装',
       };
     }
     if (tab === '1-5') {
       const h13 = findBucketHero('1-3', slug);
       const h45 = findBucketHero('4-5', slug);
-      const totalPicks = (h13 ? Number(h13.picks || 0) : 0) + (h45 ? Number(h45.picks || 0) : 0);
+      const totalPicks = (h13 ? Number(h13.games ?? h13.picks ?? 0) : 0) + (h45 ? Number(h45.games ?? h45.picks ?? 0) : 0);
       const merged = {};
       [h13, h45].forEach((src) => {
         if (!src || !Array.isArray(src.top_items)) return;
         src.top_items.forEach((ti) => {
           if (!ti || !ti.key) return;
-          merged[ti.key] = (merged[ti.key] || 0) + Number(ti.picks || 0);
+          if (!merged[ti.key]) merged[ti.key] = { picks: 0, wins: 0 };
+          merged[ti.key].picks += Number(ti.picks || 0);
+          merged[ti.key].wins += Number(ti.wins || 0);
         });
       });
       const items = Object.keys(merged)
         .filter((k) => DC.itemById[k])
         .map((k) => ({
           key: k,
-          picks: merged[k],
-          pickrate: totalPicks > 0 ? Number(((merged[k] / totalPicks) * 100).toFixed(1)) : 0,
+          picks: merged[k].picks,
+          wins: merged[k].wins,
+          win_rate_pct: merged[k].picks > 0 ? Number(((merged[k].wins / merged[k].picks) * 100).toFixed(1)) : null,
+          pickrate: totalPicks > 0 ? Number(((merged[k].picks / totalPicks) * 100).toFixed(1)) : 0,
         }))
         .sort((a, b) => b.picks - a.picks)
         .slice(0, 8);
@@ -1184,7 +1206,7 @@
         items,
         isReplay: true,
         picks: totalPicks,
-        scopeLabel: '难1–难5 录像实证通关出装',
+        scopeLabel: '难1–难5 录像实证胜负出装',
       };
     }
     return {
@@ -1522,16 +1544,24 @@
                   </div>
                 </div>
 
-                <!-- Per-Difficulty Replay-Verified Pick Rate Strip -->
+                <!-- Per-Difficulty Replay-Verified Performance Strip -->
                 <div class="hc-diff-strip">
-                  <span class="hc-diff-strip-label">📊 各难度通关出场率</span>
-                  ${diffStats.map((ds) => `
-                    <a href="#/meta?bucket=${encodeURIComponent(ds.key)}" class="hc-diff-pill ${ds.cls}" title="点击查看 ${DC.esc(ds.label)} 全部录像实证数据">
-                      <span>${DC.esc(ds.label)}</span>
-                      <strong>${ds.pickRate !== null ? `${ds.pickRate.toFixed(1)}%` : '—'}</strong>
-                      ${ds.runCount ? `<span class="text-muted">(${ds.picks}/${ds.runCount}局)</span>` : ''}
-                    </a>
-                  `).join('')}
+                  <span class="hc-diff-strip-label">📊 各难度实战表现</span>
+                  ${diffStats.map((ds) => {
+                    const hasWr = ds.games >= 3 && ds.winRate !== null;
+                    const tip = ds.totalMatches
+                      ? `${ds.label}：共 ${ds.games} 场 (${ds.wins}胜/${ds.losses}负) · 出场率 ${ds.pickRate !== null ? ds.pickRate.toFixed(1) : '0.0'}%${hasWr ? ` · 真实胜率 ${ds.winRate.toFixed(1)}%` : ''} · 点击查看该难度全部实证数据`
+                      : `点击查看 ${ds.label} 全部录像实证数据`;
+                    return `
+                      <a href="#/meta?bucket=${encodeURIComponent(ds.key)}" class="hc-diff-pill ${ds.cls}" title="${DC.esc(tip)}">
+                        <span>${DC.esc(ds.label)}</span>
+                        <strong>出场 ${ds.pickRate !== null ? `${ds.pickRate.toFixed(1)}%` : '—'}</strong>
+                        ${hasWr
+                          ? `<span style="color:${diffWrColor(ds.winRate)};font-weight:800">胜率 ${ds.winRate.toFixed(1)}%</span>`
+                          : (ds.games > 0 ? `<span class="text-muted">样本${ds.games}局</span>` : '<span class="text-muted">暂无</span>')}
+                      </a>
+                    `;
+                  }).join('')}
                 </div>
               </div>
             </div>
@@ -1601,7 +1631,11 @@
                   ${topItems.map((ti) => {
                     const it = DC.itemById[ti.key];
                     if (!it) return '';
-                    const iwr = itemBundle.isReplay ? null : normPct(ti.winrate);
+                    const tPicks = Number(ti.picks || 0);
+                    const replayWr = itemBundle.isReplay && tPicks >= 3 && ti.win_rate_pct !== undefined && ti.win_rate_pct !== null
+                      ? Number(ti.win_rate_pct)
+                      : null;
+                    const iwr = itemBundle.isReplay ? replayWr : normPct(ti.winrate);
                     const ipr = normPct(ti.pickrate);
                     return `
                       <button type="button" class="hc-meta-item-card" data-open-recipe="${DC.esc(ti.key)}" ${DC.tipAttrs(it.kind === 'antique' ? 'antique' : 'item', ti.key)}>
@@ -1609,7 +1643,9 @@
                         <span class="hc-meta-item-name">${DC.esc(DC.cleanName(it.cn))}</span>
                         <span class="hc-meta-item-stats">
                           ${itemBundle.isReplay
-                            ? `<strong class="text-gold-bright">${ipr !== null ? `${ipr.toFixed(0)}%装配` : '—'}</strong><span class="text-muted"> · ${ti.picks || 0}次</span>`
+                            ? (replayWr !== null
+                                ? `<strong style="color:${diffWrColor(replayWr)}">${replayWr.toFixed(0)}%胜</strong><span class="text-muted"> · ${ipr !== null ? `${ipr.toFixed(0)}%选` : `${tPicks}次`}</span>`
+                                : `<strong class="text-gold-bright">${ipr !== null ? `${ipr.toFixed(0)}%装配` : '—'}</strong><span class="text-muted"> · ${tPicks}次</span>`)
                             : `<strong class="text-emerald">${iwr !== null ? `${iwr.toFixed(0)}%胜` : '—'}</strong><span class="text-muted"> · ${ipr !== null ? `${ipr.toFixed(0)}%选` : ''}</span>`}
                         </span>
                       </button>

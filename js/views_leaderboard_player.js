@@ -1886,10 +1886,12 @@
   function renderLeaderboardDOM() {
     if (!lbContainer) return;
     const metaCounts = (DC.meta && DC.meta.d1_counts) || {};
-    const totalGlobal = lbState.globalTotal || Number(metaCounts.total_runs || 2542);
-    const parsedGlobal = lbState.parsedTotal || Number(metaCounts.parsed_runs || 745);
+    const vp = (DC.meta && DC.meta.verified_progress) || {};
+    const totalGlobal = lbState.globalTotal || Number(metaCounts.total_runs || 2681);
+    const parsedGlobal = lbState.parsedTotal || Number(metaCounts.parsed_runs || 883);
     const diffCounts = getEffectiveDiffCounts();
-    const verifiedGlobal = diffCounts.verified_total || Number(metaCounts.verified_runs || 749);
+    const verifiedGlobal = diffCounts.verified_total || Number(metaCounts.verified_runs || vp.total_wins || 888);
+    const verifiedLosses = Number(vp.total_losses ?? metaCounts.verified_losses ?? 252);
     const heroesSorted = Object.values(DC.heroBySlug).sort((a, b) => String(a.cn).localeCompare(String(b.cn), 'zh-CN'));
 
     lbContainer.innerHTML = `
@@ -1897,10 +1899,10 @@
         <div>
           <div class="section-kicker">GLOBAL MADNESS HALL · CLOUDFLARE D1 实时战绩库</div>
           <h1 class="section-title">全球难度竞速榜单 · ${DC.fmtNum(totalGlobal)} 局实测通关殿堂</h1>
-          <p class="section-sub">严格按录像精校定级分难度展示（默认直出 ${DC.fmtNum(verifiedGlobal)} 局录像定级战绩与纯 Boss 本体伤害），含难 25–难 22 世界纪录基准，支持任意 4 名队友出装一键导入构筑台。</p>
+          <p class="section-sub">严格按录像精校定级分难度展示：默认直出录像实证胜局（${DC.fmtNum(verifiedGlobal)} 局${verifiedLosses > 0 ? ` · 另有 ${DC.fmtNum(verifiedLosses)} 局败局用于大数据真胜率统计` : ''}），含难 25–难 22 世界纪录基准，支持任意 4 名队友出装一键导入构筑台。</p>
         </div>
         <div class="flex-wrap">
-          <span class="stat-chip text-gold">✓ 录像定级 ${DC.fmtNum(verifiedGlobal)}</span>
+          <span class="stat-chip text-gold" title="榜单仅展示通关胜局；另有 ${DC.fmtNum(verifiedLosses)} 局录像实证败局纳入大数据页真实胜率统计">✓ 录像实证胜局 ${DC.fmtNum(verifiedGlobal)}${verifiedLosses > 0 ? ` · 另有${DC.fmtNum(verifiedLosses)}败局计入胜率` : ''}</span>
           <span class="stat-chip text-emerald">🔬 深度解析 ${DC.fmtNum(parsedGlobal)}</span>
           <a href="#/player" class="btn-ghost btn-sm">🔎 查个人 Steam 战绩 →</a>
         </div>
