@@ -2114,33 +2114,110 @@
       `;
     }
 
+    const rawBaseEarned = curCalc.clearG + curCalc.killG + curCalc.starG;
+    const fullStarPool = stageGoldPool ? Math.round(stageGoldPool * 0.25) : 0;
     const stageGoldRows = [
-      { name: '过关保底（50% 金池）', desc: '通关即 100% 必拿，不受星级和补刀影响', val: curCalc.clearG, color: '#38bdf8' },
-      { name: isBossStage ? 'Boss 血线钱袋 / 击杀池（25%）' : '击杀掉钱（25% 金池）', desc: isBossStage ? '中 Boss 按血线分段爆出钱袋（单袋同时含金币+经验），全队共享拾取；漏捡按结转率保留' : '清怪掉落；发光精英怪占 10 倍池子权重', val: stageGoldPool ? Math.round(stageGoldPool * 0.25) : 0, color: '#34d399' },
-      { name: `星级评分奖（${starsVal}★ / 3★）`, desc: `占金池 25%；未拿满部分按 ${rolloverPct}% 自动结转下关`, val: curCalc.starG, color: '#f59e0b' },
-      { name: '全队 0 死亡无伤奖（+10%）', desc: '本关 4 人均未阵亡时触发额外 10% 奖励', val: curCalc.noDeathG, color: '#a855f7' },
-      { name: `精英宝箱掉落（${bossState.simElites} 箱）`, desc: `每箱 175 + 10×关数 = ${eliteChestGoldEach}g（55%纯金 / 15%金+卷 / 15%金+命 / 15%书）`, val: eliteTotalGold, color: '#fb7185' },
-      { name: '支线营救 VIP 金币（含福图娜）', desc: '常规支线选金币给 250/500/750g；福图娜可选稳拿 300g 或开箱赌 100–1,000g', val: stageSideObjGold, color: '#ec4899' },
-      { name: '宝箱金鸡彩蛋', desc: `打碎场景箱子随机刷出，本关满额 +${DC.fmtNum(stageChickenGold)}g（漏捡不结转）`, val: chickenEarned, color: '#22c55e' },
-      { name: `溢出池超刷（+${bossState.simOverflowPct}% 额外怪）`, desc: '基础池打空后，多刷的精英/召唤/气闸增援怪仍按 50% 掉钱', val: stageOverflowGold, color: '#14b8a6' },
+      {
+        name: '过关保底（基础池 50%）',
+        desc: stageGoldPool
+          ? `本关基础池 ${DC.fmtNum(stageGoldPool)}g × 50% = ${DC.fmtNum(curCalc.clearG)}g；只要过关就 100% 白给，不受星级和死亡影响`
+          : '本关无常规基础金币池（详见下方小游戏 / 终局说明）',
+        val: curCalc.clearG,
+        color: '#38bdf8',
+      },
+      {
+        name: isBossStage ? 'Boss 血线钱袋（基础池 25%）' : '小怪击杀钱袋（基础池 25%）',
+        desc: stageGoldPool
+          ? (isBossStage
+            ? `基础池 ${DC.fmtNum(stageGoldPool)}g × 25% = ${DC.fmtNum(curCalc.killG)}g；Boss 按血线爆钱袋（同时含钱+经验），全队共享拾取，漏捡按 ${rolloverPct}% 存到下关`
+            : `基础池 ${DC.fmtNum(stageGoldPool)}g × 25% = ${DC.fmtNum(curCalc.killG)}g；清怪掉钱全队平分（发光精英怪占 10 倍权重），漏捡按 ${rolloverPct}% 存到下关`)
+          : '本关无常规击杀金币池',
+        val: curCalc.killG,
+        color: '#34d399',
+      },
+      {
+        name: `星级评分奖（${starsVal}★ / 3★，占基础池 25%）`,
+        desc: stageGoldPool
+          ? (curCalc.missedG > 0
+            ? `满 3★ 为 ${DC.fmtNum(fullStarPool)}g，当前 ${starsVal}★ 当关拿 ${DC.fmtNum(curCalc.starG)}g；少拿的 ${DC.fmtNum(curCalc.missedG)}g 会按 ${rolloverPct}%（+${DC.fmtNum(curCalc.rolloverG)}g）自动补到下关，实际永久只亏 ${DC.fmtNum(curCalc.netLoss)}g`
+            : `满 3★ 拿满全部 ${DC.fmtNum(fullStarPool)}g，无任何星级结转损失`)
+          : '本关无星级评分奖',
+        val: curCalc.starG,
+        color: '#f59e0b',
+      },
+      {
+        name: '全队 0 死亡无伤奖（+10%）',
+        desc: stageGoldPool
+          ? (bossState.simNoDeath
+            ? `本关 4 人均未阵亡触发：基础池实得 ${DC.fmtNum(rawBaseEarned)}g × 10% = +${DC.fmtNum(curCalc.noDeathG)}g`
+            : `勾选上方「0 死亡」后，可额外拿到基础池实得（${DC.fmtNum(rawBaseEarned)}g）的 +10%`)
+          : '仅常规战斗与中 Boss 关触发',
+        val: curCalc.noDeathG,
+        color: '#a855f7',
+      },
+      {
+        name: `精英宝箱掉落（${bossState.simElites} 箱）`,
+        desc: `公式 175 + 10×关数 = 每箱 ${eliteChestGoldEach}g（55%纯金 / 15%金+卷轴 / 15%金+复活命 / 15%属性书），全队每人同享`,
+        val: eliteTotalGold,
+        color: '#fb7185',
+      },
+      {
+        name: '支线营救 VIP 选金币（个人选项）',
+        desc: '胖墩/憨包/巴希等奇遇选钱给 250/500/750g；福图娜可选稳拿 300g 或开箱赌 100–1,000g（个人独立选择，不平分）',
+        val: stageSideObjGold,
+        color: '#ec4899',
+      },
+      {
+        name: '场景木箱「金鸡彩蛋」',
+        desc: `打碎地图木箱极低概率刷出限时金鸡，击杀全队每人满额 +${DC.fmtNum(stageChickenGold)}g（漏捡不结转）`,
+        val: chickenEarned,
+        color: '#22c55e',
+      },
+      {
+        name: `多刷怪额外掉钱（+${bossState.simOverflowPct}% 溢出池）`,
+        desc: stageGoldPool
+          ? `击杀池 ${DC.fmtNum(curCalc.killG)}g 打空后，多出的精英/召唤/增援怪按 50% 折算继续掉钱：${DC.fmtNum(curCalc.killG)} × ${bossState.simOverflowPct}% × 50% = +${DC.fmtNum(stageOverflowGold)}g`
+          : '本关无常规溢出怪池',
+        val: stageOverflowGold,
+        color: '#14b8a6',
+      },
     ];
 
     const stageXpRows = [
-      { name: isBossStage ? 'Boss 血线经验币 / 击杀经验池（100%）' : '击杀经验池（100% 基础池）', desc: isBossStage ? '核心规律：星级 0% 影响！Boss 按血线爆出的钱袋与金币造型经验币合计 = 本关 100% 经验池，全队共享拾取' : '核心规律：星级对经验 0% 影响！打 1★ 和 3★ 拿一样多，漏捡按结转率保留 ≥75%', val: stageXpPool, color: '#38bdf8' },
-      { name: '全队 0 死亡无伤奖（+10%）', desc: '本关 4 人零阵亡额外 +10% 经验加成', val: stageNoDeathXp, color: '#a855f7' },
-      { name: `溢出池超刷经验（+${bossState.simOverflowPct}% 额外怪）`, desc: '经验池打空后，精英/召唤/气闸增援怪继续按 30% 给额外经验', val: stageOverflowXp, color: '#34d399' },
+      {
+        name: isBossStage ? 'Boss 血线钱袋 / 击杀经验池（100%）' : '击杀基础经验池（100%）',
+        desc: isBossStage
+          ? `重点：星级对经验 0% 影响！打 1★ 和 3★ 经验完全一样；Boss 爆出的钱袋同时含金币+经验，全队共享，漏捡按 ${rolloverPct}% 存到下关`
+          : `重点：星级对经验 0% 影响！打 1★ 和 3★ 经验完全一样，全队平分，漏捡按 ${rolloverPct}% 存到下关`,
+        val: stageXpPool,
+        color: '#38bdf8',
+      },
+      {
+        name: '全队 0 死亡无伤奖（+10%）',
+        desc: bossState.simNoDeath
+          ? `4 人零阵亡触发：基础经验池 ${DC.fmtNum(stageXpPool)} × 10% = +${DC.fmtNum(stageNoDeathXp)} XP`
+          : '勾选「0 死亡」可额外获得 +10% 经验加成',
+        val: stageNoDeathXp,
+        color: '#a855f7',
+      },
+      {
+        name: `多刷怪额外经验（+${bossState.simOverflowPct}% 溢出池）`,
+        desc: `经验池打空后，多出的精英/召唤/增援怪继续按 30% 给经验：${DC.fmtNum(stageXpPool)} × ${bossState.simOverflowPct}% × 30% = +${DC.fmtNum(stageOverflowXp)} XP`,
+        val: stageOverflowXp,
+        color: '#34d399',
+      },
     ];
 
     const fullRunGoldRows = [
-      { name: '全 11 场战斗过关保底（50%）', desc: '从 1-1 到 3-3 共 25,650g 基础池的保底 50%', val: frClearG, color: '#38bdf8' },
-      { name: '全 11 场战斗击杀掉钱（25%）', desc: '清怪 + 1/2 幕中 Boss 血线钱袋（精英怪占 10 倍权重）', val: frKillG, color: '#34d399' },
-      { name: `星级评分实得 + 自动结转（均 ${starsVal}★）`, desc: `当关星级 ${DC.fmtNum(frStarEarnedG)}g + 未拿满自动结转回补 ${DC.fmtNum(frStarRolloverG)}g（结转率 ${rolloverPct}%）`, val: frStarEarnedG + frStarRolloverG, color: '#f59e0b' },
+      { name: '全 11 场战斗过关保底（50%）', desc: '1-1 到 3-3 共 25,650g 基础池的 50% 保底，打过就 100% 必拿', val: frClearG, color: '#38bdf8' },
+      { name: '全 11 场战斗击杀 / Boss 钱袋（25%）', desc: '清怪 + 1/2 幕中 Boss 血线钱袋（全队共享，精英怪占 10 倍权重）', val: frKillG, color: '#34d399' },
+      { name: `星级评分实得 + 下关自动补发（均 ${starsVal}★）`, desc: `当关星级 ${DC.fmtNum(frStarEarnedG)}g + 没拿满部分按 ${rolloverPct}% 自动补发 ${DC.fmtNum(frStarRolloverG)}g`, val: frStarEarnedG + frStarRolloverG, color: '#f59e0b' },
       { name: `全队 0 死亡无伤奖（${bossState.frNoDeathStages}/11 关）`, desc: '零阵亡关卡额外 +10% 结算奖励', val: frNoDeathG, color: '#a855f7' },
       { name: `精英宝箱累计（${bossState.frElites} 箱）`, desc: '高难每幕多只精英怪，每箱均价约 245g（还可能开出免费宝石/命/属性书）', val: frEliteG, color: '#fb7185' },
-      { name: `支线营救 VIP 金币（${bossState.frSideObjs}/3 幕）`, desc: '常规支线 250g/500g/750g（或福图娜 300g / 100–1,000g 赌箱）', val: frSideObjG, color: '#ec4899' },
-      { name: `幕间小游戏（第5关 + 第10关大乱斗）`, desc: '第 5 关第一 +200g；第 10 关大乱斗伤害×0.2 换钱最高 3,500g', val: frMinigameG, color: '#6366f1' },
-      { name: `宝箱金鸡累计（${bossState.frChickens} 次）`, desc: '破箱触发追击金鸡（500g–3,750g/次，均值约 1,850g）', val: frChickenG, color: '#22c55e' },
-      { name: `溢出池超刷 + 齿轮树 / 护蛋任务`, desc: `溢出池 ${DC.fmtNum(frOverflowG)}g + 齿轮树起始 ${bossState.simCogStartGold ? '+100g' : '0g'}${bossState.frEggReward ? ` + 蛋叔归还 +${DC.fmtNum(bossState.frEggReward)}g` : ''}（未计阿斯莫代卖命换钱）`, val: frOverflowG + frCogAndEggG, color: '#14b8a6' },
+      { name: `支线营救 VIP 选金币（${bossState.frSideObjs}/3 幕）`, desc: '个人选项：常规支线 250/500/750g（福图娜稳拿 300g 或开箱 100–1,000g）', val: frSideObjG, color: '#ec4899' },
+      { name: '第 5 关 & 第 10 关幕间小游戏（全队共享总分）', desc: '重要：小游戏 Team Total 全队每人拿满！（如第 10 关大混战全队打够 17,500 伤即 4 人全拿 3,500g；仅第一名 +200g/+400g 独享）', val: frMinigameG, color: '#6366f1' },
+      { name: `宝箱金鸡累计（${bossState.frChickens} 次）`, desc: '破箱触发追击金鸡（500g–3,750g/次，均值约 1,850g，全队同享）', val: frChickenG, color: '#22c55e' },
+      { name: '多刷怪溢出池 + 齿轮树 / 蛋叔护蛋任务', desc: `溢出池 ${DC.fmtNum(frOverflowG)}g + 齿轮树起始 ${bossState.simCogStartGold ? '+100g' : '0g'}${bossState.frEggReward ? ` + 蛋叔全队发钱 +${DC.fmtNum(bossState.frEggReward)}g` : ''}（未计阿斯莫代卖命换钱）`, val: frOverflowG + frCogAndEggG, color: '#14b8a6' },
     ];
 
     const fullRunXpRows = [
@@ -2247,9 +2324,9 @@
               </select>
             </div>
             <div class="econ-field">
-              <label for="fr-pvp">第 10 关大乱斗赚金</label>
+              <label for="fr-pvp">第 10 关小游戏全队总分（每人平分）</label>
               <select id="fr-pvp" class="dc-select" data-econ-ctrl="frPvpGold">
-                ${[0, 1500, 2500, 3500].map((n) => `<option value="${n}"${bossState.frPvpGold === n ? ' selected' : ''}>${n === 3500 ? '3,500g（打满上限）' : n === 0 ? '0g（未遇大乱斗）' : DC.fmtNum(n) + 'g'}</option>`).join('')}
+                ${[0, 1500, 2500, 3500].map((n) => `<option value="${n}"${bossState.frPvpGold === n ? ' selected' : ''}>${n === 3500 ? '3,500g/人（大混战打满上限）' : n === 0 ? '0g（跳过/极低分）' : DC.fmtNum(n) + 'g/人（常规团队总分）'}</option>`).join('')}
               </select>
             </div>
             <div class="econ-field">
@@ -2278,9 +2355,9 @@
         <div class="econ-bd-grid">
           ${!isFullRun
             ? renderBreakdownPanel(
-                `本关单人金币全途径拆解（S${bossState.simStage} · ${starsVal}★）`,
-                'GOLD EARNING BREAKDOWN · 全部赚钱渠道',
-                stageGoldPool ? `🪙 ${DC.fmtNum(stageGrandGold)}g` : (bossState.simStage === 10 ? '最高 3,500g' : '0g'),
+                `本关单人金币拆解（S${bossState.simStage} · 基础池 ${DC.fmtNum(stageGoldPool)}g · ${starsVal}★）`,
+                'GOLD EARNING BREAKDOWN · 先分基础蛋糕，再加额外外快',
+                stageGoldPool ? `🪙 ${DC.fmtNum(stageGrandGold)}g` : (bossState.simStage === 10 ? '全队最高 3,500g/人' : '小游戏/终局关'),
                 stageGrandGold,
                 'g',
                 stageGoldRows
@@ -2330,8 +2407,92 @@
         <div style="padding:11px 14px;border-radius:var(--radius-sm);background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.3);font-size:12.5px;color:var(--text-dim);line-height:1.65">
           <strong style="color:#6ee7b7">💡 VPK 实证补充：全部额外变现 & 省钱渠道（已剔除未实装内容）</strong><br>
           1. <strong>气闸 & 支线金币 NPC</strong>：<strong>阿斯莫代（生命经纪人）</strong>可卖 1 格最大生命上限换金币或 <code>-10%</code> 商店折扣宝石；<strong>蛋叔（Eggmund）</strong>护蛋归还全队分钱（可 Double or Nothing 翻倍）；支线营救 <strong>福图娜（Fortuna）</strong>可选稳拿 <code>300g</code> 或开箱随机 <code>100–1,000g</code>（注：回收工 Scrappy 仅拆装提取全部宝石、不给钱）。<br>
-          2. <strong>省钱 = 变相赚钱（齿轮树 & 限时特惠）</strong>：点满齿轮树折扣分支可享 <strong>商店 -5% 折扣 / 宝石 -5% 降价 / 复活币 -15% 降价 / 免费刷新 +1</strong>；每关 1 格限时特惠（LTO）自带 <strong>8 折</strong>。<br>
+          2. <strong>点金古物「拉泽尔的迈达斯补剂」实测机制</strong>：仅持有者（或其召唤物/分身）击杀敌方单位才额外掉 <code>2–5g</code> 金袋，且<strong>谁捡归谁、不平分</strong>（不减少全队原本基础池，属于凭空多印的外快；售价 3,600g，白板需亲手补约 1,030 刀回本）。<br>
           3. <strong>当前参考单价（S${bossState.simStage}）</strong>：🔄 商店刷新 <strong>${DC.fmtNum(rerollCost)}g</strong>（<code>${rerollBase}+15n+5n²</code>） · ❤️ 复活币 <strong>${DC.fmtNum(lifePrice)}g</strong>（上限 ${DC.fmtNum(lt.life_max_price || 800)}g） · 📘 属性经验书 <strong>${DC.fmtNum(tomePrice)}g</strong>（起始 500g，每本 +500g） · 商店单件上限 <strong>${shopCap ? DC.fmtNum(shopCap) + 'g' : '终局关'}</strong>。
+        </div>
+      </div>
+
+      <div class="theater-frame card-pad" style="margin-bottom:20px">
+        <div class="section-head" style="margin-bottom:12px">
+          <div>
+            <div class="section-kicker">SIDESHOW MINIGAMES ECONOMY &amp; TEAM COORDINATION</div>
+            <h3 class="section-title">🎪 第 5 关 &amp; 第 10 关 · 6 大马戏团小游戏经济分配与刷满钱攻略</h3>
+          </div>
+          <span class="tag-pill text-gold">小游戏死亡不扣复活命</span>
+        </div>
+
+        <div style="padding:11px 14px;border-radius:var(--radius-sm);background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);font-size:12.5px;color:var(--text-dim);line-height:1.7;margin-bottom:14px">
+          <strong style="color:var(--gold-bright)">⚠️ 最容易看错的核心规则：Team Total 全队每人拿满，只有第一名赏金独享！</strong><br>
+          • 官方规则明确写着 <code>Gathered gold is given to all players</code>：计分板上每个人的分数（比如大混战里 1,546 / 1,227 / 440 / 287）只是<strong>「各自贡献了多少」</strong>，结算时<strong>所有 4 名玩家每人都会拿到完整的 Team Total（3,500g）</strong>！<br>
+          • 唯一拉开差距的是<strong>第一名独享奖（First Place，并列则平分）</strong>：<strong>第 5 关 +200g</strong>、<strong>第 10 关 +400g</strong>。所以小游戏最多只能把合计 <strong>600g</strong> 的第一名赏金让给主 C，<strong>核心永远是 4 个人齐心先把 Team Total 刷满！</strong>
+        </div>
+
+        <div class="card-grid-3">
+          <div class="velvet-card card-pad" style="padding:14px">
+            <div class="flex-between" style="margin-bottom:6px">
+              <strong style="color:var(--gold-bright);font-size:14px">🥊 大帐篷大混战 (Big Top Brawl)</strong>
+              <span class="tag-pill text-crimson">第 10 关 · +400g</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
+              • <strong>计分公式</strong>：每对队友造成 <code>100 伤害 = 20g</code>，<strong>全队总上限 3,500g</strong>（全队累计打够 <strong>17,500 伤害</strong>即 4 人全满 3,500g）。<br>
+              • <strong>最优刷满 &amp; 养主 C 打法</strong>：千万别绕柱躲着不打！开局直接站中间互殴，肉盾/辅助站桩吃伤害，让<strong>主 C 全力输出打第一</strong> → 4 人稳拿 3,500g，主 C 独享 +400g 拿到 <strong>3,900g</strong>！
+            </div>
+          </div>
+
+          <div class="velvet-card card-pad" style="padding:14px">
+            <div class="flex-between" style="margin-bottom:6px">
+              <strong style="color:var(--gold-bright);font-size:14px">🎯 人体加农炮 (Hero Cannonball)</strong>
+              <span class="tag-pill text-crimson">第 10 关 · +400g</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
+              • <strong>计分公式</strong>：撞普通靶得分、撞<strong>金色靶</strong>拿高分，撞<strong>红色靶会扣分</strong>；全部总分归入 Team Total 人人有份。<br>
+              • <strong>最优分配打法</strong>：4 人错开角度清大片普通靶，绝对别碰红靶拖全队后腿；想让主 C 拿 +400g 第一名，就把最稳的<strong>金色靶</strong>优先让给主 C 轰。
+            </div>
+          </div>
+
+          <div class="velvet-card card-pad" style="padding:14px">
+            <div class="flex-between" style="margin-bottom:6px">
+              <strong style="color:var(--gold-bright);font-size:14px">🎁 神秘盲盒派对 (Mystery Shuffle)</strong>
+              <span class="tag-pill text-crimson">第 10 关 · +400g</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
+              • <strong>计分公式</strong>：记住洗牌后箱子位置，每人开 3 次找<strong>大金币 / 小金币</strong>、躲地雷；开出的金币全部进入 Team Total 共享。<br>
+              • <strong>开黑无敌技巧</strong>：<strong>4 个人分工每人死盯 1–2 个大金币箱子</strong>，洗完牌语音报点轮流开（绝不抢同一个箱子也不踩雷），轻松吃满全队金币；把大金币多让 1 个给主 C 即可顺便拿 +400g 第一名。
+            </div>
+          </div>
+
+          <div class="velvet-card card-pad" style="padding:14px">
+            <div class="flex-between" style="margin-bottom:6px">
+              <strong style="color:var(--gold-bright);font-size:14px">🎪 高空走钢丝 (Balance Act)</strong>
+              <span class="tag-pill text-gold">第 5 关 · +200g</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
+              • <strong>计分公式</strong>：吃沿途金币 + 过关剩余机会奖（总共 3 次机会，<strong>每剩 1 次机会额外 +200g</strong>，3 条命全保就是每人贡献 600g！）。<br>
+              • <strong>最优刷满打法</strong>：<strong>稳比贪币重要十倍！</strong>为贪 1 个边缘小币掉下去直接血亏 200g；全队稳过保满 3 次机会，主 C 顺路多吃几个安全币拿 +200g 第一名。
+            </div>
+          </div>
+
+          <div class="velvet-card card-pad" style="padding:14px">
+            <div class="flex-between" style="margin-bottom:6px">
+              <strong style="color:var(--gold-bright);font-size:14px">🚲 独轮车竞速 (Unicycle Derby)</strong>
+              <span class="tag-pill text-gold">第 5 关 · +200g</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
+              • <strong>计分公式</strong>：每跑完 1 圈 + 沿途吃金币都会计入 Team Total，踩香蕉皮会打滑浪费时间。<br>
+              • <strong>最优分配打法</strong>：4 人错开内外道分别扫掉所有金币（不要挤同一条线漏币），全程绕圈拉满总分；让操作稳的主 C 跑第一顺手拿 +200g。
+            </div>
+          </div>
+
+          <div class="velvet-card card-pad" style="padding:14px">
+            <div class="flex-between" style="margin-bottom:6px">
+              <strong style="color:var(--gold-bright);font-size:14px">⚽ 死亡滚动彩球 (Globetrotting)</strong>
+              <span class="tag-pill text-gold">第 5 关 · +200g</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
+              • <strong>计分公式</strong>：接场地刷新金币、躲落雷炸弹、对抗风向推力防止掉出边缘；总金币全部全队共享。<br>
+              • <strong>最优分配打法</strong>：4 人分占场地四个象限各自吃片区金币、尽量不掉崖保持在场率；把最密集的金币刷新点让给主 C 吃即可稳拿 +200g 第一名。
+            </div>
+          </div>
         </div>
       </div>
     `;
