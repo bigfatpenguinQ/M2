@@ -2516,6 +2516,11 @@
         } catch { /* non-fatal */ }
       }
 
+      // Passive auto-save legit player into cloud 30-min tracker & queue newest unparsed wins on OpenDota
+      if (numAid > 0) {
+        DC.apiGet(`/api/lfg/detect?id=${encodeURIComponent(String(numAid))}`, 10000).catch(() => {});
+      }
+
       // Fire-and-forget passive enrichment of global item winrate dataset (only when full items came from OpenDota)
       const odWithItems = odMidwayMatches.filter((m) => m.items && m.items.length > 0);
       if (odWithItems.length && !odUsedLight) {
@@ -2608,15 +2613,25 @@
     plState.d1Runs.forEach((r) => { if (r && r.match_id) d1Map.set(String(r.match_id), r); });
     Object.values(plState.d1ById).forEach((r) => { if (r && r.match_id) d1Map.set(String(r.match_id), r); });
     const d1Count = d1Map.size;
+    const matchById = new Map(list.map((m) => [String(m.match_id), m]));
     let maxVerifiedDiff = 0;
     let maxDiffRun = null;
+    let maxAnyVerifiedDiff = 0;
     d1Map.forEach((r) => {
       const d = Number(r.difficulty || 0);
-      if (d > maxVerifiedDiff) {
+      if (d < 1) return;
+      if (d > maxAnyVerifiedDiff) maxAnyVerifiedDiff = d;
+      const m = matchById.get(String(r.match_id));
+      const isWin = m ? Boolean(m.win) : (r.radiant_win !== false);
+      if (isWin && d > maxVerifiedDiff) {
         maxVerifiedDiff = d;
         maxDiffRun = r;
       }
     });
+    const unverifiedRecentWins = wins.slice(0, 10).filter((m) => {
+      const r = d1Map.get(String(m.match_id));
+      return !r || Number(r.difficulty || 0) < 1;
+    }).length;
 
     const byHero = {};
     list.forEach((m) => {
@@ -2632,7 +2647,7 @@
       .sort((a, b) => b.games - a.games || b.wins - a.wins)
       .slice(0, 8);
 
-    return { total, winCount: wins.length, losses, wr, fastestWin, maxHeal, maxGpm, d1Count, maxVerifiedDiff, maxDiffRun, favHeroes };
+    return { total, winCount: wins.length, losses, wr, fastestWin, maxHeal, maxGpm, d1Count, maxVerifiedDiff, maxAnyVerifiedDiff, maxDiffRun, unverifiedRecentWins, favHeroes };
   }
 
   function renderPlayerDOM() {
@@ -2732,7 +2747,8 @@
                 <h2 class="display-title text-gold-bright" style="font-size:22px">${DC.esc(pName)}</h2>
                 <span class="tag-pill text-gold tabular">ID #${DC.esc(plState.accountId)}</span>
                 ${rankTier ? `<span class="tag-pill text-cyan">${DC.esc(formatRankTier(rankTier))}</span>` : ''}
-                ${st.maxVerifiedDiff > 0 ? `<span class="lb-diff-gold" title="Cloudflare D1 录像精校实证最高通关难度">🏆 最高已定级：难 ${st.maxVerifiedDiff}${st.maxDiffRun && st.maxDiffRun.diffVerified ? ' ✓' : ''}</span>` : ''}
+                ${st.maxVerifiedDiff > 0 ? `<span class="lb-diff-gold" title="Cloudflare D1 录像精校实证最高通关难度">🏆 最高已定级通关：难 ${st.maxVerifiedDiff}${st.maxDiffRun && st.maxDiffRun.diffVerified ? ' ✓' : ''}</span>` : ''}
+                ${st.maxAnyVerifiedDiff > st.maxVerifiedDiff ? `<span class="tag-pill text-cyan" title="Cloudflare D1 录像实证已挑战难度">🔥 实证最高冲层：难 ${st.maxAnyVerifiedDiff}</span>` : ''}
               </div>
               <div class="flex-wrap" style="margin-top:8px">
                 ${prof && prof.profileurl ? `<a href="${DC.esc(prof.profileurl)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">Steam 主页 ↗</a>` : ''}
@@ -2771,9 +2787,9 @@
             <span class="kpi-sub">单局最高刷钱速率</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">${st.maxVerifiedDiff > 0 ? '最高已定级通关难度' : '已入库深度战绩'}</span>
-            <span class="kpi-value" style="color:${st.maxVerifiedDiff > 0 ? 'var(--gold-bright)' : 'var(--cyan)'}">${st.maxVerifiedDiff > 0 ? `难 ${st.maxVerifiedDiff}${st.maxDiffRun && st.maxDiffRun.diffVerified ? ' ✓' : ''}` : DC.fmtNum(st.d1Count)}</span>
-            <span class="kpi-sub">Cloudflare D1 已收录 ${DC.fmtNum(st.d1Count)} 局</span>
+            <span class="kpi-label">${st.maxVerifiedDiff > 0 ? '最高已定级通关难度' : (st.maxAnyVerifiedDiff > 0 ? '最高实证冲层难度' : '已入库深度战绩')}</span>
+            <span class="kpi-value" style="color:${(st.maxVerifiedDiff > 0 || st.maxAnyVerifiedDiff > 0) ? 'var(--gold-bright)' : 'var(--cyan)'}">${st.maxVerifiedDiff > 0 ? `难 ${st.maxVerifiedDiff}${st.maxDiffRun && st.maxDiffRun.diffVerified ? ' ✓' : ''}` : (st.maxAnyVerifiedDiff > 0 ? `难 ${st.maxAnyVerifiedDiff}` : DC.fmtNum(st.d1Count))}</span>
+            <span class="kpi-sub">${st.maxAnyVerifiedDiff > st.maxVerifiedDiff ? `最高冲层 难${st.maxAnyVerifiedDiff} · ` : ''}D1 收录 ${DC.fmtNum(st.d1Count)} 局${st.unverifiedRecentWins > 0 ? ` · ${st.unverifiedRecentWins} 场新胜局云端解析中` : ''}</span>
           </div>
         </div>
 
