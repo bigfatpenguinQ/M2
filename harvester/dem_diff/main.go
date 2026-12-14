@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/dotabuff/manta"
+	"github.com/dotabuff/manta/dota"
 )
 
 type Gem struct {
@@ -25,18 +26,25 @@ type ItemBuild struct {
 }
 
 type PlayerBuild struct {
-	Slot    int         `json:"s"`
-	Hero    string      `json:"h"`
-	Relics  []string    `json:"r,omitempty"`
-	Items   []ItemBuild `json:"i,omitempty"`
-	Lives   int         `json:"l,omitempty"`
-	Tomes   int         `json:"t,omitempty"`
-	Rerolls int         `json:"rr,omitempty"`
+	Slot       int         `json:"s"`
+	Hero       string      `json:"h"`
+	Relics     []string    `json:"r,omitempty"`
+	Items      []ItemBuild `json:"i,omitempty"`
+	Lives      int         `json:"l,omitempty"`
+	Tomes      int         `json:"t,omitempty"`
+	Rerolls    int         `json:"rr,omitempty"`
+	Damage     int64       `json:"d,omitempty"`
+	BossDamage int64       `json:"bd,omitempty"`
+	Healing    int64       `json:"hl,omitempty"`
+	TotalGold  int         `json:"tg,omitempty"`
+	GoldSpent  int         `json:"gs,omitempty"`
+	NetWorth   int         `json:"nw,omitempty"`
 }
 
 type FullBuild struct {
 	Round   int           `json:"round,omitempty"`
 	Arena   string        `json:"arena,omitempty"`
+	Boss    string        `json:"boss,omitempty"`
 	Players []PlayerBuild `json:"p"`
 }
 
@@ -67,6 +75,10 @@ func toInt(v interface{}) int {
 	case uint32:
 		return int(t)
 	case uint64:
+		return int(t)
+	case float32:
+		return int(t)
+	case float64:
 		return int(t)
 	default:
 		var n int
@@ -133,9 +145,39 @@ func main() {
 
 	// Full-build tracking state (only populated when -full is enabled)
 	var ents map[int32]*manta.Entity
-	var dcMode, affixMgr *manta.Entity
+	var dcMode, affixMgr, dataRad *manta.Entity
+	var heroDmg, heroBossDmg map[string]int64
+	var detectedBoss string
 	if *full {
 		ents = make(map[int32]*manta.Entity, 512)
+		heroDmg = make(map[string]int64, 8)
+		heroBossDmg = make(map[string]int64, 8)
+		p.Callbacks.OnCMsgDOTACombatLogEntry(func(m *dota.CMsgDOTACombatLogEntry) error {
+			if m.GetType() != dota.DOTA_COMBATLOG_TYPES_DOTA_COMBATLOG_DAMAGE {
+				return nil
+			}
+			val := int64(m.GetValue())
+			if val <= 0 || m.GetTargetTeam() == 2 {
+				return nil
+			}
+			att, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetAttackerName()))
+			if !strings.HasPrefix(att, "npc_dota_hero_") {
+				return nil
+			}
+			slug := strings.TrimPrefix(att, "npc_dota_hero_")
+			heroDmg[slug] += val
+			tgt, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetTargetName()))
+			if tgt == "npc_dota_boss_cogliacci" {
+				heroBossDmg[slug] += val
+				if detectedBoss == "" {
+					detectedBoss = "cogliacci"
+				}
+			} else if tgt == "npc_dota_boss_aghanim" {
+				heroBossDmg[slug] += val
+				detectedBoss = "aghanim"
+			}
+			return nil
+		})
 	}
 
 	p.OnEntity(func(e *manta.Entity, op manta.EntityOp) error {
@@ -150,6 +192,8 @@ func main() {
 			} else if cls == "CDOTA_DarkCarnival_AffixManager" {
 				affixMgr = e
 				ents[idx] = e
+			} else if cls == "CDOTA_DataRadiant" {
+				dataRad = e
 			} else if strings.HasPrefix(cls, "CDOTA_Unit_Hero_") || strings.HasPrefix(cls, "CDOTA_Item_") {
 				ents[idx] = e
 			}
@@ -192,7 +236,7 @@ func main() {
 	res.Tick = p.Tick
 
 	if *full && foundGR && res.RawDiff >= 0 {
-		res.Build = extractFullBuild(p, ents, dcMode, affixMgr)
+		res.Build = extractFullBuild(p, ents, dcMode, affixMgr, dataRad, heroDmg, heroBossDmg, detectedBoss)
 	}
 
 	if foundGR && res.RawDiff >= 0 {
@@ -227,7 +271,7 @@ func main() {
 	}
 }
 
-func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am *manta.Entity) *FullBuild {
+func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am, dataRad *manta.Entity, heroDmg, heroBossDmg map[string]int64, detectedBoss string) *FullBuild {
 	getName := func(e *manta.Entity) string {
 		if e == nil {
 			return ""
@@ -365,7 +409,9 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am 
 		}
 	}
 
-	fb := &FullBuild{}
+	fb := &FullBuild{
+		Boss: detectedBoss,
+	}
 	if dcMode != nil {
 		fb.Round = toInt(dcMode.Get("m_nCurrentRoundNumber"))
 		if a, ok := dcMode.GetString("m_sMinimapName"); ok {
@@ -377,14 +423,22 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am 
 		h := heroesByPid[pid]
 		heroSlug := strings.TrimPrefix(getName(h), "npc_dota_hero_")
 		pb := PlayerBuild{
-			Slot:   slotIdx,
-			Hero:   heroSlug,
-			Relics: relicsByPid[pid],
+			Slot:       slotIdx,
+			Hero:       heroSlug,
+			Relics:     relicsByPid[pid],
+			Damage:     heroDmg[heroSlug],
+			BossDamage: heroBossDmg[heroSlug],
 		}
 		if dcMode != nil {
 			pb.Lives = toInt(dcMode.Get(fmt.Sprintf("m_vecPlayerData.%04d.m_nLivesPuchased", slotIdx)))
 			pb.Tomes = toInt(dcMode.Get(fmt.Sprintf("m_vecPlayerData.%04d.m_nTomesPuchased", slotIdx)))
 			pb.Rerolls = toInt(dcMode.Get(fmt.Sprintf("m_vecPlayerData.%04d.m_nShopRollCount", slotIdx)))
+		}
+		if dataRad != nil {
+			pb.Healing = int64(toInt(dataRad.Get(fmt.Sprintf("m_vecDataTeam.%04d.m_fHealing", slotIdx))))
+			pb.TotalGold = toInt(dataRad.Get(fmt.Sprintf("m_vecDataTeam.%04d.m_iTotalEarnedGold", slotIdx)))
+			pb.GoldSpent = toInt(dataRad.Get(fmt.Sprintf("m_vecDataTeam.%04d.m_iGoldSpentOnItems", slotIdx)))
+			pb.NetWorth = toInt(dataRad.Get(fmt.Sprintf("m_vecDataTeam.%04d.m_iNetWorth", slotIdx)))
 		}
 		for s := 0; s < 9; s++ {
 			hv := h.Get(fmt.Sprintf("m_hItems.%04d", s))

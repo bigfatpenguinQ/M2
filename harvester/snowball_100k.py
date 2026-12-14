@@ -397,13 +397,15 @@ def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str
     return {"ok": False, "error": "dem_diff_failed"}
 
 
-def parse_verified_match(od_match: dict, replay_diff: int):
+def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = None):
     """
     Parse an OpenDota match (WIN OR LOSS!) into:
     - verified_match row (compact 100k table)
     - run row (only when radiant_win == 1, preserving all columns & true-boss whitelist)
     - player_items rows (all 4 players)
     - crawler_accounts list (with priority 10 for diff>=8, 5 for diff>=6, 1 otherwise)
+    When dem_build (from dem_diff -full) is available, uses exact 4-player .dem combat-log
+    damage (fixing OpenDota's missing slot-0 damage) and exact total earned gold!
     """
     if not od_match or not od_match.get("match_id"):
         return None
@@ -425,8 +427,14 @@ def parse_verified_match(od_match: dict, replay_diff: int):
     start_time = int(od_match.get("start_time") or int(time.time()))
     now = int(time.time())
 
-    detected_aghanim = False
-    detected_cogliacci = False
+    detected_aghanim = bool(isinstance(dem_build, dict) and dem_build.get("boss") == "aghanim")
+    detected_cogliacci = bool(isinstance(dem_build, dict) and dem_build.get("boss") == "cogliacci")
+    dem_players = (dem_build.get("p") or []) if isinstance(dem_build, dict) else []
+    dem_by_hero = {str(bp.get("h") or ""): bp for bp in dem_players if isinstance(bp, dict) and bp.get("h")}
+    dem_by_slot = {int(bp.get("s")): bp for bp in dem_players if isinstance(bp, dict) and bp.get("s") is not None}
+    dem_has_dmg = any(int(bp.get("d") or 0) > 0 for bp in dem_players if isinstance(bp, dict))
+    if dem_has_dmg:
+        parsed = 1
     team_total_dmg = 0
     team_boss_dmg = 0
     team_deaths = 0
@@ -447,6 +455,7 @@ def parse_verified_match(od_match: dict, replay_diff: int):
             rank_tiers.append(rt)
 
         slug = HERO_ID_TO_SLUG.get(hid, f"hero_{hid}")
+        dp = dem_by_hero.get(slug) or dem_by_slot.get(idx) or {}
         items = []
         for i in range(6):
             k = normalize_item_key(p.get(f"item_{i}"))
@@ -471,15 +480,22 @@ def parse_verified_match(od_match: dict, replay_diff: int):
                 detected_cogliacci = True
             if low in TRUE_BOSS_UNITS:
                 p_boss_dmg += n
+        if dem_has_dmg and dp:
+            p_dmg = int(dp.get("d") or 0)
+            p_boss_dmg = int(dp.get("bd") or 0)
         team_total_dmg += p_dmg
         team_boss_dmg += p_boss_dmg
 
         deaths = int(p.get("deaths") or 0)
         last_hits = int(p.get("last_hits") or 0)
-        hero_healing = int(p.get("hero_healing") or 0)
+        hero_healing = int(dp.get("hl") or 0) or int(p.get("hero_healing") or 0)
         level = int(p.get("level") or 0)
-        net_worth = int(p.get("net_worth") or p.get("total_gold") or 0)
+        net_worth = int(dp.get("nw") or 0) or int(p.get("net_worth") or 0)
+        total_gold = int(dp.get("tg") or 0) or int(p.get("total_gold") or 0)
+        gold_spent = int(dp.get("gs") or 0) or int(p.get("gold_spent") or 0)
         gpm = int(p.get("gold_per_min") or 0)
+        if not total_gold and gpm > 0 and dur > 0:
+            total_gold = round(gpm * dur / 60)
         xpm = int(p.get("xp_per_min") or 0)
         pslot = int(p.get("player_slot") if p.get("player_slot") is not None else idx)
         shard = bool(p.get("aghanims_shard"))
@@ -544,6 +560,8 @@ def parse_verified_match(od_match: dict, replay_diff: int):
                     "isAuthor": idx == 0,
                     "level": level,
                     "net_worth": net_worth,
+                    "total_gold": total_gold,
+                    "gold_spent": gold_spent,
                     "gpm": gpm,
                     "xpm": xpm,
                     "deaths": deaths,
@@ -554,7 +572,8 @@ def parse_verified_match(od_match: dict, replay_diff: int):
                     "rawDmg": p_dmg,
                     "rawBossDmg": p_boss_dmg,
                     "rawHealing": hero_healing,
-                    "dmgKeysCount": len(dmg_obj),
+                    "dmgKeysCount": (1 if dem_has_dmg else len(dmg_obj)),
+                    "dmgFromDem": bool(dem_has_dmg),
                     "healing": f"{hero_healing:,}",
                     "kd": f"{last_hits} 击杀 / {deaths} 死",
                     "items": items,
@@ -592,7 +611,7 @@ def parse_verified_match(od_match: dict, replay_diff: int):
         others_have_dmg = any(p["player_slot"] != 0 and p["rawDmg"] > 0 for p in squad_raw)
         squad = []
         for p in squad_raw:
-            slot0_unparsed = bool(parsed and p["player_slot"] == 0 and p["dmgKeysCount"] == 0 and others_have_dmg)
+            slot0_unparsed = bool(parsed and not p.get("dmgFromDem") and p["player_slot"] == 0 and p["dmgKeysCount"] == 0 and others_have_dmg)
             pct = f" ({p['rawDmg'] / team_total_dmg * 100:.1f}%)" if (team_total_dmg > 0 and p["rawDmg"] > 0) else ""
             bpct = (
                 f" ({p['rawBossDmg'] / team_boss_dmg * 100:.1f}%)"
@@ -602,15 +621,16 @@ def parse_verified_match(od_match: dict, replay_diff: int):
             if slot0_unparsed:
                 td_s = "未记录(槽位0限制)"
                 bd_s = "未记录"
-                aug = f"OpenDota 解析已知限制：1号位(slot=0)伤害明细未上报 · 治疗 {p['healing']} · GPM {p['gpm']}"
+                aug = f"OpenDota 解析已知限制：1号位(slot=0)伤害明细未上报 · 治疗 {p['healing']} · 累计金币 {p['total_gold']:,}"
             elif parsed:
                 td_s = f"{p['rawDmg']:,}{pct}" if p["rawDmg"] > 0 else "0"
                 bd_s = f"{p['rawBossDmg']:,}{bpct}" if p["rawBossDmg"] > 0 else "—"
-                aug = f"OpenDota 自动解析：总伤害 {p['rawDmg']:,} · 纯Boss伤 {p['rawBossDmg']:,} · 治疗 {p['healing']}"
+                src_lbl = "官方 .dem 实况解包" if p.get("dmgFromDem") else "OpenDota 自动解析"
+                aug = f"{src_lbl}：总伤害 {p['rawDmg']:,} · 真Boss伤 {p['rawBossDmg']:,} · 治疗 {p['healing']}"
             else:
                 td_s = "等待深度解析"
                 bd_s = "—"
-                aug = f"已核验胜局与 6 格成型装备 · 治疗 {p['healing']} · GPM {p['gpm']}"
+                aug = f"已核验胜局与 6 格成型装备 · 治疗 {p['healing']} · 累计金币 {p['total_gold']:,}"
 
             squad.append(
                 {
@@ -623,6 +643,8 @@ def parse_verified_match(od_match: dict, replay_diff: int):
                     "isAuthor": p["isAuthor"],
                     "level": p["level"],
                     "net_worth": p["net_worth"],
+                    "total_gold": p["total_gold"],
+                    "gold_spent": p["gold_spent"],
                     "gpm": p["gpm"],
                     "xpm": p["xpm"],
                     "deaths": p["deaths"],
@@ -1634,14 +1656,14 @@ def main():
                 failed_dem += 1
             return mid, 0, dem.get("error", "no_diff")
 
-        parsed = parse_verified_match(od_match, rdiff)
+        b_obj = dem.get("build")
+        parsed = parse_verified_match(od_match, rdiff, dem_build=b_obj)
         if not parsed:
             with lock:
                 failed_dem += 1
             return mid, 0, "invalid_midway_match"
 
         vm = parsed["verified_match"]
-        b_obj = dem.get("build")
         b_json = json.dumps(b_obj, ensure_ascii=False, separators=(",", ":")) if (isinstance(b_obj, dict) and b_obj.get("p")) else ""
         with lock:
             existing_verified[mid] = vm
@@ -1791,13 +1813,22 @@ def main():
                     flush=True,
                 )
                 bf_builds = []
+                bf_runs = []
+                bf_vms = []
 
-                def backfill_one(mid: str, rurl: str):
+                def backfill_one(mid: str, rurl: str, od_m: dict, known_diff: int):
                     dem = extract_replay_difficulty(dem_diff_bin, mid, rurl, full_build=True)
                     b_obj = dem.get("build") if dem.get("ok") else None
                     if isinstance(b_obj, dict) and b_obj.get("p"):
-                        return mid, json.dumps(b_obj, ensure_ascii=False, separators=(",", ":"))
-                    return mid, ""
+                        rdiff = int(dem.get("difficulty") or known_diff or 0)
+                        parsed_bf = parse_verified_match(od_m, rdiff, dem_build=b_obj) if rdiff >= 1 else None
+                        return (
+                            mid,
+                            json.dumps(b_obj, ensure_ascii=False, separators=(",", ":")),
+                            parsed_bf.get("run") if parsed_bf else None,
+                            parsed_bf.get("verified_match") if parsed_bf else None,
+                        )
+                    return mid, "", None, None
 
                 with ThreadPoolExecutor(max_workers=min(10, args.workers)) as bex:
                     bf_futs = []
@@ -1816,20 +1847,27 @@ def main():
                             continue
                         rurl = od_m.get("replay_url") or ""
                         if rurl:
-                            bf_futs.append(bex.submit(backfill_one, mid, rurl))
+                            bf_futs.append(bex.submit(backfill_one, mid, rurl, od_m, int(row.get("difficulty") or 0)))
                     for f in as_completed(bf_futs):
                         try:
-                            mid_b, b_str = f.result()
+                            mid_b, b_str, run_b, vm_b = f.result()
                             if b_str:
                                 bf_builds.append({"match_id": mid_b, "builds_json": b_str})
+                                if run_b:
+                                    bf_runs.append(run_b)
+                                if vm_b:
+                                    bf_vms.append(vm_b)
                         except Exception:
                             pass
                 if bf_builds:
-                    for i_bf in range(0, len(bf_builds), 20):
-                        chunk = bf_builds[i_bf : i_bf + 20]
-                        r_bf = worker.ingest_batch([], [], [], [], match_builds=chunk)
+                    for i_bf in range(0, len(bf_builds), 15):
+                        chunk_b = bf_builds[i_bf : i_bf + 15]
+                        c_mids = {x["match_id"] for x in chunk_b}
+                        chunk_r = [r for r in bf_runs if r["match_id"] in c_mids]
+                        chunk_v = [v for v in bf_vms if v["match_id"] in c_mids]
+                        r_bf = worker.ingest_batch(chunk_v, chunk_r, [], [], match_builds=chunk_b)
                         print(
-                            f"  [Build Backfill -> D1] Saved {len(chunk)} full builds (ok={r_bf.get('ok')})",
+                            f"  [Build Backfill -> D1] Saved {len(chunk_b)} builds + {len(chunk_r)} upgraded runs (ok={r_bf.get('ok')})",
                             flush=True,
                         )
         except Exception as e:
