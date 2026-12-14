@@ -2619,7 +2619,125 @@
     filterResult: 'all', // all | win | loss
     filterHero: '',
     pushingId: '',
+    syncStatus: 'idle', // idle | running | done | cooldown | queued_radar | error
+    syncNote: '',
+    syncAid: null,
+    syncPollTimer: null,
+    syncPolls: 0,
   };
+
+  function stopPlayerSyncPoll() {
+    if (plState.syncPollTimer) {
+      clearInterval(plState.syncPollTimer);
+      plState.syncPollTimer = null;
+    }
+  }
+
+  async function refreshPlayerD1Overlay(numAid) {
+    try {
+      const d1Resp = await DC.apiGet(`/api/player/${numAid}/runs`, 12000);
+      if (plState.accountId !== numAid) return false;
+      const runs = d1Resp && Array.isArray(d1Resp.runs) ? d1Resp.runs : [];
+      runs.forEach(cacheRun);
+      const prevCount = plState.d1Runs.length;
+      plState.d1Runs = runs;
+      runs.forEach((r) => {
+        if (r && r.match_id) plState.d1ById[String(r.match_id)] = r;
+      });
+      const byId = new Map(plState.matches.map((m) => [m.match_id, m]));
+      runs.forEach((r) => {
+        const mid = String(r.match_id || '');
+        if (!mid) return;
+        const d1Match = convertD1RunToPlayerMatch(r, numAid);
+        if (!d1Match) return;
+        if (byId.has(mid)) {
+          const m = byId.get(mid);
+          if (!m.items.length && d1Match.items.length) m.items = d1Match.items;
+          if (d1Match.rawDmg) m.rawDmg = d1Match.rawDmg;
+          if (d1Match.rawBossDmg) m.rawBossDmg = d1Match.rawBossDmg;
+        } else {
+          byId.set(mid, d1Match);
+        }
+      });
+      plState.matches = Array.from(byId.values()).sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
+      if (plContainer && DC.state.route === 'player') renderPlayerDOM();
+      return runs.length > prevCount;
+    } catch {
+      return false;
+    }
+  }
+
+  function startPlayerSyncPoll(numAid, baselineVerifiedCount, baselineMaxDiff) {
+    stopPlayerSyncPoll();
+    plState.syncPolls = 0;
+    plState.syncPollTimer = setInterval(async () => {
+      if (plState.accountId !== numAid || DC.state.route !== 'player') {
+        stopPlayerSyncPoll();
+        return;
+      }
+      plState.syncPolls += 1;
+      if (plState.syncPolls > 15) {
+        stopPlayerSyncPoll();
+        plState.syncStatus = 'done';
+        plState.syncNote = '云端仍在后台排队解析最新录像，稍后点击刷新即可查看更新。';
+        if (plContainer && DC.state.route === 'player') renderPlayerDOM();
+        return;
+      }
+      try {
+        const st = await DC.apiGet(`/api/player/${numAid}/sync-status`, 10000);
+        if (!st || !st.ok || plState.accountId !== numAid) return;
+        const curCnt = Number(st.d1_verified_count || 0);
+        const curMax = Number(st.d1_max_diff || 0);
+        if (st.status === 'done' || curCnt > baselineVerifiedCount || curMax > baselineMaxDiff) {
+          stopPlayerSyncPoll();
+          await refreshPlayerD1Overlay(numAid);
+          plState.syncStatus = 'done';
+          plState.syncNote = st.note || (curMax > baselineMaxDiff
+            ? `已实时更新最高实证难度至 难 ${curMax}！`
+            : '云端实时解包已完成，已刷新最新战绩与宝石数据！');
+          if (plContainer && DC.state.route === 'player') renderPlayerDOM();
+          if (curMax > baselineMaxDiff || Number(st.newly_verified || 0) > 0) {
+            DC.toast(`✅ ${plState.syncNote}`, 'success', 4500);
+          }
+        }
+      } catch { /* non-fatal */ }
+    }, 8000);
+  }
+
+  async function triggerInstantPlayerSync(numAid, matchIds = [], isManual = false) {
+    if (!numAid) return;
+    const stNow = computePlayerStats();
+    const baseMax = stNow.maxVerifiedDiff || 0;
+    const baseCnt = plState.d1Runs.length;
+    plState.syncAid = numAid;
+    plState.syncStatus = 'running';
+    plState.syncNote = '⚡ 正在触发云端实时 .dem 录像解包（预计 30–60 秒），完成后自动刷新…';
+    if (plContainer && DC.state.route === 'player') renderPlayerDOM();
+    try {
+      const res = await DC.apiPost(`/api/player/${numAid}/sync`, { match_ids: matchIds.slice(0, 15) }, 14000);
+      if (plState.accountId !== numAid) return;
+      if (!res || res.ok === false) {
+        plState.syncStatus = 'error';
+        plState.syncNote = (res && res.error) ? `实时同步触发失败：${res.error}` : '实时同步触发失败，已加入 30 分钟雷达自动追踪。';
+        if (plContainer && DC.state.route === 'player') renderPlayerDOM();
+        return;
+      }
+      plState.syncStatus = res.status || 'running';
+      plState.syncNote = res.note || '正在云端实时解包最新 .dem 录像（约 30–60 秒）…';
+      if (plState.syncStatus === 'running') {
+        startPlayerSyncPoll(numAid, baseCnt, baseMax);
+        if (isManual) DC.toast('⚡ 已启动云端实时解包，约 30–60 秒后自动刷新！', 'info', 3500);
+      } else if (isManual) {
+        DC.toast(plState.syncNote, 'info', 3200);
+      }
+      if (plContainer && DC.state.route === 'player') renderPlayerDOM();
+    } catch {
+      if (plState.accountId !== numAid) return;
+      plState.syncStatus = 'queued_radar';
+      plState.syncNote = '已加入高优追踪池，下轮 30 分钟雷达将自动补全最新难度。';
+      if (plContainer && DC.state.route === 'player') renderPlayerDOM();
+    }
+  }
 
   let plContainer = null;
 
@@ -2715,6 +2833,7 @@
       return;
     }
 
+    stopPlayerSyncPoll();
     plState.accountId = numAid;
     plState.query = String(numAid);
     plState.searchCandidates = [];
@@ -2725,6 +2844,9 @@
     plState.sourceMode = 'opendota';
     plState.filterResult = 'all';
     plState.filterHero = '';
+    plState.syncStatus = 'idle';
+    plState.syncNote = '';
+    plState.syncAid = numAid;
     renderPlayerDOM();
 
     const fullMatchQuery = `/players/${numAid}/matches?significant=0&game_mode=19&limit=200`
@@ -2884,9 +3006,22 @@
         } catch { /* non-fatal */ }
       }
 
-      // Passive auto-save legit player into cloud 30-min tracker & queue newest unparsed wins on OpenDota
+      // Passive auto-save legit player into cloud 30-min tracker & trigger on-demand instant .dem sync if newer unverified matches exist!
       if (numAid > 0) {
         DC.apiGet(`/api/lfg/detect?id=${encodeURIComponent(String(numAid))}`, 10000).catch(() => {});
+        const unverifiedMids = odMidwayMatches
+          .filter((m) => m.duration >= 600 && (!plState.d1ById[m.match_id] || !Number(plState.d1ById[m.match_id].difficulty || 0)))
+          .sort((a, b) => ((b.win ? 1 : 0) - (a.win ? 1 : 0)) || ((b.start_time || 0) - (a.start_time || 0)))
+          .slice(0, 12)
+          .map((m) => m.match_id);
+        const shouldAutoSync = unverifiedMids.length > 0 || (odMidwayMatches.length === 0 && plState.d1Runs.length === 0);
+        if (shouldAutoSync) {
+          setTimeout(() => {
+            if (plState.accountId === numAid && DC.state.route === 'player') {
+              triggerInstantPlayerSync(numAid, unverifiedMids, false);
+            }
+          }, 150);
+        }
       }
 
       // Fire-and-forget passive enrichment of global item winrate dataset (only when full items came from OpenDota)
@@ -3126,10 +3261,20 @@
           </div>
           <div class="flex-wrap" style="gap:8px">
             <button type="button" class="btn-gold btn-sm" id="pl-share-card-btn">📸 生成战绩名片图</button>
+            <button type="button" class="btn-ghost btn-sm" id="pl-instant-sync-btn"${plState.syncStatus === 'running' ? ' disabled' : ''}>
+              ${plState.syncStatus === 'running' ? '⏳ 云端解包中…' : '⚡ 实时同步最新录像'}
+            </button>
             <button type="button" class="btn-ghost btn-sm" id="pl-copy-link-btn">🔗 复制战绩链接</button>
             <button type="button" class="btn-ghost btn-sm" id="pl-refresh-btn">🔄 刷新战绩</button>
           </div>
         </div>
+
+        ${plState.syncAid === plState.accountId && plState.syncStatus !== 'idle' && plState.syncNote ? `
+          <div class="pl-notice-banner ${plState.syncStatus === 'done' ? 'is-info' : 'is-amber'}" role="status" style="margin-bottom:14px">
+            <span aria-hidden="true">${plState.syncStatus === 'running' ? '⚡' : (plState.syncStatus === 'done' ? '✅' : 'ℹ️')}</span>
+            <span>${DC.esc(plState.syncNote)}</span>
+          </div>
+        ` : ''}
 
         <!-- 6 Personal KPIs -->
         <div class="pl-kpi-6">
@@ -3709,6 +3854,16 @@
     const rbtn = plContainer.querySelector('#pl-refresh-btn');
     if (rbtn && plState.accountId) {
       rbtn.addEventListener('click', () => loadPlayerProfile(plState.accountId, true));
+    }
+    const syncBtn = plContainer.querySelector('#pl-instant-sync-btn');
+    if (syncBtn && plState.accountId) {
+      syncBtn.addEventListener('click', () => {
+        const unverifiedMids = plState.matches
+          .filter((m) => m.duration >= 600 && (!plState.d1ById[m.match_id] || !Number(plState.d1ById[m.match_id].difficulty || 0)))
+          .slice(0, 12)
+          .map((m) => m.match_id);
+        triggerInstantPlayerSync(plState.accountId, unverifiedMids, true);
+      });
     }
     const shareBtn = plContainer.querySelector('#pl-share-card-btn');
     if (shareBtn && plState.accountId) {

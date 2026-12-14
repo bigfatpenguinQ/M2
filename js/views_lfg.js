@@ -764,9 +764,13 @@
                 <div class="lfg-sub-line">
                   <span>${detected >= 1 ? `已为你自动推荐筛选范围：难 ${rMin} – 难 ${rMax}（下方随时自由调整）` : '未读到精确层数，直接在下方自由选择想打的难度范围即可'}</span>
                 </div>
+                ${sm.syncNote ? `<div style="margin-top:5px;font-size:11.5px;color:${sm.syncStatus === 'done' ? '#6ee7b7' : '#fcd34d'}">${sm.syncStatus === 'running' ? '⚡ ' : (sm.syncStatus === 'done' ? '✅ ' : 'ℹ️ ')}${DC.esc(sm.syncNote)}</div>` : ''}
               </div>
             </div>
-            <button type="button" class="btn-gold btn-sm" data-lfg-action="open-form-prefilled">📝 用此资料发名片 →</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn-ghost btn-sm" data-lfg-action="smart-sync-now"${sm.syncStatus === 'running' ? ' disabled' : ''}>${sm.syncStatus === 'running' ? '⏳ 解包中…' : '⚡ 实时拉取最新层数'}</button>
+              <button type="button" class="btn-gold btn-sm" data-lfg-action="open-form-prefilled">📝 用此资料发名片 →</button>
+            </div>
           </div>
           ${heroes.length ? `
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1119,6 +1123,80 @@
     if (g('#cf-note')) state.cf.note = g('#cf-note').value;
   }
 
+  function stopLfgSyncPoll() {
+    if (state.smart.syncTimer) {
+      clearInterval(state.smart.syncTimer);
+      state.smart.syncTimer = null;
+    }
+  }
+
+  async function triggerLfgInstantSync(fid, isManual = false) {
+    if (!fid) return;
+    stopLfgSyncPoll();
+    const baseMax = Number((state.smart.result && state.smart.result.d1 && state.smart.result.d1.verified_max_diff) || 0);
+    state.smart.syncStatus = 'running';
+    state.smart.syncNote = '正在云端实时解包最新 .dem 录像获取精确难度（预计 30–60 秒），完成后自动更新…';
+    rerender();
+    try {
+      const sRes = await DC.apiPost(`/api/player/${encodeURIComponent(fid)}/sync`, {}, 14000);
+      if (!sRes || sRes.ok === false) {
+        state.smart.syncStatus = 'error';
+        state.smart.syncNote = '云端实时同步暂未就绪，已加入 30 分钟雷达自动追踪。';
+        rerender();
+        return;
+      }
+      state.smart.syncStatus = sRes.status || 'running';
+      state.smart.syncNote = sRes.note || '正在云端实时解包最新录像…';
+      rerender();
+      if (state.smart.syncStatus === 'running') {
+        let polls = 0;
+        state.smart.syncTimer = setInterval(async () => {
+          polls += 1;
+          if (polls > 14 || DC.state.route !== 'lfg' || state.smart.inputId !== fid) {
+            stopLfgSyncPoll();
+            if (state.smart.syncStatus === 'running') {
+              state.smart.syncStatus = 'done';
+              state.smart.syncNote = '后台持续同步中，稍后重新点读取即可看到最新层数。';
+              rerender();
+            }
+            return;
+          }
+          try {
+            const st = await DC.apiGet(`/api/player/${encodeURIComponent(fid)}/sync-status`, 10000);
+            if (!st || !st.ok) return;
+            const curMax = Number(st.d1_max_diff || 0);
+            if (st.status === 'done' || curMax > baseMax) {
+              stopLfgSyncPoll();
+              const fresh = await DC.apiGet(`/api/lfg/detect?id=${encodeURIComponent(fid)}`, 12000).catch(() => null);
+              if (fresh && fresh.ok !== false) {
+                state.smart.result = fresh;
+                const nd = Number(fresh.detected_diff || 0);
+                if (nd >= 1) {
+                  state.cf.min_diff = Math.max(1, nd - 2);
+                  state.cf.max_diff = nd + 2;
+                  state.filterMin = state.cf.min_diff;
+                  state.filterMax = state.cf.max_diff;
+                }
+              }
+              state.smart.syncStatus = 'done';
+              state.smart.syncNote = st.note || (curMax > baseMax ? `已实时解包更新：最高实证通难 ${curMax}！` : '实时同步完成，当前已是最新难度！');
+              rerender();
+              if (curMax > baseMax || Number(st.newly_verified || 0) > 0) {
+                DC.toast(`🎯 ${state.smart.syncNote}`, 'success', 4200);
+              }
+            }
+          } catch { /* non-fatal */ }
+        }, 8000);
+      } else if (isManual) {
+        DC.toast(state.smart.syncNote, 'info', 3000);
+      }
+    } catch {
+      state.smart.syncStatus = 'queued_radar';
+      state.smart.syncNote = '已加入高优追踪池，下轮 30 分钟雷达将自动补全最新难度。';
+      rerender();
+    }
+  }
+
   async function handleSmartDetect(container) {
     const inp = container && container.querySelector('#lfg-smart-id');
     const raw = inp ? inp.value : state.smart.inputId;
@@ -1131,6 +1209,9 @@
       return;
     }
 
+    stopLfgSyncPoll();
+    state.smart.syncStatus = 'idle';
+    state.smart.syncNote = '';
     state.smart.loading = true;
     state.smart.error = '';
     rerender();
@@ -1159,10 +1240,16 @@
       DC.toast(
         detected >= 1
           ? `🎯 已识别 ${nick || fid}，已自动匹配 难 ${state.filterMin}–难 ${state.filterMax} 区间并预填名片！`
-          : `✅ 已加载 ${nick || fid}，可在下方自由选难度范围并发布名片！`,
+          : `✅ 已加载 ${nick || fid}，正在云端自动拉取最新录像层数…`,
         'success',
         3500
       );
+      const shouldInstantSync = Boolean(
+        res.has_newer_unverified_match || detected < 1 || !res.d1 || Number(res.d1.verified_matches_count || 0) === 0
+      );
+      if (shouldInstantSync) {
+        setTimeout(() => triggerLfgInstantSync(fid, false), 150);
+      }
     } catch (err) {
       state.smart.error = (err && err.message) || '网络异常，请稍后重试';
       DC.toast(`读取失败：${state.smart.error}`, 'error');
@@ -1334,6 +1421,9 @@
         const act = actBtn.getAttribute('data-lfg-action');
         if (act === 'smart-detect') {
           handleSmartDetect(container);
+        } else if (act === 'smart-sync-now') {
+          const fid = String((state.smart.result && state.smart.result.steam_friend_id) || state.smart.inputId || '').replace(/\D/g, '');
+          if (fid) triggerLfgInstantSync(fid, true);
         } else if (act === 'toggle-form') {
           if (state.showForm) syncFormFromDom(container);
           state.showForm = !state.showForm;
