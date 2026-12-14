@@ -1510,6 +1510,7 @@
                   </div>
                   <div class="mt-replay-actions">
                     <button type="button" class="btn-gold btn-xs" data-copy-match="${DC.esc(m.match_id)}">📋 复制录像ID</button>
+                    <button type="button" class="${m.has_build ? 'btn-gold' : 'btn-ghost'} btn-xs" style="${m.has_build ? 'background:linear-gradient(135deg,#7c3aed,#4f46e5);border-color:rgba(192,132,252,0.65);color:#fff' : ''}" data-open-build="${DC.esc(m.match_id)}" data-build-diff="${m.difficulty}" data-build-win="${m.win ? '1' : '0'}" data-build-dur="${DC.esc(m.duration_str || DC.fmtTime(m.duration_sec))}">${m.has_build ? '💎 纪念品 & 宝石' : '💎 构筑'}</button>
                     <a href="#/leaderboard?import=${DC.esc(m.match_id)}" class="btn-ghost btn-xs">📊 战报</a>
                     <a href="https://www.opendota.com/matches/${DC.esc(m.match_id)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">OpenDota ↗</a>
                   </div>
@@ -2260,6 +2261,23 @@
       btn.addEventListener('click', () => {
         const slugs = (btn.getAttribute('data-load-comp') || '').split(',').filter(Boolean);
         loadCompAndNavigate(slugs);
+      });
+    });
+
+    container.querySelectorAll('[data-open-build]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mid = btn.getAttribute('data-open-build');
+        if (!mid) return;
+        const metaInfo = {
+          difficulty: Number(btn.getAttribute('data-build-diff') || 0),
+          win: btn.getAttribute('data-build-win') === '1',
+          duration_str: btn.getAttribute('data-build-dur') || '',
+        };
+        if (typeof DC.openReplayBuildModal === 'function') {
+          DC.openReplayBuildModal(mid, metaInfo);
+        } else {
+          DC.navigate(`#/leaderboard?import=${encodeURIComponent(mid)}`);
+        }
       });
     });
 
@@ -3378,6 +3396,23 @@
       btn.addEventListener('click', () => {
         const slugs = (btn.getAttribute('data-load-comp') || '').split(',').filter(Boolean);
         loadCompAndNavigate(slugs);
+      });
+    });
+
+    container.querySelectorAll('[data-open-build]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mid = btn.getAttribute('data-open-build');
+        if (!mid) return;
+        const metaInfo = {
+          difficulty: Number(btn.getAttribute('data-build-diff') || 0),
+          win: btn.getAttribute('data-build-win') === '1',
+          duration_str: btn.getAttribute('data-build-dur') || '',
+        };
+        if (typeof DC.openReplayBuildModal === 'function') {
+          DC.openReplayBuildModal(mid, metaInfo);
+        } else {
+          DC.navigate(`#/leaderboard?import=${encodeURIComponent(mid)}`);
+        }
       });
     });
 

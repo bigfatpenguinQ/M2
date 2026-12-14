@@ -946,6 +946,56 @@
           padding: 7px 8px;
         }
       }
+      /* .dem Full Build Inspector (Relics + Item-by-Item Socketed Augments + Eldritch Curses) */
+      #match-modal .rr-dem-banner {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 9px 12px; margin-bottom: 12px; border-radius: 10px;
+        background: linear-gradient(135deg, rgba(124, 58, 237, 0.16), rgba(229, 193, 107, 0.1));
+        border: 1px solid rgba(192, 132, 252, 0.36);
+        font-size: 12px;
+      }
+      #match-modal .rr-dem-item-grid {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 6px;
+      }
+      #match-modal .rr-dem-item-card {
+        padding: 9px 10px; border-radius: 10px;
+        background: rgba(14, 9, 24, 0.85);
+        border: 1px solid rgba(229, 193, 107, 0.22);
+        display: flex; flex-direction: column; gap: 7px;
+      }
+      #match-modal .rr-dem-item-head {
+        display: flex; align-items: center; gap: 8px;
+      }
+      #match-modal .rr-dem-item-head img {
+        width: 36px; height: 27px; border-radius: 5px; object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.35); flex-shrink: 0;
+      }
+      #match-modal .rr-dem-gems {
+        display: flex; flex-direction: column; gap: 4px;
+      }
+      #match-modal .rr-gem-row {
+        display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+        padding: 3px 7px; border-radius: 6px; font-size: 11.5px; line-height: 1.35;
+        background: rgba(255, 255, 255, 0.035); border-left: 3px solid #9ca3af;
+      }
+      #match-modal .rr-gem-row.lv-1 { border-left-color: #9ca3af; color: #e5e7eb; }
+      #match-modal .rr-gem-row.lv-2 { border-left-color: #34d399; color: #a7f3d0; background: rgba(16, 185, 129, 0.08); }
+      #match-modal .rr-gem-row.lv-3 { border-left-color: #38bdf8; color: #bae6fd; background: rgba(56, 189, 248, 0.09); }
+      #match-modal .rr-gem-row.lv-4 { border-left-color: #c084fc; color: #e9d5ff; background: rgba(168, 85, 247, 0.12); }
+      #match-modal .rr-gem-row.lv-5 { border-left-color: #fbbf24; color: #fef08a; background: rgba(245, 158, 11, 0.14); }
+      #match-modal .rr-gem-row.lv-6 { border-left-color: #f43f5e; color: #fecdd3; background: rgba(244, 63, 94, 0.16); }
+      #match-modal .rr-gem-tier {
+        font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 4px;
+        background: rgba(0, 0, 0, 0.38); flex-shrink: 0;
+      }
+      #match-modal .rr-eld-tag {
+        font-size: 10px; padding: 1px 6px; border-radius: 99px;
+        background: rgba(192, 132, 252, 0.22); border: 1px solid rgba(192, 132, 252, 0.52);
+        color: #f3e8ff; white-space: nowrap;
+      }
+      @media (max-width: 720px) {
+        #match-modal .rr-dem-item-grid { grid-template-columns: 1fr; }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -1060,6 +1110,217 @@
   }
 
   // --------------------------------------------------------------------------
+  // .dem Full Replay Build Cache & Renderer (Relics + Socketed Gems + Eldritch)
+  // --------------------------------------------------------------------------
+  const ELDRITCH_ID_MAP = {
+    12993: 'item_dark_carnival_affix_eldritch_move_speed',
+    12994: 'item_dark_carnival_affix_eldritch_attack_damage',
+    12995: 'item_dark_carnival_affix_eldritch_spell_amplification',
+    13004: 'item_dark_carnival_affix_eldritch_attack_speed',
+    13006: 'item_dark_carnival_affix_eldritch_max_health',
+    13007: 'item_dark_carnival_affix_eldritch_max_mana',
+    13008: 'item_dark_carnival_affix_eldritch_item_gold_cost',
+    13049: 'item_dark_carnival_affix_eldritch_strength',
+    13050: 'item_dark_carnival_affix_eldritch_agility',
+    13051: 'item_dark_carnival_affix_eldritch_intellect',
+    13052: 'item_dark_carnival_affix_eldritch_all_stats',
+  };
+  const GEM_LV_LABEL = { 1: '普通', 2: '罕见', 3: '稀有', 4: '传说', 5: '远古', 6: '神圣' };
+  const ARENA_CN = {
+    cogliacci_arena: '木偶王竞技场',
+    aghanim_arena: '阿哈利姆隐藏房',
+    holdout_stadium: '3-3 竞技场坚守战',
+    lich_arena: '巫妖 Boss 房',
+    sven_arena: '斯温 Boss 房',
+    morphling_arena: '水人 Boss 房',
+    pugna_arena: '帕格纳 Boss 房',
+    tidehunter_arena: '潮汐 Boss 房',
+    lifestealer_arena: '噬魂鬼 Boss 房',
+  };
+
+  const matchBuildCache = new Map();
+
+  async function fetchMatchBuild(matchId) {
+    const mid = String(matchId || '').replace(/\D/g, '');
+    if (!/^\d{8,12}$/.test(mid)) return { has_build: false, build: null };
+    if (matchBuildCache.has(mid)) return matchBuildCache.get(mid);
+    try {
+      const res = await DC.apiGet(`/api/match/${mid}/build`, 10000);
+      const out = {
+        has_build: Boolean(res && res.has_build && res.build && Array.isArray(res.build.p) && res.build.p.length),
+        build: (res && res.build) || null,
+      };
+      matchBuildCache.set(mid, out);
+      return out;
+    } catch {
+      return { has_build: false, build: null };
+    }
+  }
+
+  function findDemPlayerForMate(demBuild, mate, idx) {
+    if (!demBuild || !Array.isArray(demBuild.p) || !demBuild.p.length) return null;
+    const h = mate && (DC.heroBySlug[mate.slug] || DC.heroById[mate.hero_id]);
+    const slug = (h && h.slug) || (mate && mate.slug) || '';
+    if (slug) {
+      const hit = demBuild.p.find((dp) => dp.h === slug);
+      if (hit) return hit;
+    }
+    return demBuild.p[idx] || null;
+  }
+
+  function renderDemRelicsBlock(demPlayer) {
+    const relics = (demPlayer && Array.isArray(demPlayer.r)) ? demPlayer.r : [];
+    if (!relics.length) return '';
+    return `
+      <div style="margin-bottom:12px">
+        <div class="rm-box-title">🏺 本局实装纪念品 / 运气 (${relics.length} 件 · 官方 .dem 实况解包)</div>
+        <div class="flex-wrap">
+          ${relics.map((shortId) => {
+            const fullId = shortId.startsWith('item_') ? shortId : `item_dark_carnival_relic_${shortId}`;
+            const ent = DC.entryById[fullId];
+            if (!ent) return `<span class="tag-pill text-gold">${DC.esc(shortId)}</span>`;
+            return `<span class="item-chip" style="cursor:default;border-color:rgba(229,193,107,0.45)" ${DC.tipAttrs('entry', ent.id)}>
+              ${ent.icon ? `<img src="${DC.esc(ent.icon)}" alt="" style="width:24px;height:24px;border-radius:4px" loading="lazy">` : ''}
+              <span>${DC.nameHtml(ent)}</span>
+            </span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDemSocketedItemsBlock(demPlayer, demBuild) {
+    const items = (demPlayer && Array.isArray(demPlayer.i)) ? demPlayer.i : [];
+    if (!items.length) return '';
+    const mainItems = items.filter((it) => Number(it.s) < 6);
+    const bpItems = items.filter((it) => Number(it.s) >= 6);
+    const totalGems = items.reduce((acc, it) => acc + ((it.g && it.g.length) || 0), 0);
+
+    const renderCard = (it) => {
+      const fullItemId = it.id.startsWith('item_') ? it.id : `item_${it.id}`;
+      const itemObj = DC.itemById[fullItemId] || null;
+      const entObj = DC.entryById[fullItemId] || null;
+      const icon = (itemObj && itemObj.icon) || (entObj && entObj.icon) || '';
+      const titleHtml = itemObj ? DC.nameHtml(itemObj) : (entObj ? DC.nameHtml(entObj) : DC.esc(it.id));
+      const tipAttr = itemObj ? DC.tipAttrs(itemObj.kind === 'antique' ? 'antique' : 'item', itemObj.id) : (entObj ? DC.tipAttrs('entry', entObj.id) : '');
+      const gems = Array.isArray(it.g) ? it.g : [];
+
+      return `
+        <div class="rr-dem-item-card">
+          <div class="rr-dem-item-head">
+            ${icon ? `<img src="${DC.esc(icon)}" alt="" ${tipAttr} ${itemObj ? `data-open-recipe="${DC.esc(itemObj.id)}" style="cursor:pointer"` : ''} loading="lazy">` : ''}
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:700;font-size:12.5px;color:var(--gold-bright);cursor:${itemObj ? 'pointer' : 'default'}" ${tipAttr} ${itemObj ? `data-open-recipe="${DC.esc(itemObj.id)}"` : ''}>${titleHtml}</div>
+              <div style="font-size:10.5px;color:var(--text-muted)">${gems.length ? `已镶嵌 ${gems.length} 颗强化宝石` : '未镶嵌强化宝石'}</div>
+            </div>
+          </div>
+          ${gems.length ? `
+            <div class="rr-dem-gems">
+              ${gems.map((g) => {
+                const lv = Math.max(1, Math.min(6, Number(g.lv) || 1));
+                const fullGemId = g.id.startsWith('item_') ? g.id : `item_dark_carnival_affix_${g.id}`;
+                const gEnt = DC.entryById[fullGemId];
+                const gTitle = gEnt ? (gEnt.title || gEnt.cn || g.id) : g.id.replace(/_/g, ' ');
+                const eldEntryId = g.e ? ELDRITCH_ID_MAP[Number(g.e)] : '';
+                const eldEnt = eldEntryId ? DC.entryById[eldEntryId] : null;
+                const eldLabel = eldEnt ? String(eldEnt.title || '').replace(/^邪异[：:\s·-]*/, '') : (g.e ? `邪异#${g.e}` : '');
+                return `
+                  <div class="rr-gem-row lv-${lv}" ${gEnt ? DC.tipAttrs('entry', gEnt.id) : ''}>
+                    <span class="rr-gem-tier">${GEM_LV_LABEL[lv] || `Lv.${lv}`}</span>
+                    <span style="flex:1;min-width:0">${DC.esc(gTitle)}</span>
+                    ${eldLabel ? `<span class="rr-eld-tag" ${eldEnt ? DC.tipAttrs('entry', eldEnt.id) : ''}>🔮 ${DC.esc(eldLabel)}</span>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    };
+
+    const roundLabel = demBuild && demBuild.round
+      ? `打到第 ${demBuild.round} 关${demBuild.arena && ARENA_CN[demBuild.arena] ? ` · ${ARENA_CN[demBuild.arena]}` : ''}`
+      : '官方 .dem 终局解包';
+
+    return `
+      <div class="rr-dem-banner">
+        <div><strong style="color:#e9d5ff">💎 官方 .dem 终局构筑实况</strong> <span class="text-dim">· ${DC.esc(roundLabel)} · 共镶嵌 <strong class="text-gold-bright">${totalGems}</strong> 颗强化宝石</span></div>
+        <div class="flex-wrap" style="gap:8px;color:var(--text-dim)">
+          <span>❤️ 买命 <strong class="text-crimson">${Number(demPlayer.l || 0)}</strong></span>
+          <span>📘 经验书 <strong class="text-cyan">${Number(demPlayer.t || 0)}</strong></span>
+          <span>🎲 刷商店 <strong class="text-gold">${Number(demPlayer.rr || 0)}</strong></span>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div class="rm-box-title">⚔️ 终局 6 格装备 & 逐件镶嵌强化宝石（悬停宝石看各档精确数值）</div>
+        <div class="rr-dem-item-grid">
+          ${mainItems.map(renderCard).join('')}
+        </div>
+      </div>
+      ${bpItems.length ? `
+        <div style="margin-bottom:12px">
+          <div class="rm-box-title">🎒 背包物品 (${bpItems.length})</div>
+          <div class="rr-dem-item-grid">
+            ${bpItems.map(renderCard).join('')}
+          </div>
+        </div>
+      ` : ''}
+    `;
+  }
+
+  async function openReplayBuildModal(matchId, metaInfo = {}) {
+    const mid = String(matchId || '').replace(/\D/g, '');
+    if (!/^\d{8,12}$/.test(mid)) {
+      DC.toast('无效的录像编号', 'warn');
+      return;
+    }
+    DC.openMatchModal(
+      `对局 #${DC.esc(mid)} · 纪念品 & 装备强化宝石实况`,
+      '<div class="empty-state">⏳ 正在加载官方 .dem 终局纪念品与装备宝石解包数据…</div>'
+    );
+    const res = await fetchMatchBuild(mid);
+    if (!res.has_build || !res.build || !Array.isArray(res.build.p) || !res.build.p.length) {
+      DC.openMatchModal(
+        `对局 #${DC.esc(mid)} · 纪念品 & 宝石解包`,
+        `<div class="empty-state" style="padding:26px 18px">
+          <div style="font-size:16px;font-weight:800;color:var(--gold-bright);margin-bottom:8px">⏳ 该录像正在排队等待后台完整 .dem 深度解包</div>
+          <p class="text-dim" style="max-width:520px;margin:0 auto 14px;font-size:13px;line-height:1.6">
+            后台采集器正在按「最高难度 & 最新对局优先」自动补全历史录像的纪念品与装备孔位宝石数据（每 30 分钟自动回填一批，新抓取的录像将直接自带完整宝石数据）。
+          </p>
+          <div class="flex-wrap" style="justify-content:center;gap:8px">
+            <button type="button" class="btn-gold btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${DC.esc(mid)}');DC.toast('已复制录像ID ${DC.esc(mid)}','success')">📋 复制录像 ID ${DC.esc(mid)}</button>
+            <a href="https://www.opendota.com/matches/${DC.esc(mid)}" target="_blank" rel="noopener" class="btn-ghost btn-sm">去 OpenDota 查看 ↗</a>
+          </div>
+        </div>`
+      );
+      return;
+    }
+
+    const demBuild = res.build;
+    const syntheticRun = {
+      match_id: mid,
+      difficulty: Number(metaInfo.difficulty || 0),
+      diffVerified: Number(metaInfo.difficulty || 0) >= 1,
+      diffLabel: Number(metaInfo.difficulty || 0) >= 1 ? `难 ${metaInfo.difficulty}` : '',
+      boss: demBuild.arena && ARENA_CN[demBuild.arena] ? ARENA_CN[demBuild.arena] : '迷乱奇境',
+      clearTimeStr: metaInfo.duration_str || '—',
+      radiant_win: metaInfo.win !== false,
+      parsed: true,
+      squad: demBuild.p.map((dp, idx) => {
+        const h = DC.heroBySlug[dp.h] || null;
+        return {
+          slot: idx,
+          slug: dp.h,
+          name: h ? `${h.cn} (玩家 ${idx + 1})` : `玩家 ${idx + 1}`,
+          items: (dp.i || []).filter((it) => Number(it.s) < 6).map((it) => (it.id.startsWith('item_') ? it.id : `item_${it.id}`)),
+          souvenirs: (dp.r || []).map((r) => (r.startsWith('item_') ? r : `item_dark_carnival_relic_${r}`)),
+        };
+      }),
+    };
+    openRunReport(syntheticRun, 0);
+  }
+
+  // --------------------------------------------------------------------------
   // Run Cache & 4-Teammate Switcher Run Report Modal (DC.openRunReport)
   // --------------------------------------------------------------------------
   const runCache = new Map();
@@ -1083,6 +1344,10 @@
     const squad = Array.isArray(run.squad) ? run.squad : [];
     let activeIdx = Math.min(Math.max(0, initialIdx), Math.max(0, squad.length - 1));
     let currentRun = run;
+    const initMidClean = String(run.match_id || run.matchId || '').replace(/\D/g, '');
+    let demBuildState = matchBuildCache.has(initMidClean)
+      ? { loading: false, ...matchBuildCache.get(initMidClean) }
+      : { loading: Boolean(initMidClean && !run.isCurated), has_build: false, build: null };
 
     function buildModalContent() {
       const sq = Array.isArray(currentRun.squad) ? currentRun.squad : [];
@@ -1248,35 +1513,45 @@
                 </div>
               </div>
 
-              <div style="margin-bottom:12px">
-                <div class="rm-box-title">⚔️ 终局 6 格出装（悬停看参数 · 点击看合成树）</div>
-                <div class="flex-wrap">
-                  ${items.length ? items.map(renderItemBadgeBtn).join('') : '<span class="text-muted" style="font-size:12px">暂无装备数据</span>'}
-                </div>
-              </div>
-
-              ${backpack.length ? `
-                <div style="margin-bottom:12px">
-                  <div class="rm-box-title">🎒 背包物品</div>
-                  <div class="flex-wrap">${backpack.map(renderItemBadgeBtn).join('')}</div>
-                </div>
-              ` : ''}
-
-              ${souvenirs.length ? `
-                <div style="margin-bottom:12px">
-                  <div class="rm-box-title">🏺 装备纪念品 (Souvenirs)</div>
-                  <div class="flex-wrap">
-                    ${souvenirs.map((sid) => {
-                      const ent = DC.entryById[sid];
-                      if (!ent) return `<span class="tag-pill">${DC.esc(sid)}</span>`;
-                      return `<span class="item-chip" style="cursor:default" ${DC.tipAttrs('entry', ent.id)}>
-                        ${ent.icon ? `<img src="${DC.esc(ent.icon)}" alt="" style="width:24px;height:24px" loading="lazy">` : ''}
-                        <span>${DC.nameHtml(ent)}</span>
-                      </span>`;
-                    }).join('')}
+              ${(() => {
+                const dp = demBuildState.has_build ? findDemPlayerForMate(demBuildState.build, p, activeIdx) : null;
+                if (dp) {
+                  return renderDemRelicsBlock(dp) + renderDemSocketedItemsBlock(dp, demBuildState.build);
+                }
+                const loadingBanner = demBuildState.loading
+                  ? '<div class="rr-dem-banner"><span class="text-dim">⏳ 正在读取官方 .dem 录像纪念品与装备镶嵌强化宝石…</span></div>'
+                  : '';
+                return `
+                  ${loadingBanner}
+                  <div style="margin-bottom:12px">
+                    <div class="rm-box-title">⚔️ 终局 6 格出装（悬停看参数 · 点击看合成树）</div>
+                    <div class="flex-wrap">
+                      ${items.length ? items.map(renderItemBadgeBtn).join('') : '<span class="text-muted" style="font-size:12px">暂无装备数据</span>'}
+                    </div>
                   </div>
-                </div>
-              ` : ''}
+                  ${backpack.length ? `
+                    <div style="margin-bottom:12px">
+                      <div class="rm-box-title">🎒 背包物品</div>
+                      <div class="flex-wrap">${backpack.map(renderItemBadgeBtn).join('')}</div>
+                    </div>
+                  ` : ''}
+                  ${souvenirs.length ? `
+                    <div style="margin-bottom:12px">
+                      <div class="rm-box-title">🏺 装备纪念品 (Souvenirs)</div>
+                      <div class="flex-wrap">
+                        ${souvenirs.map((sid) => {
+                          const ent = DC.entryById[sid];
+                          if (!ent) return `<span class="tag-pill">${DC.esc(sid)}</span>`;
+                          return `<span class="item-chip" style="cursor:default" ${DC.tipAttrs('entry', ent.id)}>
+                            ${ent.icon ? `<img src="${DC.esc(ent.icon)}" alt="" style="width:24px;height:24px" loading="lazy">` : ''}
+                            <span>${DC.nameHtml(ent)}</span>
+                          </span>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                `;
+              })()}
 
               ${p.augments ? `<div class="override-cyan"><strong>✨ 战局强化与备注：</strong>${DC.esc(fixCopy(DC.cleanName(p.augments)))}</div>` : ''}
             </div>
@@ -1312,7 +1587,13 @@
           const h = DC.heroBySlug[mate.slug] || DC.heroById[mate.hero_id];
           const slug = h ? h.slug : mate.slug;
           const items = (Array.isArray(mate.items) ? mate.items : []).map(resolveNumericItemKey).filter((id) => id && DC.itemById[id]);
-          const souvenirs = (Array.isArray(mate.souvenirs) ? mate.souvenirs : []).filter((id) => id && DC.entryById[id]);
+          const dpImp = demBuildState.has_build ? findDemPlayerForMate(demBuildState.build, mate, activeIdx) : null;
+          const demRelics = dpImp && Array.isArray(dpImp.r)
+            ? dpImp.r.map((r) => (r.startsWith('item_') ? r : `item_dark_carnival_relic_${r}`)).filter((id) => DC.entryById[id])
+            : [];
+          const souvenirs = demRelics.length
+            ? demRelics
+            : (Array.isArray(mate.souvenirs) ? mate.souvenirs : []).filter((id) => id && DC.entryById[id]);
           DC.closeModals();
           if (typeof DC.loadBuildInPlanner === 'function') {
             DC.loadBuildInPlanner({
@@ -1373,6 +1654,15 @@
     }
 
     renderModal();
+    if (demBuildState.loading && initMidClean) {
+      fetchMatchBuild(initMidClean).then((res) => {
+        demBuildState = { loading: false, ...res };
+        const modalEl = document.getElementById('match-modal');
+        if (modalEl && modalEl.classList.contains('is-open')) {
+          renderModal();
+        }
+      });
+    }
   }
 
   async function openRunReportById(matchIdOrKey, focusAccountId = null) {
@@ -2035,6 +2325,7 @@
                       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:700;color:var(--text)">
                         <span class="tabular">#${DC.esc(r.match_id)}</span>
                         <button type="button" class="btn-ghost btn-xs" style="padding:1px 6px;font-size:11px" data-lb-copy="${DC.esc(r.match_id)}" title="一键复制录像编号 ${DC.esc(r.match_id)}">📋 复制</button>
+                        ${r.has_build ? '<span class="tag-pill" style="font-size:10.5px;padding:0 6px;color:#e9d5ff;border-color:rgba(192,132,252,0.5);background:rgba(124,58,237,0.2)">💎 含宝石</span>' : ''}
                         <span class="text-dim" style="font-weight:500">· ${DC.esc(authorClean)}</span>
                       </div>
                       <div style="font-size:11px;color:var(--text-muted)">${DC.timeAgo(r.startTime)} ${r.avgRankTier ? `· ${formatRankTier(r.avgRankTier)}` : ''}</div>
@@ -3466,6 +3757,7 @@
     DC.resolveNumericItemKey = resolveNumericItemKey;
     DC.openRunReport = openRunReport;
     DC.openRunReportById = openRunReportById;
+    DC.openReplayBuildModal = openReplayBuildModal;
     DC.registerView('leaderboard', renderLeaderboardView);
     DC.registerView('player', renderPlayerView);
   }

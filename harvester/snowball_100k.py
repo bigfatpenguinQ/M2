@@ -197,8 +197,12 @@ class WorkerClient:
     def get_lfg_watchlist(self):
         return self._req("GET", "/api/lfg/watchlist", timeout=30)
 
-    def ingest_batch(self, verified_matches, runs, player_items, crawler_accounts):
-        if not (verified_matches or runs or player_items or crawler_accounts):
+    def get_missing_builds(self, limit=60):
+        return self._req("GET", f"/api/crawler/missing-builds?limit={limit}", timeout=30)
+
+    def ingest_batch(self, verified_matches, runs, player_items, crawler_accounts, match_builds=None):
+        match_builds = match_builds or []
+        if not (verified_matches or runs or player_items or crawler_accounts or match_builds):
             return {"ok": True, "ingested": {}}
         return self._req(
             "POST",
@@ -208,6 +212,7 @@ class WorkerClient:
                 "runs": runs,
                 "player_items": player_items,
                 "crawler_accounts": crawler_accounts,
+                "match_builds": match_builds,
             },
             timeout=60,
         )
@@ -332,13 +337,18 @@ class PoliteODClient:
         return None, "RETRY_EXHAUSTED"
 
 
-def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str):
-    """Extract exact official Valve difficulty (1..25) via dem_diff (HTTP 206 + zstd)."""
+def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str, full_build: bool = True):
+    """
+    Extract exact official Valve difficulty (1..50+) AND full 4-player endgame Relics + Item-by-Item
+    Socketed Augments + Eldritch Curses via `dem_diff -full` (streamed curl | zstd -dc | dem_diff -full).
+    Falls back cleanly to fast HTTP 206 partial header difficulty extraction if full stream fails.
+    """
     if LOCAL_REPLAY_DIR.exists():
         local_fp = LOCAL_REPLAY_DIR / f"{match_id}.dem"
         if local_fp.exists():
             try:
-                p = subprocess.run([str(dem_diff_bin), str(local_fp)], capture_output=True, text=True, timeout=15)
+                args = [str(dem_diff_bin), "-full", str(local_fp)] if full_build else [str(dem_diff_bin), str(local_fp)]
+                p = subprocess.run(args, capture_output=True, text=True, timeout=25)
                 if p.returncode == 0 and p.stdout.strip():
                     d = json.loads(p.stdout.strip())
                     if d.get("ok") and int(d.get("game_mode", 19)) == 19 and int(d.get("difficulty", 0)) >= 1:
@@ -348,6 +358,24 @@ def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str
 
     if not replay_url:
         return {"ok": False, "error": "no_replay_url"}
+
+    if full_build:
+        cmd_full = (
+            f'curl -sS -f -m 35 "{replay_url}" '
+            f'| zstd -dc 2>/dev/null '
+            f'| "{dem_diff_bin}" -full'
+        )
+        try:
+            p = subprocess.run(cmd_full, shell=True, capture_output=True, text=True, timeout=42)
+            out = (p.stdout or "").strip()
+            if out:
+                d = json.loads(out)
+                if d.get("ok") and int(d.get("difficulty", 0)) >= 1:
+                    if int(d.get("game_mode", 19)) == 19:
+                        return d
+                    return {"ok": False, "error": f"wrong_game_mode_{d.get('game_mode')}"}
+        except Exception:
+            pass
 
     for rng in ("0-650000", "0-2000000"):
         cmd = (
@@ -1558,9 +1586,11 @@ def main():
     buf_runs = []
     buf_player_items = []
     buf_crawler_accounts = []
+    buf_match_builds = []
     newly_verified_total = 0
     newly_wins = 0
     newly_losses = 0
+    newly_builds = 0
     failed_dem = 0
     new_diff_hist = Counter()
     discovered_2hop_aids = {}  # aid -> max_diff found in this run (includes ALL newly seen teammates!)
@@ -1569,33 +1599,35 @@ def main():
     two_hop_calls_used = 0
 
     def flush_buffers(force=False):
-        nonlocal buf_verified, buf_runs, buf_player_items, buf_crawler_accounts, crawled_updates_pending
+        nonlocal buf_verified, buf_runs, buf_player_items, buf_crawler_accounts, buf_match_builds, crawled_updates_pending
         with lock:
-            if not force and len(buf_verified) < args.flush_size:
+            if not force and len(buf_verified) < args.flush_size and len(buf_match_builds) < args.flush_size:
                 return
             vm = buf_verified
             rn = buf_runs
             pi = buf_player_items
             ca = buf_crawler_accounts + crawled_updates_pending
-            if not (vm or rn or pi or ca):
+            mb = buf_match_builds
+            if not (vm or rn or pi or ca or mb):
                 return
             buf_verified = []
             buf_runs = []
             buf_player_items = []
             buf_crawler_accounts = []
+            buf_match_builds = []
             crawled_updates_pending = []
 
-        resp = worker.ingest_batch(vm, rn, pi, ca)
+        resp = worker.ingest_batch(vm, rn, pi, ca, match_builds=mb)
         print(
-            f"  [Flush -> D1] verified={len(vm)} runs={len(rn)} items={len(pi)} accounts={len(ca)} "
+            f"  [Flush -> D1] verified={len(vm)} runs={len(rn)} items={len(pi)} builds={len(mb)} accounts={len(ca)} "
             f"-> ok={resp.get('ok')} stmts={resp.get('statements')}",
             flush=True,
         )
 
     def process_match(mid: str, od_match: dict):
-        nonlocal newly_verified_total, newly_wins, newly_losses, failed_dem
+        nonlocal newly_verified_total, newly_wins, newly_losses, newly_builds, failed_dem
         rurl = od_match.get("replay_url") or ""
-        dem = extract_replay_difficulty(dem_diff_bin, mid, rurl)
+        dem = extract_replay_difficulty(dem_diff_bin, mid, rurl, full_build=True)
         rdiff = int(dem.get("difficulty") or 0) if dem.get("ok") else 0
         if rdiff < 1:
             with lock:
@@ -1609,12 +1641,17 @@ def main():
             return mid, 0, "invalid_midway_match"
 
         vm = parsed["verified_match"]
+        b_obj = dem.get("build")
+        b_json = json.dumps(b_obj, ensure_ascii=False, separators=(",", ":")) if (isinstance(b_obj, dict) and b_obj.get("p")) else ""
         with lock:
             existing_verified[mid] = vm
             buf_verified.append(vm)
             if parsed["run"]:
                 buf_runs.append(parsed["run"])
             buf_player_items.extend(parsed["player_items"])
+            if b_json:
+                buf_match_builds.append({"match_id": mid, "builds_json": b_json})
+                newly_builds += 1
             buf_crawler_accounts.extend(parsed["crawler_accounts"])
             newly_verified_total += 1
             if vm["radiant_win"]:
@@ -1737,6 +1774,59 @@ def main():
                     print(f"  [Worker err] {e}", flush=True)
     finally:
         flush_buffers(force=True)
+
+    # 3b. Backfill Full Builds (Relics + Socketed Augments) for existing D1 verified_matches (highest diff first!)
+    backfill_cap = 16 if args.mode == "radar" else 40
+    if od.rem_day > args.min_day_reserve + 25 and od.calls < args.max_calls - 5:
+        try:
+            miss_resp = worker.get_missing_builds(limit=backfill_cap)
+            miss_list = miss_resp.get("matches") or []
+            if miss_list:
+                print(
+                    f"[Build Backfill] Backfilling Relics & Socketed Gems for up to {len(miss_list)} existing D1 replays "
+                    f"(already unpacked: {miss_resp.get('builds_total', 0)})...",
+                    flush=True,
+                )
+                bf_builds = []
+
+                def backfill_one(mid: str, rurl: str):
+                    dem = extract_replay_difficulty(dem_diff_bin, mid, rurl, full_build=True)
+                    b_obj = dem.get("build") if dem.get("ok") else None
+                    if isinstance(b_obj, dict) and b_obj.get("p"):
+                        return mid, json.dumps(b_obj, ensure_ascii=False, separators=(",", ":"))
+                    return mid, ""
+
+                with ThreadPoolExecutor(max_workers=min(10, args.workers)) as bex:
+                    bf_futs = []
+                    for row in miss_list:
+                        if not od.can_call() or od.calls >= args.max_calls - 4:
+                            break
+                        mid = str(row.get("match_id") or "")
+                        if not mid:
+                            continue
+                        od_m, st = od.get_json(f"/matches/{mid}")
+                        if st != "OK":
+                            if "LIMIT" in st or "MAX_CALLS" in st:
+                                break
+                            continue
+                        rurl = od_m.get("replay_url") or ""
+                        if rurl:
+                            bf_futs.append(bex.submit(backfill_one, mid, rurl))
+                    for f in as_completed(bf_futs):
+                        try:
+                            mid_b, b_str = f.result()
+                            if b_str:
+                                bf_builds.append({"match_id": mid_b, "builds_json": b_str})
+                        except Exception:
+                            pass
+                if bf_builds:
+                    r_bf = worker.ingest_batch([], [], [], [], match_builds=bf_builds)
+                    print(
+                        f"  [Build Backfill -> D1] Saved {len(bf_builds)} full builds (ok={r_bf.get('ok')})",
+                        flush=True,
+                    )
+        except Exception as e:
+            print(f"  [Warn] Build backfill skipped: {e}", flush=True)
 
     # Queue ultra-high-diff (难10+) unparsed matches for OpenDota background parsing
     # Prioritize brand-new matches within last 24h FIRST so fresh world-record clears parse immediately!
