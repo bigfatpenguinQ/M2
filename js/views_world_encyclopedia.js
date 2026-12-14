@@ -1751,7 +1751,7 @@
     simStars: 1.5,
     simNoDeath: true,
     simVipEvent: 'none', // 'none' | 'vip_gold' | 'fortuna_safe' | 'fortuna_mid' | 'fortuna_jackpot'
-    simElites: 1,
+    simElites: -1, // -1 = auto from VPK difficulty & stage eligibility
     simChicken: false,
     simOverflowPct: 10, // extra monster overflow % (0, 10, 20)
     simCogStartGold: true, // +100g starting gold from cog tree
@@ -2037,17 +2037,34 @@
     const elitePureGoldEach = 175 + 10 * bossState.simStage;
     const eliteVariantGoldEach = 80 + 10 * bossState.simStage;
     const eliteChestGoldEach = Math.round(132.25 + 10 * bossState.simStage);
-    const eliteTotalGold = Math.max(0, Number(bossState.simElites || 0)) * eliteChestGoldEach;
     // Expected elites per act from VPK: m_ElitesPerAct [0,1,2] + m_ElitesPerActPerAscensionLevel [0.4,0.5,0.6] * asc
+    // C++ libserver.dylib verified: S1 ("No elite in the first combat") and Boss stages ("Skipping the elite roll in boss encounter") spawn 0 elites!
+    // Eligible stages: Act 1 = S2, S3 (2); Act 2 = S6, S7, S8 (3); Act 3 = S11, S12, S13 (3) -> 8 total stages.
     const expAct1Elites = 0.0 + 0.4 * simAsc;
     const expAct2Elites = 1.0 + 0.5 * simAsc;
     const expAct3Elites = 2.0 + 0.6 * simAsc;
-    const expTotalElites = Math.round(expAct1Elites + expAct2Elites + expAct3Elites);
+    const expTotalElitesFloat = expAct1Elites + expAct2Elites + expAct3Elites;
+    const expTotalElites = Math.round(expTotalElitesFloat);
+    const stageEliteEligible = [2, 3, 6, 7, 8, 11, 12, 13].includes(bossState.simStage);
+    const expStageElitesFloat = !stageEliteEligible
+      ? 0
+      : bossState.simStage <= 3
+        ? expAct1Elites / 2
+        : bossState.simStage <= 8
+          ? expAct2Elites / 3
+          : expAct3Elites / 3;
+    const activeStageElites = bossState.simElites < 0 ? expStageElitesFloat : Math.max(0, Number(bossState.simElites || 0));
+    const eliteTotalGold = Math.round(activeStageElites * eliteChestGoldEach);
     const expActEliteGold = Math.round(
       expAct1Elites * (132.25 + 10 * 2.5) +
-      expAct2Elites * (132.25 + 10 * 7.5) +
+      expAct2Elites * (132.25 + 10 * 7) +
       expAct3Elites * (132.25 + 10 * 12)
     );
+    const fmtActRollHint = (v) => {
+      const fl = Math.floor(v + 1e-6);
+      const frac = Math.round((v - fl) * 100);
+      return frac > 0 ? `稳 ${fl} 只，${frac}% 变 ${fl + 1} 只` : `稳定 ${fl} 只`;
+    };
     const chickenEarned = bossState.simChicken ? stageChickenGold : 0;
     const actIdx = bossState.simStage <= 4 ? 1 : bossState.simStage <= 9 ? 2 : 3;
     const vipGoldMap = {
@@ -2173,8 +2190,10 @@
         color: '#a855f7',
       },
       {
-        name: `精英宝箱掉落（${bossState.simElites} 箱 · 均值估算）`,
-        desc: `单箱不随难度涨价，只随关数涨：55%纯金箱 ${elitePureGoldEach}g（175+10×关），45%组合箱（金+卷/金+命/金+书）${eliteVariantGoldEach}g（80+10×关），期望均价 ${eliteChestGoldEach}g/箱；高难总钱多是因为精英刷新数量随难度暴涨（当前难 ${bossState.simDiff} 整局期望 ${expTotalElites} 箱）`,
+        name: `精英宝箱掉落（${bossState.simElites < 0 ? (stageEliteEligible ? `难 ${bossState.simDiff} 期望 ${expStageElitesFloat.toFixed(1)} 箱` : '本关 0 箱') : `${bossState.simElites} 箱`}）`,
+        desc: !stageEliteEligible && bossState.simElites < 0
+          ? '底层规则：第 1 关（S1）与所有 Boss/小游戏关不刷精英宝箱怪（仅 S2/3、S6–8、S11–13 共 8 战刷精英）'
+          : `打死精英后未开宝箱会自动传送回购物房安全开启！单箱不看难度只看关数：55%纯金箱 ${elitePureGoldEach}g、45%组合箱 ${eliteVariantGoldEach}g（均价 ${eliteChestGoldEach}g/箱）；当前难 ${bossState.simDiff} 整局期望 ${expTotalElitesFloat.toFixed(1)} 箱`,
         val: eliteTotalGold,
         color: '#fb7185',
       },
@@ -2293,9 +2312,10 @@
               </select>
             </div>
             <div class="econ-field">
-              <label for="sim-elites">本关开精英宝箱数（难 ${bossState.simDiff} 整局期望 ${expTotalElites} 箱）</label>
+              <label for="sim-elites">本关开精英宝箱数（自动随难度与关卡更新）</label>
               <select id="sim-elites" class="dc-select" data-econ-ctrl="simElites">
-                ${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${bossState.simElites === n ? ' selected' : ''}>${n} 个精英箱（期望约 +${DC.fmtNum(n * eliteChestGoldEach)}g）</option>`).join('')}
+                <option value="-1"${bossState.simElites < 0 ? ' selected' : ''}>${stageEliteEligible ? `自动按难 ${bossState.simDiff} 期望：约 ${expStageElitesFloat.toFixed(1)} 箱（+${DC.fmtNum(Math.round(expStageElitesFloat * eliteChestGoldEach))}g）` : `自动按规则：0 箱（S${bossState.simStage} 不刷精英宝箱怪）`}</option>
+                ${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${bossState.simElites === n ? ' selected' : ''}>手动指定 ${n} 箱（期望约 +${DC.fmtNum(n * eliteChestGoldEach)}g）</option>`).join('')}
               </select>
             </div>
             <div class="econ-field">
@@ -2427,6 +2447,39 @@
           1. <strong>气闸 & 支线金币 NPC</strong>：<strong>阿斯莫代（生命经纪人）</strong>可卖 1 格最大生命上限换金币或 <code>-10%</code> 商店折扣宝石；<strong>蛋叔（Eggmund）</strong>护蛋归还全队分钱（可 Double or Nothing 翻倍）；支线营救 <strong>福图娜（Fortuna）</strong>可选稳拿 <code>300g</code> 或开箱随机 <code>100–1,000g</code>（注：回收工 Scrappy 仅拆装提取全部宝石、不给钱）。<br>
           2. <strong>点金古物「拉泽尔的迈达斯补剂」实测机制</strong>：仅持有者（或其召唤物/分身）击杀敌方单位才额外掉 <code>2–5g</code> 金袋，且<strong>谁捡归谁、不平分</strong>（不减少全队原本基础池，属于凭空多印的外快；售价 3,600g，白板需亲手补约 1,030 刀回本）。<br>
           3. <strong>当前参考单价（S${bossState.simStage}）</strong>：🔄 商店刷新 <strong>${DC.fmtNum(rerollCost)}g</strong>（<code>${rerollBase}+15n+5n²</code>） · ❤️ 复活币 <strong>${DC.fmtNum(lifePrice)}g</strong>（上限 ${DC.fmtNum(lt.life_max_price || 800)}g） · 📘 属性经验书 <strong>${DC.fmtNum(tomePrice)}g</strong>（起始 500g，每本 +500g） · 商店单件上限 <strong>${shopCap ? DC.fmtNum(shopCap) + 'g' : '终局关'}</strong>。
+        </div>
+        <div style="margin-top:12px;padding:12px 14px;border-radius:var(--radius-sm);background:rgba(251,113,133,0.08);border:1px solid rgba(251,113,133,0.32);font-size:12.5px;color:var(--text-dim);line-height:1.7">
+          <div class="flex-between" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">
+            <strong style="color:#fda4af;font-size:13.5px">👑 精英怪期望分布（当前 ${DC.esc(getDifficultyName(bossState.simDiff))} · 升格 ${simAsc}，随上方难度实时联动）</strong>
+            <span class="tag-pill" style="border-color:rgba(251,113,133,0.4);color:#fda4af">整局期望 ${expTotalElitesFloat.toFixed(1)} 只 · 约 +${DC.fmtNum(expActEliteGold)}g</span>
+          </div>
+          <div class="econ-star-grid" style="margin-top:0;margin-bottom:10px">
+            <div style="padding:8px 10px;border-radius:var(--radius-sm);background:rgba(14,9,25,0.72);border:1px solid rgba(251,113,133,0.22)">
+              <div style="font-size:11px;color:var(--text-muted)">第 1 幕（S2–S3 · 2 战）</div>
+              <div style="font-size:15px;font-weight:800;color:#fda4af;margin:2px 0">${expAct1Elites.toFixed(1)} 只 <span style="font-size:11px;font-weight:600;color:var(--text-dim)">(均 ${(expAct1Elites / 2).toFixed(1)}/关)</span></div>
+              <div style="font-size:11px;color:var(--text-dim)">0 + 0.4×${simAsc} · ${fmtActRollHint(expAct1Elites)}</div>
+            </div>
+            <div style="padding:8px 10px;border-radius:var(--radius-sm);background:rgba(14,9,25,0.72);border:1px solid rgba(251,113,133,0.22)">
+              <div style="font-size:11px;color:var(--text-muted)">第 2 幕（S6–S8 · 3 战）</div>
+              <div style="font-size:15px;font-weight:800;color:#fda4af;margin:2px 0">${expAct2Elites.toFixed(1)} 只 <span style="font-size:11px;font-weight:600;color:var(--text-dim)">(均 ${(expAct2Elites / 3).toFixed(1)}/关)</span></div>
+              <div style="font-size:11px;color:var(--text-dim)">1 + 0.5×${simAsc} · ${fmtActRollHint(expAct2Elites)}</div>
+            </div>
+            <div style="padding:8px 10px;border-radius:var(--radius-sm);background:rgba(14,9,25,0.72);border:1px solid rgba(251,113,133,0.22)">
+              <div style="font-size:11px;color:var(--text-muted)">第 3 幕（S11–S13 · 3 战）</div>
+              <div style="font-size:15px;font-weight:800;color:#fda4af;margin:2px 0">${expAct3Elites.toFixed(1)} 只 <span style="font-size:11px;font-weight:600;color:var(--text-dim)">(均 ${(expAct3Elites / 3).toFixed(1)}/关)</span></div>
+              <div style="font-size:11px;color:var(--text-dim)">2 + 0.6×${simAsc} · ${fmtActRollHint(expAct3Elites)}</div>
+            </div>
+            <div style="padding:8px 10px;border-radius:var(--radius-sm);background:rgba(14,9,25,0.72);border:1px solid rgba(251,113,133,0.35)">
+              <div style="font-size:11px;color:var(--text-muted)">整局总期望（8 场可刷战）</div>
+              <div style="font-size:15px;font-weight:800;color:var(--gold-bright);margin:2px 0">${expTotalElitesFloat.toFixed(1)} 只 <span style="font-size:11px;font-weight:600;color:var(--text-dim)">(+${DC.fmtNum(expActEliteGold)}g)</span></div>
+              <div style="font-size:11px;color:var(--text-dim)">3 + 1.5×升格 · 无上限递增</div>
+            </div>
+          </div>
+          <strong>⚙️ 精英怪底层刷新与开箱机制（反编译 C++ 实锤）：</strong><br>
+          1. <strong>只在 8 场常规战刷新</strong>：第 1 关（S1）与所有 Boss/小游戏关固定 <strong>0 只</strong>；第 1 幕配额全分在 S2–S3（2 战），第 2/3 幕分在 S6–S8 与 S11–S13（各 3 战）。<br>
+          2. <strong>每幕先摇总配额，再抽签分关</strong>：每幕开局按 <code>基础 + 升格×增量</code> 算出小数期望（整数部分保底，小数部分按概率 +1 只），再把本幕剩余配额抽签分给各关；本幕最后一场常规战会把<strong>剩余未刷出的精英一次性全部刷完</strong>。<br>
+          3. <strong>「就地晋升」且最后 20% 不刷</strong>：系统把本关总时长的<strong>前 80%</strong> 切成对应数量的时间窗，到点时将刷出的普通非 Boss 怪<strong>原地晋升为精英</strong>（体型 +20%、补足最低血量下限、附加精英词缀与 10 倍击杀池权重），最后 20% 倒计时不会新刷精英防打不死。<br>
+          4. <strong>打死后宝箱自动传回购物房</strong>：战斗里只要把精英打死，未开的宝箱会在进入休息/购物房时<strong>自动传送到购物房内并亮箭头指引</strong>（<code>m_flEliteChestTeleportDelay = 0</code>），不用冒险在怪堆里开；但购物房内没开/没捡就点准备会直接作废！
         </div>
       </div>
 
