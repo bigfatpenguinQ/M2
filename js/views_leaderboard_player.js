@@ -1126,6 +1126,12 @@
     13052: 'item_dark_carnival_affix_eldritch_all_stats',
   };
   const GEM_LV_LABEL = { 1: '普通', 2: '罕见', 3: '稀有', 4: '传说', 5: '远古', 6: '神圣' };
+  const GENERIC_GEM_CN = {
+    item_stat_bonus: '物品基础属性（属性与被动加成）',
+    item_active_bonus: '物品主动技能（主动数值加成）',
+    item_passive_bonus: '物品被动强化',
+    item_cooldown: '物品冷却缩减',
+  };
   const ARENA_CN = {
     cogliacci_arena: '木偶王竞技场',
     aghanim_arena: '阿哈利姆隐藏房',
@@ -1220,7 +1226,7 @@
                 const lv = Math.max(1, Math.min(6, Number(g.lv) || 1));
                 const fullGemId = g.id.startsWith('item_') ? g.id : `item_dark_carnival_affix_${g.id}`;
                 const gEnt = DC.entryById[fullGemId];
-                const gTitle = gEnt ? (gEnt.title || gEnt.cn || g.id) : g.id.replace(/_/g, ' ');
+                const gTitle = gEnt ? (gEnt.title || gEnt.cn || g.id) : (GENERIC_GEM_CN[g.id] || g.id.replace(/_/g, ' '));
                 const eldEntryId = g.e ? ELDRITCH_ID_MAP[Number(g.e)] : '';
                 const eldEnt = eldEntryId ? DC.entryById[eldEntryId] : null;
                 const eldLabel = eldEnt ? String(eldEnt.title || '').replace(/^邪异[：:\s·-]*/, '') : (g.e ? `邪异#${g.e}` : '');
