@@ -332,26 +332,36 @@
         flex: 1 1 320px;
         min-width: 0;
       }
+      .hm-comm-qr-pair {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
       .hm-comm-qr-btn {
         position: relative;
         flex-shrink: 0;
         padding: 4px;
-        border-radius: 12px;
+        border-radius: 11px;
         background: #ffffff;
-        border: 2px solid rgba(229, 193, 107, 0.65);
+        border: 2px solid rgba(52, 211, 153, 0.72);
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
         display: flex;
         flex-direction: column;
         align-items: center;
         transition: transform 0.18s var(--ease-out), box-shadow 0.18s ease;
       }
+      .hm-comm-qr-btn.is-highdiff {
+        border-color: rgba(251, 191, 36, 0.9);
+        box-shadow: 0 6px 18px rgba(245, 158, 11, 0.28);
+      }
       .hm-comm-qr-btn:hover {
         transform: translateY(-2px) scale(1.03);
         box-shadow: 0 10px 24px rgba(52, 211, 153, 0.28);
       }
       .hm-comm-qr-btn img {
-        width: 58px;
-        height: 58px;
+        width: 54px;
+        height: 54px;
         border-radius: 6px;
         object-fit: contain;
       }
@@ -362,6 +372,9 @@
         color: #160d20;
         line-height: 1.1;
         white-space: nowrap;
+      }
+      .hm-comm-qr-btn.is-highdiff .hm-comm-qr-cap {
+        color: #9a3412;
       }
       .hm-comm-text {
         min-width: 0;
@@ -2014,25 +2027,31 @@
       </section>
 
       <!-- 1.5. Community & Same-Floor LFG Velvet-Gold Banner -->
-      <section class="theater-frame hm-comm-banner" aria-label="M2 冲层开黑社群与同层找队友">
+      <section class="theater-frame hm-comm-banner" aria-label="M2 迷乱双微信开黑群与冲层名片大厅">
         <div class="hm-comm-left">
-          <button type="button" class="hm-comm-qr-btn" data-open-wechat aria-label="点击放大扫码加入 M2 微信开黑群">
-            <img src="art/wechat_group_qr.jpg" alt="M2 微信开黑群二维码" width="58" height="58" loading="lazy">
-            <span class="hm-comm-qr-cap">点击放大扫码</span>
-          </button>
+          <div class="hm-comm-qr-pair">
+            <button type="button" class="hm-comm-qr-btn" data-open-wechat aria-label="点击放大扫码加入迷乱奇境综合交流群">
+              <img src="art/wechat_group_qr.jpg" alt="迷乱奇境综合交流群二维码" width="54" height="54" loading="lazy">
+              <span class="hm-comm-qr-cap">💬 综合交流群</span>
+            </button>
+            <button type="button" class="hm-comm-qr-btn is-highdiff" data-open-wechat aria-label="点击放大扫码加入迷乱奇境高难冲层群">
+              <img src="art/wechat_highdiff_qr.jpg" alt="迷乱奇境高难冲层群二维码" width="54" height="54" loading="lazy">
+              <span class="hm-comm-qr-cap">🔥 高难冲层群</span>
+            </button>
+          </div>
           <div class="hm-comm-text">
             <div class="hm-comm-title">
-              <span>M2 冲层开黑社群 & 同层找队友</span>
-              <span class="patch-badge-new">全难度同层直连</span>
+              <span>M2 迷乱双微信群（综合群 + 高难冲层群）& 开黑大厅</span>
+              <span class="patch-badge-new">双群直连</span>
             </div>
-            <p class="hm-comm-sub">告别难13/14排不到难16的尴尬！按目标层数实时发车、查 D1 实证通关层数，搭配 KOOK 13 个专属 4 人语音房秒组稳车。</p>
+            <p class="hm-comm-sub">新手日常交流进<strong>综合群</strong>，难 10+ / 难 15–27+ 冲层进<strong>高难冲层专群</strong>！还可去开黑大厅自由选难度区间挂名片，搭配 KOOK 13 个专属 4 人语音房秒组稳车。</p>
           </div>
         </div>
         <div class="hm-comm-actions">
-          <button type="button" class="hm-comm-pill is-emerald" data-open-wechat>💬 放大微信群码</button>
+          <button type="button" class="hm-comm-pill is-emerald" data-open-wechat>💬 放大双群二维码</button>
           <a href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" class="hm-comm-pill is-emerald">🎧 KOOK 语音: 43627612</a>
           <button type="button" class="hm-comm-pill" data-copy-steam="359749304">🎮 站长好友码: 359749304</button>
-          <a href="#/lfg" class="btn-gold btn-sm" style="height:36px">⚡ 同层冲层大厅（难1–50精准找队友）→</a>
+          <a href="#/lfg" class="btn-gold btn-sm" style="height:36px">⚡ 开黑名片大厅（自由选难度区间）→</a>
         </div>
       </section>
 

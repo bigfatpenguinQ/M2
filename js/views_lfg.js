@@ -581,17 +581,26 @@
         gap: 12px;
         min-width: 0;
       }
+      #view-lfg .lfg-comm-qr-pair {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
       #view-lfg .lfg-comm-qr {
-        width: 58px;
-        height: 58px;
+        width: 52px;
+        height: 52px;
         border-radius: 8px;
         background: #fff;
         padding: 3px;
-        border: 0;
+        border: 1.5px solid rgba(52, 211, 153, 0.7);
         cursor: pointer;
         flex-shrink: 0;
       }
-      #view-lfg .lfg-comm-qr img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; display: block; }
+      #view-lfg .lfg-comm-qr.is-highdiff {
+        border-color: rgba(251, 191, 36, 0.9);
+      }
+      #view-lfg .lfg-comm-qr img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; display: block; }
 
       @media (max-width: 1024px) {
         #view-lfg .lfg-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -996,7 +1005,7 @@
               <span class="lfg-stat-k">活跃开黑名片</span>
               <span class="lfg-stat-v">${DC.fmtNum(state.cards.length)}</span>
             </div>
-            <button type="button" class="btn-ghost btn-sm" data-open-wechat>💬 微信群码</button>
+            <button type="button" class="btn-ghost btn-sm" data-open-wechat>💬 综合群 / 高难群</button>
             <a href="${KOOK_URL}" target="_blank" rel="noopener" class="btn-ghost btn-sm">🎧 KOOK ${KOOK_ID}</a>
           </div>
         </div>
@@ -1046,12 +1055,17 @@
       <!-- Compact Community Strip -->
       <section class="lfg-comm-strip" aria-label="微信群、KOOK 与站长联系方式">
         <div class="theater-frame lfg-comm-box">
-          <button type="button" class="lfg-comm-qr" data-open-wechat aria-label="放大微信群二维码">
-            <img src="art/wechat_group_qr.jpg" alt="M2 微信开黑群二维码">
-          </button>
+          <div class="lfg-comm-qr-pair">
+            <button type="button" class="lfg-comm-qr" data-open-wechat aria-label="放大迷乱奇境综合交流群二维码" title="迷乱奇境综合交流群">
+              <img src="art/wechat_group_qr.jpg" alt="迷乱奇境综合交流群二维码">
+            </button>
+            <button type="button" class="lfg-comm-qr is-highdiff" data-open-wechat aria-label="放大迷乱奇境高难冲层群二维码" title="迷乱奇境高难冲层群">
+              <img src="art/wechat_highdiff_qr.jpg" alt="迷乱奇境高难冲层群二维码">
+            </button>
+          </div>
           <div style="min-width:0">
-            <div style="font-weight:800;color:var(--gold-bright);font-size:14px">💬 M2 微信高难交流群</div>
-            <div class="text-dim" style="font-size:12px;margin-top:2px">点击放大扫码入群，随时摇同层队友</div>
+            <div style="font-weight:800;color:var(--gold-bright);font-size:14px">💬 综合群 + 🔥 高难冲层群</div>
+            <div class="text-dim" style="font-size:12px;margin-top:2px">点击放大扫码：综合吹水 / 难10+高难冲层</div>
           </div>
         </div>
 

@@ -3002,8 +3002,9 @@
 
     DC.toast('🎨 正在生成 1200×630 高清战绩名片图…', 'info', 2000);
 
-    const [qrImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
+    const [qrImg, qrHighImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
       loadCardImage('art/wechat_group_qr.jpg', false),
+      loadCardImage('art/wechat_highdiff_qr.jpg', false),
       loadCardImage('art/brand/emblem_act2.webp', false),
       prof && prof.avatarfull ? loadCardImage(prof.avatarfull, true) : Promise.resolve(null),
       ...top3.map((fh) => {
@@ -3196,7 +3197,7 @@
       ctx.fillText(`${fh.games} 局 · ${fh.wins} 胜`, hx + 92, hCardY + 98);
     });
 
-    // 6. Bottom Right: Viral Community Hook (WeChat QR + KOOK 43627612 + dota2midway.site)
+    // 6. Bottom Right: Viral Community Hook (Dual WeChat QRs: General + High-Diff + KOOK 43627612)
     const commX = 786;
     const commY = 336;
     const commW = W - 52 - commX;
@@ -3204,28 +3205,59 @@
     drawRoundRect(ctx, commX, commY, commW, commH, 14);
     ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.42)';
+    ctx.strokeStyle = 'rgba(229, 193, 107, 0.48)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
+    const qrBox = 94;
+    const qr1X = commX + 12;
+    const qr2X = commX + 114;
+    const qrY = commY + 12;
+
     if (qrImg) {
-      drawRoundRect(ctx, commX + 14, commY + 14, 114, 114, 10);
+      drawRoundRect(ctx, qr1X, qrY, qrBox, qrBox, 9);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
-      ctx.drawImage(qrImg, commX + 18, commY + 18, 106, 106);
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.drawImage(qrImg, qr1X + 4, qrY + 4, qrBox - 8, qrBox - 8);
     }
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#6ee7b7';
-    ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('扫码进迷乱高难微信群', commX + 142, commY + 42);
+    ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('💬 综合交流群', qr1X + qrBox / 2, qrY + qrBox + 18);
+
+    if (qrHighImg) {
+      drawRoundRect(ctx, qr2X, qrY, qrBox, qrBox, 9);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.92)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.drawImage(qrHighImg, qr2X + 4, qrY + 4, qrBox - 8, qrBox - 8);
+    }
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('🔥 高难冲层群', qr2X + qrBox / 2, qrY + qrBox + 18);
+    ctx.textAlign = 'left';
+
+    const infoX = commX + 218;
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('🎧 KOOK 语音：43627612', commX + 142, commY + 72);
+    ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('扫码进迷乱双群', infoX, commY + 34);
+    ctx.fillStyle = '#a395ba';
+    ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('🎧 KOOK 语音房', infoX, commY + 60);
+    ctx.fillStyle = '#6ee7b7';
+    ctx.font = '800 19px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillText('43627612', infoX, commY + 84);
     ctx.fillStyle = '#f3d98b';
-    ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('⚡ 同层冲层找队友 · 查真Boss伤', commX + 142, commY + 99);
+    ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('⚡ 自由区间开黑', infoX, commY + 108);
     ctx.fillStyle = '#b9accf';
-    ctx.font = '600 13px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText('https://dota2midway.site', commX + 142, commY + 124);
+    ctx.font = '600 11.5px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillText('dota2midway.site', infoX, commY + 128);
 
     // 7. Clean Footer Bar
     ctx.strokeStyle = 'rgba(229, 193, 107, 0.22)';
@@ -3280,7 +3312,7 @@
           <img src="${dataUrl}" alt="${DC.esc(pName)} 迷乱奇境战绩名片" style="display:block;width:100%;height:auto">
         </div>
         <div class="flex-between" style="margin-top:14px;gap:10px;flex-wrap:wrap">
-          <span class="text-muted" style="font-size:12px">已自动附带你的好友码、最高实证通关、招牌 3 英雄与微信群码</span>
+          <span class="text-muted" style="font-size:12px">已自动附带你的好友码、最高实证通关、招牌 3 英雄与双微信群码（综合群 + 高难冲层群）</span>
           <div class="flex-wrap" style="gap:8px">
             <button type="button" class="btn-ghost btn-sm" id="pl-share-copy-url">🔗 复制我的战绩页链接</button>
             <a href="${dataUrl}" download="${DC.esc(filename)}" class="btn-gold btn-sm">⬇️ 下载高清 PNG 名片</a>

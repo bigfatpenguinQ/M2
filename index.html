@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700;900&display=swap">
-  <link rel="stylesheet" href="css/theater.css?v=318">
+  <link rel="stylesheet" href="css/theater.css?v=319">
 </head>
 <body>
   <!-- Architectural Scalloped Circus Tent Canopy -->
@@ -76,7 +76,7 @@
       </nav>
 
       <div class="header-actions">
-        <button type="button" class="wechat-trigger" id="open-wechat-btn" data-open-wechat aria-label="加入 M2 迷乱奇境开黑交流群与 KOOK 语音" title="微信开黑群 · KOOK 43627612 · 站长好友码">
+        <button type="button" class="wechat-trigger" id="open-wechat-btn" data-open-wechat aria-label="加入 M2 迷乱奇境综合群与高难冲层群" title="微信综合群 / 高难冲层群 · KOOK 43627612 · 站长好友码">
           <span aria-hidden="true">💬</span>
           <span>进群</span>
         </button>
@@ -121,7 +121,7 @@
       <a href="#/leaderboard" class="mobile-nav-link" data-route="leaderboard"><span>🏆 排行榜 · 竞速殿堂</span><span class="m-sub">D1 实时</span></a>
       <a href="#/player" class="mobile-nav-link" data-route="player"><span>🔎 个人战绩 · Steam 查询</span><span class="m-sub">好友码</span></a>
       <a href="#/comp" class="mobile-nav-link" data-route="comp"><span>🤝 4人配阵 · 商店池联动</span><span class="m-sub">协同分析</span></a>
-      <a href="#/lfg" class="mobile-nav-link" data-route="lfg"><span>⚡ 开黑大厅 · 同层冲层找队友</span><span class="m-sub">难1–50</span></a>
+      <a href="#/lfg" class="mobile-nav-link" data-route="lfg"><span>⚡ 开黑大厅 · 自由选区间找队友</span><span class="m-sub">冲层名片</span></a>
       <a href="#/boss" class="mobile-nav-link" data-route="boss"><span>👹 Boss 关卡 · 机制图鉴</span><span class="m-sub">难度缩放</span></a>
       <a href="#/upgrades" class="mobile-nav-link" data-route="upgrades"><span>⚙️ 齿轮树 · 永久星盘</span><span class="m-sub">64 节点</span></a>
       <a href="#/catalog" class="mobile-nav-link" data-route="catalog"><span>📚 全图鉴 · 古物/塔罗/更新</span><span class="m-sub">百科库</span></a>
@@ -165,11 +165,14 @@
   <footer class="site-footer">
     <div class="footer-community-wrap">
       <div class="footer-community">
-        <button type="button" class="fc-card fc-wechat" data-open-wechat aria-label="打开 M2 微信开黑群二维码弹窗">
-          <img src="art/wechat_group_qr.jpg" alt="M2 迷乱奇境微信开黑群二维码" class="fc-qr-thumb" width="48" height="48" loading="lazy">
+        <button type="button" class="fc-card fc-wechat" data-open-wechat aria-label="打开 M2 迷乱奇境综合群与高难冲层群二维码弹窗">
+          <span class="fc-qr-pair">
+            <img src="art/wechat_group_qr.jpg" alt="迷乱奇境综合交流群二维码" class="fc-qr-thumb" width="42" height="42" loading="lazy">
+            <img src="art/wechat_highdiff_qr.jpg" alt="迷乱奇境高难冲层群二维码" class="fc-qr-thumb is-highdiff" width="42" height="42" loading="lazy">
+          </span>
           <div class="fc-info">
-            <div class="fc-title">💬 微信开黑群 · 点击放大</div>
-            <div class="fc-sub">扫码入群聊配阵、晒高难战报</div>
+            <div class="fc-title">💬 综合群 + 🔥 高难群</div>
+            <div class="fc-sub">点击放大双群二维码 · 聊配阵/冲高层</div>
           </div>
         </button>
 
@@ -195,8 +198,8 @@
         <a href="#/lfg" class="fc-card fc-lfg">
           <span class="fc-ico" aria-hidden="true">⚡</span>
           <div class="fc-info">
-            <div class="fc-title">同层冲层开黑大厅 →</div>
-            <div class="fc-sub">难 1–难 50 精准同层发车 + 7 天固排通讯录</div>
+            <div class="fc-title">开黑名片大厅 →</div>
+            <div class="fc-sub">自由选难度区间（如难10–16）挂名片找同层队友</div>
           </div>
         </a>
       </div>
@@ -274,22 +277,33 @@
     </div>
   </div>
 
-  <!-- Community WeChat QR + KOOK + Friend ID Modal -->
+  <!-- Community WeChat QR (General + High-Diff) + KOOK + Friend ID Modal -->
   <div class="modal-backdrop" id="wechat-modal" role="dialog" aria-modal="true" aria-labelledby="wechat-modal-title" aria-hidden="true">
-    <div class="modal-panel modal-sm wechat-modal-panel">
+    <div class="modal-panel modal-md wechat-modal-panel">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <h2 class="modal-title display-title" id="wechat-modal-title">💬 加入 M2 迷乱奇境开黑交流群</h2>
+          <h2 class="modal-title display-title" id="wechat-modal-title">💬 加入 M2 迷乱奇境双微信开黑群</h2>
         </div>
         <button type="button" class="modal-close" data-modal-close aria-label="关闭微信群弹窗">✕</button>
       </div>
       <div class="modal-body wechat-modal-body">
-        <div class="wechat-qr-stage">
-          <div class="wechat-qr-frame">
-            <img src="art/wechat_group_qr.jpg" alt="M2 迷乱奇境微信开黑交流群二维码" class="wechat-qr-img" width="240" height="240">
+        <div class="wechat-qr-pair">
+          <div class="wechat-qr-card">
+            <div class="wechat-qr-badge">💬 迷乱综合交流群</div>
+            <div class="wechat-qr-frame">
+              <img src="art/wechat_group_qr.jpg" alt="M2 迷乱奇境综合交流群二维码" class="wechat-qr-img" width="196" height="196">
+            </div>
+            <div class="wechat-qr-cap">新手入门 · 日常开黑 · 配阵出装答疑</div>
           </div>
-          <p class="wechat-qr-hint">微信扫一扫 · 手机可长按识别二维码入群</p>
+          <div class="wechat-qr-card is-highdiff">
+            <div class="wechat-qr-badge is-highdiff">🔥 迷乱高难冲层群</div>
+            <div class="wechat-qr-frame is-highdiff">
+              <img src="art/wechat_highdiff_qr.jpg" alt="Dota2 迷乱奇境高难冲层群二维码" class="wechat-qr-img" width="196" height="196">
+            </div>
+            <div class="wechat-qr-cap">难 10+ / 难 15–27+ 高难冲层专群</div>
+          </div>
         </div>
+        <p class="wechat-qr-hint">微信扫一扫 · 手机可长按识别任意二维码入群，按需求进群不迷路</p>
 
         <div class="wechat-modal-actions">
           <a href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" class="wechat-act-btn is-kook">
@@ -299,7 +313,7 @@
             <span>🎮 复制站长好友码：359749304</span>
           </button>
           <a href="#/lfg" class="wechat-act-btn is-lfg" data-modal-close>
-            <span>⚡ 去同层冲层开黑大厅 (按难1–50精准找队友) →</span>
+            <span>⚡ 去开黑名片大厅（自由选难度区间找队友）→</span>
           </a>
         </div>
       </div>
@@ -313,12 +327,12 @@
   <div id="dc-toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Core & 6 Modular Views -->
-  <script defer src="js/core.js?v=318"></script>
-  <script defer src="js/views_home_meta.js?v=318"></script>
-  <script defer src="js/views_heroes_comp.js?v=318"></script>
-  <script defer src="js/views_builder.js?v=318"></script>
-  <script defer src="js/views_leaderboard_player.js?v=318"></script>
-  <script defer src="js/views_world_encyclopedia.js?v=318"></script>
-  <script defer src="js/views_lfg.js?v=318"></script>
+  <script defer src="js/core.js?v=319"></script>
+  <script defer src="js/views_home_meta.js?v=319"></script>
+  <script defer src="js/views_heroes_comp.js?v=319"></script>
+  <script defer src="js/views_builder.js?v=319"></script>
+  <script defer src="js/views_leaderboard_player.js?v=319"></script>
+  <script defer src="js/views_world_encyclopedia.js?v=319"></script>
+  <script defer src="js/views_lfg.js?v=319"></script>
 </body>
 </html>
