@@ -9,7 +9,7 @@ on:
       max_calls:
         description: 'Max OpenDota API calls for radar scan'
         required: false
-        default: '95'
+        default: '130'
         type: string
 
 concurrency:
@@ -44,7 +44,7 @@ jobs:
           python3 -u harvester/snowball_100k.py \
             --dem-diff harvester/dem_diff/dem_diff \
             --mode radar \
-            --max-calls "${{ inputs.max_calls || '95' }}" \
+            --max-calls "${{ inputs.max_calls || '130' }}" \
             --workers 12 \
             --flush-size 20 \
             --no-global-refresh

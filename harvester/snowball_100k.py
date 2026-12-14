@@ -1048,7 +1048,13 @@ def score_high_diff_candidate(m: dict, seed_info: dict, seen_count: int = 1):
     score = 0
     max_d = int(seed_info.get("max_difficulty") or 0)
     prio = int(seed_info.get("priority") or 1)
-    if max_d >= 10 or prio >= 10:
+    if max_d >= 25:
+        score += 450
+    elif max_d >= 20 or prio >= 25:
+        score += 320
+    elif max_d >= 15 or prio >= 16:
+        score += 200
+    elif max_d >= 10 or prio >= 10:
         score += 100
     elif max_d >= 8 or prio >= 8:
         score += 75
@@ -1058,6 +1064,9 @@ def score_high_diff_candidate(m: dict, seed_info: dict, seen_count: int = 1):
         score += 30
     else:
         score += 10
+    score += 8 * min(50, max(0, max_d))
+    if m.get("radiant_win"):
+        score += 45
 
     # Strong recency boost so brand-new world-record clears ALWAYS jump ahead of old backlog!
     start_t = int(m.get("start_time") or 0)
@@ -1417,13 +1426,19 @@ def main():
 
     if args.mode == "radar":
         # 30-min World-Record + 难20+ VIP + Peer Friends + Watched Climber Radar:
-        # Tier-0: ALL 难20+ climbers (oldest last_crawled_at first so EVERY 难20+ climber is scanned constantly!)
+        # Tier-0a: ALL 难25+ world-record climbers (ALWAYS scanned EVERY 30-min radar run, highest diff first!)
+        # Tier-0b: 难20–24 climbers (oldest last_crawled_at first)
         # Tier-1: 难20+ climbers' active Midway peers/friends (priority >= 18) + 难10–19 climbers
         # Tier-2: LFG/watched climbers (round-robin)
-        vip20_seeds = sorted(
-            [s for s in seeds if int(s.get("max_difficulty") or 0) >= 20],
+        vip25_seeds = sorted(
+            [s for s in seeds if int(s.get("max_difficulty") or 0) >= 25],
+            key=lambda s: (-int(s.get("max_difficulty") or 0), int(s.get("last_crawled_at") or 0)),
+        )
+        vip20_only_seeds = sorted(
+            [s for s in seeds if 20 <= int(s.get("max_difficulty") or 0) < 25],
             key=lambda s: (int(s.get("last_crawled_at") or 0), -int(s.get("max_difficulty") or 0)),
         )
+        vip20_seeds = vip25_seeds + vip20_only_seeds
         vip20_aids = {int(s.get("account_id") or 0) for s in vip20_seeds}
         watched_aid_set = {int(s.get("account_id") or 0) for s in lfg_watched_seeds if int(s.get("account_id") or 0) > 0}
         wr_seeds = sorted(
@@ -1449,7 +1464,7 @@ def main():
                 flush=True,
             )
 
-        vip_quota = min(len(vip20_seeds), max(16, max_seed_calls // 2))
+        vip_quota = min(len(vip20_seeds), max(len(vip25_seeds) + 8, max_seed_calls // 2))
         rem_slots = max_seed_calls - vip_quota
         peer_quota = min(len(peer_seeds_new), max(6, rem_slots // 3))
         rem_slots2 = max(0, rem_slots - peer_quota)
