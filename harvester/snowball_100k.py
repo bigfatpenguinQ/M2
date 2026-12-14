@@ -1669,9 +1669,13 @@ def main():
     futures = []
     q_idx = 0
     hydrated = 0
+    backfill_cap = 16 if args.mode == "radar" else 40
+    max_parse_reqs = 12 if args.mode == "radar" else 10
+    reserved_tail_calls = (backfill_cap + max_parse_reqs) if args.max_calls >= 60 else 0
+    main_loop_call_cap = max(10, args.max_calls - reserved_tail_calls)
     try:
         with ThreadPoolExecutor(max_workers=args.workers) as ex:
-            while od.can_call():
+            while od.can_call() and od.calls < main_loop_call_cap:
                 # Check if we discovered fresh 2-hop teammates (preferring 难8+ first, or any when queue runs low!)
                 if (
                     two_hop_calls_used < max_2hop_seed_calls
@@ -1776,8 +1780,7 @@ def main():
         flush_buffers(force=True)
 
     # 3b. Backfill Full Builds (Relics + Socketed Augments) for existing D1 verified_matches (highest diff first!)
-    backfill_cap = 16 if args.mode == "radar" else 40
-    if od.rem_day > args.min_day_reserve + 25 and od.calls < args.max_calls - 5:
+    if od.rem_day > args.min_day_reserve + 20 and od.calls < args.max_calls - 2:
         try:
             miss_resp = worker.get_missing_builds(limit=backfill_cap)
             miss_list = miss_resp.get("matches") or []
@@ -1798,13 +1801,15 @@ def main():
 
                 with ThreadPoolExecutor(max_workers=min(10, args.workers)) as bex:
                     bf_futs = []
+                    bf_used = 0
                     for row in miss_list:
-                        if not od.can_call() or od.calls >= args.max_calls - 4:
+                        if bf_used >= backfill_cap or not od.can_call() or od.calls >= args.max_calls - 2:
                             break
                         mid = str(row.get("match_id") or "")
                         if not mid:
                             continue
                         od_m, st = od.get_json(f"/matches/{mid}")
+                        bf_used += 1
                         if st != "OK":
                             if "LIMIT" in st or "MAX_CALLS" in st:
                                 break
@@ -1820,17 +1825,18 @@ def main():
                         except Exception:
                             pass
                 if bf_builds:
-                    r_bf = worker.ingest_batch([], [], [], [], match_builds=bf_builds)
-                    print(
-                        f"  [Build Backfill -> D1] Saved {len(bf_builds)} full builds (ok={r_bf.get('ok')})",
-                        flush=True,
-                    )
+                    for i_bf in range(0, len(bf_builds), 20):
+                        chunk = bf_builds[i_bf : i_bf + 20]
+                        r_bf = worker.ingest_batch([], [], [], [], match_builds=chunk)
+                        print(
+                            f"  [Build Backfill -> D1] Saved {len(chunk)} full builds (ok={r_bf.get('ok')})",
+                            flush=True,
+                        )
         except Exception as e:
             print(f"  [Warn] Build backfill skipped: {e}", flush=True)
 
     # Queue ultra-high-diff (难10+) unparsed matches for OpenDota background parsing
     # Prioritize brand-new matches within last 24h FIRST so fresh world-record clears parse immediately!
-    max_parse_reqs = 24 if args.mode == "radar" else 12
     if unparsed_high_queue and od.rem_day > args.min_day_reserve + 15 and od.calls < args.max_calls:
         seen_req = set()
         req_sent = 0
