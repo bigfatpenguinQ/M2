@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dota2midway.site/">
   <link rel="icon" type="image/webp" href="art/brand/emblem_act2.webp">
-  <link rel="stylesheet" href="css/theater.css?v=344">
+  <link rel="stylesheet" href="css/theater.css?v=345">
 </head>
 <body>
   <!-- Architectural Scalloped Circus Tent Canopy -->
@@ -22,10 +22,12 @@
   <!-- Sticky Dark Velvet Theater Header -->
   <header class="site-header" id="site-header">
     <div class="header-inner">
-      <a href="#/" class="brand-link" data-route="home" aria-label="迷乱奇境首页">
-        <img src="art/brand/logo_cn.webp" alt="迷乱奇境" class="brand-logo" width="124" height="36">
-        <span class="ver-pill" id="nav-client-ver" title="当前解包客户端版本">Client 7031</span>
-      </a>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <a href="#/" class="brand-link" data-route="home" aria-label="迷乱奇境首页">
+          <img src="art/brand/logo_cn.webp" alt="迷乱奇境" class="brand-logo" width="124" height="36">
+        </a>
+        <a href="#/updates" class="ver-pill" id="nav-client-ver" title="点击查看 Valve 实时热修监控与本站更新日志" style="text-decoration:none;cursor:pointer">📡 Client 7031</a>
+      </div>
 
       <nav class="main-nav" aria-label="主导航">
         <a href="#/" class="nav-link is-active" data-route="home">
@@ -123,7 +125,8 @@
       <a href="#/lfg" class="mobile-nav-link" data-route="lfg"><span>⚡ 开黑大厅 · 自由选区间找队友</span><span class="m-sub">冲层名片</span></a>
       <a href="#/boss" class="mobile-nav-link" data-route="boss"><span>👹 Boss 关卡 · 机制图鉴</span><span class="m-sub">难度缩放</span></a>
       <a href="#/upgrades" class="mobile-nav-link" data-route="upgrades"><span>⚙️ 齿轮树 · 永久星盘</span><span class="m-sub">64 节点</span></a>
-      <a href="#/catalog" class="mobile-nav-link" data-route="catalog"><span>📚 全图鉴 · 古物/热修/成就</span><span class="m-sub">百科库</span></a>
+      <a href="#/catalog" class="mobile-nav-link" data-route="catalog"><span>📚 全图鉴 · 古物/纪念品/成就</span><span class="m-sub">百科库</span></a>
+      <a href="#/updates" class="mobile-nav-link" data-route="updates"><span>📡 实时热修 · Valve 更新监控</span><span class="m-sub">更新日志</span></a>
     </nav>
   </aside>
 
@@ -221,7 +224,8 @@
         <a href="#/builder">构筑台</a>
         <a href="#/lfg">开黑大厅</a>
         <a href="#/leaderboard">排行榜</a>
-        <a href="#/catalog">全图鉴与更新</a>
+        <a href="#/catalog">全图鉴百科</a>
+        <a href="#/updates">📡 实时热修与更新</a>
       </div>
     </div>
   </footer>
@@ -326,12 +330,12 @@
   <div id="dc-toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Core & 6 Modular Views -->
-  <script defer src="js/core.js?v=344"></script>
-  <script defer src="js/views_home_meta.js?v=344"></script>
-  <script defer src="js/views_heroes_comp.js?v=344"></script>
-  <script defer src="js/views_builder.js?v=344"></script>
-  <script defer src="js/views_leaderboard_player.js?v=344"></script>
-  <script defer src="js/views_world_encyclopedia.js?v=344"></script>
-  <script defer src="js/views_lfg.js?v=344"></script>
+  <script defer src="js/core.js?v=345"></script>
+  <script defer src="js/views_home_meta.js?v=345"></script>
+  <script defer src="js/views_heroes_comp.js?v=345"></script>
+  <script defer src="js/views_builder.js?v=345"></script>
+  <script defer src="js/views_leaderboard_player.js?v=345"></script>
+  <script defer src="js/views_world_encyclopedia.js?v=345"></script>
+  <script defer src="js/views_lfg.js?v=345"></script>
 </body>
 </html>

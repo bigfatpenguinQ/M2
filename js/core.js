@@ -576,7 +576,7 @@
     API_FALLBACK,
     OPENDOTA_BASE: IS_EDGEONE_PROD ? '/opendota' : OPENDOTA_FALLBACK,
     OPENDOTA_FALLBACK,
-    CATALOG_URL: 'catalog.json?v=344',
+    CATALOG_URL: 'catalog.json?v=345',
 
     HERO_ID_TO_SLUG,
     SLUG_TO_HERO_ID,
@@ -1304,6 +1304,10 @@
       }
       if (head === 'catalog') {
         if (arg && !params.subtab) params.subtab = arg;
+        return { route: 'catalog', params };
+      }
+      if (head === 'updates' || head === 'patch' || head === 'changelog') {
+        params.subtab = 'patch';
         return { route: 'catalog', params };
       }
 

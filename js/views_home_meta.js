@@ -2045,7 +2045,7 @@
               <span>M2 迷乱双微信群（综合 2 群 + 高难冲层群）& 开黑大厅</span>
               <span class="patch-badge-new">1群已满·2群开放</span>
             </div>
-            <p class="hm-comm-sub">1 群已满 200 人！新手日常交流扫<strong>综合 2 群</strong>，难 10+ / 难 15–32+ 冲层进<strong>高难冲层专群</strong>，也可去开黑大厅自由选难度区间挂名片，搭配 KOOK 25 个 4 人语音房秒组稳车。</p>
+            <p class="hm-comm-sub">1 群已满 200 人！新手日常交流扫<strong>综合 2 群</strong>，难 10+ / 难 15–30+ 冲层进<strong>高难冲层专群</strong>，也可去开黑大厅自由选难度区间挂名片，搭配 KOOK 25 个 4 人语音房秒组稳车。</p>
           </div>
         </div>
         <div class="hm-comm-actions">
@@ -2055,6 +2055,27 @@
           <a href="#/lfg" class="btn-gold btn-sm" style="height:36px">⚡ 开黑名片大厅（自由选难度区间）→</a>
         </div>
       </section>
+
+      <!-- 1.6. Live Valve Hotfix Monitor & Site Changelog Strip -->
+      ${(() => {
+        const up = DC.updates || null;
+        const ver = (up && up.latest_dota_version) || '7031';
+        const dotaDate = up && up.latest_dota_date ? String(up.latest_dota_date).slice(0, 10) : '2026-12-14';
+        const latestSiteLog = (up && Array.isArray(up.site_commits) && up.site_commits[0]) || null;
+        const siteDate = latestSiteLog && latestSiteLog.date ? String(latestSiteLog.date).slice(0, 10) : '实时同步';
+        return `
+          <section class="velvet-card" style="padding:12px 16px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:rgba(16,185,129,0.34);background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(20,14,34,0.92))" aria-label="Valve 实时热修监控与更新日志">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1">
+              <span class="tag-pill text-emerald" style="font-weight:800;white-space:nowrap">● 实时热修监控中 · Client ${DC.esc(ver)}</span>
+              <span style="font-size:12.5px;color:var(--text-dim);line-height:1.5">
+                <strong style="color:var(--gold-bright)">Valve 热修 (${DC.esc(dotaDate)})：</strong>琼英碧灵「神枪手燧发枪」弹射伤害 25% → 50% ·
+                <strong style="color:#7dd3fc">本站最新 (${DC.esc(siteDate)})：</strong>.dem 全 4 人真实伤害 + 逐件宝石解包、40 秒 Steam ID 实时同步、木偶王软狂暴解析
+              </span>
+            </div>
+            <a href="#/updates" class="btn-gold btn-sm" style="white-space:nowrap">📡 查看实时热修 &amp; 更新日志 →</a>
+          </section>
+        `;
+      })()}
 
       <!-- 2. 31 Vertical Hero Portraits Showcase -->
       <section class="section-block">
