@@ -2050,6 +2050,7 @@
         </div>
         <div class="hm-comm-actions">
           <button type="button" class="hm-comm-pill is-emerald" data-open-wechat>💬 放大双群二维码</button>
+          <a href="https://discord.gg/HhKQ9VsnXX" target="_blank" rel="noopener" class="hm-comm-pill" style="background:rgba(88,101,242,.24);border-color:rgba(129,140,248,.6);color:#eef2ff">🌐 全球 Discord 语音群</a>
           <a href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" class="hm-comm-pill is-emerald">🎧 KOOK 语音: 43627612</a>
           <button type="button" class="hm-comm-pill" data-copy-steam="359749304">🎮 站长好友码: 359749304</button>
           <a href="#/lfg" class="btn-gold btn-sm" style="height:36px">⚡ 开黑名片大厅（自由选难度区间）→</a>

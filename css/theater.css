@@ -444,7 +444,8 @@ body.show-en .en-sub {
   border: 1px solid rgba(229, 193, 107, 0.25);
 }
 
-.en-toggle {
+.en-toggle,
+.lang-select {
   height: 34px;
   padding: 0 10px;
   border-radius: 999px;
@@ -454,10 +455,25 @@ body.show-en .en-sub {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
   transition: all 0.18s ease;
 }
-.en-toggle:hover {
-  border-color: var(--border-strong);
+.lang-select {
+  padding: 0 8px;
+  color: var(--gold-bright);
+  border-color: rgba(229, 193, 107, 0.34);
+  background: rgba(229, 193, 107, 0.08);
+  outline: none;
+  max-width: 96px;
+}
+.lang-select option {
+  background: #140d21;
+  color: #f3ecdc;
+}
+.en-toggle:hover,
+.lang-select:hover,
+.lang-select:focus {
+  border-color: var(--gold);
   color: var(--text);
 }
 .en-toggle.is-active {
@@ -2269,6 +2285,17 @@ body.show-en .en-sub {
   line-height: 1.35;
   border: 1px solid var(--border);
   transition: all 0.18s var(--ease-out);
+}
+.wechat-act-btn.is-discord {
+  color: #eef2ff;
+  background: linear-gradient(135deg, rgba(88, 101, 242, 0.36), rgba(114, 137, 218, 0.24));
+  border-color: rgba(129, 140, 248, 0.62);
+}
+.wechat-act-btn.is-discord:hover {
+  color: #ffffff;
+  border-color: #818cf8;
+  background: linear-gradient(135deg, rgba(88, 101, 242, 0.54), rgba(114, 137, 218, 0.38));
+  transform: translateY(-1px);
 }
 .wechat-act-btn.is-kook {
   color: #ecfdf5;

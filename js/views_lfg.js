@@ -1015,6 +1015,7 @@
               <span class="lfg-stat-v">${DC.fmtNum(state.cards.length)}</span>
             </div>
             <button type="button" class="btn-ghost btn-sm" data-open-wechat>💬 综合群 / 高难群</button>
+            <a href="https://discord.gg/HhKQ9VsnXX" target="_blank" rel="noopener" class="btn-ghost btn-sm" style="border-color:rgba(129,140,248,.55);color:#c7d2fe">🌐 Discord 语音</a>
             <a href="${KOOK_URL}" target="_blank" rel="noopener" class="btn-ghost btn-sm">🎧 KOOK ${KOOK_ID}</a>
           </div>
         </div>
