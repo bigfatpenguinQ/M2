@@ -1426,8 +1426,7 @@
           <div class="lfg-host-meta">
             <div class="lfg-host-name">
               <span>${DC.esc(DC.cleanName(c.nickname || '冲层玩家'))}</span>
-              ${verifiedMax > 0 ? `<span class="lfg-verified-badge" title="Cloudflare D1 录像实证历史最高通关难度">✓ D1实证通难 ${verifiedMax}</span>` : ''}
-              ${autoTracked ? '<span class="lfg-autotrack-pill" title="已加入云端每 30 分钟自动同步最新层数">🛰️ 自动同步</span>' : ''}
+              ${verifiedMax > 0 ? `<span class="lfg-verified-badge" title="录像实证历史最高通关难度">✓ 实证通难 ${verifiedMax}</span>` : ''}
               ${hasToken ? '<span class="lfg-owner-tag">我的名片</span>' : ''}
             </div>
             <div class="lfg-sub-line">
@@ -1987,13 +1986,13 @@
       let hintHtml = '';
       if (detectedDiff >= 1) {
         const srcText = res.diff_source === 'd1_verified'
-          ? `已从 D1 录像库自动识别你的当前进度为 <strong>难 ${detectedDiff}</strong>（已自动锁定下方同层雷达并回填表单）；若你刚打上更高层，直接用右侧下拉框手调即可自动保存。`
-          : `已读取你保存的冲层进度 <strong>难 ${detectedDiff}</strong>（已自动锁定同层雷达）；云端每 30 分钟会自动抓你最新录像同步层数！`;
+          ? `已根据你的录像战绩自动识别当前进度为 <strong>难 ${detectedDiff}</strong>（已锁定同层雷达并回填表单）；若刚打上更高层，直接用右侧下拉框手调即可。`
+          : `已读取你保存的冲层进度 <strong>难 ${detectedDiff}</strong>（已自动锁定下方同层雷达并回填表单）。`;
         hintHtml = `<div class="lfg-smart-hint is-ok">✅ ${srcText}</div>`;
       } else if (!res.public_data_exposed) {
-        hintHtml = `<div class="lfg-smart-hint">⚠️ 暂未读到公开战绩（可能未在 Dota 2 设置中开启「公开比赛数据」，或暂无已收录录像）→ 请直接用上方下拉框<strong>手动选择当前层数</strong>即可自动保存并秒匹配同层队友！</div>`;
+        hintHtml = `<div class="lfg-smart-hint">⚠️ 暂未读到公开战绩（可能未在 Dota 2 设置中开启「公开比赛数据」）→ 请直接用上方下拉框<strong>手动选择当前层数</strong>即可秒匹配同层队友！</div>`;
       } else {
-        hintHtml = `<div class="lfg-smart-hint">ℹ️ 已读取到你近期 ${res.recent_midway_matches} 局迷乱记录，但精确难度录像尚未入库 → 请先<strong>手动选择当前层数</strong>立即匹配，你的 Steam ID 已自动加入云端每 30 分钟同步队列！</div>`;
+        hintHtml = `<div class="lfg-smart-hint">ℹ️ 已读取到你近期 ${res.recent_midway_matches} 局迷乱记录，最新录像尚未定级 → 请先用上方下拉框<strong>手动选择当前层数</strong>即可立即匹配！</div>`;
       }
 
       resultHtml = `
@@ -2005,12 +2004,11 @@
                 <div class="lfg-host-name">
                   <span>${DC.esc(DC.cleanName(res.nickname || `玩家 ${fid.slice(-4)}`))}</span>
                   <span class="tag-pill tabular">ID: ${DC.esc(fid)}</span>
-                  ${verifiedMax > 0 ? `<span class="lfg-verified-badge">✓ D1实证通难 ${verifiedMax}</span>` : ''}
+                  ${verifiedMax > 0 ? `<span class="lfg-verified-badge">✓ 实证通难 ${verifiedMax}</span>` : ''}
                   ${latestDiff > 0 ? `<span class="lfg-autotrack-pill">🕹️ 最近录像 难${latestDiff}${latestWin ? ' 胜' : ' 冲层中'}</span>` : ''}
-                  ${isWatched ? '<span class="lfg-smart-badge is-tracked">🛰️ 已开启长期自动追踪</span>' : ''}
                 </div>
                 <div class="lfg-sub-line" style="margin-top:4px">
-                  <span>D1 已录 ${Number(d1.verified_matches_count || 0)} 局精确录像</span>
+                  <span>已收录 ${Number(d1.verified_matches_count || 0)} 局精确录像</span>
                   <span class="lfg-sub-sep">·</span>
                   <span>${res.public_data_exposed ? `近期公开迷乱 ${res.recent_midway_matches} 局 (${res.recent_midway_wins} 胜)` : '未开启公开比赛数据或暂无新局'}</span>
                 </div>
@@ -2027,7 +2025,7 @@
 
           ${heroes.length ? `
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span class="text-muted" style="font-size:12px">自动识别常用英雄：</span>
+              <span class="text-muted" style="font-size:12px">常用英雄：</span>
               ${renderHeroAvatars(heroes, 4)}
             </div>
           ` : ''}
@@ -2044,18 +2042,9 @@
               <button type="button" class="btn-ghost btn-xs" data-lfg-diff="${activeDiff}">⚡ 看同层实时车</button>
               <button type="button" class="btn-ghost btn-xs" data-lfg-goto-cards-for="${activeDiff}">📇 看同层固排 (${matchingCards}人)</button>
               <button type="button" class="btn-gold btn-xs" data-lfg-open-room-for="${activeDiff}">🚀 一键免填发 难${activeDiff} 车</button>
-            </div>
-          </div>
-
-          <div class="lfg-smart-watch-row">
-            <div style="font-size:12.5px;color:#a7f3d0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span>🛰️ <strong>${isWatched || res.auto_saved ? '已自动为你开启云端长期追踪' : '已校验有效 Steam 账号'}</strong>：每 30 分钟自动同步最新录像层数，无需重复填写。</span>
-            </div>
-            <div class="flex-wrap">
-              <button type="button" class="btn-gold btn-sm" data-lfg-action="smart-save-watch"${sm.saving ? ' disabled' : ''}>
-                ${sm.saving ? '正在同步名片…' : (res.active_card ? '🔄 刷新我的 7 天固排名片' : `📇 一键上架 难${activeDiff} 固排名片 (7天)`)}
+              <button type="button" class="btn-ghost btn-xs" data-lfg-action="smart-save-watch"${sm.saving ? ' disabled' : ''}>
+                ${sm.saving ? '同步中…' : (res.active_card ? '🔄 刷新我的固排名片' : `📇 一键上架 难${activeDiff} 固排名片`)}
               </button>
-              ${isWatched && hasWatchToken ? '<button type="button" class="btn-ghost btn-xs" data-lfg-action="smart-stop-watch">暂停追踪</button>' : ''}
             </div>
           </div>
         </div>
@@ -2063,15 +2052,11 @@
     }
 
     return `
-      <section class="theater-frame lfg-smart-bar" aria-label="Steam ID 智能读取难度与长期追踪匹配">
+      <section class="theater-frame lfg-smart-bar" aria-label="Steam ID 智能读取难度与同层匹配">
         <div class="lfg-smart-top">
           <div class="lfg-smart-title">
-            <span>🛰️ Steam ID 智能识层 · 自动保存长期追踪 & 一键同层匹配</span>
+            <span>🎯 输入 Steam ID · 自动识别当前层数并一键匹配同层队友</span>
           </div>
-          <span class="lfg-smart-badge is-tracked">
-            <span class="lfg-live-dot" aria-hidden="true"></span>
-            云端长期追踪：${DC.fmtNum(state.watchedCount)} 人 · 每 30 分钟自动更新最新难度
-          </span>
         </div>
         <div class="lfg-smart-input-row">
           <input type="text" id="lfg-smart-id" class="dc-input tabular" inputmode="numeric" maxlength="24" placeholder="输入 Steam / Dota 2 好友码（如 359749304）或 17 位 Steam64，自动读取你的当前难度与常用英雄…" value="${DC.esc(sm.inputId)}">
@@ -2141,10 +2126,6 @@
             <div class="lfg-stat-box">
               <span class="lfg-stat-k">7天固排名片</span>
               <span class="lfg-stat-v">${DC.fmtNum(state.cardsTotal || state.cards.length)}</span>
-            </div>
-            <div class="lfg-stat-box">
-              <span class="lfg-stat-k">云端长期追踪</span>
-              <span class="lfg-stat-v" style="color:#7dd3fc">${DC.fmtNum(state.watchedCount)}</span>
             </div>
             <div class="flex-wrap">
               <button type="button" class="btn-ghost btn-sm" data-open-wechat>💬 微信群码</button>
@@ -2458,10 +2439,10 @@
 
       DC.toast(
         detected >= 1
-          ? `🎯 已识别 ${nick || fid}（难 ${detected}）并自动开启云端每 30 分钟追踪同步！`
-          : `🛰️ 已验证 ${nick || fid} 并自动加入追踪！请在下方选择当前层数秒匹配同层`,
+          ? `🎯 已识别 ${nick || fid}（难 ${detected}），同层雷达与发车表单已为你填好！`
+          : `✅ 已加载 ${nick || fid}，请在下方选择当前层数秒匹配同层队友`,
         detected >= 1 ? 'success' : 'info',
-        3800
+        3600
       );
     } catch (err) {
       state.smart.error = (err && err.message) || '网络连接异常，请稍后重试';
@@ -2526,11 +2507,11 @@
       }
       setMyDiff(chosenDiff);
       DC.toast(
-        enableTrack && payload.auto_track
-          ? `🛰️ 已开启长期自动追踪（当前 难 ${chosenDiff}）！云端每 30 分钟会自动同步你的最新难度`
-          : '已暂停该账号的云端自动追踪',
-        enableTrack && payload.auto_track ? 'success' : 'info',
-        4200
+        enableTrack
+          ? `📇 你的 7 天固排名片（当前 难 ${chosenDiff}）已上架，同层队友现在就能找到你！`
+          : '已更新设置',
+        enableTrack ? 'success' : 'info',
+        3800
       );
       await loadCards(true);
     } catch (err) {
