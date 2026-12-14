@@ -1757,7 +1757,7 @@
     simCogStartGold: true, // +100g starting gold from cog tree
     // Full-run specific controls
     frNoDeathStages: 8,
-    frElites: 6,
+    frElites: -1, // -1 = auto from VPK Ascension formula (3 + 1.5 * asc)
     frChickens: 2,
     frSideObjs: 3,
     frPvpGold: 2500,
@@ -2031,8 +2031,23 @@
     }
 
     const curCalc = calcStageStarGold(starsVal);
-    const eliteChestGoldEach = 175 + 10 * bossState.simStage; // m_nEliteChestGold=175 + 10*round
+    // Exact VPK + libserver.dylib formula (CDOTA_Modifier_DarkCarnival_EliteChestOpened):
+    // 55% Pure Gold = 175 + 10*round; 45% Combo (15% Gold+Affix / 15% Gold+Life / 15% Gold+Tome) = 80 + 10*round
+    // Expected gold per chest = 0.55*175 + 0.45*80 + 10*round = 132.25 + 10*round
+    const elitePureGoldEach = 175 + 10 * bossState.simStage;
+    const eliteVariantGoldEach = 80 + 10 * bossState.simStage;
+    const eliteChestGoldEach = Math.round(132.25 + 10 * bossState.simStage);
     const eliteTotalGold = Math.max(0, Number(bossState.simElites || 0)) * eliteChestGoldEach;
+    // Expected elites per act from VPK: m_ElitesPerAct [0,1,2] + m_ElitesPerActPerAscensionLevel [0.4,0.5,0.6] * asc
+    const expAct1Elites = 0.0 + 0.4 * simAsc;
+    const expAct2Elites = 1.0 + 0.5 * simAsc;
+    const expAct3Elites = 2.0 + 0.6 * simAsc;
+    const expTotalElites = Math.round(expAct1Elites + expAct2Elites + expAct3Elites);
+    const expActEliteGold = Math.round(
+      expAct1Elites * (132.25 + 10 * 2.5) +
+      expAct2Elites * (132.25 + 10 * 7.5) +
+      expAct3Elites * (132.25 + 10 * 12)
+    );
     const chickenEarned = bossState.simChicken ? stageChickenGold : 0;
     const actIdx = bossState.simStage <= 4 ? 1 : bossState.simStage <= 9 ? 2 : 3;
     const vipGoldMap = {
@@ -2064,7 +2079,9 @@
     const frNoDeathRatio = Math.min(1, Math.max(0, Number(bossState.frNoDeathStages || 0)) / Math.max(1, allCombatStages.length));
     const frNoDeathG = Math.round((frClearG + frKillG + frStarEarnedG) * 0.1 * frNoDeathRatio);
     const frNoDeathXp = Math.round(fullRunBaseXp * 0.1 * frNoDeathRatio);
-    const frEliteG = Math.max(0, Number(bossState.frElites || 0)) * 245; // avg ~245g/chest across Acts 1-3
+    const activeFrElites = bossState.frElites < 0 ? expTotalElites : Math.max(0, Number(bossState.frElites || 0));
+    // Weighted avg chest gold across Acts 1-3: avg round ~8.5 -> 132.25 + 85 ≈ 217g/chest (exact per-act calc when auto)
+    const frEliteG = bossState.frElites < 0 ? expActEliteGold : Math.round(activeFrElites * 217);
     const frSideObjG = [0, 250, 750, 1500][Math.min(3, Math.max(0, Number(bossState.frSideObjs || 0)))];
     const frChickenG = Math.max(0, Number(bossState.frChickens || 0)) * 1850;
     const frMinigameG = 200 + Math.max(0, Number(bossState.frPvpGold || 0)); // S5 + S10 battle
@@ -2156,8 +2173,8 @@
         color: '#a855f7',
       },
       {
-        name: `精英宝箱掉落（${bossState.simElites} 箱）`,
-        desc: `公式 175 + 10×关数 = 每箱 ${eliteChestGoldEach}g（55%纯金 / 15%金+卷轴 / 15%金+复活命 / 15%属性书），全队每人同享`,
+        name: `精英宝箱掉落（${bossState.simElites} 箱 · 均值估算）`,
+        desc: `单箱不随难度涨价，只随关数涨：55%纯金箱 ${elitePureGoldEach}g（175+10×关），45%组合箱（金+卷/金+命/金+书）${eliteVariantGoldEach}g（80+10×关），期望均价 ${eliteChestGoldEach}g/箱；高难总钱多是因为精英刷新数量随难度暴涨（当前难 ${bossState.simDiff} 整局期望 ${expTotalElites} 箱）`,
         val: eliteTotalGold,
         color: '#fb7185',
       },
@@ -2213,7 +2230,7 @@
       { name: '全 11 场战斗击杀 / Boss 钱袋（25%）', desc: '清怪 + 1/2 幕中 Boss 血线钱袋（全队共享，精英怪占 10 倍权重）', val: frKillG, color: '#34d399' },
       { name: `星级评分实得 + 下关自动补发（均 ${starsVal}★）`, desc: `当关星级 ${DC.fmtNum(frStarEarnedG)}g + 没拿满部分按 ${rolloverPct}% 自动补发 ${DC.fmtNum(frStarRolloverG)}g`, val: frStarEarnedG + frStarRolloverG, color: '#f59e0b' },
       { name: `全队 0 死亡无伤奖（${bossState.frNoDeathStages}/11 关）`, desc: '零阵亡关卡额外 +10% 结算奖励', val: frNoDeathG, color: '#a855f7' },
-      { name: `精英宝箱累计（${bossState.frElites} 箱）`, desc: '高难每幕多只精英怪，每箱均价约 245g（还可能开出免费宝石/命/属性书）', val: frEliteG, color: '#fb7185' },
+      { name: `精英宝箱累计（${activeFrElites} 箱${bossState.frElites < 0 ? ` · 难 ${bossState.simDiff} 期望` : ''}）`, desc: `官方精英数量随难度线性暴涨：3 + 1.5×升格（1/2/3幕分别 ${expAct1Elites.toFixed(1)} / ${expAct2Elites.toFixed(1)} / ${expAct3Elites.toFixed(1)} 只）；单箱纯金 175+10×关、组合箱 80+10×关（均价约 217g/箱 + 免费宝石/命/属性书）`, val: frEliteG, color: '#fb7185' },
       { name: `支线营救 VIP 选金币（${bossState.frSideObjs}/3 幕）`, desc: '个人选项：常规支线 250/500/750g（福图娜稳拿 300g 或开箱 100–1,000g）', val: frSideObjG, color: '#ec4899' },
       { name: '第 5 关 & 第 10 关幕间小游戏（全队共享总分）', desc: '重要：小游戏 Team Total 全队每人拿满！（如第 10 关大混战全队打够 17,500 伤即 4 人全拿 3,500g；仅第一名 +200g/+400g 独享）', val: frMinigameG, color: '#6366f1' },
       { name: `宝箱金鸡累计（${bossState.frChickens} 次）`, desc: '破箱触发追击金鸡（500g–3,750g/次，均值约 1,850g，全队同享）', val: frChickenG, color: '#22c55e' },
@@ -2276,9 +2293,9 @@
               </select>
             </div>
             <div class="econ-field">
-              <label for="sim-elites">本关开精英宝箱数</label>
+              <label for="sim-elites">本关开精英宝箱数（难 ${bossState.simDiff} 整局期望 ${expTotalElites} 箱）</label>
               <select id="sim-elites" class="dc-select" data-econ-ctrl="simElites">
-                ${[0, 1, 2, 3, 4].map((n) => `<option value="${n}"${bossState.simElites === n ? ' selected' : ''}>${n} 个精英箱（约 +${n * eliteChestGoldEach}g）</option>`).join('')}
+                ${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${bossState.simElites === n ? ' selected' : ''}>${n} 个精英箱（期望约 +${DC.fmtNum(n * eliteChestGoldEach)}g）</option>`).join('')}
               </select>
             </div>
             <div class="econ-field">
@@ -2318,9 +2335,10 @@
               </select>
             </div>
             <div class="econ-field">
-              <label for="fr-elites">整局精英宝箱总数</label>
+              <label for="fr-elites">整局精英宝箱数（自动随难度递增）</label>
               <select id="fr-elites" class="dc-select" data-econ-ctrl="frElites">
-                ${[0, 3, 6, 8, 10].map((n) => `<option value="${n}"${bossState.frElites === n ? ' selected' : ''}>共 ${n} 个精英箱（约 +${DC.fmtNum(n * 245)}g）</option>`).join('')}
+                <option value="-1"${bossState.frElites < 0 ? ' selected' : ''}>自动按难 ${bossState.simDiff} 官方期望：${expTotalElites} 箱（约 +${DC.fmtNum(expActEliteGold)}g）</option>
+                ${[0, 5, 10, 15, 25, 35, 50].map((n) => `<option value="${n}"${bossState.frElites === n ? ' selected' : ''}>手动指定 ${n} 箱（约 +${DC.fmtNum(n * 217)}g）</option>`).join('')}
               </select>
             </div>
             <div class="econ-field">
@@ -2603,7 +2621,8 @@
           <ul class="mech-list">
             <li><span class="mk">幕间 Boss 精英化血线</span><span class="mv">${chest.boss_elite_hp_pct || 50}% 血量触发</span></li>
             <li><span class="mk">精英宝箱掉落权重</span><span class="mv">金币 ${rwGold}% · 书 ${rwTome}% · 币+石 ${rwGoldAffix}% · 币+命 ${rwGoldLife}%</span></li>
-            <li><span class="mk">精英宝箱金币公式</span><span class="mv">${chest.base_gold || 175}g + 变体 ${chest.variant_gold || 80}g + 每关 ${chest.gold_per_round || 10}g</span></li>
+            <li><span class="mk">精英宝箱金币公式</span><span class="mv">纯金 ${chest.base_gold || 175}+${chest.gold_per_round || 10}×关 · 组合箱 ${chest.variant_gold || 80}+${chest.gold_per_round || 10}×关</span></li>
+            <li><span class="mk">精英数量随难度递增</span><span class="mv">每局期望 3 + 1.5×升格（1/2/3幕 +0.4/+0.5/+0.6）</span></li>
             <li><span class="mk">经验书属性成长</span><span class="mv">主属性 +${chest.tome_primary_stat || 5} / 全才全属性 +${chest.tome_universal_stat || 2}</span></li>
             <li><span class="mk">宝石伴生邪异起始难度</span><span class="mv">升格 ${ascCfg.augment_eldritch_start || 2}（难 ${(ascCfg.augment_eldritch_start || 2) + 1} 起）</span></li>
             <li><span class="mk">纪念品伴生邪异起始难度</span><span class="mv">升格 ${ascCfg.souvenir_eldritch_start || 2}（难 ${(ascCfg.souvenir_eldritch_start || 2) + 1} 起）</span></li>
