@@ -1308,14 +1308,15 @@
 
     const diff = clamp(state.diffLv, 1, 50);
     const asc = Math.max(0, diff - 1);
-    const effLvls = asc <= (startLv - 1) ? asc : (startLv - 1) + (asc - (startLv - 1)) * redFactor;
+    const effLvls = asc <= startLv ? asc : startLv + (asc - startLv) * redFactor;
     const hpMult = 1 + hpRate * effLvls;
     const atkMult = 1 + dmgRate * effLvls;
 
-    const baseHp = (Number(boss.hp) || 150000) + (boss.is_final ? (Number(boss.hp_gain) || 0) * asc : 0);
-    const scaledHp = Math.round(baseHp * hpMult);
-    const armor = (Number(boss.armor) || 0) + (boss.is_final ? (Number(boss.armor_gain) || 0) * asc : 0);
-    const mr = Math.min(98, (Number(boss.mr) || 0) + (boss.is_final ? (Number(boss.mr_gain) || 0) * asc : 0));
+    const isHazard = boss.tier === 'hazard' || boss.id === 'cosmic_roshan';
+    const baseHp = (Number(boss.hp) || 150000) + (isHazard ? 0 : (Number(boss.hp_gain) || 0) * asc);
+    const scaledHp = isHazard ? baseHp : Math.round(baseHp * hpMult);
+    const armor = (Number(boss.armor) || 0) + (isHazard ? 0 : (Number(boss.armor_gain) || 0) * asc);
+    const mr = Math.min(95, (Number(boss.mr) || 0) + (isHazard ? 0 : (Number(boss.mr_gain) || 0) * asc));
     const bossPhysRed = (0.06 * armor) / (1 + 0.06 * Math.abs(armor));
 
     const rawBaseAtk = ((Number(boss.atk_min) || 0) + (Number(boss.atk_max) || 0)) / 2;

@@ -1430,7 +1430,6 @@
     lich_automaton: '巫妖',
     sven_automaton: '斯温',
     morphling_automaton: '水人',
-    axe_automaton: '斧王',
   };
 
   const ELDRITCH_TITLE_FIX = {
@@ -2044,7 +2043,7 @@
     const elitePoolHtml = elitePool.length
       ? `
         <div style="margin-top:14px">
-          <div style="font-size:12.5px;font-weight:700;color:var(--crimson-bright);margin-bottom:8px">🔥 50% 血量狂暴随机精英词缀池（${elitePool.length} 种，悬停查看数值）</div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--crimson-bright);margin-bottom:8px">🔥 难 4+ 半血（50%）狂暴随机精英词缀池（${elitePool.length} 种，悬停查看数值）</div>
           <div class="flex-wrap">
             ${elitePool.map((name) => {
               const el = findEliteByCn(name);
@@ -2770,7 +2769,7 @@
                       <img class="stage-obj-ico" src="${DC.esc(s.obj_icon || 'art/ui/obj_clown.png')}" alt="" loading="lazy">
                       <div>
                         <div style="font-weight:700;color:var(--text)">${DC.esc(s.label)}</div>
-                        ${s.bosses_become_elite ? '<span style="font-size:10.5px;color:var(--crimson-bright)">🔥 半血触发随机精英词缀</span>' : ''}
+                        ${s.bosses_become_elite ? '<span style="font-size:10.5px;color:var(--crimson-bright)">🔥 难4+ 半血触发随机精英词缀</span>' : ''}
                       </div>
                     </div>
                   </td>
@@ -2835,7 +2834,7 @@
           <h4 class="display-title" style="font-size:17px;color:var(--crimson-bright)">精英宝箱与邪异词缀规则</h4>
           <p class="text-dim" style="font-size:12.5px;margin:6px 0 0">击败携带词缀的精英怪与幕间半血狂暴 Boss 后掉落团队宝箱；从难 3（升格 2）起强力宝石与纪念品将伴生邪异代价。</p>
           <ul class="mech-list">
-            <li><span class="mk">幕间 Boss 精英化血线</span><span class="mv">${chest.boss_elite_hp_pct || 50}% 血量触发</span></li>
+            <li><span class="mk">幕间 Boss 精英化血线</span><span class="mv">${chest.boss_elite_hp_pct || 50}% 血量触发（难 4+ 起生效）</span></li>
             <li><span class="mk">精英宝箱掉落权重</span><span class="mv">金币 ${rwGold}% · 书 ${rwTome}% · 币+石 ${rwGoldAffix}% · 币+命 ${rwGoldLife}%</span></li>
             <li><span class="mk">精英宝箱金币公式</span><span class="mv">纯金 ${chest.base_gold || 175}+${chest.gold_per_round || 10}×关 · 组合箱 ${chest.variant_gold || 80}+${chest.gold_per_round || 10}×关</span></li>
             <li><span class="mk">精英数量随难度递增</span><span class="mv">每局期望 3 + 1.5×升格（1/2/3幕 +0.4/+0.5/+0.6）</span></li>
@@ -2999,15 +2998,15 @@
 
         <div class="velvet-card card-pad" style="border-color:rgba(229,193,107,0.44)">
           <div class="flex-between">
-            <span class="tag-pill text-gold">100% 兜底 · 4,200g</span>
-            <span class="text-muted" style="font-size:12px">不看 1-1 脸</span>
+            <span class="tag-pill text-gold">1-1 遇拉比克兜底 · 4,200g</span>
+            <span class="text-muted" style="font-size:12px">忘买/误食书补救</span>
           </div>
-          <h3 class="display-title" style="font-size:19px;color:var(--gold-bright);margin-top:8px">方案 B：破碎神杖（阿哈利姆神杖）合成路线</h3>
+          <h3 class="display-title" style="font-size:19px;color:var(--gold-bright);margin-top:8px">方案 B：阿哈利姆神杖兜底路线（需 1-1 遇过拉比克）</h3>
           <ol class="agha-step-list">
-            <li>如果 1-1 未遇到拉比克，或队友不慎误食了《阿哈利姆之书》，无需重开！</li>
+            <li>如果 <strong>1-1 已遇到拉比克</strong>（故 3-3 必定回访），但当时没买或队友不慎误食/卖掉了 500g《阿哈利姆之书》，无需重开！（注意：若 1-1 本身未刷出拉比克，3-3 不会出现拉比克，该局无法开启隐藏房。）</li>
             <li>在进入 <strong>3-3 气闸前</strong>，全队任意 1 人在商店购买/合成完整 <strong>阿哈利姆神杖（4,200g）</strong>，且 <strong>不要吃成祝福</strong>，保持实体神杖在身上。</li>
-            <li>3-3 战斗结束后在气闸找到拉比克，将实体神杖交予拉比克——他会返还你一件「碎裂神杖」并同样开启隐藏传送门！</li>
-            <li>全员买好复活币与魔晶后，<strong>共同踩住 2×2 压力板 6.1 秒</strong>即可开启阿哈利姆终局战。</li>
+            <li>3-3 战斗结束后在气闸找到回访的拉比克，将实体神杖交予拉比克——他会返还你一件「碎裂神杖」并同样开启隐藏传送门！</li>
+            <li>全员买好复活币与魔晶后，<strong>存活队友同时踩住 2×2 压力板 6.1 秒</strong>即可传送进入阿哈利姆终局战。</li>
           </ol>
         </div>
       </div>
@@ -3053,12 +3052,12 @@
         <div class="velvet-card card-pad">
           <div class="tag-pill text-amber" style="margin-bottom:6px">检查点 2</div>
           <div style="font-weight:700;color:var(--gold-bright);margin-bottom:5px">全屏旋转激光扫射</div>
-          <p class="text-dim" style="margin:0;font-size:12.5px">光束伤害极高且穿 BKB；全员顺着旋转方向绕圈走位，辅助留风之杖 / 吹风 / 薄葬救被封路队友。</p>
+          <p class="text-dim" style="margin:0;font-size:12.5px">光束为高额魔法伤害（不穿 BKB，官方实装 SPELL_IMMUNITY_ENEMIES_NO）；可开 BKB 硬顶或顺着旋转方向绕圈走位，辅助留风之杖 / 吹风 / 薄葬救被封路队友。</p>
         </div>
         <div class="velvet-card card-pad">
           <div class="tag-pill text-cyan" style="margin-bottom:6px">检查点 3</div>
-          <div style="font-weight:700;color:var(--gold-bright);margin-bottom:5px">冰火双魔像与黑洞控场</div>
-          <p class="text-dim" style="margin:0;font-size:12.5px">召唤出的魔像若不及时清理会封死走位空间；优先交 AOE 清杂兵并留位移技能逃离吸力中心。</p>
+          <div style="font-weight:700;color:var(--gold-bright);margin-bottom:5px">异界传送门魔像 & 奥术结晶囚牢</div>
+          <p class="text-dim" style="margin:0;font-size:12.5px">阿哈利姆会开启异界传送门涌出魔像大军，并用奥术结晶囚牢禁锢队友；队友被关后立即集火普攻打爆 0 护甲结晶救人，并交 AOE 迅速清门。</p>
         </div>
         <div class="velvet-card card-pad">
           <div class="tag-pill text-emerald" style="margin-bottom:6px">检查点 4</div>
@@ -3962,78 +3961,7 @@
   }
 
   function renderCatalogTarotsTab() {
-    const tarots = ((DC.entriesByCategory && DC.entriesByCategory.tarot) || [])
-      .slice()
-      .sort((a, b) => Number(a.num_id || 0) - Number(b.num_id || 0));
-
-    const filtered = tarots.filter((t) => {
-      if (catState.tarotFilter === 'perm') return Boolean(t.permanent);
-      if (catState.tarotFilter === 'next') return !t.permanent;
-      return true;
-    });
-
-    return `
-      <div class="filter-bar">
-        <div class="pill-tabs">
-          <button type="button" class="pill-tab${catState.tarotFilter === 'all' ? ' is-active' : ''}" data-tarot-filter="all">全部塔罗牌 (${tarots.length})</button>
-          <button type="button" class="pill-tab${catState.tarotFilter === 'perm' ? ' is-active' : ''}" data-tarot-filter="perm">本局永久生效 (${tarots.filter((t) => t.permanent).length})</button>
-          <button type="button" class="pill-tab${catState.tarotFilter === 'next' ? ' is-active' : ''}" data-tarot-filter="next">下一关生效 (${tarots.filter((t) => !t.permanent).length})</button>
-        </div>
-        <button type="button" class="btn-gold btn-sm" data-tarot-flip-all style="margin-left:auto">
-          ${catState.tarotFlipAll ? '🃏 全部翻回正面原画' : '🔮 全部翻面查看效果'}
-        </button>
-      </div>
-
-      <p class="text-dim" style="margin:0 0 14px;font-size:12.5px">点击任意一张 3D 竖版塔罗牌即可平滑翻转查看官方简体中文效果与精准数值修正。</p>
-
-      <div class="tarot-grid">
-        ${filtered.map((t) => {
-          const isFlipped = catState.tarotFlipAll || catState.tarotFlipped.has(t.id);
-          const roman = ROMAN_NUMERALS[Number(t.num_id || 1) - 1] || String(t.num_id || '');
-          const cnTitle = String(t.title || '').split(' · ')[0];
-          const rows = Array.isArray(t.rows) ? t.rows : [];
-          return `
-            <div class="tarot-card-3d${isFlipped ? ' is-flipped' : ''}" data-tarot-id="${DC.esc(t.id)}" role="button" tabindex="0" aria-pressed="${isFlipped}">
-              <div class="tarot-inner">
-                <div class="tarot-front">
-                  <img src="${DC.esc(t.full_art || t.icon)}" alt="${DC.esc(t.title)}" loading="lazy">
-                  <div style="position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:4px">
-                    <span class="unlock-badge is-cog">${DC.esc(roman)}</span>
-                    <span class="unlock-badge ${t.permanent ? 'is-free' : 'is-cog'}" style="${t.permanent ? '' : 'color:var(--cyan);border-color:rgba(56,217,245,0.45)'}">${t.permanent ? '永久' : '下关'}</span>
-                  </div>
-                  <div class="tarot-front-caption">
-                    <div class="tarot-front-title">${DC.esc(cnTitle)}</div>
-                    <div class="tarot-front-sub">${DC.esc(t.en || '')}</div>
-                  </div>
-                </div>
-                <div class="tarot-back">
-                  ${t.card_back ? `<img class="tarot-back-bg" src="${DC.esc(t.card_back)}" alt="" loading="lazy">` : ''}
-                  <div class="tarot-back-content">
-                    <div class="flex-between">
-                      <span class="tag-pill text-gold">${DC.esc(roman)}</span>
-                      <span class="tag-pill ${t.permanent ? 'text-emerald' : 'text-cyan'}">${DC.esc(t.subtag || (t.permanent ? '本局永久' : '下一关'))}</span>
-                    </div>
-                    <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--gold-bright)">${DC.esc(cnTitle)}</div>
-                    <div class="tarot-back-desc" style="font-size:12.5px;color:var(--text);line-height:1.55;flex:1;overflow-y:auto;min-height:0">${DC.esc(cleanText(t.desc || ''))}</div>
-                    ${rows.length ? `
-                      <div class="hazard-rows" style="flex-shrink:0">
-                        ${rows.slice(0, 3).map((r) => `
-                          <div class="hazard-row is-elite" style="font-size:11px;padding:3px 6px">
-                            <span class="hk">${DC.esc(DC.localizeStatKey(r.label || r.key))}</span>
-                            <span class="hv">${DC.esc((r.tiers || []).map((v) => DC.fmtCleanVal(v)).join('/'))}</span>
-                          </div>
-                        `).join('')}
-                      </div>
-                    ` : ''}
-                    <div class="tarot-back-foot text-muted" style="font-size:10.5px;text-align:center;flex-shrink:0">点击翻回正面</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
+    return '<div class="empty-state">提示：迷乱奇境正式客户端未实装独立消耗品塔罗牌（仅神谕者先天技能「占卜师牌组」自带塔罗增益，可在英雄图鉴查看）。</div>';
   }
 
   function renderCatalogRelicsTab() {
