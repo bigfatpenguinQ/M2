@@ -2044,7 +2044,7 @@
               <span>M2 迷乱双微信群（综合群 + 高难冲层群）& 开黑大厅</span>
               <span class="patch-badge-new">双群直连</span>
             </div>
-            <p class="hm-comm-sub">新手日常交流进<strong>综合群</strong>，难 10+ / 难 15–27+ 冲层进<strong>高难冲层专群</strong>！还可去开黑大厅自由选难度区间挂名片，搭配 KOOK 13 个专属 4 人语音房秒组稳车。</p>
+            <p class="hm-comm-sub">新手日常交流进<strong>综合群</strong>，难 10+ / 难 15–27+ 冲层进<strong>高难冲层专群</strong>！还可去开黑大厅自由选难度区间挂名片，搭配 KOOK 25 个专属 4 人语音房秒组稳车。</p>
           </div>
         </div>
         <div class="hm-comm-actions">

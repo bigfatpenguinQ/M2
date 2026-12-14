@@ -1073,7 +1073,7 @@
           <div style="font-size:28px;flex-shrink:0" aria-hidden="true">🎧</div>
           <div style="min-width:0;flex:1">
             <div style="font-weight:800;color:var(--emerald);font-size:14px">KOOK 语音 · ID: ${KOOK_ID}</div>
-            <div class="text-dim" style="font-size:12px;margin-top:2px">13 个 4 人冲层语音房 · 永久有效</div>
+            <div class="text-dim" style="font-size:12px;margin-top:2px">25 个 4 人冲层语音房 · 永久有效</div>
           </div>
           <a href="${KOOK_URL}" target="_blank" rel="noopener" class="btn-ghost btn-xs">进入 ↗</a>
         </div>
