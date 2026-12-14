@@ -2772,7 +2772,11 @@
               </div>
             </div>
           </div>
-          <button type="button" class="btn-gold btn-sm" id="pl-refresh-btn">🔄 刷新战绩</button>
+          <div class="flex-wrap" style="gap:8px">
+            <button type="button" class="btn-gold btn-sm" id="pl-share-card-btn">📸 生成战绩名片图</button>
+            <button type="button" class="btn-ghost btn-sm" id="pl-copy-link-btn">🔗 复制战绩链接</button>
+            <button type="button" class="btn-ghost btn-sm" id="pl-refresh-btn">🔄 刷新战绩</button>
+          </div>
         </div>
 
         <!-- 6 Personal KPIs -->
@@ -2962,6 +2966,344 @@
     bindPlayerEvents();
   }
 
+  // --------------------------------------------------------------------------
+  // 1-Click 1200x630 Player Share Card PNG Generator (with WeChat QR + KOOK)
+  // --------------------------------------------------------------------------
+  function loadCardImage(src, useCors = false) {
+    return new Promise((resolve) => {
+      if (!src) { resolve(null); return; }
+      const img = new Image();
+      if (useCors) img.crossOrigin = 'anonymous';
+      const timer = setTimeout(() => resolve(null), 5000);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = src;
+    });
+  }
+
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  async function openPlayerShareCardModal() {
+    if (!plState.accountId) return;
+    const st = computePlayerStats();
+    const prof = (plState.profile && plState.profile.profile) || null;
+    const pName = prof ? (DC.cleanName(prof.personaname) || `玩家 #${plState.accountId}`) : `玩家 #${plState.accountId}`;
+    const rankStr = plState.profile && plState.profile.rank_tier ? formatRankTier(plState.profile.rank_tier) : '';
+    const top3 = (st.favHeroes || []).slice(0, 3);
+
+    DC.toast('🎨 正在生成 1200×630 高清战绩名片图…', 'info', 2000);
+
+    const [qrImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
+      loadCardImage('art/wechat_group_qr.jpg', false),
+      loadCardImage('art/brand/emblem_act2.webp', false),
+      prof && prof.avatarfull ? loadCardImage(prof.avatarfull, true) : Promise.resolve(null),
+      ...top3.map((fh) => {
+        const h = DC.heroBySlug[fh.slug];
+        return loadCardImage(h ? (h.vert_icon || h.icon) : '', false);
+      }),
+    ]);
+
+    const W = 1200;
+    const H = 630;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // 1. Dark Carnival Velvet-Gold Background
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, '#130b22');
+    bgGrad.addColorStop(0.5, '#1d1130');
+    bgGrad.addColorStop(1, '#0c0716');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const glow1 = ctx.createRadialGradient(210, 95, 10, 210, 95, 420);
+    glow1.addColorStop(0, 'rgba(229, 193, 107, 0.22)');
+    glow1.addColorStop(1, 'rgba(229, 193, 107, 0)');
+    ctx.fillStyle = glow1;
+    ctx.fillRect(0, 0, W, H);
+
+    const glow2 = ctx.createRadialGradient(990, 520, 10, 990, 520, 380);
+    glow2.addColorStop(0, 'rgba(16, 185, 129, 0.16)');
+    glow2.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = glow2;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle carnival top stripes
+    for (let sx = 0; sx < W; sx += 40) {
+      ctx.fillStyle = (sx / 40) % 2 === 0 ? 'rgba(185, 28, 60, 0.72)' : 'rgba(229, 193, 107, 0.65)';
+      ctx.fillRect(sx, 0, 40, 6);
+    }
+
+    // Outer gold frame
+    drawRoundRect(ctx, 20, 22, W - 40, H - 44, 18);
+    ctx.strokeStyle = 'rgba(229, 193, 107, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 2. Top Brand Kicker
+    ctx.fillStyle = '#e5c16b';
+    ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('DOTA 2 · 迷乱奇境 (MIDWAY OF MADNESS) 实证战绩名片', 52, 62);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.font = '600 13px ui-monospace, SFMono-Regular, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('dota2midway.site', W - 52, 62);
+    ctx.textAlign = 'left';
+
+    // 3. Player Avatar + Name + Highest Verified Clear Trophy
+    const avX = 52;
+    const avY = 86;
+    const avSize = 96;
+    ctx.save();
+    drawRoundRect(ctx, avX, avY, avSize, avSize, 16);
+    ctx.clip();
+    const useAvatar = avatarImg || emblemImg;
+    if (useAvatar) {
+      ctx.drawImage(useAvatar, avX, avY, avSize, avSize);
+    } else {
+      ctx.fillStyle = '#25173c';
+      ctx.fillRect(avX, avY, avSize, avSize);
+    }
+    ctx.restore();
+    drawRoundRect(ctx, avX, avY, avSize, avSize, 16);
+    ctx.strokeStyle = '#f3d98b';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff8e1';
+    ctx.font = '800 36px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText(pName.slice(0, 18), 168, 130);
+
+    ctx.fillStyle = '#b9accf';
+    ctx.font = '600 18px ui-monospace, SFMono-Regular, "PingFang SC", sans-serif';
+    ctx.fillText(`好友码 #${plState.accountId}${rankStr ? `  ·  ${rankStr}` : ''}`, 168, 164);
+
+    // Big Trophy Badge on top right
+    const badgeW = 340;
+    const badgeH = 96;
+    const badgeX = W - 52 - badgeW;
+    const badgeY = 86;
+    const bGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH);
+    bGrad.addColorStop(0, 'rgba(229, 193, 107, 0.24)');
+    bGrad.addColorStop(1, 'rgba(180, 120, 28, 0.14)');
+    drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 16);
+    ctx.fillStyle = bGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(243, 217, 139, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const peakDiff = st.maxVerifiedDiff > 0 ? st.maxVerifiedDiff : st.maxAnyVerifiedDiff;
+    const peakLabel = st.maxVerifiedDiff > 0 ? '🏆 官方录像实证最高通关' : (st.maxAnyVerifiedDiff > 0 ? '🔥 官方录像实证最高冲层' : '🎮 迷乱奇境活跃冲层玩家');
+    ctx.fillStyle = '#f3d98b';
+    ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText(peakLabel, badgeX + 20, badgeY + 32);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 40px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText(peakDiff > 0 ? `难 ${peakDiff} ✓` : `${st.total} 场实战`, badgeX + 20, badgeY + 78);
+    if (st.maxAnyVerifiedDiff > st.maxVerifiedDiff && st.maxVerifiedDiff > 0) {
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`已冲至 难 ${st.maxAnyVerifiedDiff}`, badgeX + badgeW - 18, badgeY + 74);
+      ctx.textAlign = 'left';
+    }
+
+    // 4. 4 Crisp KPI Boxes
+    const kpis = [
+      { label: '迷乱总场次', val: `${DC.fmtNum(st.total)} 场`, sub: `${st.winCount} 胜 / ${st.losses} 负`, col: '#f3d98b' },
+      { label: '真实通关胜率', val: st.total ? `${st.wr.toFixed(1)}%` : '—', sub: 'OpenDota + D1 融合', col: st.wr >= 55 ? '#34d399' : '#f3d98b' },
+      { label: '最快通关纪录', val: st.fastestWin ? DC.fmtTime(st.fastestWin.duration) : '—', sub: st.fastestWin && DC.heroBySlug[st.fastestWin.slug] ? DC.heroBySlug[st.fastestWin.slug].cn : '暂无胜局', col: '#7dd3fc' },
+      { label: '最高单局治疗 / GPM', val: st.maxHeal > 0 ? DC.fmtCompact(st.maxHeal) : (st.maxGpm > 0 ? `${st.maxGpm}G` : '—'), sub: st.maxGpm > 0 ? `最高刷钱 ${DC.fmtNum(st.maxGpm)} GPM` : `D1 已收录 ${st.d1Count} 局`, col: '#34d399' },
+    ];
+    const kY = 208;
+    const kGap = 16;
+    const kW = (W - 104 - kGap * 3) / 4;
+    const kH = 104;
+    kpis.forEach((k, idx) => {
+      const kx = 52 + idx * (kW + kGap);
+      drawRoundRect(ctx, kx, kY, kW, kH, 12);
+      ctx.fillStyle = 'rgba(11, 7, 20, 0.78)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(229, 193, 107, 0.24)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#a395ba';
+      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(k.label, kx + 16, kY + 28);
+
+      ctx.fillStyle = k.col;
+      ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(k.val, kx + 16, kY + 67);
+
+      ctx.fillStyle = '#8b7da3';
+      ctx.font = '500 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(k.sub, kx + 16, kY + 90);
+    });
+
+    // 5. Bottom Left: Top 3 Signature Midway Heroes
+    const secY = 336;
+    ctx.fillStyle = '#e5c16b';
+    ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('⭐ 招牌迷乱冲层英雄（Top 3）', 52, secY + 14);
+
+    const hCardY = secY + 28;
+    const hCardW = 228;
+    const hCardH = 114;
+    const hGap = 14;
+    top3.forEach((fh, idx) => {
+      const h = DC.heroBySlug[fh.slug];
+      const hx = 52 + idx * (hCardW + hGap);
+      drawRoundRect(ctx, hx, hCardY, hCardW, hCardH, 12);
+      ctx.fillStyle = 'rgba(18, 12, 32, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(229, 193, 107, 0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      const himg = heroImgs[idx];
+      if (himg) {
+        ctx.save();
+        drawRoundRect(ctx, hx + 12, hCardY + 12, 68, 90, 8);
+        ctx.clip();
+        ctx.drawImage(himg, hx + 12, hCardY + 12, 68, 90);
+        ctx.restore();
+      }
+      const hwr = fh.games > 0 ? ((fh.wins / fh.games) * 100).toFixed(0) : '0';
+      ctx.fillStyle = '#fff8e1';
+      ctx.font = '800 18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText((h ? h.cn : fh.slug).slice(0, 7), hx + 92, hCardY + 42);
+
+      ctx.fillStyle = Number(hwr) >= 60 ? '#34d399' : '#f3d98b';
+      ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(`${hwr}% 胜率`, hx + 92, hCardY + 74);
+
+      ctx.fillStyle = '#a395ba';
+      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(`${fh.games} 局 · ${fh.wins} 胜`, hx + 92, hCardY + 98);
+    });
+
+    // 6. Bottom Right: Viral Community Hook (WeChat QR + KOOK 43627612 + dota2midway.site)
+    const commX = 786;
+    const commY = 336;
+    const commW = W - 52 - commX;
+    const commH = 142;
+    drawRoundRect(ctx, commX, commY, commW, commH, 14);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.42)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    if (qrImg) {
+      drawRoundRect(ctx, commX + 14, commY + 14, 114, 114, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.drawImage(qrImg, commX + 18, commY + 18, 106, 106);
+    }
+    ctx.fillStyle = '#6ee7b7';
+    ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('扫码进迷乱高难微信群', commX + 142, commY + 42);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('🎧 KOOK 语音：43627612', commX + 142, commY + 72);
+    ctx.fillStyle = '#f3d98b';
+    ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('⚡ 同层冲层找队友 · 查真Boss伤', commX + 142, commY + 99);
+    ctx.fillStyle = '#b9accf';
+    ctx.font = '600 13px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillText('https://dota2midway.site', commX + 142, commY + 124);
+
+    // 7. Clean Footer Bar
+    ctx.strokeStyle = 'rgba(229, 193, 107, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(52, 514);
+    ctx.lineTo(W - 52, 514);
+    ctx.stroke();
+
+    ctx.fillStyle = '#e5c16b';
+    ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('🎪 迷乱奇境中文百科 & 实时战绩数据站 · dota2midway.site', 52, 554);
+    ctx.fillStyle = '#a395ba';
+    ctx.font = '500 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('官方 .dem 录像精校定级 · 全难度公开录像 ID · 31 英雄构筑模拟 · 同层冲层开黑大厅', 52, 582);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#6ee7b7';
+    ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText(`输入好友码 ${plState.accountId} 查完整战绩 →`, W - 52, 566);
+    ctx.textAlign = 'left';
+
+    let dataUrl = '';
+    try {
+      dataUrl = canvas.toDataURL('image/png');
+    } catch {
+      DC.toast('生成图片失败，请重试', 'error');
+      return;
+    }
+
+    // Show clean preview modal with instant download & mobile long-press support
+    let modal = document.getElementById('pl-share-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pl-share-modal';
+      modal.className = 'modal-backdrop';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      document.body.appendChild(modal);
+    }
+    const filename = `dota2midway_player_${plState.accountId}.png`;
+    modal.innerHTML = `
+      <div class="modal-dialog" style="max-width:860px;width:94vw;padding:20px">
+        <div class="flex-between" style="margin-bottom:12px;gap:8px;flex-wrap:wrap">
+          <div>
+            <h3 class="display-title text-gold-bright" style="font-size:18px;margin:0">📸 我的迷乱奇境战绩名片图 (1200×630)</h3>
+            <p class="text-dim" style="margin:3px 0 0;font-size:12.5px">桌面端点击下载高清 PNG，手机端直接长按下方图片保存到相册，发群里/贴吧/B站晒战绩！</p>
+          </div>
+          <button type="button" class="btn-ghost btn-xs" id="pl-share-close">✕ 关闭</button>
+        </div>
+        <div style="border-radius:12px;overflow:hidden;border:1px solid rgba(229,193,107,0.35);background:#0c0716">
+          <img src="${dataUrl}" alt="${DC.esc(pName)} 迷乱奇境战绩名片" style="display:block;width:100%;height:auto">
+        </div>
+        <div class="flex-between" style="margin-top:14px;gap:10px;flex-wrap:wrap">
+          <span class="text-muted" style="font-size:12px">已自动附带你的好友码、最高实证通关、招牌 3 英雄与微信群码</span>
+          <div class="flex-wrap" style="gap:8px">
+            <button type="button" class="btn-ghost btn-sm" id="pl-share-copy-url">🔗 复制我的战绩页链接</button>
+            <a href="${dataUrl}" download="${DC.esc(filename)}" class="btn-gold btn-sm">⬇️ 下载高清 PNG 名片</a>
+          </div>
+        </div>
+      </div>
+    `;
+    modal.hidden = false;
+    modal.style.display = 'flex';
+
+    const closeModal = () => { modal.hidden = true; modal.style.display = 'none'; };
+    modal.onclick = (ev) => { if (ev.target === modal) closeModal(); };
+    const closeBtn = modal.querySelector('#pl-share-close');
+    if (closeBtn) closeBtn.onclick = closeModal;
+    const copyUrlBtn = modal.querySelector('#pl-share-copy-url');
+    if (copyUrlBtn) {
+      copyUrlBtn.onclick = () => {
+        const url = `https://dota2midway.site/#/player/${plState.accountId}`;
+        DC.copyText(url).then((ok) => DC.toast(ok ? `🔗 已复制战绩页链接：${url}` : url, ok ? 'success' : 'info'));
+      };
+    }
+  }
+
   function bindPlayerEvents() {
     if (!plContainer) return;
     const inp = plContainer.querySelector('#pl-search-input');
@@ -2978,6 +3320,17 @@
     const rbtn = plContainer.querySelector('#pl-refresh-btn');
     if (rbtn && plState.accountId) {
       rbtn.addEventListener('click', () => loadPlayerProfile(plState.accountId, true));
+    }
+    const shareBtn = plContainer.querySelector('#pl-share-card-btn');
+    if (shareBtn && plState.accountId) {
+      shareBtn.addEventListener('click', () => openPlayerShareCardModal());
+    }
+    const copyLinkBtn = plContainer.querySelector('#pl-copy-link-btn');
+    if (copyLinkBtn && plState.accountId) {
+      copyLinkBtn.addEventListener('click', () => {
+        const url = `https://dota2midway.site/#/player/${plState.accountId}`;
+        DC.copyText(url).then((ok) => DC.toast(ok ? `🔗 已复制战绩页链接：${url}` : url, ok ? 'success' : 'info'));
+      });
     }
     const hsel = plContainer.querySelector('#pl-hero-sel');
     if (hsel) {
