@@ -765,6 +765,190 @@
         align-items: center;
         gap: 11px;
       }
+
+      /* --- RICH PARSED PATCH NOTES CARDS --- */
+      .patch-diff-list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        margin: 10px 0 12px;
+      }
+      .patch-diff-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 11px 13px;
+        border-radius: var(--radius-sm);
+        background: rgba(14, 9, 25, 0.78);
+        border: 1px solid rgba(229, 193, 107, 0.18);
+      }
+      .patch-diff-card.is-buff { border-left: 3px solid var(--emerald); }
+      .patch-diff-card.is-nerf { border-left: 3px solid var(--crimson); }
+      .patch-diff-card.is-new  { border-left: 3px solid var(--gold-bright); }
+      .patch-diff-card.is-rework { border-left: 3px solid #38bdf8; }
+      .patch-diff-ico {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 1px solid rgba(229, 193, 107, 0.35);
+        background: rgba(25, 16, 42, 0.9);
+      }
+      .patch-diff-ico-badge {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        font-size: 18px;
+        background: rgba(34, 22, 56, 0.92);
+        border: 1px solid rgba(229, 193, 107, 0.3);
+      }
+      .patch-diff-body {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .patch-diff-head {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .patch-diff-name {
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--text);
+      }
+      .patch-tag-cat {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: var(--text-dim);
+      }
+      .patch-tag-dir {
+        font-size: 10.5px;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 999px;
+      }
+      .patch-tag-dir.is-buff   { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.38); }
+      .patch-tag-dir.is-nerf   { background: rgba(244, 63, 94, 0.16);  color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.4); }
+      .patch-tag-dir.is-new    { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.44); }
+      .patch-tag-dir.is-rework { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+      .patch-kv-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .patch-kv-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+      .patch-kv-key {
+        color: var(--text-dim);
+        font-weight: 600;
+      }
+      .patch-val-old {
+        padding: 1px 6px;
+        border-radius: 5px;
+        background: rgba(244, 63, 94, 0.12);
+        color: #fda4af;
+        text-decoration: line-through;
+        font-family: var(--font-mono);
+        font-size: 12px;
+      }
+      .patch-val-arrow {
+        color: var(--gold);
+        font-weight: 800;
+      }
+      .patch-val-new {
+        padding: 1px 7px;
+        border-radius: 5px;
+        background: rgba(16, 185, 129, 0.16);
+        color: #6ee7b7;
+        font-weight: 700;
+        font-family: var(--font-mono);
+        font-size: 12px;
+      }
+      .patch-val-new.is-nerf {
+        background: rgba(245, 158, 11, 0.16);
+        color: #fde68a;
+      }
+      .patch-tooltip-diff {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--text-dim);
+      }
+      .patch-tooltip-line {
+        padding: 5px 8px;
+        border-radius: 6px;
+        word-break: break-word;
+      }
+      .patch-tooltip-line.is-old {
+        background: rgba(244, 63, 94, 0.08);
+        border-left: 2px solid rgba(251, 113, 133, 0.55);
+        color: #d8c7d4;
+      }
+      .patch-tooltip-line.is-new {
+        background: rgba(16, 185, 129, 0.09);
+        border-left: 2px solid rgba(52, 211, 153, 0.65);
+        color: #e6fff5;
+      }
+      .patch-raw-details {
+        margin-top: 8px;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(10, 6, 18, 0.55);
+      }
+      .patch-raw-details > summary {
+        cursor: pointer;
+        padding: 7px 11px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+        user-select: none;
+        list-style: none;
+      }
+      .patch-raw-details > summary::-webkit-details-marker { display: none; }
+      .patch-raw-details[open] > summary {
+        color: var(--gold);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .patch-raw-body {
+        padding: 10px 11px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .patch-code-pre {
+        margin: 4px 0 0;
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: #090512;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        line-height: 1.45;
+        color: #cbd5e1;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
       .cat-item-ico {
         width: 52px;
         height: 38px;
@@ -1062,45 +1246,49 @@
 
   const KNOWN_PATCH_NOTES = {
     '7030': {
-      title: '强化工匠逻辑与技能描述热修',
+      title: '熊战士 A 杖冷却改动 · 噬魂鬼 Boss 狂暴调整 · 死眼燧发枪重写',
       bullets: [
-        '修正强化工匠（Augment Smith）服务端交互与异常状态判断',
-        '微调奇境自定义技能与英雄覆盖参数（npc_abilities_custom / override）',
-        '同步修正英文端部分词条文本描述',
+        '【英雄技能 · 熊战士 激怒】A 杖冷却减免由固定「=30 秒」改为百分比缩减「-33.3% / -25% / -14.3%」，与全冷却缩减叠加更合理',
+        '【1 幕中 Boss · 噬魂鬼 发条狂暴】触发掉血阈值 35% → 30%，起步衰减速率 1%/秒 → 4%/秒（节奏变化更明显）',
+        '【专属纪念品 · 琼英碧灵 死眼燧发枪】重写技能机制描述：神枪在手触发时，被击中目标会直接发射带弹跳伤害的致命一击',
       ],
     },
     '7029': {
-      title: '精英词缀「缠绕之网」与「腐朽窃力」修复',
+      title: '剧毒瘟疫守卫大加强 · 蓝胖幸运胫骨削弱 · 精英「腐朽窃力」大削',
       bullets: [
-        '重构精英「缠绕之网（Clumsy）」落地触发器（Thinker）逻辑，提升预警判定准确性',
-        '调整精英「腐朽窃力（Decay）」持续扣力与恢复状态同步',
+        '【剧毒术士 · 瘟疫守卫（大加强）】守卫基础攻击 15/20/25/30 → 20/30/40/50，并新增额外最大生命值 50/100/150/200',
+        '【专属纪念品 · 蓝胖幸运胫骨（削弱）】3/4 级技能刷新概率由 10% / 15% 下调至 7% / 12%',
+        '【精英词缀 · 腐朽窃力（大幅削弱）】每秒力量吸取 10.0 → 3.0，最低保留力量由 40% 提升至 60%，大幅降低高层暴毙风险',
       ],
     },
     '7028': {
-      title: '客户端网络同步与稳定性热修',
+      title: '破晓全技能降蓝耗 · 神谕减CD · 玛尔斯大招加CD · 事件NPC减负',
       bullets: [
-        '优化暗黑狂欢多人联机网络指令与大厅稳定性',
-        '修复部分关卡切换时可能出现的客户端卡顿',
+        '【破晓辰星（全线降蓝耗）】星破天惊 110 → 90，上界重锤 100/110/120/130 → 80/90/100/110，天光现世 150/200/250 → 125/175/225',
+        '【神谕者 · 气运之末（加强）】冷却时间 12/10/8/6 秒 → 9/8/7/6 秒；【玛尔斯 · 热血竞技场（削弱）】冷却 50/45/40 → 55/50/45 秒',
+        '【事件 NPC · 胖胖 & 东哥（全面减负）】变大移速惩罚 -25 → -15、变小扣血 -15% → -10%；减CD 扣攻 -45 → -30、加范围 60→65 且冷却惩罚 -11% → -8%',
       ],
     },
     '7026': {
-      title: '商店限时特惠（LTO）权重调整 & 净化工具加强',
+      title: '伐木机救生锯链重做 · 虚无次元之刃加强 · 阿托斯/缚灵索奇境上线',
       bullets: [
-        '限时特惠（LTO）中「邪异净化工具」刷新权重由 3 提升至 5，高难洗邪异更平滑',
-        '同步更新部分精英词缀与构筑平衡参数',
+        '【伐木机 · 救生锯链（重做加强）】现在释放伐木锯链直接给自己套护盾，不再强制拉队友才触发护盾（拉队友仍会同时给队友套盾）',
+        '【虚无之灵 · 次元之刃（加强）】太虚之径后顺劈由「下 1 次攻击」加强为「接下来多次攻击」均可顺劈并附加标记',
+        '【装备魔改】新增阿托斯之棍与缚灵索奇境主动效果（10 秒冷却，范围 150 造成 100 / 200 伤害），同步更新亲王短刀与破晓天光现世',
       ],
     },
     '7022': {
-      title: '裂魂人（白牛）冲刺内置机制修复',
+      title: '电炎绝手霹雳铁手移除逐击减甲 · 9 类奇境怪物寻路优化',
       bullets: [
-        '修复裂魂人暗影冲刺内置修饰符在奇境中的异常触发问题',
-        '优化部分英雄技能与古物的协同判定',
+        '【电炎绝手 · 霹雳铁手】移除每击 0.4 / 0.6 / 0.8 / 1.0 护甲削减词条，避免高频攻速流派护甲收益溢出',
+        '【关卡性能与 AI】移除 9 种奇境怪物（馅饼投石车、蜗牛投石机、小丑弓手、喷火小丑、晕眩青蛙等）的寻路深度限制，减少卡墙卡位',
       ],
     },
     '7021': {
-      title: '奇境模式核心平衡与客户端同步',
+      title: '剧毒瘟疫新增 20 目标传染上限 · 全纪念品成就说明同步',
       bullets: [
-        '修复 7020 大更新后的模式客户端同步字段与 UI 状态显示',
+        '【剧毒术士 · 剧毒瘟疫】新增最大传染目标上限（max_spread_targets = 20），优化密集怪潮性能与帧数表现',
+        '【官方成就】同步更新「收集全部纪念品获胜」成就文本与客户端状态字段',
       ],
     },
     '7020': {
@@ -1118,6 +1306,264 @@
       ],
     },
   };
+
+  const PATCH_ENTITY_DICT = {
+    ursa_enrage: { cn: '熊战士 · 激怒', cat: '英雄技能', hero: 'ursa' },
+    venomancer_plague_ward: { cn: '剧毒术士 · 瘟疫守卫', cat: '英雄技能', hero: 'venomancer' },
+    venomancer_noxious_plague: { cn: '剧毒术士 · 剧毒瘟疫', cat: '英雄技能', hero: 'venomancer' },
+    oracle_fortunes_end_dc: { cn: '神谕者 · 气运之末', cat: '英雄技能', hero: 'oracle' },
+    mars_arena_of_blood_dc: { cn: '玛尔斯 · 热血竞技场', cat: '英雄技能', hero: 'mars' },
+    dawnbreaker_fire_wreath: { cn: '破晓辰星 · 星破天惊', cat: '英雄技能', hero: 'dawnbreaker' },
+    dawnbreaker_celestial_hammer: { cn: '破晓辰星 · 上界重锤', cat: '英雄技能', hero: 'dawnbreaker' },
+    dawnbreaker_solar_guardian: { cn: '破晓辰星 · 天光现世', cat: '英雄技能', hero: 'dawnbreaker' },
+    snapfire_lil_shredder: { cn: '电炎绝手 · 霹雳铁手', cat: '英雄技能', hero: 'snapfire' },
+    dark_carnival_life_stealer_automaton_rage: { cn: '噬魂鬼 Boss · 发条狂暴', cat: 'Boss 机制', emoji: '👹' },
+    elite_decay: { cn: '精英词缀 · 腐朽窃力', cat: '精英词缀', emoji: '☠️' },
+    elite_clumsy: { cn: '精英词缀 · 缠绕之网', cat: '精英词缀', emoji: '🕸️' },
+    item_rod_of_atos: { cn: '阿托斯之棍', cat: '装备魔改' },
+    item_gungir: { cn: '缚灵索', cat: '装备魔改' },
+    item_dc_princes_knife: { cn: '亲王短刀', cat: '奇境古物' },
+    item_dark_carnival_relic_deadeye_flintlocks: { cn: '死眼燧发枪（琼英碧灵）', cat: '专属纪念品', hero: 'muerta' },
+    item_dark_carnival_relic_aggrons_lucky_tibia: { cn: '蓝胖幸运胫骨', cat: '通用纪念品' },
+    item_dark_carnival_relic_lifeline_chain: { cn: '救生锯链（伐木机）', cat: '专属纪念品', hero: 'shredder' },
+    item_dark_carnival_relic_dimensional_blade: { cn: '次元之刃（虚无之灵）', cat: '专属纪念品', hero: 'void_spirit' },
+    item_dark_carnival_relic_dimensional_blade_buff: { cn: '次元之刃顺劈状态（虚无之灵）', cat: '专属纪念品', hero: 'void_spirit' },
+    item_dark_carnival_relic_gleaming_hammer: { cn: '闪耀重锤（破晓辰星）', cat: '专属纪念品', hero: 'dawnbreaker' },
+    item_dark_carnival_relic_pulsar_explosion: { cn: '脉冲星爆（破晓辰星）', cat: '专属纪念品', hero: 'dawnbreaker' },
+    npc_dota_dark_carnival_funhouse_event_npc_tubby_grow_Description: { cn: '事件 NPC 胖胖 · 变大祝福', cat: '事件 NPC', emoji: '🎪' },
+    npc_dota_dark_carnival_funhouse_event_npc_tubby_shrink_Description: { cn: '事件 NPC 胖胖 · 变小祝福', cat: '事件 NPC', emoji: '🎪' },
+    npc_dota_dark_carnival_funhouse_event_npc_tonko_cooldown_reduction_Description: { cn: '事件 NPC 东哥 · 减冷却交易', cat: '事件 NPC', emoji: '🎪' },
+    npc_dota_dark_carnival_funhouse_event_npc_tonko_aoe_bonus_Description: { cn: '事件 NPC 东哥 · 加范围交易', cat: '事件 NPC', emoji: '🎪' },
+    spread_count: { cn: '剧毒术士 · 剧毒瘟疫传染', cat: '英雄技能', hero: 'venomancer' },
+    DOTA_DarkCarnivalAchievement_win_with_all_souvenirs: { cn: '全纪念品通关成就', cat: '官方成就', emoji: '🏅' },
+  };
+
+  const PATCH_STAT_CN = {
+    AbilityCooldown: '冷却时间（秒）',
+    AbilityManaCost: '魔法消耗',
+    special_bonus_scepter: '阿哈利姆神杖效果',
+    damage_threshold_pct_of_max: '伤害触发阈值（%最大血量）',
+    drain_start_pct_per_sec: '起步衰减速度（%/秒）',
+    ward_base_damage: '瘟疫守卫基础攻击',
+    ward_max_health: '瘟疫守卫最大生命值',
+    refresh_pct: '技能刷新概率（%）',
+    strength_drain_per_second: '每秒吸取力量',
+    min_strength_pct: '最低保留力量比例（%）',
+    min_model_scale_pct: '最小模型缩放比例（%）',
+    armor_reduction_per_attack: '每击削减护甲',
+    max_spread_targets: '最大传染目标上限',
+    madness_warning_threshold: '狂乱预警阈值',
+    PathfindingSearchDepthScale: '怪物寻路搜索深度缩放',
+    override_block: '奇境魔改配置',
+    description: '机制 / 技能说明',
+  };
+
+  function resolvePatchEntity(rawId) {
+    const id = String(rawId || '').trim();
+    const cleanId = id.replace(/_dc$/, '');
+    const dict = PATCH_ENTITY_DICT[id] || PATCH_ENTITY_DICT[cleanId];
+    let cn = dict ? dict.cn : '';
+    let cat = dict ? dict.cat : '';
+    let icon = '';
+    let emoji = (dict && dict.emoji) || '⚙️';
+
+    const item = (DC.itemById && (DC.itemById[id] || DC.itemById[cleanId])) || null;
+    const entry = (DC.entryById && (DC.entryById[id] || DC.entryById[cleanId])) || null;
+    const ability = (DC.abilityById && (DC.abilityById[id] || DC.abilityById[cleanId])) || null;
+
+    if (ability) {
+      if (!cn) cn = `${ability.heroCn ? `${ability.heroCn} · ` : ''}${ability.cn || ability.en || id}`;
+      if (!cat) cat = '英雄技能';
+      if (ability.icon) icon = ability.icon;
+    }
+    if (entry) {
+      if (!cn) cn = entry.title || entry.cn || id;
+      if (!cat) {
+        cat = entry.category === 'relic' ? (entry.exclusive ? '专属纪念品' : '通用纪念品')
+          : entry.category === 'antique' ? '奇境古物'
+          : entry.category === 'hazard' ? '精英词缀'
+          : '奇境图鉴';
+      }
+      if (!icon && entry.icon) icon = entry.icon;
+    }
+    if (item) {
+      if (!cn) cn = item.cn || item.en || id;
+      if (!cat) cat = '装备魔改';
+      if (!icon && item.icon) icon = item.icon;
+    }
+    if (!icon && dict && dict.hero && DC.heroBySlug && DC.heroBySlug[dict.hero]) {
+      icon = DC.heroBySlug[dict.hero].icon || DC.heroBySlug[dict.hero].vert_icon || '';
+    }
+    if (!icon && DC.heroBySlug) {
+      // Auto-detect hero prefix like dawnbreaker_*, mars_*, oracle_*, shredder_*, etc.
+      const heroSlug = Object.keys(DC.heroBySlug).find((s) => id.startsWith(s + '_'));
+      if (heroSlug) {
+        const h = DC.heroBySlug[heroSlug];
+        if (!cn) cn = `${h.cn} · ${id.slice(heroSlug.length + 1).replace(/_dc$/, '').replace(/_/g, ' ')}`;
+        if (!cat) cat = '英雄技能';
+        icon = h.icon || h.vert_icon || '';
+      }
+    }
+    if (!cn) {
+      if (id.includes('morphling_boss')) { cn = '变体精灵 Boss 机制'; cat = 'Boss 机制'; emoji = '👹'; }
+      else if (id.startsWith('npc_dota_')) { cn = id.replace(/^npc_dota_(?:dark_carnival_)?/, ''); cat = '关卡单位'; emoji = '👾'; }
+      else if (id.startsWith('item_dark_carnival_relic_')) { cn = id.replace(/^item_dark_carnival_relic_/, '').replace(/_/g, ' '); cat = '纪念品'; emoji = '🏺'; }
+      else { cn = id; cat = cat || '底层参数'; }
+    }
+    return { cn, cat: cat || '机制调整', icon, emoji };
+  }
+
+  function localizePatchStatKey(key) {
+    if (PATCH_STAT_CN[key]) return PATCH_STAT_CN[key];
+    if (/Note\d*$/i.test(key)) return '技能机制补充说明';
+    const localized = DC.localizeStatKey ? DC.localizeStatKey(key) : key;
+    return localized || key;
+  }
+
+  function stripHtmlBrief(s) {
+    return String(s || '')
+      .replace(/<br\s*\/?>/gi, ' · ')
+      .replace(/<\/?h1>/gi, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/%%%/g, '%')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function renderParsedChangesCards(changes) {
+    if (!Array.isArray(changes) || !changes.length) return '';
+
+    // Collapse noisy identical monster pathfinding tweaks into 1 clean card
+    const monsterPathItems = [];
+    const regularChanges = [];
+    changes.forEach((ch) => {
+      if (ch.stat_key === 'PathfindingSearchDepthScale' && String(ch.entity_id || '').startsWith('npc_dota_')) {
+        monsterPathItems.push(ch);
+      } else {
+        regularChanges.push(ch);
+      }
+    });
+
+    // Group remaining changes by entity_id so each hero/item/relic renders as 1 crisp card
+    const grouped = [];
+    const byEnt = new Map();
+    regularChanges.forEach((ch) => {
+      const key = String(ch.entity_id || ch.file || 'other');
+      if (!byEnt.has(key)) {
+        const g = { entity_id: key, items: [] };
+        byEnt.set(key, g);
+        grouped.push(g);
+      }
+      byEnt.get(key).items.push(ch);
+    });
+
+    if (monsterPathItems.length) {
+      grouped.push({
+        entity_id: '__monsters_pathfinding__',
+        custom: {
+          cn: `${monsterPathItems.length} 种奇境怪物单位 · 寻路优化`,
+          cat: '怪物 AI 优化',
+          emoji: '👾',
+          dirClass: 'is-rework',
+          dirLabel: '⚙ AI / 寻路优化',
+          items: [{
+            kind: 'removed_stat',
+            stat_key: 'PathfindingSearchDepthScale',
+            old_val: '0.1–0.2（受限寻路）',
+            new_val: '移除限制（更少卡墙）',
+            direction: 'change',
+          }],
+        },
+      });
+    }
+
+    return `
+      <div class="patch-diff-list">
+        ${grouped.slice(0, 10).map((g) => {
+          const meta = g.custom || resolvePatchEntity(g.entity_id);
+          const items = g.custom ? g.custom.items : g.items;
+
+          // Determine overall buff/nerf/new/rework accent for the card
+          let dirClass = (g.custom && g.custom.dirClass) || 'is-rework';
+          let dirLabel = (g.custom && g.custom.dirLabel) || '↻ 机制 / 文案改动';
+          if (!g.custom) {
+            const firstNum = items.find((x) => x.kind === 'numeric' || x.kind === 'added_stat' || x.kind === 'added_entity' || x.kind === 'removed_stat');
+            if (firstNum) {
+              const lowerBetter = /cooldown|mana|cost|drain|penalty|delay|threshold/i.test(firstNum.stat_key || '');
+              if (firstNum.kind === 'added_entity' || firstNum.kind === 'added_stat') {
+                dirClass = 'is-new';
+                dirLabel = '✦ 新增词条 / 效果';
+              } else if (firstNum.kind === 'removed_stat') {
+                dirClass = 'is-nerf';
+                dirLabel = '− 移除属性';
+              } else if (firstNum.direction === 'up') {
+                dirClass = lowerBetter ? 'is-nerf' : 'is-buff';
+                dirLabel = lowerBetter ? '▲ 消耗/冷却上调' : '▲ 数值加强';
+              } else if (firstNum.direction === 'down') {
+                dirClass = lowerBetter ? 'is-buff' : 'is-nerf';
+                dirLabel = lowerBetter ? '▼ 消耗/冷却降低' : '▼ 数值下调';
+              }
+            }
+          }
+
+          return `
+            <div class="patch-diff-card ${dirClass}">
+              ${meta.icon
+                ? `<img class="patch-diff-ico" src="${DC.esc(meta.icon)}" alt="${DC.esc(meta.cn)}" loading="lazy">`
+                : `<div class="patch-diff-ico-badge" aria-hidden="true">${meta.emoji || '⚙️'}</div>`}
+              <div class="patch-diff-body">
+                <div class="patch-diff-head">
+                  <span class="patch-diff-name">${DC.esc(meta.cn)}</span>
+                  <span class="patch-tag-cat">${DC.esc(meta.cat)}</span>
+                  <span class="patch-tag-dir ${dirClass}">${DC.esc(dirLabel)}</span>
+                </div>
+                <div class="patch-kv-rows">
+                  ${items.slice(0, 4).map((it) => {
+                    const label = localizePatchStatKey(it.stat_key);
+                    if (it.kind === 'tooltip') {
+                      const oldClean = stripHtmlBrief(it.old_val);
+                      const newClean = stripHtmlBrief(it.new_val);
+                      return `
+                        <div class="patch-tooltip-diff">
+                          ${oldClean ? `<div class="patch-tooltip-line is-old"><strong>改动前：</strong>${DC.esc(oldClean.slice(0, 180))}${oldClean.length > 180 ? '…' : ''}</div>` : ''}
+                          ${newClean ? `<div class="patch-tooltip-line is-new"><strong>改动后：</strong>${DC.esc(newClean.slice(0, 200))}${newClean.length > 200 ? '…' : ''}</div>` : ''}
+                        </div>
+                      `;
+                    }
+                    if (it.kind === 'added_entity' || it.kind === 'added_stat') {
+                      return `
+                        <div class="patch-kv-row">
+                          <span class="patch-kv-key">${DC.esc(label)}：</span>
+                          <span class="patch-val-new">新增 ${DC.esc(it.new_val)}</span>
+                        </div>
+                      `;
+                    }
+                    if (it.kind === 'removed_stat') {
+                      return `
+                        <div class="patch-kv-row">
+                          <span class="patch-kv-key">${DC.esc(label)}：</span>
+                          <span class="patch-val-old">${DC.esc(it.old_val)}</span>
+                          ${it.new_val ? `<span class="patch-val-arrow">→</span><span class="patch-val-new">${DC.esc(it.new_val)}</span>` : '<span class="text-crimson" style="font-size:11.5px;font-weight:700">已移除</span>'}
+                        </div>
+                      `;
+                    }
+                    return `
+                      <div class="patch-kv-row">
+                        <span class="patch-kv-key">${DC.esc(label)}：</span>
+                        <span class="patch-val-old">${DC.esc(it.old_val)}</span>
+                        <span class="patch-val-arrow">→</span>
+                        <span class="patch-val-new${dirClass === 'is-nerf' ? ' is-nerf' : ''}">${DC.esc(it.new_val)}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
 
   function normPctVal(v, cap = 100) {
     const n = Number(v || 0);
@@ -3133,26 +3579,16 @@
         </div>
       </div>
 
-      ${latestFiles.length ? `
-        <div class="velvet-card card-pad" style="margin-bottom:20px">
-          <div class="flex-between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      ${dotaCommits.length && dotaCommits[0] && Array.isArray(dotaCommits[0].changes) && dotaCommits[0].changes.length ? `
+        <div class="velvet-card card-pad" style="margin-bottom:20px;border-color:rgba(229,193,107,0.4)">
+          <div class="flex-between" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
             <div>
-              <div class="section-kicker">LATEST ADDON DIFF</div>
-              <h3 class="display-title" style="font-size:17px;color:var(--gold-bright)">Client ${DC.esc(liveVer)} 迷乱奇境改动文件明细（${latestFiles.length}）</h3>
+              <div class="section-kicker">AUTO-PARSED PATCH BREAKDOWN · 最新热修数值解析</div>
+              <h3 class="display-title" style="font-size:18px;color:var(--gold-bright)">Client ${DC.esc(liveVer)} 核心改动一眼看懂</h3>
             </div>
-            ${up && up.latest_dota_sha ? `<span class="tag-pill">Commit ${DC.esc(up.latest_dota_sha)}</span>` : ''}
+            <span class="patch-badge-new">实时自动解包 Diff · 非生肉文件</span>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px">
-            ${latestFiles.map((f) => `
-              <div class="patch-file-row">
-                <span style="color:var(--text)">${DC.esc(f.file)}</span>
-                <span class="flex-row" style="gap:6px">
-                  <span class="tag-pill text-emerald">+${Number(f.additions || 0)}</span>
-                  <span class="tag-pill text-crimson">-${Number(f.deletions || 0)}</span>
-                </span>
-              </div>
-            `).join('')}
-          </div>
+          ${renderParsedChangesCards(dotaCommits[0].changes)}
         </div>
       ` : ''}
 
@@ -3161,7 +3597,7 @@
           <div class="section-head">
             <div>
               <div class="section-kicker">LIVE VALVE HOTFIX TIMELINE</div>
-              <h3 class="section-title">Valve 实时热修时间线</h3>
+              <h3 class="section-title">Valve 实时热修中文解析时间线</h3>
             </div>
           </div>
 
@@ -3183,6 +3619,8 @@
             <div class="patch-timeline">
               ${dotaCommits.map((c, idx) => {
                 const summary = summarizeCommitCleanly(c);
+                const cChanges = Array.isArray(c.changes) ? c.changes : [];
+                const cFiles = Array.isArray(c.files) ? c.files : (idx === 0 ? latestFiles : []);
                 return `
                   <div class="patch-entry${idx === 0 ? ' is-latest' : ''}">
                     <div class="flex-between" style="flex-wrap:wrap;gap:8px;margin-bottom:6px">
@@ -3195,7 +3633,27 @@
                     <ul style="margin:6px 0 8px;padding-left:18px;color:var(--text-dim);font-size:12.5px;display:flex;flex-direction:column;gap:4px">
                       ${summary.bullets.map((b) => `<li>${DC.esc(b)}</li>`).join('')}
                     </ul>
-                    <div class="flex-between" style="font-size:11.5px">
+                    ${idx > 0 && cChanges.length ? renderParsedChangesCards(cChanges) : ''}
+                    ${cFiles.length ? `
+                      <details class="patch-raw-details">
+                        <summary>🔍 展开底层改动文件与原始代码 Diff（${cFiles.length} 个迷乱奇境文件）</summary>
+                        <div class="patch-raw-body">
+                          ${cFiles.map((f) => `
+                            <div>
+                              <div class="patch-file-row">
+                                <span style="color:var(--text)">${DC.esc(f.file)}</span>
+                                <span class="flex-row" style="gap:6px">
+                                  <span class="tag-pill text-emerald">+${Number(f.additions || 0)}</span>
+                                  <span class="tag-pill text-crimson">-${Number(f.deletions || 0)}</span>
+                                </span>
+                              </div>
+                              ${f.patch ? `<pre class="patch-code-pre">${DC.esc(f.patch)}</pre>` : ''}
+                            </div>
+                          `).join('')}
+                        </div>
+                      </details>
+                    ` : ''}
+                    <div class="flex-between" style="font-size:11.5px;margin-top:8px">
                       <span class="text-muted">SHA: <code>${DC.esc(c.sha || '')}</code></span>
                       ${c.url ? `<a href="${DC.esc(c.url)}" target="_blank" rel="noopener noreferrer">查看 GameTracking 原始提交 ↗</a>` : ''}
                     </div>
