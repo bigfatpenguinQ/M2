@@ -14,6 +14,7 @@
   const LS_PROFILE = 'dc_lfg_profile_v1';
   const LS_ROOM_TOKENS = 'dc_lfg_room_tokens_v1';
   const LS_CARD_TOKENS = 'dc_lfg_card_tokens_v1';
+  const LS_WATCH_TOKENS = 'dc_lfg_watch_tokens_v1';
   const LS_PINGED_ROOMS = 'dc_lfg_pinged_rooms_v1';
 
   const SERVERS = [
@@ -882,6 +883,153 @@
         #view-lfg .lfg-voice-row { flex-direction: column; align-items: stretch; }
         #view-lfg .lfg-sub-sep { display: none; }
         #view-lfg .lfg-sub-line { gap: 4px 10px; }
+        #view-lfg .lfg-smart-bar { padding: 14px; }
+        #view-lfg .lfg-smart-input-row { flex-direction: column; align-items: stretch; }
+        #view-lfg .lfg-smart-result-head { flex-direction: column; align-items: flex-start; }
+      }
+
+      /* ===== Steam ID Auto-Detect & Persistent Tracking Bar ===== */
+      #view-lfg .lfg-smart-bar {
+        padding: 18px 20px;
+        margin-bottom: 18px;
+        background:
+          radial-gradient(ellipse 65% 110% at 6% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 62%),
+          radial-gradient(ellipse 60% 100% at 95% 100%, rgba(16, 185, 129, 0.12) 0%, transparent 60%),
+          linear-gradient(180deg, rgba(24, 17, 39, 0.96) 0%, rgba(15, 10, 26, 0.98) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.34);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      #view-lfg .lfg-smart-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      #view-lfg .lfg-smart-title {
+        font-family: var(--font-display);
+        font-size: 15.5px;
+        font-weight: 800;
+        color: var(--gold-bright);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      #view-lfg .lfg-smart-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.36);
+        color: #7dd3fc;
+      }
+      #view-lfg .lfg-smart-badge.is-tracked {
+        background: rgba(16, 185, 129, 0.14);
+        border-color: rgba(16, 185, 129, 0.42);
+        color: #6ee7b7;
+      }
+      #view-lfg .lfg-smart-input-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      #view-lfg .lfg-smart-input-row .dc-input {
+        flex: 1 1 260px;
+        min-width: 0;
+      }
+      #view-lfg .lfg-smart-result {
+        padding: 14px 16px;
+        border-radius: var(--radius-sm);
+        background: rgba(10, 7, 19, 0.72);
+        border: 1px solid rgba(229, 193, 107, 0.24);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      #view-lfg .lfg-smart-result-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      #view-lfg .lfg-smart-user {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+      }
+      #view-lfg .lfg-smart-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 9px;
+        border: 1px solid rgba(229, 193, 107, 0.45);
+        object-fit: cover;
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, 0.05);
+      }
+      #view-lfg .lfg-smart-floor-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 8px 11px;
+        border-radius: var(--radius-sm);
+        background: rgba(229, 193, 107, 0.08);
+        border: 1px solid rgba(229, 193, 107, 0.28);
+      }
+      #view-lfg .lfg-smart-hint {
+        padding: 9px 12px;
+        border-radius: var(--radius-sm);
+        font-size: 12.5px;
+        line-height: 1.5;
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(245, 158, 11, 0.34);
+        color: #fde68a;
+      }
+      #view-lfg .lfg-smart-hint.is-ok {
+        background: rgba(16, 185, 129, 0.1);
+        border-color: rgba(16, 185, 129, 0.32);
+        color: #a7f3d0;
+      }
+      #view-lfg .lfg-smart-watch-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding-top: 10px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      #view-lfg .lfg-smart-match-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.26);
+      }
+      #view-lfg .lfg-autotrack-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(56, 189, 248, 0.13);
+        border: 1px solid rgba(56, 189, 248, 0.36);
+        color: #7dd3fc;
       }
     `;
     document.head.appendChild(style);
@@ -940,9 +1088,22 @@
     cards: [],
     cardsNow: null,
     cardsTotal: 0,
+    watchedCount: 0,
     cardsLoading: false,
     cardsError: '',
     cardsLoadedOnce: false,
+
+    // Steam ID Auto-Detect & Persistent Tracking state
+    smart: {
+      inputId: savedProfile.steam_friend_id || '',
+      loading: false,
+      saving: false,
+      error: '',
+      result: null,
+      chosenDiff: savedDiff === 'all' ? 16 : clamp(Number(savedDiff) || 16, 1, 50),
+      autoTrack: true,
+      syncCard: true,
+    },
 
     // Card form draft
     cf: {
@@ -962,6 +1123,7 @@
     // Local ownership tokens & pinged rooms
     roomTokens: readLS(LS_ROOM_TOKENS, {}) || {},
     cardTokens: readLS(LS_CARD_TOKENS, {}) || {},
+    watchTokens: readLS(LS_WATCH_TOKENS, {}) || {},
     pingedRooms: readLS(LS_PINGED_ROOMS, {}) || {},
   };
 
@@ -1025,6 +1187,9 @@
       state.cards = Array.isArray(res.cards) ? res.cards : [];
       state.cardsNow = res.now || Date.now();
       state.cardsTotal = Number(res.total ?? state.cards.length);
+      if (res.watched_count !== undefined) {
+        state.watchedCount = Number(res.watched_count || 0);
+      }
       state.cardsError = '';
       state.cardsLoadedOnce = true;
     } catch (err) {
@@ -1237,6 +1402,8 @@
     const tgtD = clamp(Number(c.target_diff || curD), 1, 50);
     const fid = String(c.steam_friend_id || '').trim();
     const verifiedMax = Number(c.verified_max_diff || 0);
+    const latestDiff = Number(c.latest_diff || 0);
+    const autoTracked = Boolean(c.auto_tracked);
     const roles = parseListField(c.roles);
     const heroes = parseHeroSlugs(c.heroes || c.heroes_json);
     const hasToken = Boolean(state.cardTokens[id]);
@@ -1249,11 +1416,13 @@
             <div class="lfg-host-name">
               <span>${DC.esc(DC.cleanName(c.nickname || '冲层玩家'))}</span>
               ${verifiedMax > 0 ? `<span class="lfg-verified-badge" title="Cloudflare D1 录像实证历史最高通关难度">✓ D1实证通难 ${verifiedMax}</span>` : ''}
+              ${autoTracked ? '<span class="lfg-autotrack-pill" title="已加入云端每 30 分钟自动同步最新层数">🛰️ 自动同步</span>' : ''}
               ${hasToken ? '<span class="lfg-owner-tag">我的名片</span>' : ''}
             </div>
             <div class="lfg-sub-line">
               <span>${DC.esc(c.server || '完美世界国服')}</span>
               ${c.play_hours ? `<span class="lfg-sub-sep">·</span><span>🕒 ${DC.esc(c.play_hours)}</span>` : ''}
+              ${latestDiff > verifiedMax ? `<span class="lfg-sub-sep">·</span><span style="color:#7dd3fc">🕹️ 近期录像 难${latestDiff}</span>` : ''}
             </div>
           </div>
           <span class="lfg-progress-pill">当前 难${curD} → 目标 难${tgtD}</span>
@@ -1773,6 +1942,144 @@
     `;
   }
 
+  function renderSmartDetectBar() {
+    const sm = state.smart;
+    const res = sm.result;
+    let resultHtml = '';
+
+    if (sm.error) {
+      resultHtml = `<div class="lfg-smart-hint">⚠️ ${DC.esc(sm.error)}</div>`;
+    } else if (res) {
+      const fid = String(res.steam_friend_id || '');
+      const d1 = res.d1 || {};
+      const verifiedMax = Number(d1.verified_max_diff || 0);
+      const latestDiff = Number(d1.latest_diff || 0);
+      const latestWin = Boolean(d1.latest_win);
+      const detectedDiff = Number(res.detected_diff || 0);
+      const activeDiff = clamp(Number(sm.chosenDiff || detectedDiff || 16), 1, 50);
+      const heroes = parseHeroSlugs(res.top_heroes || []);
+      const isWatched = Boolean(res.watched && res.watched.auto_track);
+      const hasWatchToken = Boolean(state.watchTokens[fid]);
+
+      // Instant match counts around activeDiff
+      const matchingRooms = getFilteredRooms().filter((r) => {
+        const d = Number(r.difficulty || 0);
+        const span = Math.max(2, Number(r.diff_flex) || 1);
+        return Math.abs(d - activeDiff) <= span;
+      }).length;
+      const matchingCards = state.cards.filter((c) => {
+        const cur = Number(c.current_diff || 1);
+        const tgt = Number(c.target_diff || cur);
+        return Math.abs(cur - activeDiff) <= 2 || Math.abs(tgt - activeDiff) <= 2 || (cur <= activeDiff && tgt >= activeDiff);
+      }).length;
+
+      let hintHtml = '';
+      if (detectedDiff >= 1) {
+        const srcText = res.diff_source === 'd1_verified'
+          ? `已从 D1 录像库自动识别你的当前进度为 <strong>难 ${detectedDiff}</strong>（已自动锁定下方同层雷达并回填表单）；若你刚打上更高层，可直接用右侧下拉框手动调整。`
+          : `已读取你保存的冲层进度 <strong>难 ${detectedDiff}</strong>（已自动锁定同层雷达）；开启长期追踪后，云端每 30 分钟会自动抓你最新录像同步层数！`;
+        hintHtml = `<div class="lfg-smart-hint is-ok">✅ ${srcText}</div>`;
+      } else if (!res.public_data_exposed) {
+        hintHtml = `<div class="lfg-smart-hint">⚠️ 暂未读到公开战绩（可能未在 Dota 2 设置中开启「公开比赛数据」，或暂无已收录录像）→ 请直接用上方下拉框<strong>手动选择你的当前层数</strong>即可秒匹配同层队友！</div>`;
+      } else {
+        hintHtml = `<div class="lfg-smart-hint">ℹ️ 已读取到你近期 ${res.recent_midway_matches} 局迷乱记录，但精确难度录像尚未入库 → 请先<strong>手动选择当前层数</strong>立即匹配，点击下方「保存并开启长期自动追踪」后云端每 30 分钟会自动同步你的真实层数！</div>`;
+      }
+
+      resultHtml = `
+        <div class="lfg-smart-result">
+          <div class="lfg-smart-result-head">
+            <div class="lfg-smart-user">
+              ${res.avatar ? `<img src="${DC.esc(res.avatar)}" alt="" class="lfg-smart-avatar" decoding="async">` : ''}
+              <div>
+                <div class="lfg-host-name">
+                  <span>${DC.esc(DC.cleanName(res.nickname || `玩家 ${fid.slice(-4)}`))}</span>
+                  <span class="tag-pill tabular">ID: ${DC.esc(fid)}</span>
+                  ${verifiedMax > 0 ? `<span class="lfg-verified-badge">✓ D1实证通难 ${verifiedMax}</span>` : ''}
+                  ${latestDiff > 0 ? `<span class="lfg-autotrack-pill">🕹️ 最近录像 难${latestDiff}${latestWin ? ' 胜' : ' 冲层中'}</span>` : ''}
+                  ${isWatched ? '<span class="lfg-smart-badge is-tracked">🛰️ 已开启长期自动追踪</span>' : ''}
+                </div>
+                <div class="lfg-sub-line" style="margin-top:4px">
+                  <span>D1 已录 ${Number(d1.verified_matches_count || 0)} 局精确录像</span>
+                  <span class="lfg-sub-sep">·</span>
+                  <span>${res.public_data_exposed ? `近期公开迷乱 ${res.recent_midway_matches} 局 (${res.recent_midway_wins} 胜)` : '未开启公开比赛数据或暂无新局'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="lfg-smart-floor-box">
+              <label for="lfg-smart-diff" style="font-size:12.5px;font-weight:700;color:var(--gold-bright)">当前层数（可手调）：</label>
+              <select id="lfg-smart-diff" class="dc-select" aria-label="确认或手动修改我的当前难度">
+                ${renderDiffOptions(activeDiff, false)}
+              </select>
+            </div>
+          </div>
+
+          ${heroes.length ? `
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="text-muted" style="font-size:12px">自动识别常用英雄：</span>
+              ${renderHeroAvatars(heroes, 4)}
+            </div>
+          ` : ''}
+
+          ${hintHtml}
+
+          <div class="lfg-smart-match-strip">
+            <div style="font-size:13px">
+              🎯 已按 <strong class="text-gold-bright">难 ${activeDiff}</strong> 自动匹配：
+              <strong class="text-emerald">${matchingRooms}</strong> 班同层/临近实时车队 ·
+              <strong class="text-gold-bright">${matchingCards}</strong> 位同层 7 天固排战友
+            </div>
+            <div class="flex-wrap">
+              <button type="button" class="btn-ghost btn-xs" data-lfg-diff="${activeDiff}">⚡ 看同层实时车</button>
+              <button type="button" class="btn-ghost btn-xs" data-lfg-goto-cards-for="${activeDiff}">📇 看同层固排 (${matchingCards}人)</button>
+              <button type="button" class="btn-gold btn-xs" data-lfg-open-room-for="${activeDiff}">🚀 一键免填发 难${activeDiff} 车</button>
+            </div>
+          </div>
+
+          <div class="lfg-smart-watch-row">
+            <div class="flex-wrap" style="gap:10px">
+              <label class="lfg-check${sm.autoTrack ? ' is-on' : ''}">
+                <input type="checkbox" id="lfg-smart-autotrack"${sm.autoTrack ? ' checked' : ''}>
+                <span>🛰️ 保存我的 Steam ID，云端每 30 分钟自动抓最新难度</span>
+              </label>
+              <label class="lfg-check${sm.syncCard ? ' is-on' : ''}">
+                <input type="checkbox" id="lfg-smart-synccard"${sm.syncCard ? ' checked' : ''}>
+                <span>📇 同步上架 7 天固排名片，让同层队友直接找到我</span>
+              </label>
+            </div>
+            <div class="flex-wrap">
+              <button type="button" class="btn-gold btn-sm" data-lfg-action="smart-save-watch"${sm.saving ? ' disabled' : ''}>
+                ${sm.saving ? '正在保存…' : (isWatched ? '🔄 更新追踪与名片层数' : '💾 保存并开启长期自动追踪')}
+              </button>
+              ${isWatched && hasWatchToken ? '<button type="button" class="btn-ghost btn-xs" data-lfg-action="smart-stop-watch">暂停追踪</button>' : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <section class="theater-frame lfg-smart-bar" aria-label="Steam ID 智能读取难度与长期追踪匹配">
+        <div class="lfg-smart-top">
+          <div class="lfg-smart-title">
+            <span>🛰️ Steam ID 智能识层 · 自动保存长期追踪 & 一键同层匹配</span>
+          </div>
+          <span class="lfg-smart-badge is-tracked">
+            <span class="lfg-live-dot" aria-hidden="true"></span>
+            云端长期追踪：${DC.fmtNum(state.watchedCount)} 人 · 每 30 分钟自动更新最新难度
+          </span>
+        </div>
+        <div class="lfg-smart-input-row">
+          <input type="text" id="lfg-smart-id" class="dc-input tabular" inputmode="numeric" maxlength="24" placeholder="输入 Steam / Dota 2 好友码（如 359749304）或 17 位 Steam64，自动读取你的当前难度与常用英雄…" value="${DC.esc(sm.inputId)}">
+          <button type="button" class="btn-gold" data-lfg-action="smart-detect"${sm.loading ? ' disabled' : ''}>
+            ${sm.loading ? '正在识别战绩…' : '⚡ 自动读取难度并匹配'}
+          </button>
+        </div>
+        ${resultHtml}
+      </section>
+    `;
+  }
+
   // --------------------------------------------------------------------------
   // Main View Renderer
   // --------------------------------------------------------------------------
@@ -1831,6 +2138,10 @@
               <span class="lfg-stat-k">7天固排名片</span>
               <span class="lfg-stat-v">${DC.fmtNum(state.cardsTotal || state.cards.length)}</span>
             </div>
+            <div class="lfg-stat-box">
+              <span class="lfg-stat-k">云端长期追踪</span>
+              <span class="lfg-stat-v" style="color:#7dd3fc">${DC.fmtNum(state.watchedCount)}</span>
+            </div>
             <div class="flex-wrap">
               <button type="button" class="btn-ghost btn-sm" data-open-wechat>💬 微信群码</button>
               <a href="${KOOK_URL}" target="_blank" rel="noopener" class="btn-ghost btn-sm">🎧 KOOK ${KOOK_ID}</a>
@@ -1847,6 +2158,9 @@
           </div>
         ` : ''}
       </section>
+
+      <!-- Steam ID Smart Auto-Detect & Persistent Auto-Track Bar -->
+      ${renderSmartDetectBar()}
 
       <!-- 3 Crisp Sub-Tabs -->
       <div class="sub-tabs" role="tablist" aria-label="开黑大厅功能切换">
@@ -2081,6 +2395,145 @@
     }
   }
 
+  async function handleSmartDetect(container) {
+    const inp = container && container.querySelector('#lfg-smart-id');
+    const raw = inp ? inp.value : state.smart.inputId;
+    state.smart.inputId = raw;
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (!/^\d{6,17}$/.test(digits)) {
+      state.smart.error = '请输入有效的 Steam / Dota 2 好友码（6–10 位数字）或 17 位 Steam64 ID';
+      DC.toast(state.smart.error, 'warn');
+      rerender();
+      return;
+    }
+
+    state.smart.loading = true;
+    state.smart.error = '';
+    rerender();
+    try {
+      const res = await DC.apiGet(`/api/lfg/detect?id=${encodeURIComponent(digits)}`, 14000);
+      if (!res || res.ok === false) {
+        throw new Error((res && res.error) || '自动读取失败，请稍后重试');
+      }
+      state.smart.result = res;
+      state.smart.inputId = String(res.steam_friend_id || digits);
+
+      const detected = Number(res.detected_diff || 0);
+      const effDiff = detected >= 1 ? clamp(detected, 1, 50) : clamp(Number(state.smart.chosenDiff) || 16, 1, 50);
+      state.smart.chosenDiff = effDiff;
+      state.smart.autoTrack = res.watched ? Boolean(res.watched.auto_track) : true;
+      state.smart.syncCard = res.watched ? Boolean(res.watched.discoverable) : true;
+
+      // Auto-lock same-floor radar & auto-prefill both Room & Card forms
+      if (detected >= 1) {
+        setMyDiff(effDiff);
+      }
+      const fid = String(res.steam_friend_id || digits);
+      const nick = res.nickname || state.rf.host_name || '';
+      const topHeroes = parseHeroSlugs(res.top_heroes || []);
+      state.rf.steam_friend_id = fid;
+      state.cf.steam_friend_id = fid;
+      if (nick) {
+        state.rf.host_name = nick;
+        state.cf.nickname = nick;
+      }
+      state.rf.difficulty = effDiff;
+      state.cf.current_diff = effDiff;
+      state.cf.target_diff = Math.min(50, effDiff + 1);
+      if (topHeroes.length) {
+        state.rf.heroes = topHeroes.slice(0, 3);
+        state.cf.heroes = topHeroes.slice(0, 4);
+      }
+      saveProfile({
+        steam_friend_id: fid,
+        ...(nick ? { nickname: nick } : {}),
+      });
+
+      DC.toast(
+        detected >= 1
+          ? `🎯 已识别 ${nick || fid} · 当前 难 ${detected}，同层雷达与表单已自动填好！`
+          : `ℹ️ 已加载 ${nick || fid}，请在下方手动选择当前层数并开启长期追踪！`,
+        detected >= 1 ? 'success' : 'info',
+        3800
+      );
+    } catch (err) {
+      state.smart.error = (err && err.message) || '网络连接异常，请稍后重试';
+      DC.toast(`读取失败：${state.smart.error}`, 'error');
+    } finally {
+      state.smart.loading = false;
+      rerender();
+    }
+  }
+
+  async function handleSmartSaveWatch(container, enableTrack = true) {
+    const res = state.smart.result;
+    if (!res || !res.steam_friend_id) {
+      DC.toast('请先点击「自动读取难度并匹配」', 'warn');
+      return;
+    }
+    const diffSel = container && container.querySelector('#lfg-smart-diff');
+    if (diffSel) {
+      state.smart.chosenDiff = clamp(parseInt(diffSel.value, 10) || 16, 1, 50);
+    }
+    const fid = String(res.steam_friend_id);
+    const chosenDiff = clamp(Number(state.smart.chosenDiff) || 16, 1, 50);
+    const existingToken = state.watchTokens[fid] || state.cardTokens[`fid:${fid}`] || '';
+
+    state.smart.saving = true;
+    rerender();
+    try {
+      const payload = {
+        steam_friend_id: fid,
+        nickname: res.nickname || state.cf.nickname || state.rf.host_name || `玩家 ${fid.slice(-4)}`,
+        avatar: res.avatar || '',
+        manual_diff: chosenDiff,
+        target_diff: Math.min(50, chosenDiff + 1),
+        top_heroes: parseHeroSlugs(res.top_heroes || state.cf.heroes || []),
+        server: state.cf.server || SERVERS[0],
+        play_hours: state.cf.play_hours || PLAY_HOUR_PRESETS[0],
+        voice_tool: state.cf.voice_tool || `KOOK ${KOOK_ID}`,
+        auto_track: enableTrack ? Boolean(state.smart.autoTrack) : false,
+        discoverable: enableTrack ? Boolean(state.smart.autoTrack && state.smart.syncCard) : false,
+        sync_card: enableTrack ? Boolean(state.smart.autoTrack && state.smart.syncCard) : false,
+        ...(existingToken ? { host_token: existingToken } : {}),
+      };
+      const saved = await DC.apiPost('/api/lfg/watch', payload, 15000);
+      if (!saved || saved.ok === false) {
+        throw new Error((saved && saved.error) || '保存失败');
+      }
+      if (saved.host_token) {
+        state.watchTokens[fid] = saved.host_token;
+        writeLS(LS_WATCH_TOKENS, state.watchTokens);
+      }
+      if (saved.card && saved.card.id && (saved.card_token || saved.host_token)) {
+        const ct = saved.card_token || saved.host_token;
+        state.cardTokens[String(saved.card.id)] = ct;
+        state.cardTokens[`fid:${fid}`] = ct;
+        writeLS(LS_CARD_TOKENS, state.cardTokens);
+      }
+      if (saved.watched) {
+        state.smart.result.watched = saved.watched;
+      }
+      if (saved.card) {
+        state.smart.result.active_card = saved.card;
+      }
+      setMyDiff(chosenDiff);
+      DC.toast(
+        enableTrack && payload.auto_track
+          ? `🛰️ 已开启长期自动追踪（当前 难 ${chosenDiff}）！云端每 30 分钟会自动同步你的最新难度`
+          : '已暂停该账号的云端自动追踪',
+        enableTrack && payload.auto_track ? 'success' : 'info',
+        4200
+      );
+      await loadCards(true);
+    } catch (err) {
+      DC.toast(`保存失败：${(err && err.message) || '网络异常'}`, 'error');
+    } finally {
+      state.smart.saving = false;
+      rerender();
+    }
+  }
+
   async function handleDeleteCard(cardId) {
     const token = state.cardTokens[String(cardId)];
     if (!token) {
@@ -2103,6 +2556,51 @@
   // Event Binding
   // --------------------------------------------------------------------------
   function bindEvents(container) {
+    // Smart Steam ID detect inputs
+    const smartIdInp = container.querySelector('#lfg-smart-id');
+    if (smartIdInp) {
+      smartIdInp.addEventListener('input', () => {
+        state.smart.inputId = smartIdInp.value;
+      });
+      smartIdInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleSmartDetect(container);
+        }
+      });
+    }
+
+    const smartDiffSel = container.querySelector('#lfg-smart-diff');
+    if (smartDiffSel) {
+      smartDiffSel.addEventListener('change', () => {
+        const d = clamp(parseInt(smartDiffSel.value, 10) || 16, 1, 50);
+        state.smart.chosenDiff = d;
+        setMyDiff(d);
+        state.rf.difficulty = d;
+        state.cf.current_diff = d;
+        state.cf.target_diff = Math.min(50, d + 1);
+        rerender();
+      });
+    }
+
+    const smartAutoCb = container.querySelector('#lfg-smart-autotrack');
+    if (smartAutoCb) {
+      smartAutoCb.addEventListener('change', () => {
+        state.smart.autoTrack = smartAutoCb.checked;
+        if (!smartAutoCb.checked) state.smart.syncCard = false;
+        rerender();
+      });
+    }
+
+    const smartSyncCb = container.querySelector('#lfg-smart-synccard');
+    if (smartSyncCb) {
+      smartSyncCb.addEventListener('change', () => {
+        state.smart.syncCard = smartSyncCb.checked;
+        if (smartSyncCb.checked) state.smart.autoTrack = true;
+        rerender();
+      });
+    }
+
     // Select & Checkbox listeners
     const myDiffSel = container.querySelector('#lfg-my-diff-select');
     if (myDiffSel) {
@@ -2264,6 +2762,12 @@
           state.cardHours = 'all';
           state.cardQuery = '';
           rerender();
+        } else if (act === 'smart-detect') {
+          handleSmartDetect(container);
+        } else if (act === 'smart-save-watch') {
+          handleSmartSaveWatch(container, true);
+        } else if (act === 'smart-stop-watch') {
+          handleSmartSaveWatch(container, false);
         }
         return;
       }

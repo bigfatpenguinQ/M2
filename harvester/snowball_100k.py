@@ -190,6 +190,9 @@ class WorkerClient:
     def get_high_diff_seeds(self, limit=200):
         return self._req("GET", f"/api/crawler/high-diff-seeds?limit={limit}", timeout=30)
 
+    def get_lfg_watchlist(self):
+        return self._req("GET", "/api/lfg/watchlist", timeout=30)
+
     def ingest_batch(self, verified_matches, runs, player_items, crawler_accounts):
         if not (verified_matches or runs or player_items or crawler_accounts):
             return {"ok": True, "ingested": {}}
@@ -1227,11 +1230,21 @@ def main():
     seed_resp = worker.get_high_diff_seeds(limit=250)
     seeds = seed_resp.get("seeds") or []
     unverified_parsed_d1 = seed_resp.get("unverified_parsed") or []
+    lfg_watched_seeds = []
+    try:
+        wl_resp = worker.get_lfg_watchlist()
+        lfg_watched_seeds = wl_resp.get("accounts") or []
+    except Exception as e:
+        print(f"  [Warn] LFG watchlist fetch skipped: {e}", flush=True)
+    if lfg_watched_seeds:
+        seen_aids = {int(s.get("account_id") or 0) for s in lfg_watched_seeds if int(s.get("account_id") or 0) > 0}
+        seeds = list(lfg_watched_seeds) + [s for s in seeds if int(s.get("account_id") or 0) not in seen_aids]
     before_diff_counts = Counter(int(r.get("difficulty") or 0) for r in existing_verified.values())
     before_8plus = sum(v for k, v in before_diff_counts.items() if k >= 8)
     print(
         f"[Sync] Exported {len(existing_verified)} verified_matches (难8+: {before_8plus}), "
-        f"{len(seeds)} priority seeds & {len(unverified_parsed_d1)} D1 unverified-parsed matches in {time.time() - t0:.1f}s",
+        f"{len(lfg_watched_seeds)} LFG-watched climbers, {len(seeds)} total priority seeds & "
+        f"{len(unverified_parsed_d1)} D1 unverified-parsed matches in {time.time() - t0:.1f}s",
         flush=True,
     )
 
@@ -1273,18 +1286,23 @@ def main():
         )
 
     if args.mode == "radar":
-        # 30-min World-Record Radar: laser-focused on top 难10–难50+ climbers (highest max_difficulty FIRST!)
-        radar_seeds = sorted(
-            [s for s in seeds if int(s.get("max_difficulty") or 0) >= 10],
+        # 30-min World-Record + Opt-In LFG Climber Radar:
+        # 1) Always scan opted-in LFG watched_players FIRST (so their floor stays synced every 30m!)
+        # 2) Then top 难10–难50+ world-record climbers (highest max_difficulty FIRST!)
+        watched_aid_set = {int(s.get("account_id") or 0) for s in lfg_watched_seeds if int(s.get("account_id") or 0) > 0}
+        wr_seeds = sorted(
+            [s for s in seeds if int(s.get("account_id") or 0) not in watched_aid_set and int(s.get("max_difficulty") or 0) >= 10],
             key=lambda s: (-int(s.get("max_difficulty") or 0), int(s.get("last_crawled_at") or 0)),
         )
+        radar_seeds = list(lfg_watched_seeds) + wr_seeds
         if len(radar_seeds) < 25:
-            extra = [s for s in high_diff_seeds if s not in radar_seeds]
+            seen_r = {int(s.get("account_id") or 0) for s in radar_seeds}
+            extra = [s for s in high_diff_seeds if int(s.get("account_id") or 0) not in seen_r]
             radar_seeds.extend(extra[: 25 - len(radar_seeds)])
-        max_seed_calls = min(len(radar_seeds), max(20, min(42, args.max_calls // 2)))
+        max_seed_calls = min(len(radar_seeds), max(20, min(48, args.max_calls // 2)))
         print(
-            f"[Radar: World-Record Hunt] Scanning top {max_seed_calls} climbers "
-            f"(top=难{radar_seeds[0].get('max_difficulty') if radar_seeds else 0})...",
+            f"[Radar: World-Record + LFG Watchlist] Scanning {max_seed_calls} climbers "
+            f"({len(lfg_watched_seeds)} watched LFG + {max(0, max_seed_calls - len(lfg_watched_seeds))} top climbers)...",
             flush=True,
         )
         high_candidates, crawled_updates, sc = discover_from_seeds(
@@ -1292,7 +1310,7 @@ def main():
             seeds=radar_seeds,
             existing_ids=existing_ids,
             min_start_time=args.min_start_time,
-            min_duration=max(1200, args.min_duration),
+            min_duration=max(900, args.min_duration),
             max_seed_calls=max_seed_calls,
             already_crawled_aids=already_crawled_aids,
             unparsed_high_queue=unparsed_high_queue,
