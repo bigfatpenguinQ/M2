@@ -1294,6 +1294,73 @@
         }
         .mt-sr-card { flex-direction: column; align-items: flex-start; }
         .mt-sr-right { width: 100%; justify-content: space-between; }
+        .mt-replays-grid { grid-template-columns: minmax(0, 1fr); }
+      }
+
+      /* ===== Public Replay ID Browser (Match ID Showcase) ===== */
+      .mt-replays-panel {
+        padding: 16px 18px;
+        margin-bottom: 20px;
+        border-radius: var(--radius-md);
+        background:
+          radial-gradient(ellipse 70% 100% at 8% 0%, rgba(229, 193, 107, 0.11) 0%, transparent 60%),
+          linear-gradient(180deg, rgba(24, 17, 40, 0.94), rgba(14, 9, 25, 0.96));
+        border: 1px solid rgba(229, 193, 107, 0.3);
+      }
+      .mt-replays-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .mt-replays-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (max-width: 1120px) {
+        .mt-replays-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .mt-replay-card {
+        padding: 11px 12px;
+        border-radius: var(--radius-sm);
+        background: rgba(11, 7, 20, 0.78);
+        border: 1px solid rgba(229, 193, 107, 0.2);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        transition: border-color var(--t-fast);
+      }
+      .mt-replay-card:hover { border-color: rgba(229, 193, 107, 0.52); }
+      .mt-replay-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .mt-replay-id {
+        font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--gold-bright);
+        letter-spacing: 0.02em;
+      }
+      .mt-replay-mid {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .mt-replay-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
       }
     `;
     document.head.appendChild(style);
@@ -1317,8 +1384,128 @@
     tierFilter: 'all',  // all | S+ | S | A | B | C
     query: '',
     compSort: 'wr',     // wr | matches | dur
+    replayResult: 'all', // all | win | loss
+    replaysCache: {},    // key -> { loading, total, matches, error }
     _lastRouteParams: '',
   };
+
+  function getReplayScopeKey() {
+    if (metaState.mode === 'exact' && metaState.exactDiff) {
+      return `diff:${metaState.exactDiff}:${metaState.replayResult}`;
+    }
+    const bk = metaState.bucket === 'verified_all' ? 'all' : (metaState.bucket || 'all');
+    return `bucket:${bk}:${metaState.replayResult}`;
+  }
+
+  function ensureMetaReplaysLoaded(container, params) {
+    if (metaState.mode === 'bucket' && metaState.bucket === 'global_mixed') return;
+    const key = getReplayScopeKey();
+    const cached = metaState.replaysCache[key];
+    if (cached && (cached.loading || cached.loaded)) return;
+
+    metaState.replaysCache[key] = { loading: true, loaded: false, total: 0, matches: [], error: '' };
+    const qs = new URLSearchParams();
+    if (metaState.mode === 'exact' && metaState.exactDiff) {
+      qs.set('diff', String(metaState.exactDiff));
+    } else if (metaState.bucket && metaState.bucket !== 'verified_all') {
+      qs.set('bucket', String(metaState.bucket));
+    }
+    if (metaState.replayResult !== 'all') {
+      qs.set('result', metaState.replayResult);
+    }
+    qs.set('limit', '18');
+
+    DC.apiGet(`/api/replays?${qs.toString()}`, 10000)
+      .then((res) => {
+        if (!res || res.ok === false) throw new Error((res && res.error) || '加载录像列表失败');
+        metaState.replaysCache[key] = {
+          loading: false,
+          loaded: true,
+          total: Number(res.total || 0),
+          matches: Array.isArray(res.matches) ? res.matches : [],
+          error: '',
+        };
+      })
+      .catch((err) => {
+        metaState.replaysCache[key] = {
+          loading: false,
+          loaded: true,
+          total: 0,
+          matches: [],
+          error: (err && err.message) || '录像列表暂不可用',
+        };
+      })
+      .finally(() => {
+        if (DC.state.route === 'meta' && getReplayScopeKey() === key) {
+          renderMeta(container, params);
+        }
+      });
+  }
+
+  function renderMetaReplaysSection(scopeLabel) {
+    const key = getReplayScopeKey();
+    const rec = metaState.replaysCache[key] || { loading: true, loaded: false, total: 0, matches: [], error: '' };
+    const matches = rec.matches || [];
+
+    return `
+      <section class="mt-replays-panel" aria-label="本难度录像编号一览">
+        <div class="mt-replays-head">
+          <div>
+            <div class="section-kicker" style="margin-bottom:2px">REPLAY-VERIFIED MATCH IDS · 进 DOTA 2 观战直接粘贴编号下载录像</div>
+            <h3 class="display-title text-gold-bright" style="font-size:16px">🎬 ${DC.esc(scopeLabel)} · 公开录像 ID 一览 <span class="tag-pill text-gold">${DC.fmtNum(rec.total || matches.length)} 局</span></h3>
+          </div>
+          <div class="pill-tabs" id="mt-replay-result-tabs">
+            <button type="button" class="pill-tab${metaState.replayResult === 'all' ? ' is-active' : ''}" data-replay-res="all">全部 (${DC.fmtNum(rec.total || matches.length)})</button>
+            <button type="button" class="pill-tab${metaState.replayResult === 'win' ? ' is-active' : ''}" data-replay-res="win">✓ 仅通关胜局</button>
+            <button type="button" class="pill-tab${metaState.replayResult === 'loss' ? ' is-active' : ''}" data-replay-res="loss">🔥 仅冲层败局</button>
+          </div>
+        </div>
+
+        ${rec.loading && !rec.loaded ? `
+          <div class="mt-replays-grid">
+            <div class="skeleton-pulse" style="height:104px"></div>
+            <div class="skeleton-pulse" style="height:104px"></div>
+            <div class="skeleton-pulse" style="height:104px"></div>
+          </div>
+        ` : rec.error ? `
+          <div class="text-dim" style="font-size:12.5px">⚠️ ${DC.esc(rec.error)}</div>
+        ` : !matches.length ? `
+          <div class="text-dim" style="font-size:12.5px;padding:10px 0">当前筛选下暂无该结果类型的录像编号，可切回「全部」查看。</div>
+        ` : `
+          <div class="mt-replays-grid">
+            ${matches.map((m) => {
+              const slugs = (m.slugs || []).filter((s) => DC.heroBySlug[s]);
+              return `
+                <div class="mt-replay-card">
+                  <div class="mt-replay-top">
+                    <span class="mt-replay-id tabular" title="完整 Dota 2 比赛/录像编号">${DC.esc(m.match_id)}</span>
+                    <div class="flex-wrap" style="gap:5px">
+                      <span class="tag-pill text-gold" style="font-size:11px;padding:1px 7px">难 ${m.difficulty}</span>
+                      <span class="tag-pill ${m.win ? 'text-emerald' : 'text-crimson'}" style="font-size:11px;padding:1px 7px">${m.win ? '✓ 通关' : '冲层实证'}</span>
+                    </div>
+                  </div>
+                  <div class="mt-replay-mid">
+                    <div class="hm-comp-avatars">
+                      ${slugs.map((s) => {
+                        const h = DC.heroBySlug[s];
+                        return `<a href="#/hero/${DC.esc(s)}" ${DC.tipAttrs('hero', s)}><img class="hm-comp-av" style="width:26px;height:26px" src="${DC.esc(h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy"></a>`;
+                      }).join('')}
+                    </div>
+                    <span class="text-dim tabular" style="font-size:11.5px">⏱ ${DC.esc(m.duration_str || DC.fmtTime(m.duration_sec))}${m.start_time ? ` · ${DC.timeAgo(m.start_time)}` : ''}</span>
+                  </div>
+                  <div class="mt-replay-actions">
+                    <button type="button" class="btn-gold btn-xs" data-copy-match="${DC.esc(m.match_id)}">📋 复制录像ID</button>
+                    <a href="#/leaderboard?import=${DC.esc(m.match_id)}" class="btn-ghost btn-xs">📊 战报</a>
+                    <a href="https://www.opendota.com/matches/${DC.esc(m.match_id)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">OpenDota ↗</a>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      </section>
+    `;
+  }
 
   const BUCKET_META = {
     '1-3': { key: '1-3', label: '难1–难3', short: '难1–难3', desc: '新手/常规难度' },
@@ -2323,7 +2510,11 @@
                 ? `<a href="#/leaderboard?import=${DC.esc(ds.fastest_match_id)}" style="color:var(--gold-bright);text-decoration:underline">${DC.fmtTime(ds.fastest_sec)}</a>`
                 : (ds.fastest_sec ? DC.fmtTime(ds.fastest_sec) : '暂无胜局')}
             </span>
-            <span class="mt-scope-kpi-sub">${ds.fastest_match_id ? `点击看 #${DC.esc(String(ds.fastest_match_id).slice(-5))}` : '本难度最速'}</span>
+            <span class="mt-scope-kpi-sub">
+              ${ds.fastest_match_id
+                ? `<button type="button" class="btn-ghost btn-xs" style="padding:2px 6px;font-size:11px;margin-top:2px" data-copy-match="${DC.esc(ds.fastest_match_id)}" title="点击复制完整录像ID">📋 ${DC.esc(ds.fastest_match_id)}</button>`
+                : '本难度最速'}
+            </span>
           </div>
           <div class="mt-scope-kpi">
             <span class="mt-scope-kpi-l">场均死亡</span>
@@ -2337,6 +2528,9 @@
           </div>
         </div>
       </section>
+
+      <!-- Public Verified Replay IDs (Full 10-digit Match IDs with 1-click Copy) -->
+      ${renderMetaReplaysSection(scopeLabel)}
 
       <!-- This Difficulty's Top Core Items Strip -->
       <section class="section-block">
@@ -2543,7 +2737,7 @@
                     <td><strong>${c.avg_clear_sec ? DC.fmtTime(c.avg_clear_sec) : '—'}</strong></td>
                     <td>
                       ${c.fastest_match_id && c.fastest_sec
-                        ? `<a href="#/leaderboard?import=${DC.esc(c.fastest_match_id)}" class="text-gold-bright" style="font-weight:700;text-decoration:underline">${DC.fmtTime(c.fastest_sec)}</a>`
+                        ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><a href="#/leaderboard?import=${DC.esc(c.fastest_match_id)}" class="text-gold-bright" style="font-weight:700;text-decoration:underline">${DC.fmtTime(c.fastest_sec)}</a><button type="button" class="btn-ghost btn-xs" style="padding:2px 6px;font-size:11px" data-copy-match="${DC.esc(c.fastest_match_id)}" title="复制录像ID ${DC.esc(c.fastest_match_id)}">📋 ${DC.esc(c.fastest_match_id)}</button></div>`
                         : `<strong>${c.fastest_sec ? DC.fmtTime(c.fastest_sec) : '—'}</strong>`}
                     </td>
                     <td style="text-align:right">
@@ -2868,7 +3062,7 @@
                 </div>
                 <div class="mt-sr-right">
                   <span class="text-muted" style="font-size:11.5px;white-space:nowrap">${DC.esc(sr.date || '')}</span>
-                  <button type="button" class="btn-ghost btn-xs" data-copy-match="${DC.esc(sr.match_id)}" title="复制对局号 ${DC.esc(sr.match_id)}">#${DC.esc(String(sr.match_id).slice(-5))}</button>
+                  <button type="button" class="btn-ghost btn-xs tabular" data-copy-match="${DC.esc(sr.match_id)}" title="复制完整录像ID ${DC.esc(sr.match_id)}">📋 ${DC.esc(sr.match_id)}</button>
                   <a href="#/leaderboard?import=${DC.esc(sr.match_id)}" class="btn-gold btn-xs">战报 →</a>
                 </div>
               </div>
@@ -3058,6 +3252,22 @@
         ? renderGlobalMixedBody(meta)
         : renderVerifiedDifficultyBody(activeDataset, activeScopeLabel, activeLbLink)}
     `;
+
+    // Trigger lazy-loaded per-difficulty Replay IDs list (cached per scope key)
+    if (!isMixed) {
+      ensureMetaReplaysLoaded(container, params);
+    }
+
+    // Bind Replay Result Filter Tabs
+    const repTabs = container.querySelector('#mt-replay-result-tabs');
+    if (repTabs) {
+      repTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-replay-res]');
+        if (!btn) return;
+        metaState.replayResult = btn.getAttribute('data-replay-res') || 'all';
+        renderMeta(container, params);
+      });
+    }
 
     // Bind Difficulty Selector Events (4-Card Strip + Bucket Bar + Exact Bar + Banner switchers)
     container.querySelectorAll('[data-pick-bucket]').forEach((btn) => {

@@ -1899,7 +1899,7 @@
         <div>
           <div class="section-kicker">GLOBAL MADNESS HALL · CLOUDFLARE D1 实时战绩库</div>
           <h1 class="section-title">全球难度竞速榜单 · ${DC.fmtNum(totalGlobal)} 局实测通关殿堂</h1>
-          <p class="section-sub">严格按录像精校定级分难度展示：默认直出录像实证胜局（${DC.fmtNum(verifiedGlobal)} 局${verifiedLosses > 0 ? ` · 另有 ${DC.fmtNum(verifiedLosses)} 局败局用于大数据真胜率统计` : ''}），含难 25–难 22 世界纪录基准，支持任意 4 名队友出装一键导入构筑台。</p>
+          <p class="section-sub">严格按录像精校定级分难度展示（不设难度上限）：默认直出录像实证胜局（${DC.fmtNum(verifiedGlobal)} 局${verifiedLosses > 0 ? ` · 另有 ${DC.fmtNum(verifiedLosses)} 局败局用于大数据真胜率统计` : ''}），实时收录全服最高世界纪录，支持一键复制录像 ID 进游戏观战与任意 4 名队友出装一键导入构筑台。</p>
         </div>
         <div class="flex-wrap">
           <span class="stat-chip text-gold" title="榜单仅展示通关胜局；另有 ${DC.fmtNum(verifiedLosses)} 局录像实证败局纳入大数据页真实胜率统计">✓ 录像实证胜局 ${DC.fmtNum(verifiedGlobal)}${verifiedLosses > 0 ? ` · 另有${DC.fmtNum(verifiedLosses)}败局计入胜率` : ''}</span>
@@ -2032,7 +2032,11 @@
                   <tr data-lb-row="${DC.esc(r.match_id)}" style="cursor:pointer">
                     <td>${rankHtml}</td>
                     <td>
-                      <div style="font-weight:700;color:var(--text)">#${DC.esc(r.match_id)} <span class="text-dim" style="font-weight:500">· ${DC.esc(authorClean)}</span></div>
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:700;color:var(--text)">
+                        <span class="tabular">#${DC.esc(r.match_id)}</span>
+                        <button type="button" class="btn-ghost btn-xs" style="padding:1px 6px;font-size:11px" data-lb-copy="${DC.esc(r.match_id)}" title="一键复制录像编号 ${DC.esc(r.match_id)}">📋 复制</button>
+                        <span class="text-dim" style="font-weight:500">· ${DC.esc(authorClean)}</span>
+                      </div>
                       <div style="font-size:11px;color:var(--text-muted)">${DC.timeAgo(r.startTime)} ${r.avgRankTier ? `· ${formatRankTier(r.avgRankTier)}` : ''}</div>
                     </td>
                     <td>${renderDifficultyBadge(r)}</td>
@@ -2114,6 +2118,18 @@
     lbContainer.onclick = (e) => {
       const target = e.target;
       if (!target || !target.closest) return;
+
+      const copyBtn = target.closest('[data-lb-copy]');
+      if (copyBtn) {
+        e.stopPropagation();
+        const mid = copyBtn.getAttribute('data-lb-copy') || '';
+        if (mid) {
+          DC.copyText(mid).then((ok) => {
+            DC.toast(ok ? `📋 已复制完整录像编号：${mid}（可进 Dota 2 观战直接粘贴下载）` : `录像编号：${mid}`, ok ? 'success' : 'info');
+          });
+        }
+        return;
+      }
 
       const bucketBtn = target.closest('[data-lb-bucket]');
       if (bucketBtn) {
