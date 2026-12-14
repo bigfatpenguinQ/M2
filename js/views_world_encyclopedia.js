@@ -306,6 +306,117 @@
       }
 
       /* Boss Skills Grid */
+      .boss-ai-panel {
+        margin-top: 18px;
+        margin-bottom: 18px;
+      }
+      .boss-ai-opener {
+        padding: 11px 14px;
+        border-radius: var(--radius-sm);
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        font-size: 13px;
+        color: var(--text-dim);
+        line-height: 1.65;
+        margin-bottom: 14px;
+      }
+      .boss-ai-phases {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .boss-ai-phase-card {
+        padding: 12px 14px;
+        border-radius: var(--radius-sm);
+        background: rgba(14, 9, 25, 0.78);
+        border: 1px solid rgba(229, 193, 107, 0.25);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .boss-ai-phase-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--gold-bright);
+      }
+      .boss-ai-phase-step {
+        width: 20px;
+        height: 20px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 900;
+        background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+        color: #160d20;
+        flex-shrink: 0;
+      }
+      .boss-ai-cond-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .boss-ai-cond-card {
+        padding: 12px 14px;
+        border-radius: var(--radius-sm);
+        background: rgba(16, 10, 28, 0.82);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .boss-ai-cond-title {
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--text);
+      }
+      .boss-ai-cond-row {
+        font-size: 12.5px;
+        line-height: 1.6;
+        color: var(--text-dim);
+      }
+      .boss-ai-tag-cast {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(52, 211, 153, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        color: #6ee7b7;
+        margin-right: 6px;
+      }
+      .boss-ai-tag-not {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(244, 63, 94, 0.14);
+        border: 1px solid rgba(244, 63, 94, 0.35);
+        color: #fda4af;
+        margin-right: 6px;
+      }
+      .boss-ai-burst {
+        padding: 11px 14px;
+        border-radius: var(--radius-sm);
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        font-size: 12.5px;
+        color: var(--text-dim);
+        line-height: 1.65;
+      }
+      @media (max-width: 760px) {
+        .boss-ai-cond-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
       .boss-skill-card {
         display: flex;
         gap: 13px;
@@ -1971,7 +2082,59 @@
       </div>
     `;
 
-    return selectorHtml + stageHtml + skillsHtml + bottomHtml;
+    const ai = boss.ai_rotation || null;
+    const aiRotationHtml = ai
+      ? `
+        <div class="theater-frame card-pad boss-ai-panel">
+          <div class="section-head" style="margin-bottom:12px">
+            <div>
+              <div class="section-kicker">C++ ENGINE AI ROTATION &amp; CAST TRIGGERS</div>
+              <h3 class="section-title">🧠 AI 释放顺序、血量阶段与「何时放 / 何时不放」</h3>
+            </div>
+            <span class="tag-pill text-gold">Client 7030 源码反编译实锤</span>
+          </div>
+
+          <p style="margin:0 0 10px;font-size:13.5px;color:var(--text);font-weight:600;line-height:1.65">${DC.esc(ai.summary || '')}</p>
+
+          <div class="boss-ai-opener">
+            <strong style="color:#7dd3fc">⏱ 开局固定动作 / 初始冷却：</strong>${DC.esc(ai.opener || '')}
+          </div>
+
+          ${Array.isArray(ai.phases) && ai.phases.length ? `
+            <div style="font-size:12px;font-weight:700;color:var(--gold);letter-spacing:0.05em;margin-bottom:8px">📍 阶段转换与循环顺序</div>
+            <div class="boss-ai-phases">
+              ${ai.phases.map((ph, idx) => `
+                <div class="boss-ai-phase-card">
+                  <div class="boss-ai-phase-trigger"><span class="boss-ai-phase-step">${idx + 1}</span><span>${DC.esc(ph.trigger)}</span></div>
+                  <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">${DC.esc(ph.behavior)}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          ${Array.isArray(ai.cast_conditions) && ai.cast_conditions.length ? `
+            <div style="font-size:12px;font-weight:700;color:var(--gold);letter-spacing:0.05em;margin-bottom:8px">🎯 核心技能「什么时候放 vs 什么时候绝不放 / 规避打断」</div>
+            <div class="boss-ai-cond-grid">
+              ${ai.cast_conditions.map((c) => `
+                <div class="boss-ai-cond-card">
+                  <div class="boss-ai-cond-title">${DC.esc(c.skill)}</div>
+                  <div class="boss-ai-cond-row"><span class="boss-ai-tag-cast">何时释放</span>${DC.esc(c.when_cast)}</div>
+                  <div class="boss-ai-cond-row"><span class="boss-ai-tag-not">何时不放 / 应对</span>${DC.esc(c.when_not)}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          ${ai.burst_window ? `
+            <div class="boss-ai-burst">
+              <strong style="color:var(--gold-bright)">⚡ 全队最佳集火爆发窗口：</strong>${DC.esc(ai.burst_window)}
+            </div>
+          ` : ''}
+        </div>
+      `
+      : '';
+
+    return selectorHtml + stageHtml + skillsHtml + aiRotationHtml + bottomHtml;
   }
 
   function renderStagesEconomyTab() {
