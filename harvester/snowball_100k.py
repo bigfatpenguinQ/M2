@@ -1009,6 +1009,18 @@ def score_high_diff_candidate(m: dict, seed_info: dict, seen_count: int = 1):
     else:
         score += 10
 
+    # Strong recency boost so brand-new world-record clears ALWAYS jump ahead of old backlog!
+    start_t = int(m.get("start_time") or 0)
+    age_h = (time.time() - start_t) / 3600.0 if start_t > 0 else 9999.0
+    if age_h <= 6.0:
+        score += 120
+    elif age_h <= 24.0:
+        score += 80
+    elif age_h <= 48.0:
+        score += 40
+    elif age_h <= 72.0:
+        score += 15
+
     dur = int(m.get("duration") or 0)
     if dur >= 2700:
         score += 30
@@ -1125,6 +1137,70 @@ def discover_from_seeds(
         )
 
     return candidates, crawled_updates, seed_calls
+
+
+def expand_high_diff_peers(
+    od: PoliteODClient,
+    vip_seeds: list,
+    existing_aids: set,
+    max_peer_calls: int = 6,
+    max_peers_per_vip: int = 8,
+):
+    """
+    Auto-discover Midway of Madness squadmates/friends of 难20+ climbers via OpenDota
+    `/players/{aid}/peers?significant=0&game_mode=19` (works even if Steam friends list is private!).
+    Returns (new_peer_seeds, crawler_updates, calls_used).
+    """
+    now = int(time.time())
+    recent_cutoff = now - 21 * 86400
+    peer_seeds = {}
+    crawler_updates = []
+    calls_used = 0
+
+    for s in vip_seeds:
+        if calls_used >= max_peer_calls or not od.can_call():
+            break
+        aid = int(s.get("account_id") or 0)
+        if aid <= 0:
+            continue
+        vip_d = int(s.get("max_difficulty") or 20)
+        data, st = od.get_json(f"/players/{aid}/peers?significant=0&game_mode=19", timeout=15)
+        calls_used += 1
+        if st != "OK":
+            if "LIMIT" in st or "MAX_CALLS" in st:
+                break
+            continue
+        peers = data if isinstance(data, list) else []
+        added_here = 0
+        for p in peers:
+            if added_here >= max_peers_per_vip:
+                break
+            pid = int(p.get("account_id") or 0)
+            wg = int(p.get("with_games") or 0)
+            lp = int(p.get("last_played") or 0)
+            if pid <= 0 or pid == aid or wg < 2 or lp < recent_cutoff:
+                continue
+            added_here += 1
+            prio = 19 if vip_d >= 25 else 18
+            if pid not in peer_seeds:
+                peer_seeds[pid] = {
+                    "account_id": pid,
+                    "max_difficulty": max(15, vip_d - 2),
+                    "priority": prio,
+                    "last_crawled_at": 0,
+                    "matches_found": wg,
+                    "source": f"diff20_peer_of_{aid}",
+                }
+            if pid not in existing_aids:
+                crawler_updates.append(
+                    {
+                        "account_id": pid,
+                        "priority": prio,
+                        "last_crawled_at": 0,
+                        "matches_found": wg,
+                    }
+                )
+    return list(peer_seeds.values()), crawler_updates, calls_used
 
 
 def discover_balanced_explorer(
@@ -1290,42 +1366,79 @@ def main():
         )
 
     if args.mode == "radar":
-        # 30-min World-Record + Opt-In/Watched Climber Radar:
-        # Fair 50/50 split so BOTH watched climbers (round-robin oldest last_crawled_at first!)
-        # AND top 难10–难50+ world-record hunters are scanned every single 30 minutes!
+        # 30-min World-Record + 难20+ VIP + Peer Friends + Watched Climber Radar:
+        # Tier-0: ALL 难20+ climbers (oldest last_crawled_at first so EVERY 难20+ climber is scanned constantly!)
+        # Tier-1: 难20+ climbers' active Midway peers/friends (priority >= 18) + 难10–19 climbers
+        # Tier-2: LFG/watched climbers (round-robin)
+        vip20_seeds = sorted(
+            [s for s in seeds if int(s.get("max_difficulty") or 0) >= 20],
+            key=lambda s: (int(s.get("last_crawled_at") or 0), -int(s.get("max_difficulty") or 0)),
+        )
+        vip20_aids = {int(s.get("account_id") or 0) for s in vip20_seeds}
         watched_aid_set = {int(s.get("account_id") or 0) for s in lfg_watched_seeds if int(s.get("account_id") or 0) > 0}
         wr_seeds = sorted(
-            [s for s in seeds if int(s.get("account_id") or 0) not in watched_aid_set and int(s.get("max_difficulty") or 0) >= 10],
-            key=lambda s: (-int(s.get("max_difficulty") or 0), int(s.get("last_crawled_at") or 0)),
+            [
+                s for s in seeds
+                if int(s.get("account_id") or 0) not in vip20_aids
+                and (int(s.get("max_difficulty") or 0) >= 10 or int(s.get("priority") or 0) >= 18)
+            ],
+            key=lambda s: (-int(s.get("priority") or 0), -int(s.get("max_difficulty") or 0), int(s.get("last_crawled_at") or 0)),
         )
-        max_seed_calls = max(20, min(48, args.max_calls // 2))
-        watched_quota = min(len(lfg_watched_seeds), max_seed_calls // 2)
-        wr_quota = min(len(wr_seeds), max_seed_calls - watched_quota)
-        radar_seeds = list(lfg_watched_seeds[:watched_quota]) + list(wr_seeds[:wr_quota])
-        # Fill any unused slots from remaining watched seeds or high_diff_seeds
-        if len(radar_seeds) < max_seed_calls:
-            seen_r = {int(s.get("account_id") or 0) for s in radar_seeds}
-            for pool in (lfg_watched_seeds[watched_quota:], wr_seeds[wr_quota:], high_diff_seeds):
-                for s in pool:
-                    aid_s = int(s.get("account_id") or 0)
-                    if aid_s and aid_s not in seen_r:
-                        radar_seeds.append(s)
-                        seen_r.add(aid_s)
-                        if len(radar_seeds) >= max_seed_calls:
-                            break
-                if len(radar_seeds) >= max_seed_calls:
-                    break
+        max_seed_calls = max(24, min(52, args.max_calls // 2))
+        # Expand Midway friends/peers of up to 5 难20+ climbers each radar run so their squadmates auto-enter tracking!
+        peer_seeds_new = []
+        if vip20_seeds and od.can_call():
+            known_all_aids = {int(s.get("account_id") or 0) for s in seeds}
+            peer_seeds_new, peer_cu, p_calls = expand_high_diff_peers(
+                od, vip20_seeds[:5], known_all_aids, max_peer_calls=5, max_peers_per_vip=6
+            )
+            crawled_updates_pending.extend(peer_cu)
+            print(
+                f"[Radar: 难20+ Friend/Peer Expansion] Expanded {p_calls} 难20+ VIPs -> "
+                f"{len(peer_seeds_new)} active squadmates ({len(peer_cu)} brand-new saved to D1!)",
+                flush=True,
+            )
+
+        vip_quota = min(len(vip20_seeds), max(16, max_seed_calls // 2))
+        rem_slots = max_seed_calls - vip_quota
+        peer_quota = min(len(peer_seeds_new), max(6, rem_slots // 3))
+        rem_slots2 = max(0, rem_slots - peer_quota)
+        watched_only = [s for s in lfg_watched_seeds if int(s.get("account_id") or 0) not in vip20_aids]
+        watched_quota = min(len(watched_only), rem_slots2 // 2)
+        wr_quota = min(len(wr_seeds), rem_slots2 - watched_quota)
+        radar_seeds = []
+        seen_r = set()
+        for bucket in (
+            vip20_seeds[:vip_quota],
+            peer_seeds_new[:peer_quota],
+            wr_seeds[:wr_quota],
+            watched_only[:watched_quota],
+            vip20_seeds[vip_quota:],
+            wr_seeds[wr_quota:],
+            watched_only[watched_quota:],
+            high_diff_seeds,
+        ):
+            for s in bucket:
+                aid_s = int(s.get("account_id") or 0)
+                if aid_s and aid_s not in seen_r:
+                    radar_seeds.append(s)
+                    seen_r.add(aid_s)
+                    if len(radar_seeds) >= max_seed_calls:
+                        break
+            if len(radar_seeds) >= max_seed_calls:
+                break
         max_seed_calls = min(len(radar_seeds), max_seed_calls)
+        radar_min_start = max(args.min_start_time, int(time.time()) - 48 * 3600)
         print(
-            f"[Radar: World-Record + Watchlist] Scanning {max_seed_calls} climbers "
-            f"({watched_quota} watched round-robin + {wr_quota} top 难10–50+ climbers)...",
+            f"[Radar: 难20+ VIP + Friends + Watchlist (Last 48h Priority)] Scanning {max_seed_calls} climbers "
+            f"({vip_quota} 难20+ VIP + {peer_quota} 难20+ friends + {wr_quota} 难10–19 + {watched_quota} watched)...",
             flush=True,
         )
         high_candidates, crawled_updates, sc = discover_from_seeds(
             od=od,
             seeds=radar_seeds,
             existing_ids=existing_ids,
-            min_start_time=args.min_start_time,
+            min_start_time=radar_min_start,
             min_duration=max(900, args.min_duration),
             max_seed_calls=max_seed_calls,
             already_crawled_aids=already_crawled_aids,
@@ -1345,8 +1458,25 @@ def main():
                 print(f"  [Warn] Seed timestamp flush deferred: {e}", flush=True)
 
     if args.mode in ("high_diff", "mixed"):
-        # Crawl high-diff seeds first, then OpenDota-tracked goldmine accounts to guarantee rich parsed supply
-        ordered_seeds = high_diff_seeds + tracked_seeds
+        # Auto-expand Midway squadmates/friends of top 难20+ climbers in hourly run too!
+        vip20_hourly = sorted(
+            [s for s in seeds if int(s.get("max_difficulty") or 0) >= 20],
+            key=lambda s: (int(s.get("last_crawled_at") or 0), -int(s.get("max_difficulty") or 0)),
+        )
+        hourly_peers = []
+        if vip20_hourly and od.can_call():
+            known_all_aids = {int(s.get("account_id") or 0) for s in seeds}
+            hourly_peers, peer_cu, p_calls = expand_high_diff_peers(
+                od, vip20_hourly[:10], known_all_aids, max_peer_calls=10, max_peers_per_vip=8
+            )
+            crawled_updates_pending.extend(peer_cu)
+            print(
+                f"[Hourly: 难20+ Friend/Peer Expansion] Expanded {p_calls} 难20+ VIPs -> "
+                f"{len(hourly_peers)} active squadmates ({len(peer_cu)} brand-new saved to D1!)",
+                flush=True,
+            )
+        # Crawl 难20+ VIPs + their friends + high-diff seeds first, then OpenDota-tracked goldmine accounts
+        ordered_seeds = vip20_hourly + hourly_peers + high_diff_seeds + tracked_seeds
         max_seed_calls = min(len(ordered_seeds), max(30, args.max_calls // 7 if args.mode == "high_diff" else args.max_calls // 6))
         print(
             f"[Discovery: High-Diff + Tracked] Crawling up to {max_seed_calls} seeds "
@@ -1609,13 +1739,19 @@ def main():
         flush_buffers(force=True)
 
     # Queue ultra-high-diff (难10+) unparsed matches for OpenDota background parsing
-    # Radar mode aggressively queues up to 24 newest high-diff matches so the NEXT 30-min tick catches N26/N27/N30+!
+    # Prioritize brand-new matches within last 24h FIRST so fresh world-record clears parse immediately!
     max_parse_reqs = 24 if args.mode == "radar" else 12
     if unparsed_high_queue and od.rem_day > args.min_day_reserve + 15 and od.calls < args.max_calls:
         seen_req = set()
         req_sent = 0
         attempts = 0
-        for _, _, mid in sorted(unparsed_high_queue, reverse=True):
+        now_req = int(time.time())
+        prioritized_unparsed = sorted(
+            unparsed_high_queue,
+            key=lambda item: (1 if item[1] >= now_req - 86400 else 0, item[1] // 3600, item[0], item[1]),
+            reverse=True,
+        )
+        for _, _, mid in prioritized_unparsed:
             if req_sent >= max_parse_reqs or attempts >= max_parse_reqs + 4 or not od.can_call():
                 break
             if mid in seen_req or mid in existing_verified:
