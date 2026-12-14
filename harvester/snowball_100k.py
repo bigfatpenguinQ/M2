@@ -9,7 +9,7 @@ Works identically on macOS and GitHub Actions Ubuntu runners:
      plus live mid-run 2-hop teammate expansion when new 难8+ matches are found.
    - Balanced All-Difficulty Sampling (/api/explorer on public_matches, game_mode=19, 4-player).
 3. Polite rate-limited OpenDota hydration + 12-thread parallel `dem_diff` (HTTP 206 + zstd)
-   extracting exact official Valve difficulty (难1..难25 = m_nCustomGameDifficulty + 1),
+   extracting exact official Valve difficulty (难1..难N = m_nCustomGameDifficulty, 1-based),
    true-Boss-only damage (strict 9-boss whitelist), and 4-player items.
 4. Incremental batch ingestion to D1 every 40 verified matches via POST /api/ingest/verified-batch.
 5. Full 100k-scale per-difficulty Win/Loss meta recomputation (`by_difficulty` & `verified_progress`)

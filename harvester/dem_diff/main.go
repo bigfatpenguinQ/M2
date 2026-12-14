@@ -202,7 +202,7 @@ func main() {
 		if cls == "CDOTAGamerulesProxy" {
 			if raw, ok := e.GetInt32("m_pGameRules.m_nCustomGameDifficulty"); ok {
 				res.RawDiff = raw
-				res.Difficulty = raw + 1
+				res.Difficulty = raw // Valve m_nCustomGameDifficulty is already 1-based (1=难1, 5=难5, 30=难30)
 				foundGR = true
 			}
 			if gm, ok := e.GetInt32("m_pGameRules.m_iGameMode"); ok {
