@@ -1286,23 +1286,35 @@ def main():
         )
 
     if args.mode == "radar":
-        # 30-min World-Record + Opt-In LFG Climber Radar:
-        # 1) Always scan opted-in LFG watched_players FIRST (so their floor stays synced every 30m!)
-        # 2) Then top 难10–难50+ world-record climbers (highest max_difficulty FIRST!)
+        # 30-min World-Record + Opt-In/Watched Climber Radar:
+        # Fair 50/50 split so BOTH watched climbers (round-robin oldest last_crawled_at first!)
+        # AND top 难10–难50+ world-record hunters are scanned every single 30 minutes!
         watched_aid_set = {int(s.get("account_id") or 0) for s in lfg_watched_seeds if int(s.get("account_id") or 0) > 0}
         wr_seeds = sorted(
             [s for s in seeds if int(s.get("account_id") or 0) not in watched_aid_set and int(s.get("max_difficulty") or 0) >= 10],
             key=lambda s: (-int(s.get("max_difficulty") or 0), int(s.get("last_crawled_at") or 0)),
         )
-        radar_seeds = list(lfg_watched_seeds) + wr_seeds
-        if len(radar_seeds) < 25:
+        max_seed_calls = max(20, min(48, args.max_calls // 2))
+        watched_quota = min(len(lfg_watched_seeds), max_seed_calls // 2)
+        wr_quota = min(len(wr_seeds), max_seed_calls - watched_quota)
+        radar_seeds = list(lfg_watched_seeds[:watched_quota]) + list(wr_seeds[:wr_quota])
+        # Fill any unused slots from remaining watched seeds or high_diff_seeds
+        if len(radar_seeds) < max_seed_calls:
             seen_r = {int(s.get("account_id") or 0) for s in radar_seeds}
-            extra = [s for s in high_diff_seeds if int(s.get("account_id") or 0) not in seen_r]
-            radar_seeds.extend(extra[: 25 - len(radar_seeds)])
-        max_seed_calls = min(len(radar_seeds), max(20, min(48, args.max_calls // 2)))
+            for pool in (lfg_watched_seeds[watched_quota:], wr_seeds[wr_quota:], high_diff_seeds):
+                for s in pool:
+                    aid_s = int(s.get("account_id") or 0)
+                    if aid_s and aid_s not in seen_r:
+                        radar_seeds.append(s)
+                        seen_r.add(aid_s)
+                        if len(radar_seeds) >= max_seed_calls:
+                            break
+                if len(radar_seeds) >= max_seed_calls:
+                    break
+        max_seed_calls = min(len(radar_seeds), max_seed_calls)
         print(
-            f"[Radar: World-Record + LFG Watchlist] Scanning {max_seed_calls} climbers "
-            f"({len(lfg_watched_seeds)} watched LFG + {max(0, max_seed_calls - len(lfg_watched_seeds))} top climbers)...",
+            f"[Radar: World-Record + Watchlist] Scanning {max_seed_calls} climbers "
+            f"({watched_quota} watched round-robin + {wr_quota} top 难10–50+ climbers)...",
             flush=True,
         )
         high_candidates, crawled_updates, sc = discover_from_seeds(
