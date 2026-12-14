@@ -1,0 +1,56 @@
+name: Instant Match .dem Analyzer (On-Demand)
+
+on:
+  workflow_dispatch:
+    inputs:
+      match_id:
+        description: "8-12 digit Dota 2 Midway match_id"
+        required: true
+        type: string
+
+concurrency:
+  group: instant-match-${{ inputs.match_id }}
+  cancel-in-progress: false
+
+jobs:
+  instant-analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache compiled dem_diff binary
+        id: cache-dem-diff
+        uses: actions/cache@v4
+        with:
+          path: harvester/dem_diff/dem_diff
+          key: dem-diff-linux-${{ hashFiles('harvester/dem_diff/main.go', 'harvester/dem_diff/go.mod', 'harvester/dem_diff/go.sum') }}
+
+      - name: Setup Go 1.23 (on cache miss)
+        if: steps.cache-dem-diff.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache-dependency-path: harvester/dem_diff/go.sum
+
+      - name: Build dem_diff binary (on cache miss)
+        if: steps.cache-dem-diff.outputs.cache-hit != 'true'
+        working-directory: harvester/dem_diff
+        run: go build -o dem_diff .
+
+      - name: Ensure zstd is installed
+        run: |
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq zstd
+          fi
+          chmod +x harvester/dem_diff/dem_diff
+
+      - name: Run Instant Single-Match .dem Analyzer
+        env:
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+          WORKER_BASE: https://midway-leaderboard-api.cuteyouu.workers.dev
+        run: |
+          python3 -u harvester/instant_match_analyze.py \
+            --match-id "${{ inputs.match_id }}" \
+            --dem-diff harvester/dem_diff/dem_diff

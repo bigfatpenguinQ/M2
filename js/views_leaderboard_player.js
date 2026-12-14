@@ -1399,14 +1399,16 @@
         <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-bottom:12px">
           <div class="flex-wrap">
             ${renderDifficultyBadge(currentRun)}
+            ${currentRun.radiantWin === false ? '<span class="tag-pill" style="background:rgba(244,63,94,.16);color:#fda4af;border-color:rgba(244,63,94,.4)">败局复盘</span>' : ''}
             ${renderBossBadge(currentRun.boss)}
             ${currentRun.isCurated ? '<span class="tag-pill text-amber">★ 世界纪录基准</span>' : (demHasDmg ? '<span class="gem-badge-stat">💎 .dem 全4人伤害已核验</span>' : (currentRun.parsed ? '<span class="gem-badge-stat">已深度解析 ✅</span>' : '<span class="gem-badge-none">基础实况记录</span>'))}
             ${currentRun.date ? `<span class="text-muted" style="font-size:12px">${DC.esc(currentRun.date)}</span>` : ''}
           </div>
           <div class="flex-wrap">
             ${!currentRun.isCurated && midClean ? `
+              <button type="button" class="btn-ghost btn-xs" id="rr-share-btn">🔗 复制战报链接</button>
               <a href="https://www.opendota.com/matches/${DC.esc(midClean)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">OpenDota ↗</a>
-              <button type="button" class="btn-gold btn-xs" id="rr-refresh-btn">🔄 刷新深度解析</button>
+              <button type="button" class="btn-gold btn-xs" id="rr-refresh-btn">${demHasDmg ? '🔄 刷新数据' : '🔬 .dem 深度解包'}</button>
             ` : ''}
           </div>
         </div>
@@ -1624,9 +1626,10 @@
     }
 
     function renderModal() {
+      const midCleanTitle = String(currentRun.match_id || currentRun.matchId || '').replace(/\D/g, '');
       const midDisp = currentRun.isCurated
         ? fixCopy(currentRun.title)
-        : `对局 #${String(currentRun.match_id || currentRun.matchId || '').replace(/\D/g, '')} · 4 人通关战报`;
+        : `对局 #${midCleanTitle} · ${currentRun.radiantWin === false ? '4 人败局复盘战报' : '4 人通关战报'}`;
       DC.openMatchModal(DC.esc(midDisp), buildModalContent());
 
       const bodyEl = document.getElementById('match-modal-body');
@@ -1681,34 +1684,72 @@
         });
       }
 
+      const shareBtn = bodyEl.querySelector('#rr-share-btn');
+      if (shareBtn) {
+        shareBtn.addEventListener('click', () => {
+          const mid = String(currentRun.match_id || currentRun.matchId || '').replace(/\D/g, '');
+          if (!mid) return;
+          const shareUrl = `${window.location.origin}/#/leaderboard?match=${mid}`;
+          DC.copyText(shareUrl).then((ok) => {
+            DC.toast(ok ? `🔗 已复制战报分享链接：${shareUrl}` : shareUrl, ok ? 'success' : 'info', 3600);
+          });
+        });
+      }
+
       const refBtn = bodyEl.querySelector('#rr-refresh-btn');
       if (refBtn) {
         refBtn.addEventListener('click', async () => {
-          const mid = String(currentRun.match_id || '').replace(/\D/g, '');
+          const mid = String(currentRun.match_id || currentRun.matchId || '').replace(/\D/g, '');
           if (!mid) return;
           refBtn.disabled = true;
-          refBtn.textContent = '⏳ 正在向 OpenDota 拉取深度解析…';
+          refBtn.textContent = '⏳ 正在触发官方 .dem 深度解包…';
           try {
-            let odMatch = null;
-            try {
-              odMatch = await DC.fetchOpenDota(`/matches/${mid}`, 12000);
-            } catch { /* worker fallback */ }
-            const res = await DC.apiPost(`/api/refresh/${mid}`, { od_match: odMatch }, 18000);
-            if (res && res.run) {
-              currentRun = res.run;
+            const anRes = await DC.apiPost(`/api/match/${mid}/analyze`, { force: true }, 18000);
+            if (anRes && anRes.cached && anRes.run) {
+              if (anRes.build) matchBuildCache.set(mid, { ok: true, has_build: true, build: anRes.build });
+              demBuildState = anRes.build ? { loading: false, has_build: true, build: anRes.build } : demBuildState;
+              currentRun = anRes.run;
               cacheRun(currentRun);
               renderModal();
-              if (res.parsed) {
-                DC.toast(`对局 #${mid} 深度解析同步成功！`, 'success');
-                if (DC.state.route === 'leaderboard') fetchLeaderboardRuns();
-              } else {
-                DC.toast(res.message || 'OpenDota 仍在排队解析中，请稍候 20–30 秒再试', 'info', 4200);
+              DC.toast(`对局 #${mid} 官方 .dem 实况已刷新！`, 'success');
+              return;
+            }
+            if (anRes && anRes.ok && anRes.status === 'running') {
+              DC.toast(`已启动 #${mid} 云端 .dem 解包（约 15–40 秒），请稍候…`, 'info', 4000);
+              let done = false;
+              for (let i = 0; i < 24; i++) {
+                await new Promise((r) => setTimeout(r, 5000));
+                const st = await DC.apiGet(`/api/match/${mid}/analyze-status`, 12000).catch(() => null);
+                if (!st) continue;
+                if (st.status === 'done' && st.run) {
+                  if (st.build) matchBuildCache.set(mid, { ok: true, has_build: true, build: st.build });
+                  demBuildState = st.build ? { loading: false, has_build: true, build: st.build } : demBuildState;
+                  currentRun = st.run;
+                  cacheRun(currentRun);
+                  const modalEl = document.getElementById('match-modal');
+                  if (modalEl && (modalEl.classList.contains('open') || modalEl.classList.contains('is-open'))) {
+                    renderModal();
+                  }
+                  DC.toast(st.note || `对局 #${mid} 官方 .dem 实况解包完成！`, 'success', 4200);
+                  if (DC.state.route === 'leaderboard') fetchLeaderboardRuns();
+                  done = true;
+                  break;
+                }
+                if (st.status === 'pending_parse' || st.status === 'error') {
+                  DC.toast(st.note || '解包暂未完成，请稍后重试', 'warn', 4500);
+                  done = true;
+                  break;
+                }
               }
+              if (!done) DC.toast('云端解包仍在进行中，稍后重新点开即可看到完整数据', 'info', 4000);
+            } else {
+              DC.toast((anRes && (anRes.note || anRes.error)) || '暂无法刷新', 'warn', 4000);
             }
           } catch (err) {
             DC.toast(`刷新失败：${err && err.message ? err.message : String(err)}`, 'error');
+          } finally {
             refBtn.disabled = false;
-            refBtn.textContent = '🔄 刷新深度解析';
+            refBtn.textContent = '🔬 .dem 深度解包';
           }
         });
       }
@@ -1915,56 +1956,111 @@
     }
   }
 
-  async function handleImportMatch() {
-    const rawId = String(lbState.importMatchId || '').replace(/\D/g, '');
-    if (!/^\d{8,12}$/.test(rawId)) {
-      DC.toast('请输入正确的 8–12 位 Dota 2 对局号（纯数字）', 'warn');
+  let analyzePollTimer = null;
+
+  async function handleImportMatch(overrideId = '') {
+    const rawId = String(overrideId || lbState.importMatchId || '').replace(/\D/g, '');
+    if (!/^\d{8,12}$/.test(rawId) || Number(rawId) < MIN_MIDWAY_MATCH_ID) {
+      DC.toast('请输入正确的 10 位迷乱奇境录像编号（90 亿以上纯数字，如 9144153853）', 'warn', 4200);
       return;
     }
+    if (analyzePollTimer) {
+      clearTimeout(analyzePollTimer);
+      analyzePollTimer = null;
+    }
+    lbState.importMatchId = rawId;
     lbState.importing = true;
-    lbState.importStatus = `步骤 1/2：正在浏览器直连 OpenDota 拉取 #${rawId}…`;
+    lbState.importStatus = `⏳ 正在查询云端数据库并启动 #${rawId} 官方 .dem 实况解包…`;
     renderLeaderboardDOM();
 
-    try {
-      let odMatch = null;
-      try {
-        odMatch = await DC.fetchOpenDota(`/matches/${rawId}`, 14000);
-      } catch {
-        // Fallback to server-side fetch if browser OpenDota rate-limited
+    const finishWithReport = (runObj, buildObj, noteTxt, addedToLb) => {
+      if (buildObj) {
+        matchBuildCache.set(rawId, { ok: true, has_build: true, build: buildObj });
       }
-      lbState.importStatus = `步骤 2/2：正在校验迷乱奇境胜局并写入全球 D1 榜单…`;
+      if (runObj) {
+        cacheRun(runObj);
+        lbState.lastAnalyzedRun = runObj;
+      }
+      lbState.importing = false;
+      lbState.importStatus = `✅ ${noteTxt || `对局 #${rawId} 官方 .dem 解包完成！`}`;
       renderLeaderboardDOM();
-
-      const payload = {
-        match_id: rawId,
-        od_match: odMatch,
-      };
-      if (lbState.importDiff) payload.difficulty = Number(lbState.importDiff);
-
-      const res = await DC.apiPost('/api/import', payload, 20000);
-      if (res && res.ok && res.run) {
-        cacheRun(res.run);
-        lbState.importMatchId = '';
-        lbState.importStatus = '';
-        DC.toast(
-          res.queued_parse
-            ? `对局 #${rawId} 已上榜！后台已自动排队 OpenDota 深度解析伤害。`
-            : `对局 #${rawId} 深度战报已成功上榜！`,
-          'success',
-          4200
-        );
-        openRunReport(res.run);
+      DC.toast(noteTxt || `对局 #${rawId} 官方 .dem 深度战报已就绪！`, 'success', 4500);
+      if (runObj) openRunReport(runObj);
+      if (addedToLb) {
         lbState.page = 1;
         fetchLeaderboardRuns();
-      } else {
-        throw new Error((res && res.error) || '导入失败');
       }
-    } catch (err) {
-      lbState.importStatus = '';
-      DC.toast(`导入失败：${err && err.message ? err.message : String(err)}`, 'error', 4800);
-    } finally {
-      lbState.importing = false;
+    };
+
+    try {
+      const res = await DC.apiPost(`/api/match/${rawId}/analyze`, {}, 20000);
+      if (!res || !res.ok) {
+        throw new Error((res && (res.error || res.note)) || '启动录像分析失败');
+      }
+
+      if (res.status === 'done' && res.run) {
+        finishWithReport(res.run, res.build, res.note, res.added_to_leaderboard);
+        return;
+      }
+
+      if (res.status === 'pending_parse') {
+        lbState.importing = false;
+        lbState.importStatus = `⏳ ${res.note || 'OpenDota 正在排队解析该录像，请约 1 分钟后再试。'}`;
+        renderLeaderboardDOM();
+        DC.toast(res.note || 'OpenDota 正在排队解析该录像', 'info', 4500);
+        return;
+      }
+
+      // Live polling every 5s while GitHub Actions unpacks official .dem (~15-40s)
+      const startedAt = Date.now();
+      lbState.importStatus = `🔬 ${res.note || `正在云端解包 #${rawId} 官方 .dem 录像（预计 15–40 秒）…`}`;
       renderLeaderboardDOM();
+
+      let polls = 0;
+      const pollOnce = async () => {
+        polls += 1;
+        const elapsed = Math.round((Date.now() - startedAt) / 1000);
+        try {
+          const st = await DC.apiGet(`/api/match/${rawId}/analyze-status`, 12000);
+          if (st && st.status === 'done' && st.run) {
+            finishWithReport(st.run, st.build, st.note, st.added_to_leaderboard);
+            return;
+          }
+          if (st && st.status === 'pending_parse') {
+            lbState.importing = false;
+            lbState.importStatus = `⏳ ${st.note || `已为 #${rawId} 提交 OpenDota 解析排队，请约 1–2 分钟后再点「深度分析」即可解包！`}`;
+            renderLeaderboardDOM();
+            DC.toast(lbState.importStatus, 'info', 5200);
+            return;
+          }
+          if (st && st.status === 'error') {
+            lbState.importing = false;
+            lbState.importStatus = `❌ ${st.note || '录像分析失败，请确认编号是否正确。'}`;
+            renderLeaderboardDOM();
+            DC.toast(st.note || '录像分析失败', 'error', 5200);
+            return;
+          }
+        } catch {
+          // transient poll failure, keep polling
+        }
+
+        if (polls >= 30) {
+          lbState.importing = false;
+          lbState.importStatus = `⏳ 云端解包耗时较长（已等 ${elapsed}s），稍后重新点一次「深度分析」即可直接读取结果。`;
+          renderLeaderboardDOM();
+          return;
+        }
+        lbState.importStatus = `🔬 正在云端解包 #${rawId} 官方 .dem 录像（已用 ${elapsed}s · 预计 15–40 秒，自动核验难度/纪念品/强化宝石）…`;
+        renderLeaderboardDOM();
+        analyzePollTimer = setTimeout(pollOnce, 5000);
+      };
+
+      analyzePollTimer = setTimeout(pollOnce, 6000);
+    } catch (err) {
+      lbState.importing = false;
+      lbState.importStatus = `❌ 分析失败：${err && err.message ? err.message : String(err)}`;
+      renderLeaderboardDOM();
+      DC.toast(`分析失败：${err && err.message ? err.message : String(err)}`, 'error', 4800);
     }
   }
 
@@ -2265,29 +2361,23 @@
       <!-- Curated World Record Benchmarks (D25/24/23/22) -->
       ${renderBenchmarksStrip()}
 
-      <!-- Inline Free Match ID Auto-Importer Banner -->
+      <!-- Inline Official .dem Single-Match Analyzer & Auto-Verified Leaderboard Submitter -->
       <div class="theater-frame lb-import-banner">
         <div class="flex-between" style="flex-wrap:wrap;gap:8px">
           <div>
-            <strong class="display-title text-emerald" style="font-size:15px">🚀 免费自助提交对局上榜（浏览器直连 OpenDota · 零配额秒入库）</strong>
-            <div class="text-dim" style="font-size:12px;margin-top:2px">粘贴你的 Dota 2 迷乱奇境胜局 Match ID，即时拉取 4 人终局出装与伤害并生成可分享战报！</div>
+            <strong class="display-title text-emerald" style="font-size:15px">🔬 单局录像编号 · 官方 .dem 深度分析 & 自动实证上榜</strong>
+            <div class="text-dim" style="font-size:12px;margin-top:2px">粘贴任意 Dota 2 迷乱奇境录像编号（<strong>胜局 / 败局均可</strong>），15–40 秒云端解包官方 .dem：自动验出真实难度、4 人全伤害（含 1 号位）、纯 Boss 伤、纪念品与强化宝石；<strong>胜局自动带 ✓ 实证录入全球榜</strong>，败局生成可分享复盘战报！</div>
           </div>
-          <span class="gem-badge-stat">自动触发 OpenDota 深度解析</span>
+          <span class="gem-badge-stat">支持胜局上榜 · 败局复盘 · 纪念品/宝石全解包</span>
         </div>
         <div class="lb-import-form">
-          <input type="text" id="lb-imp-id" class="dc-input" value="${DC.esc(lbState.importMatchId)}" placeholder="输入 Dota 2 对局号 Match ID（如 9139059019）" style="flex:1;min-width:220px" inputmode="numeric">
-          <select id="lb-imp-diff" class="dc-select" style="min-width:170px">
-            <option value="">自动识别 (待录像校验)</option>
-            ${Array.from({ length: 50 }, (_, i) => {
-              const d = i + 1;
-              return `<option value="${d}"${String(lbState.importDiff) === String(d) ? ' selected' : ''}>难 ${d}</option>`;
-            }).join('')}
-          </select>
+          <input type="text" id="lb-imp-id" class="dc-input" value="${DC.esc(lbState.importMatchId)}" placeholder="粘贴 10 位 Dota 2 录像编号 Match ID（如 9144153853）" style="flex:1;min-width:240px" inputmode="numeric">
           <button type="button" class="btn-gold" id="lb-imp-submit"${lbState.importing ? ' disabled' : ''}>
-            ${lbState.importing ? '⏳ 解析入库中…' : '⚡ 一键解析并上榜'}
+            ${lbState.importing ? '⏳ .dem 云端解包中…' : '🔬 深度分析 & 自动上榜'}
           </button>
+          ${lbState.lastAnalyzedRun ? `<button type="button" class="btn-ghost btn-sm" id="lb-imp-reopen">📊 打开 #${DC.esc(lbState.lastAnalyzedRun.match_id)} 战报</button>` : ''}
         </div>
-        ${lbState.importStatus ? `<div class="text-cyan" style="font-size:12px;margin-top:8px">${DC.esc(lbState.importStatus)}</div>` : ''}
+        ${lbState.importStatus ? `<div class="text-cyan" style="font-size:12.5px;margin-top:8px;line-height:1.5">${DC.esc(lbState.importStatus)}</div>` : ''}
       </div>
 
       <!-- 2-Row Prominent Difficulty Classification Filter Bar -->
@@ -2430,6 +2520,10 @@
     if (impBtn) {
       impBtn.addEventListener('click', () => handleImportMatch());
     }
+    const reopenBtn = lbContainer.querySelector('#lb-imp-reopen');
+    if (reopenBtn && lbState.lastAnalyzedRun) {
+      reopenBtn.addEventListener('click', () => openRunReport(lbState.lastAnalyzedRun));
+    }
 
     const heroSel = lbContainer.querySelector('#lb-f-hero');
     if (heroSel) {
@@ -2567,7 +2661,14 @@
     lbContainer = container;
 
     let filterChanged = false;
-    if (params && params.import) {
+    let autoAnalyzeMid = '';
+    if (params && params.match) {
+      const mClean = String(params.match).replace(/\D/g, '');
+      if (/^\d{8,12}$/.test(mClean)) {
+        lbState.importMatchId = mClean;
+        autoAnalyzeMid = mClean;
+      }
+    } else if (params && params.import) {
       lbState.importMatchId = String(params.import).replace(/\D/g, '');
     }
     if (params && params.diff !== undefined && String(params.diff).trim() !== '') {
@@ -2596,6 +2697,9 @@
     fetchChampionsOnce();
     if (filterChanged || (!lbState.runs.length && !lbState.loading)) {
       fetchLeaderboardRuns();
+    }
+    if (autoAnalyzeMid && !lbState.importing) {
+      handleImportMatch(autoAnalyzeMid);
     }
   }
 
