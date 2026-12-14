@@ -357,8 +357,8 @@
   }
 
   function snapshotCatalogZH() {
-    if (zhSnapshot || !window.DC || !window.DC.catalog) return;
-    const cat = window.DC.catalog;
+    if (zhSnapshot || !window.DC || !window.DC.data) return;
+    const cat = window.DC.data;
     zhSnapshot = {
       heroes: {},
       entries: {},
@@ -374,7 +374,7 @@
     Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
       zhSnapshot.items[k] = it.cn;
     });
-    Object.entries(cat.hero_abilities || {}).forEach(([slug, list]) => {
+    Object.entries(cat.hero_abilities || {}).forEach(([, list]) => {
       (list || []).forEach((ab) => {
         if (ab && ab.id) zhSnapshot.abilities[ab.id] = { cn: ab.cn, desc: ab.desc };
       });
@@ -382,9 +382,9 @@
   }
 
   function applyPackToCatalog(lang, pack) {
-    if (!window.DC || !window.DC.catalog) return;
+    if (!window.DC || !window.DC.data) return;
     snapshotCatalogZH();
-    const cat = window.DC.catalog;
+    const cat = window.DC.data;
 
     if (lang === 'zh' || !pack) {
       (cat.heroes || []).forEach((h) => {
@@ -397,9 +397,6 @@
           e.desc = s.desc;
         }
       });
-      Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
-        if (zhSnapshot.items[k] !== undefined) it.cn = zhSnapshot.items[k];
-      });
       Object.entries(cat.hero_abilities || {}).forEach(([, list]) => {
         (list || []).forEach((ab) => {
           const s = zhSnapshot.abilities[ab.id];
@@ -409,6 +406,11 @@
           }
         });
       });
+      if (typeof window.DC.buildIndexes === 'function') window.DC.buildIndexes(cat);
+      Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
+        if (zhSnapshot.items[k] !== undefined) it.cn = zhSnapshot.items[k];
+      });
+      if (typeof window.DC.buildSearchIndex === 'function') window.DC.buildSearchIndex();
       return;
     }
 
@@ -427,9 +429,6 @@
         if (m.d) e.desc = m.d;
       }
     });
-    Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
-      if (iMap[k]) it.cn = iMap[k];
-    });
     Object.entries(cat.hero_abilities || {}).forEach(([, list]) => {
       (list || []).forEach((ab) => {
         const m = aMap[ab.id];
@@ -439,6 +438,11 @@
         }
       });
     });
+    if (typeof window.DC.buildIndexes === 'function') window.DC.buildIndexes(cat);
+    Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
+      if (iMap[k]) it.cn = iMap[k];
+    });
+    if (typeof window.DC.buildSearchIndex === 'function') window.DC.buildSearchIndex();
   }
 
   function translateTextString(raw, lang) {
