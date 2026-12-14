@@ -576,7 +576,7 @@
     API_FALLBACK,
     OPENDOTA_BASE: IS_EDGEONE_PROD ? '/opendota' : OPENDOTA_FALLBACK,
     OPENDOTA_FALLBACK,
-    CATALOG_URL: 'catalog.json?v=343',
+    CATALOG_URL: 'catalog.json?v=344',
 
     HERO_ID_TO_SLUG,
     SLUG_TO_HERO_ID,
@@ -1874,6 +1874,12 @@
       DC.closeModals('wechat-modal');
       DC.closeMobileDrawer();
       DC.hideTooltip();
+      // Always bust browser disk cache on QR images so long-open SPA tabs never show a full/expired group QR
+      const bust = Math.floor(Date.now() / 60000);
+      modal.querySelectorAll('img.wechat-qr-img').forEach((img) => {
+        const base = (img.getAttribute('src') || '').split('?')[0];
+        if (base) img.setAttribute('src', `${base}?t=${bust}`);
+      });
       modal.classList.add('open');
       modal.setAttribute('aria-hidden', 'false');
     },
