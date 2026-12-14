@@ -3268,7 +3268,7 @@
     }
     const filename = `dota2midway_player_${plState.accountId}.png`;
     modal.innerHTML = `
-      <div class="modal-dialog" style="max-width:860px;width:94vw;padding:20px">
+      <div class="modal-panel" style="max-width:880px;width:94vw;padding:20px;background:linear-gradient(180deg,rgba(28,19,44,0.98),rgba(14,9,24,0.99));border:1px solid rgba(229,193,107,0.45);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,0.75)">
         <div class="flex-between" style="margin-bottom:12px;gap:8px;flex-wrap:wrap">
           <div>
             <h3 class="display-title text-gold-bright" style="font-size:18px;margin:0">📸 我的迷乱奇境战绩名片图 (1200×630)</h3>
@@ -3290,8 +3290,13 @@
     `;
     modal.hidden = false;
     modal.style.display = 'flex';
+    modal.classList.add('open');
 
-    const closeModal = () => { modal.hidden = true; modal.style.display = 'none'; };
+    const closeModal = () => {
+      modal.classList.remove('open');
+      modal.hidden = true;
+      modal.style.display = 'none';
+    };
     modal.onclick = (ev) => { if (ev.target === modal) closeModal(); };
     const closeBtn = modal.querySelector('#pl-share-close');
     if (closeBtn) closeBtn.onclick = closeModal;
