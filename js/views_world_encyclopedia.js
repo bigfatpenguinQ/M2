@@ -305,6 +305,104 @@
         font-variant-numeric: tabular-nums;
       }
 
+      /* Cogliacci Difficulty Progression & In-Fight Escalation Panel */
+      .boss-esc-panel {
+        margin-top: 16px;
+        margin-bottom: 18px;
+      }
+      .boss-esc-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .boss-esc-kpi {
+        padding: 11px 12px;
+        border-radius: var(--radius-sm);
+        background: rgba(11, 7, 19, 0.72);
+        border: 1px solid var(--border-subtle);
+      }
+      .boss-esc-kpi.is-danger {
+        border-color: rgba(244, 63, 94, 0.42);
+        background: rgba(244, 63, 94, 0.08);
+      }
+      .boss-esc-kpi.is-gold {
+        border-color: rgba(229, 193, 107, 0.42);
+        background: rgba(229, 193, 107, 0.07);
+      }
+      .boss-esc-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .boss-esc-card {
+        padding: 11px 13px;
+        border-radius: var(--radius-sm);
+        background: rgba(15, 10, 26, 0.78);
+        border: 1px solid rgba(244, 63, 94, 0.28);
+      }
+      .boss-esc-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 5px;
+      }
+      .boss-esc-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+        background: rgba(244, 63, 94, 0.16);
+        border: 1px solid rgba(244, 63, 94, 0.44);
+        color: #fda4af;
+        font-variant-numeric: tabular-nums;
+      }
+      .boss-esc-tbl-wrap {
+        overflow-x: auto;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-subtle);
+        background: rgba(10, 7, 18, 0.72);
+      }
+      .boss-esc-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .boss-esc-tbl th, .boss-esc-tbl td {
+        padding: 8px 9px;
+        text-align: center;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        white-space: nowrap;
+      }
+      .boss-esc-tbl th:first-child, .boss-esc-tbl td:first-child {
+        text-align: left;
+        font-weight: 700;
+        color: var(--text);
+        position: sticky;
+        left: 0;
+        background: rgba(14, 9, 24, 0.96);
+      }
+      .boss-esc-tbl th {
+        color: var(--text-muted);
+        font-weight: 700;
+        background: rgba(22, 15, 36, 0.9);
+      }
+      .boss-esc-tbl .is-cur-tier {
+        background: rgba(229, 193, 107, 0.14);
+        color: var(--gold-bright);
+        font-weight: 800;
+      }
+      @media (max-width: 900px) {
+        .boss-esc-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .boss-esc-grid { grid-template-columns: 1fr; }
+      }
+
       /* Boss Skills Grid */
       .boss-ai-panel {
         margin-top: 18px;
@@ -1903,6 +2001,158 @@
     return `<span class="boss-role-tag dmg-mech">${DC.esc(s)}</span>`;
   }
 
+  function renderCogliacciProgressionPanel(boss, diff) {
+    if (!boss || (boss.id !== 'cogliacci' && boss.id !== 'cogliacci_transformed')) return '';
+    const d = Math.max(1, Number(diff || 1));
+    const asc = d - 1;
+    const tierIdx = Math.min(5, Math.max(0, d - 1)); // 0..5 => 难1..难6+ (MaxLevel=6)
+    const isP2 = boss.id === 'cogliacci_transformed';
+
+    const statusResistArr = [20, 30, 40, 50, 60, 70];
+    const p1WaitArr = [1.20, 1.15, 1.10, 1.05, 1.00, 0.95];
+    const p2WaitArr = [1.20, 0.86, 0.52, 0.18, -0.16, -0.50];
+    const whipChArr = [1.55, 1.50, 1.45, 1.40, 1.35, 1.30];
+    const whipDmgArr = [2100, 2300, 2500, 2700, 2900, 3100];
+    const uniSpdArr = [1300, 1400, 1500, 1600, 1700, 1800];
+    const uniDmgArr = [1820, 2080, 2340, 2600, 2860, 3120];
+    const uniBleedArr = ['4.0%', '4.5%', '5.0%', '5.5%', '6.0%', '6.5%'];
+    const spotRadArr = [305, 290, 275, 260, 245, 230];
+    const spotSpdArr = [220, 240, 255, 270, 285, 300];
+    const spotDarkArr = ['31%', '33%', '35%', '37%', '39%', '41%'];
+    const hookSpdArr = [800, 850, 900, 950, 1000, 1050];
+    const boxIntArr = ['1.45s', '1.40s', '1.35s', '1.30s', '1.25s', '1.20s'];
+    const clownCntArr = [1, 1, 1, 2, 2, 2];
+    const daggerDmgArr = [1800, 2000, 2200, 2400, 2600, 2800];
+    const daggerBleedArr = ['3.5%', '4.0%', '4.5%', '5.0%', '5.5%', '6.0%'];
+    const wheelDmgArr = [1500, 1600, 1700, 1800, 1900, 2000];
+    const wheelSpdArr = [650, 680, 710, 740, 770, 800];
+
+    const curSr = statusResistArr[tierIdx];
+    const curWait = isP2 ? p2WaitArr[tierIdx] : p1WaitArr[tierIdx];
+    const curWaitStr = curWait < 0
+      ? `${curWait.toFixed(2)}s（提前抢招连发！）`
+      : (curWait <= 0.2 ? `${curWait.toFixed(2)}s（几乎无缝衔接）` : `${curWait.toFixed(2)}s`);
+    const respawnBoxHp = 30000 + 2000 * asc;
+    const hasPhase2 = d >= 4;
+    const wheelUnlockHp = hasPhase2 ? '一阶段 15% 血量' : '一阶段 40% 血量';
+
+    const curUniSpd = uniSpdArr[tierIdx];
+    const curSpotRad = spotRadArr[tierIdx];
+    const curSpotSpd = spotSpdArr[tierIdx];
+
+    const escalations = [
+      {
+        name: '驯兽长鞭（每放 1 次永久变粗）',
+        badge: '每次 +2 / +3 / +4 半径 · 上限 4.0×',
+        detail: `每释放 1 次长鞭，小 / 中 / 大裂地半径永久 +2 / +3 / +4（最高可叠至 4.0 倍上限）。拖到后期一鞭覆盖大半个场地，叠加难 ${d} 引导仅 ${whipChArr[tierIdx].toFixed(2)}s，容错急剧下降。`,
+      },
+      {
+        name: '独轮飞车（每放 1 次永久加速 + 增伤）',
+        badge: '每次移速 +4% · 伤害 +4%',
+        detail: `当前难 ${d} 初始冲撞移速 ${curUniSpd}；每放 1 次永久 +4% 移速与 +4% 伤害（放 5 次提速至 ${Math.round(curUniSpd * 1.2)}，放 10 次飙至 ${Math.round(curUniSpd * 1.4)} 且伤害 +40%），还会沿途甩出流血飞刀（${uniBleedArr[tierIdx]}/s）。`,
+      },
+      {
+        name: '聚光灯（每放 1 次光圈更小 + 跑更快）',
+        badge: '每次移速 +5 · 半径 -2.5%',
+        detail: `难 ${d} 初始安全光圈半径仅 ${curSpotRad}、移速 ${curSpotSpd}；每放 1 次安全圈永久缩小 2.5% 且移速 +5（放 8 次半径缩至 ~${Math.round(curSpotRad * 0.8)}、移速 ${curSpotSpd + 40}）。一脚踏出黑圈吃 ${spotDarkArr[tierIdx]} 最大生命/秒 灼烧${hasPhase2 ? '，真身二阶段圈内还带 -50% 治疗削弱' : ''}！`,
+      },
+      {
+        name: '弹跳魔球（每放 1 次砸落更快）',
+        badge: '每次下落速度 +8%',
+        detail: '初始下落预警 1.35s，每次施法永久提升 8% 下落速度（放 5 次提速 +40%，放 10 次提速 +80%），落地留 3.5 秒灼烧区域，后期走位窗口被越压越短。',
+      },
+      {
+        name: '奇观滚轮（每放 1 次滚轮更多 · 穿 BKB 纯伤）',
+        badge: hasPhase2 ? '每次数量 +8% · 真身双倍数量 & 双倍频率' : '每次滚轮数量 +8%',
+        detail: `每放 1 次滚轮总数永久 +8%（穿 BKB 纯粹伤害 ${wheelDmgArr[tierIdx]} / 滚速 ${wheelSpdArr[tierIdx]}）。${hasPhase2 ? '进入真身二阶段后滚轮总数直接 +100%（翻倍）且生成速率 +100%（翻倍）！拖久了满屏纯伤滚轮封死站位，必须抓爆发窗口速杀！' : '难 4+ 解锁真身后滚轮数量与频率会直接翻倍。'}`,
+      },
+    ];
+
+    const tierRows = [
+      { label: '状态抗性 (控制减免)', vals: statusResistArr.map((v) => `${v}%`) },
+      { label: '一阶段 · 施法后停顿', vals: p1WaitArr.map((v) => `${v.toFixed(2)}s`) },
+      { label: '真身二阶段 · 施法后停顿', vals: p2WaitArr.map((v, i) => i < 3 ? '未解锁' : (v < 0 ? `${v.toFixed(2)}s⚡` : `${v.toFixed(2)}s`)) },
+      { label: '驯兽长鞭 · 引导 / 伤害', vals: whipChArr.map((v, i) => `${v.toFixed(2)}s / ${whipDmgArr[i]}`) },
+      { label: '独轮飞车 · 移速 / 撞伤 / 流血', vals: uniSpdArr.map((v, i) => `${v} / ${uniDmgArr[i]} / ${uniBleedArr[i]}`) },
+      { label: '聚光灯 · 光圈半径 / 黑暗秒伤', vals: spotRadArr.map((v, i) => `R${v} / ${spotDarkArr[i]}`) },
+      { label: '聚光灯 · 暗影钩速度', vals: hookSpdArr.map((v) => `${v}`) },
+      { label: '逃生箱 · 间隔 / 每箱小丑数', vals: boxIntArr.map((v, i) => `${v} / ${clownCntArr[i]}只`) },
+      { label: '穿刺飞刀 (真身) · 单刀伤 / 流血', vals: daggerDmgArr.map((v, i) => i < 3 ? '未解锁' : `${v} / ${daggerBleedArr[i]}`) },
+      { label: '奇观滚轮 (穿BKB纯伤) · 伤 / 速', vals: wheelDmgArr.map((v, i) => `${v} / ${wheelSpdArr[i]}`) },
+    ];
+
+    return `
+      <div class="theater-frame card-pad boss-esc-panel">
+        <div class="section-head" style="margin-bottom:12px">
+          <div>
+            <div class="section-kicker">DIFFICULTY SCALING &amp; IN-FIGHT ESCALATION · 源码实锤</div>
+            <h3 class="section-title">📈 木偶王随难度变化（难 1 → 难 ${d}）&amp; 进场「越打越难」软狂暴机制</h3>
+          </div>
+          <span class="tag-pill text-gold">当前模拟：难 ${d}（技能第 ${tierIdx + 1}/6 档 · 升格 ${asc}）</span>
+        </div>
+
+        <div class="boss-esc-kpi-grid">
+          <div class="boss-esc-kpi is-gold">
+            <div class="text-muted" style="font-size:11px">当前状态抗性</div>
+            <div class="tabular text-gold-bright" style="font-size:18px;font-weight:800;margin-top:2px">${curSr}%</div>
+            <div class="text-muted" style="font-size:11px;margin-top:2px">难 1 (20%) → 难 6+ 封顶 70%</div>
+          </div>
+          <div class="boss-esc-kpi${curWait <= 0.2 ? ' is-danger' : ''}">
+            <div class="text-muted" style="font-size:11px">${isP2 ? '真身二阶段' : '一阶段'}施法停顿</div>
+            <div class="tabular" style="font-size:15px;font-weight:800;margin-top:3px;color:${curWait <= 0.2 ? '#fda4af' : 'var(--text)'}">${curWaitStr}</div>
+            <div class="text-muted" style="font-size:11px;margin-top:2px">${isP2 ? '难 5 起负值提前抢招连发' : `真身二阶段同难度仅 ${p2WaitArr[tierIdx] < 0 ? p2WaitArr[tierIdx].toFixed(2) + 's 抢招' : p2WaitArr[tierIdx].toFixed(2) + 's'}`}</div>
+          </div>
+          <div class="boss-esc-kpi${hasPhase2 ? ' is-danger' : ''}">
+            <div class="text-muted" style="font-size:11px">阶段结构 &amp; 滚轮阈值</div>
+            <div style="font-size:14px;font-weight:800;margin-top:3px;color:${hasPhase2 ? '#fda4af' : 'var(--emerald)'}">${hasPhase2 ? '双阶段（含狂欢真身）' : '仅一阶段（无真身）'}</div>
+            <div class="text-muted" style="font-size:11px;margin-top:2px">${wheelUnlockHp}解锁滚轮${hasPhase2 ? ' · 聚光灯 -50% 治疗' : ''}</div>
+          </div>
+          <div class="boss-esc-kpi">
+            <div class="text-muted" style="font-size:11px">队友复活箱血量 / 小丑数</div>
+            <div class="tabular text-gold" style="font-size:17px;font-weight:800;margin-top:2px">${DC.fmtNum(respawnBoxHp)} HP</div>
+            <div class="text-muted" style="font-size:11px;margin-top:2px">公式 30,000 + 2,000×升格 · 每箱 ${clownCntArr[tierIdx]} 只小丑</div>
+          </div>
+        </div>
+
+        <div style="font-size:12.5px;font-weight:800;color:#fda4af;margin-bottom:8px;letter-spacing:0.03em">🔥 进场后为什么「越打越难」？—— 5 大技能逐次施法永久叠层（软狂暴）</div>
+        <div class="boss-esc-grid">
+          ${escalations.map((es) => `
+            <div class="boss-esc-card">
+              <div class="boss-esc-card-head">
+                <strong style="font-size:13px;color:var(--gold-bright)">${DC.esc(es.name)}</strong>
+                <span class="boss-esc-badge">${DC.esc(es.badge)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-dim);line-height:1.6">${DC.esc(es.detail)}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="font-size:12.5px;font-weight:800;color:var(--gold);margin-bottom:8px">📊 难 1 → 难 6+ 全技能 6 档数值变化对照（金色列为当前所选难度档位）</div>
+        <div class="boss-esc-tbl-wrap">
+          <table class="boss-esc-tbl">
+            <thead>
+              <tr>
+                <th>机制 / 技能指标</th>
+                ${['难 1', '难 2', '难 3', '难 4 (真身)', '难 5 (抢招)', '难 6+ (满档)'].map((lbl, i) => `<th class="${i === tierIdx ? 'is-cur-tier' : ''}">${lbl}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${tierRows.map((row) => `
+                <tr>
+                  <td>${DC.esc(row.label)}</td>
+                  ${row.vals.map((v, i) => `<td class="${i === tierIdx ? 'is-cur-tier' : ''}">${DC.esc(v)}</td>`).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="text-muted" style="font-size:11.5px;margin-top:8px;line-height:1.55">
+          💡 说明：技能基础档位在 <strong>难 6</strong> 封顶（第 6 档），但从 <strong>难 6 到难 30+ 无限冲层</strong>期间，木偶王的 <strong>总血量、护甲（+2/级）、魔抗（+6%/级）、全技能伤害倍率、以及队友复活箱血量（+2,000/级）</strong> 仍会每级持续叠加；再叠加进场后的 <strong>逐次施法永久强化</strong>，这就是高难木偶王越拖越致命的核心原因。
+        </div>
+      </div>
+    `;
+  }
+
   function renderBossBestiaryTab() {
     const bosses = (DC.data && DC.data.bestiary) || [];
     if (!bosses.length) return '<div class="empty-state">暂无 Boss 数据</div>';
@@ -2139,7 +2389,8 @@
       `
       : '';
 
-    return selectorHtml + stageHtml + skillsHtml + aiRotationHtml + bottomHtml;
+    const cogliacciProgHtml = renderCogliacciProgressionPanel(boss, bossState.diff);
+    return selectorHtml + stageHtml + cogliacciProgHtml + skillsHtml + aiRotationHtml + bottomHtml;
   }
 
   function renderStagesEconomyTab() {
