@@ -11,13 +11,15 @@ import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from snowball_100k import (  # noqa: E402
     HERO_ID_TO_SLUG,
-    OpenDotaClient,
+    PoliteODClient,
     WorkerClient,
     extract_replay_difficulty,
+    load_maps,
     parse_verified_match,
 )
 
@@ -44,10 +46,12 @@ def main():
         aid -= 76561197960265728
 
     t0 = time.time()
-    print(f"=== Instant Player Sync START | account_id={aid} ===", flush=True)
+    load_maps()
+    dem_diff_bin = Path(args.dem_diff).resolve()
+    print(f"=== Instant Player Sync START | account_id={aid} | heroes={len(HERO_ID_TO_SLUG)} ===", flush=True)
 
     worker = WorkerClient(args.worker_base, args.ingest_secret)
-    od = OpenDotaClient(max_calls=40, min_day_reserve=100)
+    od = PoliteODClient(max_calls=40, min_day_reserve=100)
 
     # 1. Fetch already-verified match IDs for this player from D1 (1ms query!)
     existing_verified = set()
@@ -117,8 +121,7 @@ def main():
     for mid in target_req:
         if not od.can_call():
             break
-        _, req_st = od.post_request(mid)
-        if req_st == "OK":
+        if od.post_parse_request(mid):
             queued_for_recheck.append(mid)
             print(f"  [OpenDota Parse Queued] {mid}", flush=True)
 
@@ -130,14 +133,9 @@ def main():
     max_diff_found = 0
     unpack_started_at = time.time()
 
-    def hydrate_and_unpack(mid: str):
-        od_m, m_st = od.get_json(f"/matches/{mid}")
-        if m_st != "OK" or not isinstance(od_m, dict):
-            return None
+    def unpack_dem(mid: str, od_m: dict):
         rurl = od_m.get("replay_url") or ""
-        if not rurl:
-            return {"needs_parse": True, "mid": mid, "won": bool(od_m.get("radiant_win"))}
-        dem = extract_replay_difficulty(args.dem_diff, mid, rurl, full_build=True)
+        dem = extract_replay_difficulty(dem_diff_bin, mid, rurl, full_build=True)
         rdiff = int(dem.get("difficulty") or 0) if dem.get("ok") else 0
         if rdiff < 1:
             return None
@@ -154,7 +152,18 @@ def main():
         if not mids:
             return extra_req
         with ThreadPoolExecutor(max_workers=6) as ex:
-            futs = [ex.submit(hydrate_and_unpack, mid) for mid in mids]
+            futs = []
+            for mid in mids:
+                if not od.can_call():
+                    break
+                od_m, m_st = od.get_json(f"/matches/{mid}")
+                if m_st != "OK" or not isinstance(od_m, dict):
+                    continue
+                if not od_m.get("replay_url"):
+                    if od_m.get("radiant_win"):
+                        extra_req.append(mid)
+                    continue
+                futs.append(ex.submit(unpack_dem, mid, od_m))
             for f in as_completed(futs):
                 try:
                     res = f.result()
@@ -162,10 +171,6 @@ def main():
                     print(f"  [Unpack err] {e}", flush=True)
                     continue
                 if not res:
-                    continue
-                if res.get("needs_parse"):
-                    if res.get("won"):
-                        extra_req.append(res["mid"])
                     continue
                 p_res = res["parsed"]
                 verified_rows.append(p_res["verified_match"])
@@ -184,8 +189,7 @@ def main():
     extra_needs_parse = run_batch(target_parsed)
     for mid in extra_needs_parse[:2]:
         if mid not in queued_for_recheck and od.can_call():
-            _, req_st = od.post_request(mid)
-            if req_st == "OK":
+            if od.post_parse_request(mid):
                 queued_for_recheck.append(mid)
                 print(f"  [OpenDota Parse Queued (late)] {mid}", flush=True)
 
