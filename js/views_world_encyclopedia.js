@@ -4536,9 +4536,9 @@
     return `
       <div class="kpi-grid" style="margin-bottom:18px">
         <div class="kpi-card">
-          <div class="kpi-label">当前百科解包版本 / Valve 最新</div>
-          <div class="kpi-value">Client ${DC.esc(catVer)} ${liveVer === catVer ? '<span class="patch-badge-new" style="vertical-align:middle">已同步</span>' : `<span class="patch-badge-changed" style="vertical-align:middle">最新 ${DC.esc(liveVer)}</span>`}</div>
-          <div class="kpi-sub">最新客户端发布：${DC.esc(liveDate)}</div>
+          <div class="kpi-label">游戏官方热修同步状态</div>
+          <div class="kpi-value" style="font-size:19px">${liveVer === catVer ? '<span style="color:var(--emerald)">● 已同步最新</span>' : `<span style="color:var(--amber)">发现新热修</span>`}</div>
+          <div class="kpi-sub">最近游戏热修：${DC.esc(liveDate)}（内部版本 ${DC.esc(liveVer)}）</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Cloudflare 15 分钟 Cron 心跳</div>
@@ -4562,8 +4562,8 @@
         <div class="velvet-card card-pad" style="margin-bottom:20px;border-color:rgba(229,193,107,0.4)">
           <div class="flex-between" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
             <div>
-              <div class="section-kicker">AUTO-PARSED PATCH BREAKDOWN · 最新热修数值解析</div>
-              <h3 class="display-title" style="font-size:18px;color:var(--gold-bright)">Client ${DC.esc(liveVer)} 核心改动一眼看懂</h3>
+              <div class="section-kicker">AUTO-PARSED PATCH BREAKDOWN · 最新游戏热修数值解析</div>
+              <h3 class="display-title" style="font-size:18px;color:var(--gold-bright)">最新一次游戏热修改动一览</h3>
             </div>
             <span class="patch-badge-new">实时自动解包 Diff · 非生肉文件</span>
           </div>
@@ -4883,15 +4883,58 @@
     }
   }
 
+  function renderUpdatesStandaloneView(container) {
+    ensureWorldStyles();
+    if (!container) return;
+    container.innerHTML = `
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">LIVE GAME HOTFIXES &amp; SITE CHANGELOG</div>
+          <h1 class="section-title">实时更新：游戏热修解析 &amp; 网站更新记录</h1>
+          <p class="section-sub">自动监控 Dota 2 迷乱奇境官方每一次平衡性热修与 Bug 修复，翻译成中文数值改动；右侧同步展示本站最新功能升级记录。</p>
+        </div>
+      </div>
+      ${renderCatalogPatchTab()}
+    `;
+
+    if (!container._updatesBound) {
+      container._updatesBound = true;
+      container.addEventListener('click', (e) => {
+        const refBtn = e.target.closest('[data-patch-refresh]');
+        if (refBtn && !catState.patchLoading) {
+          catState.patchLoading = true;
+          renderUpdatesStandaloneView(container);
+          DC.apiGet('/api/updates', 12000)
+            .then((res) => {
+              if (res) {
+                DC.updates = res;
+                DC.updatesStatus = 'ready';
+                DC.toast('已拉取最新游戏热修与更新记录！', 'success');
+              }
+            })
+            .catch(() => DC.toast('热修接口暂时无法连接，请稍后重试', 'warn'))
+            .finally(() => {
+              catState.patchLoading = false;
+              renderUpdatesStandaloneView(container);
+            });
+        }
+      });
+    }
+  }
+
   // ==========================================================================
   // 5. Register Views & Hydrate Live Updates Listener
   // ==========================================================================
   DC.registerView('boss', renderBossView);
   DC.registerView('upgrades', renderUpgradesView);
   DC.registerView('catalog', renderCatalogView);
+  DC.registerView('updates', renderUpdatesStandaloneView);
 
   window.addEventListener('dc:updates-ready', () => {
-    if (DC.state.route === 'catalog' && catState.subtab === 'patch') {
+    if (DC.state.route === 'updates') {
+      const el = DC.getViewContainer('updates');
+      if (el) renderUpdatesStandaloneView(el);
+    } else if (DC.state.route === 'catalog' && catState.subtab === 'patch') {
       const el = DC.getViewContainer('catalog');
       if (el) renderCatalogView(el, {});
     }

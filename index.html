@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dota2midway.site/">
   <link rel="icon" type="image/webp" href="art/brand/emblem_act2.webp">
-  <link rel="stylesheet" href="css/theater.css?v=345">
+  <link rel="stylesheet" href="css/theater.css?v=346">
 </head>
 <body>
   <!-- Architectural Scalloped Circus Tent Canopy -->
@@ -22,12 +22,9 @@
   <!-- Sticky Dark Velvet Theater Header -->
   <header class="site-header" id="site-header">
     <div class="header-inner">
-      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-        <a href="#/" class="brand-link" data-route="home" aria-label="迷乱奇境首页">
-          <img src="art/brand/logo_cn.webp" alt="迷乱奇境" class="brand-logo" width="124" height="36">
-        </a>
-        <a href="#/updates" class="ver-pill" id="nav-client-ver" title="点击查看 Valve 实时热修监控与本站更新日志" style="text-decoration:none;cursor:pointer">📡 Client 7031</a>
-      </div>
+      <a href="#/" class="brand-link" data-route="home" aria-label="迷乱奇境首页">
+        <img src="art/brand/logo_cn.webp" alt="迷乱奇境" class="brand-logo" width="124" height="36">
+      </a>
 
       <nav class="main-nav" aria-label="主导航">
         <a href="#/" class="nav-link is-active" data-route="home">
@@ -73,6 +70,10 @@
         <a href="#/catalog" class="nav-link" data-route="catalog">
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
           <span>图鉴</span>
+        </a>
+        <a href="#/updates" class="nav-link" data-route="updates">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span>更新</span>
         </a>
       </nav>
 
@@ -161,6 +162,7 @@
     <section id="view-boss" class="app-view" data-view="boss"></section>
     <section id="view-upgrades" class="app-view" data-view="upgrades"></section>
     <section id="view-catalog" class="app-view" data-view="catalog"></section>
+    <section id="view-updates" class="app-view" data-view="updates"></section>
   </main>
 
   <!-- Site Footer -->
@@ -330,12 +332,12 @@
   <div id="dc-toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Core & 6 Modular Views -->
-  <script defer src="js/core.js?v=345"></script>
-  <script defer src="js/views_home_meta.js?v=345"></script>
-  <script defer src="js/views_heroes_comp.js?v=345"></script>
-  <script defer src="js/views_builder.js?v=345"></script>
-  <script defer src="js/views_leaderboard_player.js?v=345"></script>
-  <script defer src="js/views_world_encyclopedia.js?v=345"></script>
-  <script defer src="js/views_lfg.js?v=345"></script>
+  <script defer src="js/core.js?v=346"></script>
+  <script defer src="js/views_home_meta.js?v=346"></script>
+  <script defer src="js/views_heroes_comp.js?v=346"></script>
+  <script defer src="js/views_builder.js?v=346"></script>
+  <script defer src="js/views_leaderboard_player.js?v=346"></script>
+  <script defer src="js/views_world_encyclopedia.js?v=346"></script>
+  <script defer src="js/views_lfg.js?v=346"></script>
 </body>
 </html>

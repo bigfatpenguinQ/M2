@@ -2059,20 +2059,19 @@
       <!-- 1.6. Live Valve Hotfix Monitor & Site Changelog Strip -->
       ${(() => {
         const up = DC.updates || null;
-        const ver = (up && up.latest_dota_version) || '7031';
-        const dotaDate = up && up.latest_dota_date ? String(up.latest_dota_date).slice(0, 10) : '2026-12-14';
+        const dotaDate = up && up.latest_dota_date ? String(up.latest_dota_date).slice(5, 10) : '12-14';
         const latestSiteLog = (up && Array.isArray(up.site_commits) && up.site_commits[0]) || null;
-        const siteDate = latestSiteLog && latestSiteLog.date ? String(latestSiteLog.date).slice(0, 10) : '实时同步';
+        const siteDate = latestSiteLog && latestSiteLog.date ? String(latestSiteLog.date).slice(5, 10) : '今日';
         return `
-          <section class="velvet-card" style="padding:12px 16px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:rgba(16,185,129,0.34);background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(20,14,34,0.92))" aria-label="Valve 实时热修监控与更新日志">
+          <section class="velvet-card" style="padding:12px 16px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:rgba(16,185,129,0.34);background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(20,14,34,0.92))" aria-label="实时游戏热修与网站更新日志">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1">
-              <span class="tag-pill text-emerald" style="font-weight:800;white-space:nowrap">● 实时热修监控中 · Client ${DC.esc(ver)}</span>
+              <span class="tag-pill text-emerald" style="font-weight:800;white-space:nowrap">● 游戏更新实时监控 · ${DC.esc(dotaDate)} 热修已同步</span>
               <span style="font-size:12.5px;color:var(--text-dim);line-height:1.5">
-                <strong style="color:var(--gold-bright)">Valve 热修 (${DC.esc(dotaDate)})：</strong>琼英碧灵「神枪手燧发枪」弹射伤害 25% → 50% ·
-                <strong style="color:#7dd3fc">本站最新 (${DC.esc(siteDate)})：</strong>.dem 全 4 人真实伤害 + 逐件宝石解包、40 秒 Steam ID 实时同步、木偶王软狂暴解析
+                <strong style="color:var(--gold-bright)">最新游戏改动：</strong>琼英碧灵「神枪手燧发枪」弹射伤害 25% → 50% ·
+                <strong style="color:#7dd3fc">网站更新 (${DC.esc(siteDate)})：</strong>.dem 全 4 人真实伤害 + 逐件宝石解包、40 秒 Steam ID 实时同步、木偶王软狂暴解析
               </span>
             </div>
-            <a href="#/updates" class="btn-gold btn-sm" style="white-space:nowrap">📡 查看实时热修 &amp; 更新日志 →</a>
+            <a href="#/updates" class="btn-gold btn-sm" style="white-space:nowrap">查看全部更新 →</a>
           </section>
         `;
       })()}
