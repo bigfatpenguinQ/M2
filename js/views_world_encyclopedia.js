@@ -2493,8 +2493,8 @@
     return `
       <div class="section-head">
         <div>
-          <div class="section-kicker">4 AUGMENT SOCKET TOOLS</div>
-          <h3 class="section-title">四大强化宝石工具（官方原画图标）</h3>
+          <div class="section-kicker">2 AUGMENT SOCKET TOOLS</div>
+          <h3 class="section-title">两大实装强化宝石工具（官方原画图标）</h3>
         </div>
         <span class="tag-pill text-gold">高难冲层必备工具链</span>
       </div>
