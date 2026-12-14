@@ -560,10 +560,23 @@
   // ==========================================================================
   // Public Namespace: window.DC
   // ==========================================================================
+  // On production dota2midway.site (EdgeOne Pages), route /api/* and /opendota/*
+  // through same-origin Edge Functions so Mainland China users have 100% direct
+  // access without touching blocked *.workers.dev domains; automatically fall
+  // back to direct upstream on local dev or non-EdgeOne mirrors.
+  const IS_EDGEONE_PROD =
+    typeof window !== 'undefined' &&
+    window.location &&
+    /(^|\.)dota2midway\.site$/i.test(window.location.hostname);
+  const API_FALLBACK = 'https://midway-leaderboard-api.cuteyouu.workers.dev';
+  const OPENDOTA_FALLBACK = 'https://api.opendota.com/api';
+
   const DC = {
-    API_BASE: 'https://midway-leaderboard-api.cuteyouu.workers.dev',
-    OPENDOTA_BASE: 'https://api.opendota.com/api',
-    CATALOG_URL: 'catalog.json?v=319',
+    API_BASE: IS_EDGEONE_PROD ? '' : API_FALLBACK,
+    API_FALLBACK,
+    OPENDOTA_BASE: IS_EDGEONE_PROD ? '/opendota' : OPENDOTA_FALLBACK,
+    OPENDOTA_FALLBACK,
+    CATALOG_URL: 'catalog.json?v=320',
 
     HERO_ID_TO_SLUG,
     SLUG_TO_HERO_ID,
@@ -576,6 +589,8 @@
     data: null,
     meta: null,
     updates: null,
+    metaStatus: 'loading',
+    updatesStatus: 'loading',
     bootReady: false,
 
     // Persistent & Ephemeral UI State
@@ -1071,97 +1086,105 @@
     },
 
     // ------------------------------------------------------------------------
-    // Network Helpers
+    // Network Helpers (Same-Origin EdgeOne Proxy First -> Direct Upstream Fallback)
     // ------------------------------------------------------------------------
-    async apiGet(path, timeoutMs = 12000) {
-      const url = path.startsWith('http') ? path : `${DC.API_BASE}${path.startsWith('/') ? path : '/' + path}`;
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
-        const json = await res.json().catch(() => null);
-        if (!res.ok) {
-          throw new Error((json && json.error) || `HTTP ${res.status}`);
+    async _apiRequest(method, path, body, timeoutMs = 12000, extraHeaders = {}) {
+      const normPath = path.startsWith('/') ? path : '/' + path;
+      const bases = path.startsWith('http')
+        ? ['']
+        : DC.API_BASE !== DC.API_FALLBACK
+          ? [DC.API_BASE, DC.API_FALLBACK]
+          : [DC.API_BASE];
+
+      let lastErr = null;
+      for (let i = 0; i < bases.length; i += 1) {
+        const base = bases[i];
+        const url = path.startsWith('http') ? path : `${base}${normPath}`;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const headers = { Accept: 'application/json', ...(extraHeaders || {}) };
+          const init = { method, signal: ctrl.signal, headers };
+          if (body !== undefined && method !== 'GET' && method !== 'HEAD') {
+            headers['Content-Type'] = 'application/json';
+            init.body = JSON.stringify(body || {});
+          }
+          const res = await fetch(url, init);
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          const json = ct.includes('json') ? await res.json().catch(() => null) : null;
+
+          // If same-origin proxy isn't active (returns HTML / 404 / 502 / 503), fall back cleanly
+          if (i < bases.length - 1 && (!ct.includes('json') || res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504)) {
+            lastErr = new Error((json && json.error) || `HTTP ${res.status}`);
+            continue;
+          }
+          if (!res.ok) {
+            throw new Error((json && json.error) || `HTTP ${res.status}`);
+          }
+          return json;
+        } catch (err) {
+          lastErr = err;
+          // Only retry fallback on network/abort/proxy failures, not explicit 4xx business errors
+          const msg = String((err && err.message) || '');
+          if (i < bases.length - 1 && !/^HTTP 4\d\d$/.test(msg)) {
+            continue;
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
         }
-        return json;
-      } finally {
-        clearTimeout(timer);
       }
+      throw lastErr || new Error('API request failed');
+    },
+
+    async apiGet(path, timeoutMs = 12000) {
+      return DC._apiRequest('GET', path, undefined, timeoutMs);
     },
 
     async apiPost(path, body, timeoutMs = 15000, extraHeaders = {}) {
-      const url = path.startsWith('http') ? path : `${DC.API_BASE}${path.startsWith('/') ? path : '/' + path}`;
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          signal: ctrl.signal,
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(extraHeaders || {}) },
-          body: JSON.stringify(body || {}),
-        });
-        const json = await res.json().catch(() => null);
-        if (!res.ok) {
-          throw new Error((json && json.error) || `HTTP ${res.status}`);
-        }
-        return json;
-      } finally {
-        clearTimeout(timer);
-      }
+      return DC._apiRequest('POST', path, body, timeoutMs, extraHeaders);
     },
 
     async apiPatch(path, body, extraHeaders = {}, timeoutMs = 15000) {
-      const url = path.startsWith('http') ? path : `${DC.API_BASE}${path.startsWith('/') ? path : '/' + path}`;
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, {
-          method: 'PATCH',
-          signal: ctrl.signal,
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(extraHeaders || {}) },
-          body: JSON.stringify(body || {}),
-        });
-        const json = await res.json().catch(() => null);
-        if (!res.ok) {
-          throw new Error((json && json.error) || `HTTP ${res.status}`);
-        }
-        return json;
-      } finally {
-        clearTimeout(timer);
-      }
+      return DC._apiRequest('PATCH', path, body, timeoutMs, extraHeaders);
     },
 
     async apiDelete(path, extraHeaders = {}, timeoutMs = 15000) {
-      const url = path.startsWith('http') ? path : `${DC.API_BASE}${path.startsWith('/') ? path : '/' + path}`;
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, {
-          method: 'DELETE',
-          signal: ctrl.signal,
-          headers: { Accept: 'application/json', ...(extraHeaders || {}) },
-        });
-        const json = await res.json().catch(() => null);
-        if (!res.ok) {
-          throw new Error((json && json.error) || `HTTP ${res.status}`);
-        }
-        return json;
-      } finally {
-        clearTimeout(timer);
-      }
+      return DC._apiRequest('DELETE', path, undefined, timeoutMs, extraHeaders);
     },
 
     async fetchOpenDota(path, timeoutMs = 12000) {
-      const url = path.startsWith('http') ? path : `${DC.OPENDOTA_BASE}${path.startsWith('/') ? path : '/' + path}`;
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
-        if (!res.ok) throw new Error(`OpenDota HTTP ${res.status}`);
-        return await res.json();
-      } finally {
-        clearTimeout(timer);
+      const normPath = path.startsWith('/') ? path : '/' + path;
+      const bases = path.startsWith('http')
+        ? ['']
+        : DC.OPENDOTA_BASE !== DC.OPENDOTA_FALLBACK
+          ? [DC.OPENDOTA_BASE, DC.OPENDOTA_FALLBACK]
+          : [DC.OPENDOTA_BASE];
+
+      let lastErr = null;
+      for (let i = 0; i < bases.length; i += 1) {
+        const base = bases[i];
+        const url = path.startsWith('http') ? path : `${base}${normPath}`;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (i < bases.length - 1 && (!ct.includes('json') || res.status === 404 || res.status >= 500)) {
+            lastErr = new Error(`OpenDota HTTP ${res.status}`);
+            continue;
+          }
+          if (!res.ok) throw new Error(`OpenDota HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          lastErr = err;
+          if (i < bases.length - 1) continue;
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
       }
+      throw lastErr || new Error('OpenDota request failed');
     },
 
     // ------------------------------------------------------------------------
@@ -2324,10 +2347,18 @@
 
     async _fetchLiveFeeds() {
       // Fetch /api/meta and /api/updates in parallel without blocking initial catalog render
+      DC.metaStatus = 'loading';
+      DC.updatesStatus = 'loading';
+
       const metaPromise = DC.apiGet('/api/meta', 10000)
         .then((res) => {
-          if (!res) return;
+          if (!res) {
+            DC.metaStatus = 'error';
+            window.dispatchEvent(new CustomEvent('dc:meta-ready', { detail: null }));
+            return;
+          }
           DC.meta = res;
+          DC.metaStatus = 'ready';
           DC.heroMetaBySlug = {};
           (res.hero_meta || []).forEach((h) => {
             const slug = h.slug || HERO_ID_TO_SLUG[Number(h.hero_id)];
@@ -2336,17 +2367,26 @@
           window.dispatchEvent(new CustomEvent('dc:meta-ready', { detail: res }));
         })
         .catch((err) => {
+          DC.metaStatus = 'error';
           console.warn('[DC] /api/meta unavailable:', err && err.message);
+          window.dispatchEvent(new CustomEvent('dc:meta-ready', { detail: null }));
         });
 
       const updatesPromise = DC.apiGet('/api/updates', 10000)
         .then((res) => {
-          if (!res) return;
+          if (!res) {
+            DC.updatesStatus = 'error';
+            window.dispatchEvent(new CustomEvent('dc:updates-ready', { detail: null }));
+            return;
+          }
           DC.updates = res;
+          DC.updatesStatus = 'ready';
           window.dispatchEvent(new CustomEvent('dc:updates-ready', { detail: res }));
         })
         .catch((err) => {
+          DC.updatesStatus = 'error';
           console.warn('[DC] /api/updates unavailable:', err && err.message);
+          window.dispatchEvent(new CustomEvent('dc:updates-ready', { detail: null }));
         });
 
       await Promise.allSettled([metaPromise, updatesPromise]);

@@ -3098,10 +3098,11 @@
 
   function renderCatalogPatchTab() {
     const up = DC.updates;
+    const upErr = !up && DC.updatesStatus === 'error';
     const catVer = (DC.data && DC.data.version) || '7030';
     const liveVer = (up && up.latest_dota_version) || catVer;
-    const liveDate = up && up.latest_dota_date ? DC.timeAgo(up.latest_dota_date) : '正在同步…';
-    const checkedAt = up && up.checked_at ? DC.timeAgo(up.checked_at) : '实时连接中';
+    const liveDate = up && up.latest_dota_date ? DC.timeAgo(up.latest_dota_date) : (upErr ? '点击右侧刷新重试' : '正在同步…');
+    const checkedAt = up && up.checked_at ? DC.timeAgo(up.checked_at) : (upErr ? '当前网络较慢，可点重试' : '实时连接中');
     const d1Runs = up && up.leaderboard_stats ? up.leaderboard_stats.total_runs : null;
     const dotaCommits = (up && Array.isArray(up.dota_commits)) ? up.dota_commits : [];
     const latestFiles = (up && Array.isArray(up.latest_dota_files)) ? up.latest_dota_files : [];
@@ -3164,13 +3165,21 @@
             </div>
           </div>
 
-          ${!up ? `
+          ${!up ? (upErr ? `
+            <div class="velvet-card card-pad" style="text-align:center;padding:24px 18px">
+              <div style="font-size:15px;font-weight:700;color:var(--gold-bright);margin-bottom:6px">实时热修节点暂时连接超时</div>
+              <div class="text-dim" style="font-size:12.5px;margin-bottom:14px">已切至国内直连加速通道，请点击下方按钮重新拉取最新 Valve 热修时间线与 D1 统计。</div>
+              <button type="button" class="btn-gold btn-sm" data-patch-refresh ${catState.patchLoading ? 'disabled' : ''}>
+                ${catState.patchLoading ? '⏳ 正在重新拉取…' : '🔄 立即重试拉取'}
+              </button>
+            </div>
+          ` : `
             <div class="velvet-card card-pad">
               <div class="skeleton-pulse" style="height:20px;width:45%;margin-bottom:12px"></div>
               <div class="skeleton-pulse" style="height:64px;margin-bottom:10px"></div>
               <div class="skeleton-pulse" style="height:64px"></div>
             </div>
-          ` : (dotaCommits.length ? `
+          `) : (dotaCommits.length ? `
             <div class="patch-timeline">
               ${dotaCommits.map((c, idx) => {
                 const summary = summarizeCommitCleanly(c);
