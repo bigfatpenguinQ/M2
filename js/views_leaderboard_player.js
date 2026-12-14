@@ -1269,6 +1269,7 @@
   }
 
   async function openReplayBuildModal(matchId, metaInfo = {}) {
+    injectStyles();
     const mid = String(matchId || '').replace(/\D/g, '');
     if (!/^\d{8,12}$/.test(mid)) {
       DC.toast('无效的录像编号', 'warn');
@@ -1336,6 +1337,7 @@
   }
 
   function openRunReport(run, initialIdx = 0) {
+    injectStyles();
     if (!run) {
       DC.toast('未找到该对局战报数据', 'warn');
       return;

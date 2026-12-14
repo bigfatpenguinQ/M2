@@ -576,7 +576,7 @@
     API_FALLBACK,
     OPENDOTA_BASE: IS_EDGEONE_PROD ? '/opendota' : OPENDOTA_FALLBACK,
     OPENDOTA_FALLBACK,
-    CATALOG_URL: 'catalog.json?v=335',
+    CATALOG_URL: 'catalog.json?v=336',
 
     HERO_ID_TO_SLUG,
     SLUG_TO_HERO_ID,
