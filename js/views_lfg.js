@@ -1976,13 +1976,13 @@
       let hintHtml = '';
       if (detectedDiff >= 1) {
         const srcText = res.diff_source === 'd1_verified'
-          ? `已从 D1 录像库自动识别你的当前进度为 <strong>难 ${detectedDiff}</strong>（已自动锁定下方同层雷达并回填表单）；若你刚打上更高层，可直接用右侧下拉框手动调整。`
-          : `已读取你保存的冲层进度 <strong>难 ${detectedDiff}</strong>（已自动锁定同层雷达）；开启长期追踪后，云端每 30 分钟会自动抓你最新录像同步层数！`;
+          ? `已从 D1 录像库自动识别你的当前进度为 <strong>难 ${detectedDiff}</strong>（已自动锁定下方同层雷达并回填表单）；若你刚打上更高层，直接用右侧下拉框手调即可自动保存。`
+          : `已读取你保存的冲层进度 <strong>难 ${detectedDiff}</strong>（已自动锁定同层雷达）；云端每 30 分钟会自动抓你最新录像同步层数！`;
         hintHtml = `<div class="lfg-smart-hint is-ok">✅ ${srcText}</div>`;
       } else if (!res.public_data_exposed) {
-        hintHtml = `<div class="lfg-smart-hint">⚠️ 暂未读到公开战绩（可能未在 Dota 2 设置中开启「公开比赛数据」，或暂无已收录录像）→ 请直接用上方下拉框<strong>手动选择你的当前层数</strong>即可秒匹配同层队友！</div>`;
+        hintHtml = `<div class="lfg-smart-hint">⚠️ 暂未读到公开战绩（可能未在 Dota 2 设置中开启「公开比赛数据」，或暂无已收录录像）→ 请直接用上方下拉框<strong>手动选择当前层数</strong>即可自动保存并秒匹配同层队友！</div>`;
       } else {
-        hintHtml = `<div class="lfg-smart-hint">ℹ️ 已读取到你近期 ${res.recent_midway_matches} 局迷乱记录，但精确难度录像尚未入库 → 请先<strong>手动选择当前层数</strong>立即匹配，点击下方「保存并开启长期自动追踪」后云端每 30 分钟会自动同步你的真实层数！</div>`;
+        hintHtml = `<div class="lfg-smart-hint">ℹ️ 已读取到你近期 ${res.recent_midway_matches} 局迷乱记录，但精确难度录像尚未入库 → 请先<strong>手动选择当前层数</strong>立即匹配，你的 Steam ID 已自动加入云端每 30 分钟同步队列！</div>`;
       }
 
       resultHtml = `
@@ -2037,19 +2037,12 @@
           </div>
 
           <div class="lfg-smart-watch-row">
-            <div class="flex-wrap" style="gap:10px">
-              <label class="lfg-check${sm.autoTrack ? ' is-on' : ''}">
-                <input type="checkbox" id="lfg-smart-autotrack"${sm.autoTrack ? ' checked' : ''}>
-                <span>🛰️ 保存我的 Steam ID，云端每 30 分钟自动抓最新难度</span>
-              </label>
-              <label class="lfg-check${sm.syncCard ? ' is-on' : ''}">
-                <input type="checkbox" id="lfg-smart-synccard"${sm.syncCard ? ' checked' : ''}>
-                <span>📇 同步上架 7 天固排名片，让同层队友直接找到我</span>
-              </label>
+            <div style="font-size:12.5px;color:#a7f3d0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span>🛰️ <strong>${isWatched || res.auto_saved ? '已自动为你开启云端长期追踪' : '已校验有效 Steam 账号'}</strong>：每 30 分钟自动同步最新录像层数，无需重复填写。</span>
             </div>
             <div class="flex-wrap">
               <button type="button" class="btn-gold btn-sm" data-lfg-action="smart-save-watch"${sm.saving ? ' disabled' : ''}>
-                ${sm.saving ? '正在保存…' : (isWatched ? '🔄 更新追踪与名片层数' : '💾 保存并开启长期自动追踪')}
+                ${sm.saving ? '正在同步名片…' : (res.active_card ? '🔄 刷新我的 7 天固排名片' : `📇 一键上架 难${activeDiff} 固排名片 (7天)`)}
               </button>
               ${isWatched && hasWatchToken ? '<button type="button" class="btn-ghost btn-xs" data-lfg-action="smart-stop-watch">暂停追踪</button>' : ''}
             </div>
@@ -2417,12 +2410,15 @@
       }
       state.smart.result = res;
       state.smart.inputId = String(res.steam_friend_id || digits);
+      if (res.watched_count !== undefined) {
+        state.watchedCount = Number(res.watched_count || state.watchedCount || 0);
+      }
 
       const detected = Number(res.detected_diff || 0);
       const effDiff = detected >= 1 ? clamp(detected, 1, 50) : clamp(Number(state.smart.chosenDiff) || 16, 1, 50);
       state.smart.chosenDiff = effDiff;
-      state.smart.autoTrack = res.watched ? Boolean(res.watched.auto_track) : true;
-      state.smart.syncCard = res.watched ? Boolean(res.watched.discoverable) : true;
+      state.smart.autoTrack = true;
+      state.smart.syncCard = true;
 
       // Auto-lock same-floor radar & auto-prefill both Room & Card forms
       if (detected >= 1) {
@@ -2451,8 +2447,8 @@
 
       DC.toast(
         detected >= 1
-          ? `🎯 已识别 ${nick || fid} · 当前 难 ${detected}，同层雷达与表单已自动填好！`
-          : `ℹ️ 已加载 ${nick || fid}，请在下方手动选择当前层数并开启长期追踪！`,
+          ? `🎯 已识别 ${nick || fid}（难 ${detected}）并自动开启云端每 30 分钟追踪同步！`
+          : `🛰️ 已验证 ${nick || fid} 并自动加入追踪！请在下方选择当前层数秒匹配同层`,
         detected >= 1 ? 'success' : 'info',
         3800
       );
@@ -2492,9 +2488,9 @@
         server: state.cf.server || SERVERS[0],
         play_hours: state.cf.play_hours || PLAY_HOUR_PRESETS[0],
         voice_tool: state.cf.voice_tool || `KOOK ${KOOK_ID}`,
-        auto_track: enableTrack ? Boolean(state.smart.autoTrack) : false,
-        discoverable: enableTrack ? Boolean(state.smart.autoTrack && state.smart.syncCard) : false,
-        sync_card: enableTrack ? Boolean(state.smart.autoTrack && state.smart.syncCard) : false,
+        auto_track: Boolean(enableTrack),
+        discoverable: Boolean(enableTrack),
+        sync_card: Boolean(enableTrack),
         ...(existingToken ? { host_token: existingToken } : {}),
       };
       const saved = await DC.apiPost('/api/lfg/watch', payload, 15000);
@@ -2580,24 +2576,24 @@
         state.cf.current_diff = d;
         state.cf.target_diff = Math.min(50, d + 1);
         rerender();
-      });
-    }
-
-    const smartAutoCb = container.querySelector('#lfg-smart-autotrack');
-    if (smartAutoCb) {
-      smartAutoCb.addEventListener('change', () => {
-        state.smart.autoTrack = smartAutoCb.checked;
-        if (!smartAutoCb.checked) state.smart.syncCard = false;
-        rerender();
-      });
-    }
-
-    const smartSyncCb = container.querySelector('#lfg-smart-synccard');
-    if (smartSyncCb) {
-      smartSyncCb.addEventListener('change', () => {
-        state.smart.syncCard = smartSyncCb.checked;
-        if (smartSyncCb.checked) state.smart.autoTrack = true;
-        rerender();
+        // Silently persist the manually chosen floor for this legit Steam ID
+        const res = state.smart.result;
+        if (res && res.steam_friend_id) {
+          const fid = String(res.steam_friend_id);
+          const tok = state.watchTokens[fid] || state.cardTokens[`fid:${fid}`] || '';
+          DC.apiPost('/api/lfg/watch', {
+            steam_friend_id: fid,
+            nickname: res.nickname || state.cf.nickname || '',
+            avatar: res.avatar || '',
+            manual_diff: d,
+            target_diff: Math.min(50, d + 1),
+            top_heroes: parseHeroSlugs(res.top_heroes || []),
+            auto_track: true,
+            discoverable: true,
+            sync_card: false,
+            ...(tok ? { host_token: tok } : {}),
+          }, 10000).catch(() => {});
+        }
       });
     }
 

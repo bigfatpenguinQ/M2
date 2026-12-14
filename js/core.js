@@ -563,7 +563,7 @@
   const DC = {
     API_BASE: 'https://midway-leaderboard-api.cuteyouu.workers.dev',
     OPENDOTA_BASE: 'https://api.opendota.com/api',
-    CATALOG_URL: 'catalog.json?v=309',
+    CATALOG_URL: 'catalog.json?v=310',
 
     HERO_ID_TO_SLUG,
     SLUG_TO_HERO_ID,
