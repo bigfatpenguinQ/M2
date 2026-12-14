@@ -1129,6 +1129,7 @@
   const GENERIC_GEM_CN = {
     item_stat_bonus: '物品基础属性（属性与被动加成）',
     item_active_bonus: '物品主动技能（主动数值加成）',
+    item_extra_charge: '物品额外充能（主动+1充能）',
     item_passive_bonus: '物品被动强化',
     item_cooldown: '物品冷却缩减',
   };
@@ -1229,7 +1230,9 @@
                 const gTitle = gEnt ? (gEnt.title || gEnt.cn || g.id) : (GENERIC_GEM_CN[g.id] || g.id.replace(/_/g, ' '));
                 const eldEntryId = g.e ? ELDRITCH_ID_MAP[Number(g.e)] : '';
                 const eldEnt = eldEntryId ? DC.entryById[eldEntryId] : null;
-                const eldLabel = eldEnt ? String(eldEnt.title || '').replace(/^邪异[：:\s·-]*/, '') : (g.e ? `邪异#${g.e}` : '');
+                const eldLabel = eldEnt
+                  ? String(eldEnt.title || '').replace(/^邪异[：:\s·-]*/, '').replace(/Attack Damage/gi, '攻击力')
+                  : (g.e ? `邪异#${g.e}` : '');
                 return `
                   <div class="rr-gem-row lv-${lv}" ${gEnt ? DC.tipAttrs('entry', gEnt.id) : ''}>
                     <span class="rr-gem-tier">${GEM_LV_LABEL[lv] || `Lv.${lv}`}</span>
@@ -1716,7 +1719,7 @@
       fetchMatchBuild(initMidClean).then((res) => {
         demBuildState = { loading: false, ...res };
         const modalEl = document.getElementById('match-modal');
-        if (modalEl && modalEl.classList.contains('is-open')) {
+        if (modalEl && (modalEl.classList.contains('open') || modalEl.classList.contains('is-open'))) {
           renderModal();
         }
       });
