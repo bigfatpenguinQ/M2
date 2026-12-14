@@ -4884,7 +4884,7 @@
   }
 
   function renderUpdatesStandaloneView(container) {
-    ensureWorldStyles();
+    injectWorldStyles();
     if (!container) return;
     container.innerHTML = `
       <div class="section-head">
