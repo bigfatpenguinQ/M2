@@ -712,8 +712,13 @@
       if (hasRangeFilter && (cMax < low || cMin > high)) return false;
       if (state.filterServer !== 'all' && String(c.server || '') !== state.filterServer) return false;
       if (q) {
+        const diffMatch = q.match(/^(?:难|n)\s*(\d{1,3})$/i) || (/^\d{1,2}$/.test(q) ? [q, q] : null);
+        if (diffMatch) {
+          const targetN = parseInt(diffMatch[1], 10);
+          if (targetN >= 1 && targetN >= cMin && targetN <= cMax) return true;
+        }
         const heroesText = parseHeroSlugs(c.heroes || c.heroes_json).map((s) => (DC.heroBySlug[s] && DC.heroBySlug[s].cn) || s).join(' ');
-        const hay = `${c.nickname || ''} ${c.steam_friend_id || ''} ${c.note || ''} ${c.play_hours || ''} ${heroesText}`.toLowerCase();
+        const hay = `${c.nickname || ''} ${c.steam_friend_id || ''} ${c.note || ''} ${c.play_hours || ''} 难${cMin} 难${cMax} ${heroesText}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
