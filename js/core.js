@@ -576,7 +576,7 @@
     API_FALLBACK,
     OPENDOTA_BASE: IS_EDGEONE_PROD ? '/opendota' : OPENDOTA_FALLBACK,
     OPENDOTA_FALLBACK,
-    CATALOG_URL: 'catalog.json?v=324',
+    CATALOG_URL: 'catalog.json?v=325',
 
     HERO_ID_TO_SLUG,
     SLUG_TO_HERO_ID,
@@ -2031,21 +2031,6 @@
           icon: b.icon,
           keywords: `${b.cn} ${b.en} ${b.act || ''} boss`.toLowerCase(),
           action: () => DC.navigate(`#/boss/${b.id}`),
-        });
-      });
-
-      // Tarots
-      (DC.entriesByCategory.tarot || []).forEach((t) => {
-        idx.push({
-          group: 'world',
-          tag: '塔罗',
-          id: t.id,
-          title: DC.cleanName(t.title),
-          en: DC.cleanName(t.en),
-          sub: t.subtag || '奇境塔罗牌',
-          icon: t.icon,
-          keywords: `${t.title} ${t.en} 塔罗 tarot`.toLowerCase(),
-          action: () => DC.navigate('#/catalog?subtab=tarot'),
         });
       });
 

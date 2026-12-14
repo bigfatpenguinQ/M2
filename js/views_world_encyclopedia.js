@@ -1750,9 +1750,8 @@
     simStage: 9,
     simStars: 1.5,
     simNoDeath: true,
-    simTarot: 'none',
+    simVipEvent: 'none', // 'none' | 'vip_gold' | 'fortuna_safe' | 'fortuna_mid' | 'fortuna_jackpot'
     simElites: 1,
-    simSideObj: true,
     simChicken: false,
     simOverflowPct: 10, // extra monster overflow % (0, 10, 20)
     simCogStartGold: true, // +100g starting gold from cog tree
@@ -1762,7 +1761,7 @@
     frChickens: 2,
     frSideObjs: 3,
     frPvpGold: 2500,
-    frDeathTarot: false,
+    frEggReward: 0, // 0 | 1000 | 2000 (Eggmund quest)
     simRerolls: 2,
     simLives: 1,
     simTomes: 1,
@@ -2005,19 +2004,14 @@
     const stageChickenGold = Number(curStageObj.chicken_gold || 0);
     const starsVal = Math.max(0, Math.min(3, Number(bossState.simStars)));
     const rolloverPct = Math.max(75, 100 - 5 * simAsc); // m_nRollOverPctReductionPerAscension=5, Min=75
-
-    // Tarot multipliers from dark_carnival_game_mode_modifiers.vdata
-    const tarotGoldMult = bossState.simTarot === 'fool' ? 1.1 : bossState.simTarot === 'hermit' ? 0.9 : 1.0;
-    const tarotXpMult = bossState.simTarot === 'fool' ? 1.1 : bossState.simTarot === 'hermit' ? 0.9 : bossState.simTarot === 'judgement' ? 2.0 : 1.0;
-    const tarotKillGoldMult = bossState.simTarot === 'judgement' ? 2.0 : 1.0;
-    const noDeathMult = bossState.simNoDeath ? 1.1 : 1.0;
+    const isBossStage = bossState.simStage === 4 || bossState.simStage === 9;
 
     function calcStageStarGold(stStars) {
       if (!stageGoldPool) return { clearG: 0, killG: 0, starG: 0, noDeathG: 0, baseTotal: 0, missedG: 0, rolloverG: 0, netLoss: 0 };
       const clearG = stageGoldPool * 0.5;
-      const killG = stageGoldPool * 0.25 * tarotKillGoldMult;
+      const killG = stageGoldPool * 0.25;
       const starG = stageGoldPool * 0.25 * (stStars / 3);
-      const rawBeforeNoDeath = (clearG + killG + starG) * tarotGoldMult;
+      const rawBeforeNoDeath = clearG + killG + starG;
       const noDeathG = bossState.simNoDeath ? rawBeforeNoDeath * 0.1 : 0;
       const baseTotal = Math.round(rawBeforeNoDeath + noDeathG);
       const fullStarG = stageGoldPool * 0.25;
@@ -2041,25 +2035,24 @@
     const eliteTotalGold = Math.max(0, Number(bossState.simElites || 0)) * eliteChestGoldEach;
     const chickenEarned = bossState.simChicken ? stageChickenGold : 0;
     const actIdx = bossState.simStage <= 4 ? 1 : bossState.simStage <= 9 ? 2 : 3;
-    const stageSideObjGold = (bossState.simSideObj && stageGoldPool > 0 && [2, 3, 6, 7, 8, 11, 12, 13].includes(bossState.simStage))
-      ? (250 * actIdx)
-      : 0;
+    const vipGoldMap = {
+      none: 0,
+      vip_gold: 250 * actIdx,
+      fortuna_safe: 300,
+      fortuna_mid: 550,
+      fortuna_jackpot: 1000,
+    };
+    const stageSideObjGold = vipGoldMap[bossState.simVipEvent] || 0;
     const overflowFactor = Math.max(0, Number(bossState.simOverflowPct || 0)) / 100;
     // Overflow pool: extra monsters after pool exhausted drop 50% gold & 30% XP
     const stageOverflowGold = stageGoldPool ? Math.round(stageGoldPool * 0.25 * overflowFactor * 0.5) : 0;
     const stageOverflowXp = stageXpPool ? Math.round(stageXpPool * overflowFactor * 0.3) : 0;
-    const tarotGoldDelta = stageGoldPool
-      ? Math.round((curCalc.clearG + stageGoldPool * 0.25 + curCalc.starG) * (tarotGoldMult - 1) + (bossState.simTarot === 'judgement' && bossState.simNoDeath ? stageGoldPool * 0.25 : 0))
-      : 0;
-    const tarotXpDelta = stageXpPool
-      ? Math.round(stageXpPool * ((bossState.simTarot === 'judgement' ? (bossState.simNoDeath ? 2.0 : 1.0) : tarotXpMult) - 1))
-      : 0;
-    const stageNoDeathXp = stageXpPool && bossState.simNoDeath ? Math.round((stageXpPool + tarotXpDelta) * 0.1) : 0;
+    const stageNoDeathXp = stageXpPool && bossState.simNoDeath ? Math.round(stageXpPool * 0.1) : 0;
     const stageGrandGold = curCalc.baseTotal + eliteTotalGold + chickenEarned + stageSideObjGold + stageOverflowGold;
-    const stageEarnedXp = stageXpPool + tarotXpDelta + stageNoDeathXp + stageOverflowXp;
+    const stageEarnedXp = stageXpPool + stageNoDeathXp + stageOverflowXp;
     const starTiersCompare = [3, 2, 1.5, 1].map((st) => ({ st, ...calcStageStarGold(st) }));
 
-    // Full-Run (1-16 Stages) Total Gold & XP Budget Simulation
+    // Full-Run (1-16 Stages) Total Gold & XP Budget Simulation (100% live VPK sources only)
     const allCombatStages = stages.filter((s) => Number(s.gold_pool || 0) > 0);
     const fullRunBaseGold = allCombatStages.reduce((acc, s) => acc + Number(s.gold_pool || 0), 0); // 25,650g
     const fullRunBaseXp = allCombatStages.reduce((acc, s) => acc + Number(s.xp_pool || 0), 0); // 36,260 XP
@@ -2073,15 +2066,13 @@
     const frNoDeathXp = Math.round(fullRunBaseXp * 0.1 * frNoDeathRatio);
     const frEliteG = Math.max(0, Number(bossState.frElites || 0)) * 245; // avg ~245g/chest across Acts 1-3
     const frSideObjG = [0, 250, 750, 1500][Math.min(3, Math.max(0, Number(bossState.frSideObjs || 0)))];
-    const frChickenG = Math.max(0, Number(bossState.frChickens || 0)) * 1850; // avg chicken bounty ~1850g
+    const frChickenG = Math.max(0, Number(bossState.frChickens || 0)) * 1850;
     const frMinigameG = 200 + Math.max(0, Number(bossState.frPvpGold || 0)); // S5 + S10 battle
     const frOverflowG = Math.round(frKillG * overflowFactor * 0.5);
     const frOverflowXp = Math.round(fullRunBaseXp * overflowFactor * 0.3);
-    const frExtraTarotCogG = (bossState.simCogStartGold ? 100 : 0) + (bossState.frDeathTarot ? 1500 : 0)
-      + (bossState.simTarot === 'fool' ? 250 : bossState.simTarot === 'judgement' ? 750 : bossState.simTarot === 'hermit' ? -250 : 0);
-    const frTarotXp = bossState.simTarot === 'fool' ? 340 : bossState.simTarot === 'judgement' ? 3000 : bossState.simTarot === 'hermit' ? -300 : 0;
-    const frTotalGold = frClearG + frKillG + frStarEarnedG + frStarRolloverG + frNoDeathG + frEliteG + frSideObjG + frChickenG + frMinigameG + frOverflowG + frExtraTarotCogG;
-    const frTotalXp = fullRunBaseXp + frNoDeathXp + frOverflowXp + frTarotXp;
+    const frCogAndEggG = (bossState.simCogStartGold ? 100 : 0) + Math.max(0, Number(bossState.frEggReward || 0));
+    const frTotalGold = frClearG + frKillG + frStarEarnedG + frStarRolloverG + frNoDeathG + frEliteG + frSideObjG + frChickenG + frMinigameG + frOverflowG + frCogAndEggG;
+    const frTotalXp = fullRunBaseXp + frNoDeathXp + frOverflowXp;
 
     function renderBreakdownPanel(title, kicker, totalLabel, totalNum, unit, rows) {
       const posRows = rows.filter((r) => r.val > 0);
@@ -2125,40 +2116,37 @@
 
     const stageGoldRows = [
       { name: '过关保底（50% 金池）', desc: '通关即 100% 必拿，不受星级和补刀影响', val: curCalc.clearG, color: '#38bdf8' },
-      { name: '击杀掉钱（25% 金池）', desc: '清怪/击杀 Boss 掉落；发光精英怪占 10 倍权重', val: stageGoldPool ? Math.round(stageGoldPool * 0.25) : 0, color: '#34d399' },
+      { name: isBossStage ? 'Boss 血线钱袋 / 击杀池（25%）' : '击杀掉钱（25% 金池）', desc: isBossStage ? '中 Boss 按血线分段爆出钱袋（单袋同时含金币+经验），全队共享拾取；漏捡按结转率保留' : '清怪掉落；发光精英怪占 10 倍池子权重', val: stageGoldPool ? Math.round(stageGoldPool * 0.25) : 0, color: '#34d399' },
       { name: `星级评分奖（${starsVal}★ / 3★）`, desc: `占金池 25%；未拿满部分按 ${rolloverPct}% 自动结转下关`, val: curCalc.starG, color: '#f59e0b' },
       { name: '全队 0 死亡无伤奖（+10%）', desc: '本关 4 人均未阵亡时触发额外 10% 奖励', val: curCalc.noDeathG, color: '#a855f7' },
       { name: `精英宝箱掉落（${bossState.simElites} 箱）`, desc: `每箱 175 + 10×关数 = ${eliteChestGoldEach}g（55%纯金 / 15%金+卷 / 15%金+命 / 15%书）`, val: eliteTotalGold, color: '#fb7185' },
-      { name: '支线任务 VIP 奖励', desc: `第 1/2/3 幕分别给 250g / 500g / 750g + 奇遇 NPC（仅普通关刷）`, val: stageSideObjGold, color: '#ec4899' },
-      { name: '宝箱金鸡彩蛋', desc: `打碎场景箱子随机刷出，本关满额 +${DC.fmtNum(stageChickenGold)}g`, val: chickenEarned, color: '#22c55e' },
-      { name: `溢出池超刷（+${bossState.simOverflowPct}% 额外怪）`, desc: '基础池打空后，多刷的精英/召唤/增援怪仍按 50% 掉钱', val: stageOverflowGold, color: '#14b8a6' },
-      { name: '塔罗牌经济修正', desc: '愚者 +10% · 审判（0死击杀 +100%）· 隐士 -10%', val: tarotGoldDelta, color: '#eab308' },
+      { name: '支线营救 VIP 金币（含福图娜）', desc: '常规支线选金币给 250/500/750g；福图娜可选稳拿 300g 或开箱赌 100–1,000g', val: stageSideObjGold, color: '#ec4899' },
+      { name: '宝箱金鸡彩蛋', desc: `打碎场景箱子随机刷出，本关满额 +${DC.fmtNum(stageChickenGold)}g（漏捡不结转）`, val: chickenEarned, color: '#22c55e' },
+      { name: `溢出池超刷（+${bossState.simOverflowPct}% 额外怪）`, desc: '基础池打空后，多刷的精英/召唤/气闸增援怪仍按 50% 掉钱', val: stageOverflowGold, color: '#14b8a6' },
     ];
 
     const stageXpRows = [
-      { name: '击杀经验池（100% 基础池）', desc: '核心规律：星级对经验 0% 影响！打 1★ 和 3★ 拿一样多，未满结转 ≥75%', val: stageXpPool, color: '#38bdf8' },
+      { name: isBossStage ? 'Boss 血线经验币 / 击杀经验池（100%）' : '击杀经验池（100% 基础池）', desc: isBossStage ? '核心规律：星级 0% 影响！Boss 按血线爆出的钱袋与金币造型经验币合计 = 本关 100% 经验池，全队共享拾取' : '核心规律：星级对经验 0% 影响！打 1★ 和 3★ 拿一样多，漏捡按结转率保留 ≥75%', val: stageXpPool, color: '#38bdf8' },
       { name: '全队 0 死亡无伤奖（+10%）', desc: '本关 4 人零阵亡额外 +10% 经验加成', val: stageNoDeathXp, color: '#a855f7' },
-      { name: '塔罗牌经验修正', desc: '愚者 +10% · 审判（0死击杀翻倍 +100%）· 隐士 -10%', val: tarotXpDelta, color: '#f59e0b' },
-      { name: `溢出池超刷经验（+${bossState.simOverflowPct}% 额外怪）`, desc: '经验池打空后，精英/召唤/愚者增援怪继续按 30% 给额外经验', val: stageOverflowXp, color: '#34d399' },
+      { name: `溢出池超刷经验（+${bossState.simOverflowPct}% 额外怪）`, desc: '经验池打空后，精英/召唤/气闸增援怪继续按 30% 给额外经验', val: stageOverflowXp, color: '#34d399' },
     ];
 
     const fullRunGoldRows = [
       { name: '全 11 场战斗过关保底（50%）', desc: '从 1-1 到 3-3 共 25,650g 基础池的保底 50%', val: frClearG, color: '#38bdf8' },
-      { name: '全 11 场战斗击杀掉钱（25%）', desc: '清怪与击杀 1/2 幕中 Boss 掉落（精英怪 10 倍权重）', val: frKillG, color: '#34d399' },
+      { name: '全 11 场战斗击杀掉钱（25%）', desc: '清怪 + 1/2 幕中 Boss 血线钱袋（精英怪占 10 倍权重）', val: frKillG, color: '#34d399' },
       { name: `星级评分实得 + 自动结转（均 ${starsVal}★）`, desc: `当关星级 ${DC.fmtNum(frStarEarnedG)}g + 未拿满自动结转回补 ${DC.fmtNum(frStarRolloverG)}g（结转率 ${rolloverPct}%）`, val: frStarEarnedG + frStarRolloverG, color: '#f59e0b' },
       { name: `全队 0 死亡无伤奖（${bossState.frNoDeathStages}/11 关）`, desc: '零阵亡关卡额外 +10% 结算奖励', val: frNoDeathG, color: '#a855f7' },
       { name: `精英宝箱累计（${bossState.frElites} 箱）`, desc: '高难每幕多只精英怪，每箱均价约 245g（还可能开出免费宝石/命/属性书）', val: frEliteG, color: '#fb7185' },
-      { name: `支线任务累计（${bossState.frSideObjs}/3 幕）`, desc: '1 幕 250g + 2 幕 500g + 3 幕 750g（满做 +1,500g + 免费事件 NPC）', val: frSideObjG, color: '#ec4899' },
+      { name: `支线营救 VIP 金币（${bossState.frSideObjs}/3 幕）`, desc: '常规支线 250g/500g/750g（或福图娜 300g / 100–1,000g 赌箱）', val: frSideObjG, color: '#ec4899' },
       { name: `幕间小游戏（第5关 + 第10关大乱斗）`, desc: '第 5 关第一 +200g；第 10 关大乱斗伤害×0.2 换钱最高 3,500g', val: frMinigameG, color: '#6366f1' },
       { name: `宝箱金鸡累计（${bossState.frChickens} 次）`, desc: '破箱触发追击金鸡（500g–3,750g/次，均值约 1,850g）', val: frChickenG, color: '#22c55e' },
-      { name: `溢出池超刷 + 齿轮树/塔罗修正`, desc: `溢出池 ${DC.fmtNum(frOverflowG)}g + 齿轮树起始 ${bossState.simCogStartGold ? '+100g' : '0g'}${bossState.frDeathTarot ? ' + 死神塔罗 +1,500g' : ''}（未计破烂王回收/生命经纪人换钱）`, val: frOverflowG + frExtraTarotCogG, color: '#14b8a6' },
+      { name: `溢出池超刷 + 齿轮树 / 护蛋任务`, desc: `溢出池 ${DC.fmtNum(frOverflowG)}g + 齿轮树起始 ${bossState.simCogStartGold ? '+100g' : '0g'}${bossState.frEggReward ? ` + 蛋叔归还 +${DC.fmtNum(bossState.frEggReward)}g` : ''}（未计阿斯莫代卖命换钱）`, val: frOverflowG + frCogAndEggG, color: '#14b8a6' },
     ];
 
     const fullRunXpRows = [
       { name: '全 11 场战斗击杀基础经验池', desc: '1-1 (760) 一路涨到 3-3 (7,500)，总基础池 36,260 XP（星级 0% 影响！）', val: fullRunBaseXp, color: '#38bdf8' },
-      { name: `全队 0 死亡无伤经验（${bossState.frNoDeathStages}/11 关）`, desc: '无伤过关额外 +10% 经验，加速升满 25–30 级核心天赋', val: frNoDeathXp, color: '#a855f7' },
-      { name: `溢出池超刷额外经验（+${bossState.simOverflowPct}%）`, desc: '池子打空后，精英/召唤/愚者额外刷怪按 30% 持续给经验', val: frOverflowXp, color: '#34d399' },
-      { name: '塔罗牌经验爆发（愚者/审判/隐士）', desc: '单关抽到「审判」且 0 死可凭空多拿 2,000–4,000 XP；另可在商店买属性经验书', val: frTarotXp, color: '#f59e0b' },
+      { name: `全队 0 死亡无伤经验（${bossState.frNoDeathStages}/11 关）`, desc: '无伤过关额外 +10% 经验，加速升满核心天赋', val: frNoDeathXp, color: '#a855f7' },
+      { name: `溢出池超刷额外经验（+${bossState.simOverflowPct}%）`, desc: '池子打空后，精英/召唤/气闸增援怪按 30% 持续给额外经验', val: frOverflowXp, color: '#34d399' },
     ];
 
     const rerollBase = Number(curStageObj.reroll_base || (bossState.simStage <= 4 ? 50 : bossState.simStage <= 9 ? 125 : 200));
@@ -2201,12 +2189,13 @@
               </select>
             </div>
             <div class="econ-field">
-              <label for="sim-tarot">本关塔罗牌经济加成</label>
-              <select id="sim-tarot" class="dc-select" data-econ-str="simTarot">
-                <option value="none"${bossState.simTarot === 'none' ? ' selected' : ''}>无经济塔罗</option>
-                <option value="fool"${bossState.simTarot === 'fool' ? ' selected' : ''}>🃏 愚者 (+10% 金币/经验 & +10% 怪)</option>
-                <option value="judgement"${bossState.simTarot === 'judgement' ? ' selected' : ''}>🃏 审判 (0死击杀 +100% 金币/经验)</option>
-                <option value="hermit"${bossState.simTarot === 'hermit' ? ' selected' : ''}>🃏 隐士 (-10% 金币/经验, -20% 承伤)</option>
+              <label for="sim-vip">本关支线营救 VIP 选金币</label>
+              <select id="sim-vip" class="dc-select" data-econ-str="simVipEvent">
+                <option value="none"${bossState.simVipEvent === 'none' ? ' selected' : ''}>无支线金币 / 选了宝石</option>
+                <option value="vip_gold"${bossState.simVipEvent === 'vip_gold' ? ' selected' : ''}>常规支线选金币 (+${250 * actIdx}g)</option>
+                <option value="fortuna_safe"${bossState.simVipEvent === 'fortuna_safe' ? ' selected' : ''}>福图娜 · 稳妥选项 (+300g)</option>
+                <option value="fortuna_mid"${bossState.simVipEvent === 'fortuna_mid' ? ' selected' : ''}>福图娜 · 开箱均值 (~550g)</option>
+                <option value="fortuna_jackpot"${bossState.simVipEvent === 'fortuna_jackpot' ? ' selected' : ''}>福图娜 · 开箱大奖 (+1,000g)</option>
               </select>
             </div>
             <div class="econ-field">
@@ -2220,7 +2209,7 @@
               <select id="sim-overflow" class="dc-select" data-econ-ctrl="simOverflowPct">
                 <option value="0"${bossState.simOverflowPct === 0 ? ' selected' : ''}>0%（刚好打空基础池）</option>
                 <option value="10"${bossState.simOverflowPct === 10 ? ' selected' : ''}>+10%（常规精英/召唤怪）</option>
-                <option value="20"${bossState.simOverflowPct === 20 ? ' selected' : ''}>+20%（愚者/气闸增援超刷）</option>
+                <option value="20"${bossState.simOverflowPct === 20 ? ' selected' : ''}>+20%（气闸增援/多精英超刷）</option>
               </select>
             </div>
           </div>
@@ -2234,8 +2223,7 @@
             </div>
             <div class="flex-wrap" style="align-items:center;gap:8px">
               <button type="button" class="pill-tab${bossState.simNoDeath ? ' is-active' : ''}" data-sim-toggle="simNoDeath">${bossState.simNoDeath ? '✅' : '⬜'} 0 死亡 (+10%)</button>
-              <button type="button" class="pill-tab${bossState.simSideObj ? ' is-active' : ''}" data-sim-toggle="simSideObj">${bossState.simSideObj ? '✅' : '⬜'} 支线任务 (+${250 * actIdx}g)</button>
-              <button type="button" class="pill-tab${bossState.simChicken ? ' is-active' : ''}" data-sim-toggle="simChicken">${bossState.simChicken ? '✅' : '⬜'} 金鸡 (+${DC.fmtNum(stageChickenGold)}g)</button>
+              <button type="button" class="pill-tab${bossState.simChicken ? ' is-active' : ''}" data-sim-toggle="simChicken">${bossState.simChicken ? '✅' : '⬜'} 宝箱金鸡 (+${DC.fmtNum(stageChickenGold)}g)</button>
             </div>
           </div>
         ` : `
@@ -2265,9 +2253,11 @@
               </select>
             </div>
             <div class="econ-field">
-              <label for="fr-chickens">整局宝箱金鸡触发次数</label>
-              <select id="fr-chickens" class="dc-select" data-econ-ctrl="frChickens">
-                ${[0, 1, 2, 3, 4].map((n) => `<option value="${n}"${bossState.frChickens === n ? ' selected' : ''}>${n} 次金鸡（约 +${DC.fmtNum(n * 1850)}g）</option>`).join('')}
+              <label for="fr-egg">蛋叔护蛋任务（1/6 关 50% 刷）</label>
+              <select id="fr-egg" class="dc-select" data-econ-ctrl="frEggReward">
+                <option value="0"${bossState.frEggReward === 0 ? ' selected' : ''}>未遇 / 未接蛋</option>
+                <option value="1000"${bossState.frEggReward === 1000 ? ' selected' : ''}>归还彩蛋（估算 +1,000g/人）</option>
+                <option value="2000"${bossState.frEggReward === 2000 ? ' selected' : ''}>Double or Nothing 翻倍（估算 +2,000g/人）</option>
               </select>
             </div>
           </div>
@@ -2281,7 +2271,6 @@
             </div>
             <div class="flex-wrap" style="align-items:center;gap:8px">
               <button type="button" class="pill-tab${bossState.simCogStartGold ? ' is-active' : ''}" data-sim-toggle="simCogStartGold">${bossState.simCogStartGold ? '✅' : '⬜'} 齿轮树起始 +100g</button>
-              <button type="button" class="pill-tab${bossState.frDeathTarot ? ' is-active' : ''}" data-sim-toggle="frDeathTarot">${bossState.frDeathTarot ? '✅' : '⬜'} 死神塔罗 (+1,500g)</button>
             </div>
           </div>
         `}
@@ -2339,9 +2328,9 @@
         ` : ''}
 
         <div style="padding:11px 14px;border-radius:var(--radius-sm);background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.3);font-size:12.5px;color:var(--text-dim);line-height:1.65">
-          <strong style="color:#6ee7b7">💡 补充：还有哪些特殊奇遇/省钱渠道没算进固定池？</strong><br>
-          1. <strong>奇遇事件 NPC 变现</strong>：<strong>生命经纪人</strong>（卖血上限/命数换巨额启动金或永久商店折扣）、<strong>破烂王</strong>（分解多余装备/宝石换金币）、<strong>食人魔赌运</strong>（多重施法爆双倍金币或宝石）。<br>
-          2. <strong>省钱 = 变相赚钱（齿轮树 & 限时特惠）</strong>：点满齿轮树折扣分支可再享 <strong>商店 -5% 折扣 / 宝石 -5% 降价 / 复活币 -15% 降价 / 免费刷新 +1</strong>；每关 1 格限时特惠（LTO）自带 <strong>8 折</strong>。<br>
+          <strong style="color:#6ee7b7">💡 VPK 实证补充：全部额外变现 & 省钱渠道（已剔除未实装内容）</strong><br>
+          1. <strong>气闸 & 支线金币 NPC</strong>：<strong>阿斯莫代（生命经纪人）</strong>可卖 1 格最大生命上限换金币或 <code>-10%</code> 商店折扣宝石；<strong>蛋叔（Eggmund）</strong>护蛋归还全队分钱（可 Double or Nothing 翻倍）；支线营救 <strong>福图娜（Fortuna）</strong>可选稳拿 <code>300g</code> 或开箱随机 <code>100–1,000g</code>（注：回收工 Scrappy 仅拆装提取全部宝石、不给钱）。<br>
+          2. <strong>省钱 = 变相赚钱（齿轮树 & 限时特惠）</strong>：点满齿轮树折扣分支可享 <strong>商店 -5% 折扣 / 宝石 -5% 降价 / 复活币 -15% 降价 / 免费刷新 +1</strong>；每关 1 格限时特惠（LTO）自带 <strong>8 折</strong>。<br>
           3. <strong>当前参考单价（S${bossState.simStage}）</strong>：🔄 商店刷新 <strong>${DC.fmtNum(rerollCost)}g</strong>（<code>${rerollBase}+15n+5n²</code>） · ❤️ 复活币 <strong>${DC.fmtNum(lifePrice)}g</strong>（上限 ${DC.fmtNum(lt.life_max_price || 800)}g） · 📘 属性经验书 <strong>${DC.fmtNum(tomePrice)}g</strong>（起始 500g，每本 +500g） · 商店单件上限 <strong>${shopCap ? DC.fmtNum(shopCap) + 'g' : '终局关'}</strong>。
         </div>
       </div>
@@ -3410,7 +3399,7 @@
   function normalizeCatalogSubtab(raw) {
     const s = String(raw || '').toLowerCase();
     if (s === 'shop') return 'shop';
-    if (s === 'tarot' || s === 'tarots') return 'tarots';
+    if (s === 'tarot' || s === 'tarots') return 'shop';
     if (s === 'relic' || s === 'relics' || s === 'antique' || s === 'souvenir') return 'relics';
     if (s === 'hazard' || s === 'hazards' || s === 'elite' || s === 'eldritch') return 'hazards';
     if (s === 'accolade' || s === 'accolades' || s === 'achievements') return 'accolades';
@@ -4119,10 +4108,8 @@
       }
     }
 
-    const tarotsCount = ((DC.entriesByCategory && DC.entriesByCategory.tarot) || []).length;
     const tabs = [
       { id: 'shop', label: '🛒 装备与宝石矩阵' },
-      { id: 'tarots', label: `🃏 3D 竖版塔罗牌 (${tarotsCount})` },
       { id: 'relics', label: '🏺 古物与纪念品' },
       { id: 'hazards', label: '☠️ 精英词缀与邪异诅咒' },
       { id: 'accolades', label: '🏅 荣誉徽章与成就' },
@@ -4130,8 +4117,7 @@
     ];
 
     let bodyHtml = '';
-    if (catState.subtab === 'tarots') bodyHtml = renderCatalogTarotsTab();
-    else if (catState.subtab === 'relics') bodyHtml = renderCatalogRelicsTab();
+    if (catState.subtab === 'relics') bodyHtml = renderCatalogRelicsTab();
     else if (catState.subtab === 'hazards') bodyHtml = renderCatalogHazardsTab();
     else if (catState.subtab === 'accolades') bodyHtml = renderCatalogAccoladesTab();
     else if (catState.subtab === 'patch') bodyHtml = renderCatalogPatchTab();
@@ -4141,7 +4127,7 @@
       <div class="we-head-bar">
         <div>
           <div class="section-kicker">MIDWAY OF MADNESS ENCYCLOPEDIA HUB</div>
-          <h1 class="section-title">奇境全图鉴：装备宝石矩阵、3D 塔罗、古物与热修监控</h1>
+          <h1 class="section-title">奇境全图鉴：装备宝石矩阵、古物纪念品、精英邪异与热修监控</h1>
         </div>
         <div class="flex-wrap">
           <a href="#/upgrades" class="btn-ghost btn-sm">⚙️ 齿轮星座树</a>

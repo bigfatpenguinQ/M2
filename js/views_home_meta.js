@@ -2175,9 +2175,9 @@
                 <span class="hm-tool-name">⚙️ 64节点齿轮树</span>
                 <span class="hm-tool-desc">星座星盘永久加点</span>
               </a>
-              <a href="#/catalog?subtab=tarot" class="hm-tool-link">
-                <span class="hm-tool-name">🃏 3D竖版塔罗牌</span>
-                <span class="hm-tool-desc">22张大阿卡纳翻面详查</span>
+              <a href="#/stages" class="hm-tool-link">
+                <span class="hm-tool-name">💰 经济星级模拟器</span>
+                <span class="hm-tool-desc">16关金币/经验全途径拆解</span>
               </a>
               <a href="#/catalog?subtab=shop" class="hm-tool-link">
                 <span class="hm-tool-name">💎 装备宝石矩阵</span>
