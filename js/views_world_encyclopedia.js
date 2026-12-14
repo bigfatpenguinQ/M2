@@ -1132,7 +1132,14 @@
         .cog-list-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .boss-stage-content, .agha-banner-content { max-width: 78%; }
       }
+      .econ-star-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 14px;
+      }
       @media (max-width: 768px) {
+        .econ-star-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .boss-stage-vn, .agha-banner-vn { display: none; }
         .boss-stage-content, .agha-banner-content { max-width: 100%; }
         .boss-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1653,8 +1660,13 @@
     subtab: 'bestiary',
     bossId: 'cogliacci',
     diff: 6,
-    simDiff: 6,
+    simDiff: 10,
     simStage: 9,
+    simStars: 1.5,
+    simNoDeath: true,
+    simTarot: 'none',
+    simElites: 1,
+    simChicken: false,
     simRerolls: 2,
     simLives: 1,
     simTomes: 1,
@@ -1878,7 +1890,7 @@
     const zap = er.airlock_zap || {};
     const ascCfg = er.ascension_scaling || {};
 
-    // Interactive Economy Simulator Calculations
+    // Interactive Economy, XP & Star Reward Simulator (100% VPK-exact Per-Player formulas)
     const simAsc = Math.max(0, bossState.simDiff - 1);
     const curStageObj = stages.find((s) => s.stage === bossState.simStage) || stages[1] || {};
     let cumGold = 0;
@@ -1891,6 +1903,51 @@
         cumXp += Number(s.xp_pool || 0);
       }
     });
+
+    const stageGoldPool = Number(curStageObj.gold_pool || 0);
+    const stageXpPool = Number(curStageObj.xp_pool || 0);
+    const stageChickenGold = Number(curStageObj.chicken_gold || 0);
+    const starsVal = Math.max(0, Math.min(3, Number(bossState.simStars)));
+    const rolloverPct = Math.max(75, 100 - 5 * simAsc); // m_nRollOverPctReductionPerAscension=5, Min=75
+
+    // Tarot multipliers from dark_carnival_game_mode_modifiers.vdata
+    const tarotGoldMult = bossState.simTarot === 'fool' ? 1.1 : bossState.simTarot === 'hermit' ? 0.9 : 1.0;
+    const tarotXpMult = bossState.simTarot === 'fool' ? 1.1 : bossState.simTarot === 'hermit' ? 0.9 : bossState.simTarot === 'judgement' ? 2.0 : 1.0;
+    const tarotKillGoldMult = bossState.simTarot === 'judgement' ? 2.0 : 1.0;
+    const noDeathMult = bossState.simNoDeath ? 1.1 : 1.0;
+
+    function calcStageStarGold(stStars) {
+      if (!stageGoldPool) return { clearG: 0, killG: 0, starG: 0, noDeathG: 0, baseTotal: 0, missedG: 0, rolloverG: 0, netLoss: 0 };
+      const clearG = stageGoldPool * 0.5;
+      const killG = stageGoldPool * 0.25 * tarotKillGoldMult;
+      const starG = stageGoldPool * 0.25 * (stStars / 3);
+      const rawBeforeNoDeath = (clearG + killG + starG) * tarotGoldMult;
+      const noDeathG = bossState.simNoDeath ? rawBeforeNoDeath * 0.1 : 0;
+      const baseTotal = Math.round(rawBeforeNoDeath + noDeathG);
+      const fullStarG = stageGoldPool * 0.25;
+      const missedRaw = Math.max(0, fullStarG - starG);
+      const rolloverG = Math.round(missedRaw * (rolloverPct / 100));
+      const netLoss = Math.max(0, Math.round(missedRaw - rolloverG));
+      return {
+        clearG: Math.round(clearG),
+        killG: Math.round(killG),
+        starG: Math.round(starG),
+        noDeathG: Math.round(noDeathG),
+        baseTotal,
+        missedG: Math.round(missedRaw),
+        rolloverG,
+        netLoss,
+      };
+    }
+
+    const curCalc = calcStageStarGold(starsVal);
+    const eliteChestGoldEach = 175 + 10 * bossState.simStage; // m_nEliteChestGold=175 + 10*round
+    const eliteTotalGold = Math.max(0, Number(bossState.simElites || 0)) * eliteChestGoldEach;
+    const chickenEarned = bossState.simChicken ? stageChickenGold : 0;
+    const stageGrandGold = curCalc.baseTotal + eliteTotalGold + chickenEarned;
+    const stageEarnedXp = Math.round(stageXpPool * tarotXpMult * noDeathMult);
+    const starTiersCompare = [3, 2, 1.5, 1].map((st) => ({ st, ...calcStageStarGold(st) }));
+
     const rerollBase = Number(curStageObj.reroll_base || (bossState.simStage <= 4 ? 50 : bossState.simStage <= 9 ? 125 : 200));
     const k = bossState.simRerolls;
     const rerollCost = rerollBase + Number(shop.reroll_escalating || 15) * k + Number(shop.reroll_quadratic || 5) * k * k;
@@ -1905,61 +1962,99 @@
       <div class="theater-frame card-pad" style="margin-bottom:20px">
         <div class="section-head" style="margin-bottom:14px">
           <div>
-            <div class="section-kicker">LIVE ECONOMY & REROLL CALCULATOR</div>
-            <h3 class="section-title">交互式经济与商店刷新模拟器</h3>
+            <div class="section-kicker">LIVE VPK ECONOMY, XP & STAR REWARD SIMULATOR</div>
+            <h3 class="section-title">交互式经济、经验与星级收益模拟器（官方解包公式）</h3>
           </div>
-          <span class="tag-pill text-gold">${DC.esc(getDifficultyName(bossState.simDiff))} · ${DC.esc(curStageObj.label || `第 ${bossState.simStage} 关`)}</span>
+          <span class="tag-pill text-gold">${DC.esc(getDifficultyName(bossState.simDiff))} · ${DC.esc(curStageObj.label || `第 ${bossState.simStage} 关`)} · ${starsVal}★</span>
         </div>
 
-        <div class="econ-sim-grid">
+        <div class="econ-sim-grid" style="margin-bottom:12px">
           <div class="econ-field">
-            <label for="sim-diff">目标难度（难 1–难 50）</label>
+            <label for="sim-diff">目标难度（影响结转%与复活价）</label>
             <select id="sim-diff" class="dc-select" data-econ-ctrl="simDiff">
               ${Array.from({ length: 50 }, (_, i) => i + 1).map((n) => `<option value="${n}"${bossState.simDiff === n ? ' selected' : ''}>${getDifficultyName(n)} (升格 ${n - 1})</option>`).join('')}
             </select>
           </div>
           <div class="econ-field">
-            <label for="sim-stage">当前关卡（1–16）</label>
+            <label for="sim-stage">选择关卡（含 1/2 幕中 Boss）</label>
             <select id="sim-stage" class="dc-select" data-econ-ctrl="simStage">
               ${stages.filter((s) => s.stage >= 1).map((s) => `<option value="${s.stage}"${bossState.simStage === s.stage ? ' selected' : ''}>S${s.stage} · ${DC.esc(s.label)}</option>`).join('')}
             </select>
           </div>
           <div class="econ-field">
-            <label for="sim-rerolls">本关已刷新次数</label>
+            <label for="sim-tarot">本关塔罗牌经济加成</label>
+            <select id="sim-tarot" class="dc-select" data-econ-str="simTarot">
+              <option value="none"${bossState.simTarot === 'none' ? ' selected' : ''}>无经济塔罗</option>
+              <option value="fool"${bossState.simTarot === 'fool' ? ' selected' : ''}>🃏 愚者 (+10% 金币/经验 & +10% 怪)</option>
+              <option value="judgement"${bossState.simTarot === 'judgement' ? ' selected' : ''}>🃏 审判 (+100% 击杀金币/经验)</option>
+              <option value="hermit"${bossState.simTarot === 'hermit' ? ' selected' : ''}>🃏 隐士 (-10% 金币/经验, -20% 承伤)</option>
+            </select>
+          </div>
+          <div class="econ-field">
+            <label for="sim-elites">本关开精英宝箱数</label>
+            <select id="sim-elites" class="dc-select" data-econ-ctrl="simElites">
+              ${[0, 1, 2, 3, 4].map((n) => `<option value="${n}"${bossState.simElites === n ? ' selected' : ''}>${n} 个精英箱（约 +${n * eliteChestGoldEach}g）</option>`).join('')}
+            </select>
+          </div>
+          <div class="econ-field">
+            <label for="sim-rerolls">商店刷新 / 复活 / 属性书</label>
             <select id="sim-rerolls" class="dc-select" data-econ-ctrl="simRerolls">
-              ${Array.from({ length: 9 }, (_, i) => `<option value="${i}"${bossState.simRerolls === i ? ' selected' : ''}>第 ${i + 1} 次刷新（已刷 ${i} 次）</option>`).join('')}
-            </select>
-          </div>
-          <div class="econ-field">
-            <label for="sim-lives">已购复活币次数</label>
-            <select id="sim-lives" class="dc-select" data-econ-ctrl="simLives">
-              ${Array.from({ length: 6 }, (_, i) => `<option value="${i}"${bossState.simLives === i ? ' selected' : ''}>已购 ${i} 次</option>`).join('')}
-            </select>
-          </div>
-          <div class="econ-field">
-            <label for="sim-tomes">已购属性经验书</label>
-            <select id="sim-tomes" class="dc-select" data-econ-ctrl="simTomes">
-              ${Array.from({ length: 6 }, (_, i) => `<option value="${i}"${bossState.simTomes === i ? ' selected' : ''}>已购 ${i} 本</option>`).join('')}
+              ${Array.from({ length: 9 }, (_, i) => `<option value="${i}"${bossState.simRerolls === i ? ' selected' : ''}>本关第 ${i + 1} 次刷新 (${rerollBase + 15 * i + 5 * i * i}g)</option>`).join('')}
             </select>
           </div>
         </div>
 
-        <div class="econ-kpi-grid">
+        <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:10px 12px;border-radius:var(--radius-sm);background:rgba(12,8,22,0.68);border:1px solid rgba(229,193,107,0.2)">
+          <div class="flex-wrap" style="align-items:center;gap:6px">
+            <span style="font-size:12px;font-weight:700;color:var(--gold-bright)">⭐ 本关通关星级：</span>
+            ${[3, 2.5, 2, 1.5, 1, 0].map((st) => `
+              <button type="button" class="pill-tab${starsVal === st ? ' is-active' : ''}" data-sim-star="${st}">${st}★${st === 3 ? ' 满分' : st === 1.5 ? ' 常见' : ''}</button>
+            `).join('')}
+          </div>
+          <div class="flex-wrap" style="align-items:center;gap:10px">
+            <button type="button" class="pill-tab${bossState.simNoDeath ? ' is-active' : ''}" data-sim-toggle="simNoDeath">${bossState.simNoDeath ? '✅' : '⬜'} 全队 0 死亡 (+10%)</button>
+            <button type="button" class="pill-tab${bossState.simChicken ? ' is-active' : ''}" data-sim-toggle="simChicken">${bossState.simChicken ? '✅' : '⬜'} 宝箱金鸡 (+${DC.fmtNum(stageChickenGold)}g)</button>
+          </div>
+        </div>
+
+        <div class="econ-kpi-grid" style="margin-bottom:14px">
           <div class="kpi-card">
-            <div class="kpi-label">累计团队基础金币池 / 经验池</div>
-            <div class="kpi-value">🪙 ${DC.fmtNum(cumGold)} <span style="font-size:13px;color:var(--cyan)">/ ${DC.fmtNum(cumXp)} XP</span></div>
-            <div class="kpi-sub">人均基础赏金约 ${DC.fmtNum(Math.round(cumGold / 4))}g（不含精英宝箱与杂耍）</div>
+            <div class="kpi-label">本关单人预计实得金币（${starsVal}★）</div>
+            <div class="kpi-value" style="color:var(--gold-bright)">🪙 ${stageGoldPool ? DC.fmtNum(stageGrandGold) + 'g' : (bossState.simStage === 10 ? '大乱斗最高 3,500g' : '0g（非战斗池）')}</div>
+            <div class="kpi-sub">${stageGoldPool ? `过关保底 ${curCalc.clearG} + 击杀 ${curCalc.killG} + 星级 ${curCalc.starG}${curCalc.noDeathG ? ` + 0死 ${curCalc.noDeathG}` : ''}${eliteTotalGold ? ` + 精英箱 ${eliteTotalGold}` : ''}${chickenEarned ? ` + 金鸡 ${chickenEarned}` : ''}` : '小游戏关/终局Boss关无基础战斗池'}</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">累计赶鸡奖励金 / 当前商店上限</div>
-            <div class="kpi-value" style="color:var(--emerald)">🐔 ${DC.fmtNum(cumChicken)} <span style="font-size:13px;color:var(--gold)">/ 上限 ${shopCap ? DC.fmtNum(shopCap) + 'g' : '终局关'}</span></div>
-            <div class="kpi-sub">打满 3 星与赶鸡是前期滚雪球的核心来源</div>
+            <div class="kpi-label">本关单人预计实得经验 · <span style="color:var(--emerald)">星级 0% 影响!</span></div>
+            <div class="kpi-value" style="color:var(--cyan)">✨ ${stageXpPool ? DC.fmtNum(stageEarnedXp) + ' XP' : '0 XP'}</div>
+            <div class="kpi-sub">${stageXpPool ? `底层公式：击杀 100% / 星级 0%，打 1★ 和 3★ 经验完全一样！` : '本关无经验池（累计基础池已达 ' + DC.fmtNum(cumXp) + ' XP）'}</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">当前刷新 / 复活币 / 属性书价格</div>
-            <div class="kpi-value" style="font-size:19px">🔄 ${DC.fmtNum(rerollCost)}g · ❤️ ${DC.fmtNum(lifePrice)}g · 📘 ${DC.fmtNum(tomePrice)}g</div>
-            <div class="kpi-sub">刷新公式：基础 ${rerollBase} + 15n + 5n² · 复活上限 ${DC.fmtNum(lt.life_max_price || 800)}g</div>
+            <div class="kpi-label">未拿满星级差额 & 自动结转防崩盘</div>
+            <div class="kpi-value" style="font-size:20px;color:${curCalc.missedG ? 'var(--emerald)' : 'var(--gold-bright)'}">${curCalc.missedG ? `少 ${curCalc.missedG}g → 结转 ${curCalc.rolloverG}g` : '已拿满 3★ 星级池!'}</div>
+            <div class="kpi-sub">${curCalc.missedG ? `当前难度结转率 ${rolloverPct}%（最低保底75%），实际净亏仅约 ${curCalc.netLoss}g！` : `打到 S${bossState.simStage} 累计单人基础池：${DC.fmtNum(cumGold)}g / ${DC.fmtNum(cumXp)} XP`}</div>
           </div>
+        </div>
+
+        ${stageGoldPool ? `
+          <div class="econ-star-grid">
+            ${starTiersCompare.map((row) => `
+              <button type="button" data-sim-star="${row.st}" style="text-align:left;padding:10px 12px;border-radius:var(--radius-sm);cursor:pointer;border:1px solid ${starsVal === row.st ? 'var(--gold-bright)' : 'rgba(255,255,255,0.1)'};background:${starsVal === row.st ? 'rgba(229,193,107,0.14)' : 'rgba(14,9,25,0.72)'}">
+                <div class="flex-between" style="margin-bottom:4px">
+                  <strong style="color:var(--gold-bright);font-size:13.5px">${row.st}★ 评分</strong>
+                  <span style="font-size:11px;color:${row.missedG === 0 ? 'var(--emerald)' : 'var(--text-muted)'}">${row.missedG === 0 ? '满额' : `少 ${row.missedG}g`}</span>
+                </div>
+                <div style="font-size:16px;font-weight:800;color:var(--text)">${DC.fmtNum(row.baseTotal)}g</div>
+                <div style="font-size:11px;color:var(--text-dim);margin-top:2px">${row.missedG ? `结转 +${row.rolloverG}g · 净差 ${row.netLoss}g` : '经验同为 ' + DC.fmtNum(stageEarnedXp) + ' XP'}</div>
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <div style="padding:11px 14px;border-radius:var(--radius-sm);background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.3);font-size:12.5px;color:var(--text-dim);line-height:1.6">
+          <strong style="color:#6ee7b7">💡 为什么感觉「刷了发光带词缀的怪」会多钱多经验？（实测 VPK 底层真相）</strong><br>
+          1. <strong>发光大怪是「精英怪（Elite）」而非「邪异」</strong>（邪异是升格 2 起伴生在宝石/纪念品上的负面诅咒）：精英怪拥有 <strong>10 倍赏金权重</strong>，击杀后直接掉落<strong>精英宝箱</strong>（55% 给 <code>175 + 10×关数</code> 金币、15% 给金币+附魔卷、15% 给金币+1命、15% 给属性书）。<br>
+          2. <strong>溢出池机制（超刷加钱加经验）</strong>：当本关基础池子打空后，多刷出来的额外怪物（精英怪、召唤怪、愚者塔罗 <code>+10%</code> 怪量、气闸超时增援怪）依然会按 <strong>50% 金币 + 30% 经验</strong> 继续额外掉落！<br>
+          3. <strong>商店/复活/属性书当前单价</strong>：🔄 刷新 <strong>${DC.fmtNum(rerollCost)}g</strong>（<code>${rerollBase}+15n+5n²</code>） · ❤️ 复活币 <strong>${DC.fmtNum(lifePrice)}g</strong>（上限 ${DC.fmtNum(lt.life_max_price || 800)}g） · 📘 属性书 <strong>${DC.fmtNum(tomePrice)}g</strong> · 商店单件上限 <strong>${shopCap ? DC.fmtNum(shopCap) + 'g' : '终局关'}</strong>。
         </div>
       </div>
     `;
@@ -1967,10 +2062,10 @@
     const tableHtml = `
       <div class="section-head">
         <div>
-          <div class="section-kicker">OFFICIAL 17-STAGE PROGRESSION</div>
-          <h3 class="section-title">全 17 阶段经济、商店上限与气闸 NPC 总表</h3>
+          <div class="section-kicker">OFFICIAL 17-STAGE PROGRESSION (PER PLAYER)</div>
+          <h3 class="section-title">全 17 阶段单人金币池、经验池、商店上限与气闸 NPC 总表</h3>
         </div>
-        <span class="tag-pill">悬停 NPC 图标查看效果与策略</span>
+        <span class="tag-pill">数值为单人基础池（m_nPerPlayerGoldPool / XPPool）</span>
       </div>
       <div class="table-wrap" style="margin-bottom:22px">
         <table class="data-table">
@@ -1978,9 +2073,9 @@
             <tr>
               <th>关卡</th>
               <th>类型</th>
-              <th>全队金币池</th>
-              <th>全队经验池</th>
-              <th>赶鸡赏金</th>
+              <th>单人金币池</th>
+              <th>单人经验池</th>
+              <th>宝箱金鸡</th>
               <th>商店单件上限</th>
               <th>刷新起价</th>
               <th>可能遭遇战</th>
@@ -2386,6 +2481,19 @@
         if (npcFilter) {
           bossState.npcFilter = npcFilter.getAttribute('data-npc-filter');
           renderBossView(container, {});
+          return;
+        }
+        const starBtn = e.target.closest('[data-sim-star]');
+        if (starBtn) {
+          bossState.simStars = Number(starBtn.getAttribute('data-sim-star'));
+          renderBossView(container, {});
+          return;
+        }
+        const togBtn = e.target.closest('[data-sim-toggle]');
+        if (togBtn) {
+          const k = togBtn.getAttribute('data-sim-toggle');
+          bossState[k] = !bossState[k];
+          renderBossView(container, {});
         }
       });
 
@@ -2394,6 +2502,13 @@
         if (ctrl) {
           const key = ctrl.getAttribute('data-econ-ctrl');
           bossState[key] = Number(ctrl.value);
+          renderBossView(container, {});
+          return;
+        }
+        const strCtrl = e.target.closest('[data-econ-str]');
+        if (strCtrl) {
+          const key = strCtrl.getAttribute('data-econ-str');
+          bossState[key] = String(strCtrl.value || 'none');
           renderBossView(container, {});
         }
       });
