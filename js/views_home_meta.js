@@ -1294,7 +1294,6 @@
         }
         .mt-sr-card { flex-direction: column; align-items: flex-start; }
         .mt-sr-right { width: 100%; justify-content: space-between; }
-        .mt-replays-grid { grid-template-columns: minmax(0, 1fr); }
       }
 
       /* ===== Public Replay ID Browser (Match ID Showcase) ===== */
@@ -1322,6 +1321,9 @@
       }
       @media (max-width: 1120px) {
         .mt-replays-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 640px) {
+        .mt-replays-grid { grid-template-columns: minmax(0, 1fr); }
       }
       .mt-replay-card {
         padding: 11px 12px;
