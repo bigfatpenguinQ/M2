@@ -1304,21 +1304,38 @@
     }
 
     const demBuild = res.build;
+    const demTeamDmg = demBuild.p.reduce((s, dp) => s + Number(dp.d || 0), 0);
+    const demTeamBossDmg = demBuild.p.reduce((s, dp) => s + Number(dp.bd || 0), 0);
+    const demTeamHeal = demBuild.p.reduce((s, dp) => s + Number(dp.hl || 0), 0);
+    const demBossLabel = demBuild.boss === 'aghanim'
+      ? '阿哈利姆（隐藏关）'
+      : (demBuild.boss === 'cogliacci'
+        ? '科里奥克奇（木偶王）'
+        : (demBuild.arena && ARENA_CN[demBuild.arena] ? ARENA_CN[demBuild.arena] : '迷乱奇境'));
     const syntheticRun = {
       match_id: mid,
       difficulty: Number(metaInfo.difficulty || 0),
       diffVerified: Number(metaInfo.difficulty || 0) >= 1,
       diffLabel: Number(metaInfo.difficulty || 0) >= 1 ? `难 ${metaInfo.difficulty}` : '',
-      boss: demBuild.arena && ARENA_CN[demBuild.arena] ? ARENA_CN[demBuild.arena] : '迷乱奇境',
+      boss: demBossLabel,
       clearTimeStr: metaInfo.duration_str || '—',
       radiant_win: metaInfo.win !== false,
       parsed: true,
+      totalDmgM: demTeamDmg > 0 ? demTeamDmg / 1e6 : 0,
+      totalBossDmg: demTeamBossDmg,
+      totalHealing: demTeamHeal,
       squad: demBuild.p.map((dp, idx) => {
         const h = DC.heroBySlug[dp.h] || null;
         return {
           slot: idx,
           slug: dp.h,
           name: h ? `${h.cn} (玩家 ${idx + 1})` : `玩家 ${idx + 1}`,
+          rawDmg: Number(dp.d || 0),
+          rawBossDmg: Number(dp.bd || 0),
+          rawHealing: Number(dp.hl || 0),
+          total_gold: Number(dp.tg || 0),
+          gold_spent: Number(dp.gs || 0),
+          net_worth: Number(dp.nw || 0),
           items: (dp.i || []).filter((it) => Number(it.s) < 6).map((it) => (it.id.startsWith('item_') ? it.id : `item_${it.id}`)),
           souvenirs: (dp.r || []).map((r) => (r.startsWith('item_') ? r : `item_dark_carnival_relic_${r}`)),
         };
@@ -1361,15 +1378,26 @@
       const sq = Array.isArray(currentRun.squad) ? currentRun.squad : [];
       const p = sq[activeIdx] || sq[0] || null;
       const midClean = String(currentRun.match_id || currentRun.matchId || '').replace(/\D/g, '');
-      const hasDmg = currentRun.parsed && Number(currentRun.totalDmgM) > 0;
-      const hasBossDmg = currentRun.parsed && Number(currentRun.totalBossDmg) > 0;
+      const demPlayers = demBuildState.has_build && demBuildState.build && Array.isArray(demBuildState.build.p)
+        ? demBuildState.build.p
+        : [];
+      const demHasDmg = demPlayers.some((dp) => Number(dp.d || 0) > 0);
+      const demTeamDmg = demHasDmg ? demPlayers.reduce((s, dp) => s + Number(dp.d || 0), 0) : 0;
+      const demTeamBossDmg = demHasDmg ? demPlayers.reduce((s, dp) => s + Number(dp.bd || 0), 0) : 0;
+      const demTeamHeal = demPlayers.reduce((s, dp) => s + Number(dp.hl || 0), 0);
+
+      const effTeamDmg = demHasDmg ? demTeamDmg : (Number(currentRun.totalDmgM) > 0 ? Number(currentRun.totalDmgM) * 1e6 : 0);
+      const effTeamBossDmg = demHasDmg && demTeamBossDmg > 0 ? demTeamBossDmg : Number(currentRun.totalBossDmg || 0);
+      const effTeamHeal = Number(currentRun.totalHealing) > 0 ? Number(currentRun.totalHealing) : demTeamHeal;
+      const hasDmg = (currentRun.parsed || demHasDmg) && effTeamDmg > 0;
+      const hasBossDmg = (currentRun.parsed || demHasDmg) && effTeamBossDmg > 0;
 
       const headerBar = `
         <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-bottom:12px">
           <div class="flex-wrap">
             ${renderDifficultyBadge(currentRun)}
             ${renderBossBadge(currentRun.boss)}
-            ${currentRun.isCurated ? '<span class="tag-pill text-amber">★ 世界纪录基准</span>' : (currentRun.parsed ? '<span class="gem-badge-stat">已深度解析 ✅</span>' : '<span class="gem-badge-none">基础实况记录</span>')}
+            ${currentRun.isCurated ? '<span class="tag-pill text-amber">★ 世界纪录基准</span>' : (demHasDmg ? '<span class="gem-badge-stat">💎 .dem 全4人伤害已核验</span>' : (currentRun.parsed ? '<span class="gem-badge-stat">已深度解析 ✅</span>' : '<span class="gem-badge-none">基础实况记录</span>'))}
             ${currentRun.date ? `<span class="text-muted" style="font-size:12px">${DC.esc(currentRun.date)}</span>` : ''}
           </div>
           <div class="flex-wrap">
@@ -1387,18 +1415,18 @@
             <div class="text-muted" style="font-size:11px">${currentRun.bossTimeStr && currentRun.bossTimeStr !== '—' ? DC.esc(currentRun.bossTimeStr) : `全队阵亡 ${currentRun.totalDeaths ?? '—'} 次`}</div>
           </div>
           <div class="rr-sum-card">
-            <div class="text-muted" style="font-size:11px">全队总伤害</div>
-            <div class="tabular" style="font-size:17px;font-weight:800;color:${hasDmg ? 'var(--amber)' : 'var(--text-muted)'}">${hasDmg ? `${Number(currentRun.totalDmgM).toFixed(2)}M` : '待深解析'}</div>
-            <div class="text-muted" style="font-size:11px">${hasDmg ? `约 <span class="nw-nowrap">${DC.fmtCompact(currentRun.totalDmgM * 1e6)}</span>` : '点击右上角刷新深度解析'}</div>
+            <div class="text-muted" style="font-size:11px">全队总伤害${demHasDmg ? ' (含1号位)' : ''}</div>
+            <div class="tabular" style="font-size:17px;font-weight:800;color:${hasDmg ? 'var(--amber)' : 'var(--text-muted)'}">${hasDmg ? `${(effTeamDmg / 1e6).toFixed(2)}M` : '待深解析'}</div>
+            <div class="text-muted" style="font-size:11px">${hasDmg ? `约 <span class="nw-nowrap">${DC.fmtCompact(effTeamDmg)}</span>` : '点击右上角刷新深度解析'}</div>
           </div>
           <div class="rr-sum-card">
             <div class="text-muted" style="font-size:11px">终局真 Boss 伤</div>
-            <div class="tabular" style="font-size:17px;font-weight:800;color:${hasBossDmg ? 'var(--crimson-bright)' : 'var(--text-muted)'}">${hasBossDmg ? DC.fmtCompact(currentRun.totalBossDmg) : '待深解析'}</div>
+            <div class="tabular" style="font-size:17px;font-weight:800;color:${hasBossDmg ? 'var(--crimson-bright)' : 'var(--text-muted)'}">${hasBossDmg ? DC.fmtCompact(effTeamBossDmg) : '待深解析'}</div>
             <div class="text-muted" style="font-size:11px">${DC.esc(currentRun.boss || '木偶王')}</div>
           </div>
           <div class="rr-sum-card">
             <div class="text-muted" style="font-size:11px">全队总治疗 / 阵亡</div>
-            <div class="tabular text-emerald" style="font-size:17px;font-weight:800">${Number(currentRun.totalHealing) > 0 ? DC.fmtCompact(currentRun.totalHealing) : '—'}</div>
+            <div class="tabular text-emerald" style="font-size:17px;font-weight:800">${effTeamHeal > 0 ? DC.fmtCompact(effTeamHeal) : '—'}</div>
             <div class="text-muted" style="font-size:11px">阵亡 ${currentRun.totalDeaths ?? '—'} 次${currentRun.avgRankTier ? ` · ${formatRankTier(currentRun.avgRankTier)}` : ''}</div>
           </div>
         </div>
@@ -1411,9 +1439,13 @@
           ${sq.map((mate, idx) => {
             const h = DC.heroBySlug[mate.slug] || DC.heroById[mate.hero_id] || null;
             const pname = DC.cleanName(mate.name || mate.role || (h ? h.cn : `玩家 ${idx + 1}`)) || `玩家 ${idx + 1}`;
-            const dmgText = mate.slot0_unparsed
-              ? '1号位未记录'
-              : (mate.rawDmg > 0 ? DC.fmtCompact(mate.rawDmg) : (mate.totalDmg && mate.totalDmg !== '0' ? mate.totalDmg.split(' ')[0] : '—'));
+            const mateDem = demBuildState.has_build ? findDemPlayerForMate(demBuildState.build, mate, idx) : null;
+            const mateDmgNum = (mateDem && Number(mateDem.d) > 0) ? Number(mateDem.d) : Number(mate.rawDmg || 0);
+            const dmgText = mateDmgNum > 0
+              ? DC.fmtCompact(mateDmgNum)
+              : (mate.slot0_unparsed
+                ? '待 .dem 补全'
+                : (mate.totalDmg && mate.totalDmg !== '0' && !String(mate.totalDmg).includes('未记录') ? mate.totalDmg.split(' ')[0] : '—'));
             return `
               <button type="button" class="rr-tab${idx === activeIdx ? ' is-active' : ''}" data-rr-tab="${idx}">
                 ${h && h.icon ? `<img class="lb-hero-ava" src="${DC.esc(h.icon)}" alt="" style="width:40px;height:28px">` : ''}
@@ -1434,26 +1466,46 @@
         const items = (Array.isArray(p.items) ? p.items : []).map(resolveNumericItemKey).filter(Boolean);
         const backpack = (Array.isArray(p.backpack) ? p.backpack : []).map(resolveNumericItemKey).filter(Boolean);
         const souvenirs = (Array.isArray(p.souvenirs) ? p.souvenirs : []).filter(Boolean);
+        const dpActive = demBuildState.has_build ? findDemPlayerForMate(demBuildState.build, p, activeIdx) : null;
 
-        const dmgDisplay = p.slot0_unparsed
-          ? '<span class="rr-slot0-note">ℹ️ 1号位伤害受 OpenDota 解析器限制未记录</span>'
-          : (p.rawDmg > 0
-            ? `<strong class="text-amber tabular nw-nowrap" style="font-size:16px">${DC.fmtNum(p.rawDmg)}</strong>`
+        const effPlayerDmg = (dpActive && Number(dpActive.d) > 0) ? Number(dpActive.d) : Number(p.rawDmg || 0);
+        const effPlayerBossDmg = (dpActive && Number(dpActive.d) > 0) ? Number(dpActive.bd || 0) : Number(p.rawBossDmg || 0);
+        const effPlayerHeal = (dpActive && Number(dpActive.hl) > 0) ? Number(dpActive.hl) : Number(p.rawHealing || 0);
+        const dmgSharePct = (effTeamDmg > 0 && effPlayerDmg > 0) ? ` <span class="text-muted" style="font-size:11.5px;font-weight:600">(${(effPlayerDmg / effTeamDmg * 100).toFixed(1)}%)</span>` : '';
+        const bossSharePct = (effTeamBossDmg > 0 && effPlayerBossDmg > 0) ? ` <span class="text-muted" style="font-size:11.5px;font-weight:600">(${(effPlayerBossDmg / effTeamBossDmg * 100).toFixed(1)}%)</span>` : '';
+        const isStillSlot0Unparsed = Boolean(p.slot0_unparsed && effPlayerDmg <= 0);
+
+        const dmgDisplay = effPlayerDmg > 0
+          ? `<strong class="text-amber tabular nw-nowrap" style="font-size:16px">${DC.fmtNum(effPlayerDmg)}</strong>${dmgSharePct}`
+          : (isStillSlot0Unparsed
+            ? '<span class="rr-slot0-note">⏳ 1号位待 .dem 录像补全（OpenDota 未记录）</span>'
             : (p.totalDmg && p.totalDmg !== '0' && !String(p.totalDmg).includes('未记录')
               ? `<strong class="text-amber tabular nw-nowrap" style="font-size:15px">${DC.esc(p.totalDmg)}</strong>`
               : '<span class="text-muted">待深解析</span>'));
 
-        const bossDmgDisplay = p.slot0_unparsed
-          ? '<span class="text-muted" style="font-size:12px">1号位未记录</span>'
-          : (p.rawBossDmg > 0
-            ? `<strong class="text-crimson tabular nw-nowrap" style="font-size:16px">${DC.fmtNum(p.rawBossDmg)}</strong>`
+        const bossDmgDisplay = effPlayerBossDmg > 0
+          ? `<strong class="text-crimson tabular nw-nowrap" style="font-size:16px">${DC.fmtNum(effPlayerBossDmg)}</strong>${bossSharePct}`
+          : (isStillSlot0Unparsed
+            ? '<span class="text-muted" style="font-size:12px">待 .dem 补全</span>'
             : (p.bossDmg && p.bossDmg !== '0' && !String(p.bossDmg).includes('未记录')
               ? `<strong class="text-crimson tabular nw-nowrap" style="font-size:15px">${DC.esc(p.bossDmg)}</strong>`
-              : '<span class="text-muted">待深解析</span>'));
+              : (effPlayerDmg > 0 ? '<span class="text-muted">0</span>' : '<span class="text-muted">待深解析</span>')));
 
-        const healDisplay = Number(p.rawHealing) > 0
-          ? DC.fmtNum(p.rawHealing)
+        const healDisplay = effPlayerHeal > 0
+          ? DC.fmtNum(effPlayerHeal)
           : (p.healing && p.healing !== '0' ? DC.esc(p.healing) : '—');
+
+        const estTotalGoldFromGpm = (Number(p.gpm) > 0 && Number(currentRun.clearTimeSec) > 0)
+          ? Math.round(Number(p.gpm) * Number(currentRun.clearTimeSec) / 60)
+          : 0;
+        const effTotalGold = Number(dpActive?.tg || 0) || Number(p.total_gold || 0) || estTotalGoldFromGpm;
+        const effEquipVal = Number(dpActive?.nw || 0) || Number(p.net_worth || 0);
+        const goldMainHtml = effTotalGold > 0
+          ? `<strong class="text-gold-bright tabular nw-nowrap" style="font-size:15px">${DC.fmtCompact(effTotalGold)}</strong>`
+          : (effEquipVal > 0 ? `<strong class="text-gold tabular nw-nowrap" style="font-size:15px">${DC.fmtCompact(effEquipVal)}</strong>` : '—');
+        const goldSubHtml = (effTotalGold > 0 && effEquipVal > 0 && effEquipVal < effTotalGold)
+          ? `<div class="text-muted" style="font-size:10.5px;margin-top:1px">终局装备值 ${DC.fmtCompact(effEquipVal)}（余款用于宝石/刷店/买命）</div>`
+          : (effTotalGold > 0 ? '<div class="text-muted" style="font-size:10.5px;margin-top:1px">本局总收入（含宝石/刷店/买命消耗）</div>' : '');
 
         const portraitSrc = h && (h.vert_icon || h.icon);
         const portraitHtml = portraitSrc
@@ -1495,8 +1547,8 @@
 
             <div class="rr-body-box">
               <div class="rr-stat-grid">
-                <div class="rr-stat-box" style="${p.slot0_unparsed ? 'grid-column:span 2' : ''}">
-                  <div class="text-muted" style="font-size:11px">个人总伤害</div>
+                <div class="rr-stat-box" style="${isStillSlot0Unparsed ? 'grid-column:span 2' : ''}">
+                  <div class="text-muted" style="font-size:11px">个人总伤害${dpActive && Number(dpActive.d) > 0 ? ' · .dem实况' : ''}</div>
                   <div style="margin-top:3px">${dmgDisplay}</div>
                 </div>
                 <div class="rr-stat-box">
@@ -1508,10 +1560,8 @@
                   <div class="text-emerald tabular nw-nowrap" style="font-size:15px;font-weight:700;margin-top:2px">${healDisplay}</div>
                 </div>
                 <div class="rr-stat-box">
-                  <div class="text-muted" style="font-size:11px">GPM / XPM / 净值</div>
-                  <div class="tabular" style="font-size:13px;font-weight:700;margin-top:2px;display:flex;flex-wrap:wrap;gap:2px 5px;align-items:baseline">
-                    <span class="nw-nowrap">${p.gpm ? `${p.gpm} / ${p.xpm || '—'}` : '—'}</span>${p.net_worth ? `<span class="text-gold nw-nowrap">· ${DC.fmtCompact(p.net_worth)}</span>` : ''}
-                  </div>
+                  <div class="text-muted" style="font-size:11px">本局累计金币</div>
+                  <div style="margin-top:2px">${goldMainHtml}${goldSubHtml}</div>
                 </div>
                 <div class="rr-stat-box">
                   <div class="text-muted" style="font-size:11px">补刀 / 阵亡</div>
