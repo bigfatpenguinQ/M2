@@ -3003,7 +3003,7 @@
     DC.toast('🎨 正在生成 1200×630 高清战绩名片图…', 'info', 2000);
 
     const [qrImg, qrHighImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
-      loadCardImage('art/wechat_group_qr.jpg', false),
+      loadCardImage('art/wechat_group_qr.jpg?v=334', false),
       loadCardImage('art/wechat_highdiff_qr.jpg', false),
       loadCardImage('art/brand/emblem_act2.webp', false),
       prof && prof.avatarfull ? loadCardImage(prof.avatarfull, true) : Promise.resolve(null),

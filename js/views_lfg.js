@@ -1061,16 +1061,16 @@
       <section class="lfg-comm-strip" aria-label="微信群、KOOK 与站长联系方式">
         <div class="theater-frame lfg-comm-box">
           <div class="lfg-comm-qr-pair">
-            <button type="button" class="lfg-comm-qr" data-open-wechat aria-label="放大迷乱奇境综合交流群二维码" title="迷乱奇境综合交流群">
-              <img src="art/wechat_group_qr.jpg" alt="迷乱奇境综合交流群二维码">
+            <button type="button" class="lfg-comm-qr" data-open-wechat aria-label="放大迷乱奇境综合交流2群二维码" title="迷乱奇境综合交流 2 群（1群已满）">
+              <img src="art/wechat_group_qr.jpg?v=334" alt="迷乱奇境综合交流2群二维码">
             </button>
             <button type="button" class="lfg-comm-qr is-highdiff" data-open-wechat aria-label="放大迷乱奇境高难冲层群二维码" title="迷乱奇境高难冲层群">
               <img src="art/wechat_highdiff_qr.jpg" alt="迷乱奇境高难冲层群二维码">
             </button>
           </div>
           <div style="min-width:0">
-            <div style="font-weight:800;color:var(--gold-bright);font-size:14px">💬 综合群 + 🔥 高难冲层群</div>
-            <div class="text-dim" style="font-size:12px;margin-top:2px">点击放大扫码：综合吹水 / 难10+高难冲层</div>
+            <div style="font-weight:800;color:var(--gold-bright);font-size:14px">💬 综合 2 群 + 🔥 高难冲层群</div>
+            <div class="text-dim" style="font-size:12px;margin-top:2px">1 群已满 · 点击扫码进 2 群 / 难10+高难群</div>
           </div>
         </div>
 
