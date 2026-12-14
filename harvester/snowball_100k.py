@@ -34,7 +34,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
-MAPS_JS = REPO_ROOT / "cf_worker" / "src" / "maps.js"
+MAPS_JS = (
+    (HERE / "maps.js")
+    if (HERE / "maps.js").exists()
+    else (REPO_ROOT / "cf_worker" / "src" / "maps.js")
+)
 LOCAL_REPLAY_DIR = Path(os.environ.get("DOTA_REPLAY_DIR", "")) if os.environ.get("DOTA_REPLAY_DIR") else Path("/nonexistent_local_replays")
 
 OD_BASE = "https://api.opendota.com/api"

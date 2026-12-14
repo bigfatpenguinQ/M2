@@ -1427,7 +1427,7 @@
           <a href="#/meta?bucket=10%2B" class="hm-100k-pill is-crimson">难10+ ${DC.fmtNum(high10)}局</a>
           <span class="hm-100k-pill is-emerald">${DC.fmtNum(totalWins)}胜 / ${DC.fmtNum(totalLosses)}负 · 总胜率 ${clearRate.toFixed(1)}%</span>
           <span class="hm-100k-pill">最近入库 ${lastHarvestAt ? DC.timeAgo(lastHarvestAt) : '同步中…'}</span>
-          <span class="hm-100k-pill">每 4 小时自动抓取</span>
+          <span class="hm-100k-pill">每 30 分钟雷达 + 每小时扩库</span>
         </div>
       </div>
     `;
@@ -1668,7 +1668,7 @@
     const vpMaxDiff = Number((vp && vp.max_difficulty) ?? (bd && bd.max_difficulty) ?? (d1 && d1.max_difficulty) ?? 21);
 
     const kpiMatches = gs ? DC.fmtCompact(gs.total_matches) : '859.5万';
-    const kpiMatchesSub = gs ? `难1–难50+混合 · 通关率 ${Number(gs.clear_rate).toFixed(1)}%` : '难1–难50+混合';
+    const kpiMatchesSub = gs ? `全难度无上限混合 · 通关率 ${Number(gs.clear_rate).toFixed(1)}%` : '全难度无上限混合';
     const kpiVerified = `${DC.fmtNum(vpTotal)} 局`;
     const kpiVerifiedSub = `${DC.fmtNum(vpWins)}胜/${DC.fmtNum(vpLosses)}负 · 覆盖${vpDiffCount}个难度 · 最高难${vpMaxDiff}`;
     const kpiItems = d1 ? `${DC.fmtNum(d1.item_rows)} 条` : '12,911 条';
@@ -1834,7 +1834,7 @@
           <div class="hm-comm-text">
             <div class="hm-comm-title">
               <span>M2 冲层开黑社群 & 同层找队友</span>
-              <span class="patch-badge-new">难 1–难 50 同层直连</span>
+              <span class="patch-badge-new">全难度同层直连</span>
             </div>
             <p class="hm-comm-sub">告别难13/14排不到难16的尴尬！按目标层数实时发车、查 D1 实证通关层数，搭配 KOOK 13 个专属 4 人语音房秒组稳车。</p>
           </div>
@@ -2152,7 +2152,7 @@
       cliffHtml = `
         <line x1="${cp.cx.toFixed(1)}" y1="${pillY + pillH}" x2="${cp.cx.toFixed(1)}" y2="${padT + plotH}" stroke="rgba(255,92,112,0.72)" stroke-width="1.5" stroke-dasharray="4 3"/>
         <rect x="${pillX.toFixed(1)}" y="${pillY}" width="${pillW}" height="${pillH}" rx="12" fill="rgba(46,14,28,0.96)" stroke="rgba(255,92,112,0.8)" stroke-width="1.2"/>
-        <text x="${(pillX + pillW / 2).toFixed(1)}" y="${pillY + 16}" text-anchor="middle" fill="#ff94a2" font-size="11" font-weight="700">⚡ 12/10 开放难6–难50+ · 全难度混合通关率 ${prev.wr.toFixed(1)}% → ${cp.wr.toFixed(1)}%</text>
+        <text x="${(pillX + pillW / 2).toFixed(1)}" y="${pillY + 16}" text-anchor="middle" fill="#ff94a2" font-size="11" font-weight="700">⚡ 12/10 开放难6+ 无上限高难 · 全难度混合通关率 ${prev.wr.toFixed(1)}% → ${cp.wr.toFixed(1)}%</text>
       `;
     }
 
@@ -2615,7 +2615,7 @@
           <div>
             <div class="mt-scope-title">⚠️ 全服全难度混合大盘（近 7 日共 ${gs ? DC.fmtCompact(gs.total_matches) : '859.5万'} 局 · 含胜负双方）</div>
             <p class="mt-scope-note">
-              <strong>数据口径说明：</strong>本视图为 OpenDota 全服公开大盘（难1–难50+ 全难度混合，含胜负双方）。因 OpenDota 公开列表不含单局难度字段，无法按单难度拆分胜率；如需查看具体「难几」的通关英雄与出装，请点上方切换「难1–难3」「难4–难5」「难6–难9」「难10+」或单个难度。
+              <strong>数据口径说明：</strong>本视图为 OpenDota 全服公开大盘（无上限全难度混合，含胜负双方）。因 OpenDota 公开列表不含单局难度字段，无法按单难度拆分胜率；如需查看具体「难几」的通关英雄与出装，请点上方切换「难1–难3」「难4–难5」「难6–难9」「难10+」或单个难度。
             </p>
           </div>
           <button type="button" class="btn-gold btn-sm" data-pick-bucket="6-9">切回 难6–难9 精确分层 →</button>
@@ -2638,7 +2638,7 @@
           </div>
           <div class="mt-era-card is-post">
             <div class="flex-between">
-              <span class="tag-pill text-crimson">${DC.esc(postEra.label || '12/10+ · 开放难6–难50+ 全难度混合')}</span>
+              <span class="tag-pill text-crimson">${DC.esc(postEra.label || '12/10+ · 开放难6+ 无上限全难度混合')}</span>
               <span class="text-muted" style="font-size:11.5px">${(postEra.days || []).length} 天汇总</span>
             </div>
             <div class="mt-era-nums">
@@ -2655,12 +2655,12 @@
         <div class="flex-between" style="flex-wrap:wrap;gap:10px">
           <div>
             <h2 class="display-title" style="font-size:18px;color:var(--gold-bright)">近 7 日全服对局热度与全难度混合通关率走势</h2>
-            <p class="text-dim" style="margin:3px 0 0;font-size:12.5px">12 月 10 日开放难6–难50+ 后，全服日对局量飙升至 163 万/日，全难度混合通关率由 ~60% 断崖式下探至 ~32%</p>
+            <p class="text-dim" style="margin:3px 0 0;font-size:12.5px">12 月 10 日开放难6+ 无上限高难后，全服日对局量飙升至 163 万/日，全难度混合通关率由 ~60% 断崖式下探至 ~32%</p>
           </div>
           <div class="mt-legend" style="margin:0">
             <span><i class="mt-legend-dot" style="background:#c084fc"></i>日对局量</span>
             <span><i class="mt-legend-dot" style="background:#f7dc94"></i>12/10前（仅难1–难5）</span>
-            <span><i class="mt-legend-dot" style="background:#ff5c70"></i>12/10后（难1–难50+混合）</span>
+            <span><i class="mt-legend-dot" style="background:#ff5c70"></i>12/10后（全难度无上限混合）</span>
           </div>
         </div>
         <div class="mt-svg-wrap">
@@ -2674,7 +2674,7 @@
           <div>
             <div class="section-kicker">300,000+ MIXED WIN/LOSS HERO MATRIX · ALL DIFFICULTIES</div>
             <h2 class="section-title">全服全难度混合 · 31 英雄胜率梯度与核心出装</h2>
-            <p class="section-sub">样本口径：全难度混合胜负（含难1–难50+），综合梯度结合「混合胜率 72% + 对数出场率 28%」· 点击装备图标展开递归合成树</p>
+            <p class="section-sub">样本口径：全难度混合胜负（不设难度上限），综合梯度结合「混合胜率 72% + 对数出场率 28%」· 点击装备图标展开递归合成树</p>
           </div>
           <div class="mt-tier-summary" id="mt-tier-pills" style="margin:0">
             <button type="button" class="pill-tab${metaState.tierFilter === 'all' ? ' is-active' : ''}" data-tier="all">全部 ${allRanked.length}</button>
@@ -2951,7 +2951,7 @@
         <div>
           <div class="section-kicker">DIFFICULTY-CLASSIFIED META ENGINE · REPLAY-VERIFIED & GLOBAL TELEMETRY</div>
           <h1 class="section-title">分难度大数据与 31 英雄实战图谱</h1>
-          <p class="section-sub">严格按 Dota 2 官方录像难度（难1–难${maxDiff}）分层统计真实胜率、出场率、核心出装与 4 人阵容，绝不混入其他难度；同时保留 859.5 万局全服大盘走势</p>
+          <p class="section-sub">严格按 Dota 2 官方录像精确难度（不设上限 · 实时已收录至 难${maxDiff}）分层统计真实胜率、出场率、核心出装与 4 人阵容，绝不混入其他难度；同时保留 859.5 万局全服大盘走势</p>
         </div>
         <div class="flex-wrap">
           <span class="stat-chip text-emerald">🎬 录像实证 ${DC.fmtNum(verifiedTotal)} 局（${DC.fmtNum(verifiedWins)}胜/${DC.fmtNum(verifiedLosses)}负 · 最高难${maxDiff}）</span>

@@ -1043,7 +1043,7 @@
 
   const state = {
     subtab: 'rooms', // 'rooms' | 'cards' | 'community'
-    myDiff: savedDiff === 'all' ? 'all' : clamp(Number(savedDiff) || 16, 1, 50),
+    myDiff: savedDiff === 'all' ? 'all' : clamp(Number(savedDiff) || 16, 1, 999),
 
     // Rooms filter
     roomServer: 'all',
@@ -1065,7 +1065,7 @@
     rf: {
       host_name: savedProfile.nickname || '',
       steam_friend_id: savedProfile.steam_friend_id || '',
-      difficulty: savedDiff === 'all' ? 16 : clamp(Number(savedDiff) || 16, 1, 50),
+      difficulty: savedDiff === 'all' ? 16 : clamp(Number(savedDiff) || 16, 1, 999),
       diff_flex: 1,
       slots_filled: 1,
       server: savedProfile.server || SERVERS[0],
@@ -1100,7 +1100,7 @@
       saving: false,
       error: '',
       result: null,
-      chosenDiff: savedDiff === 'all' ? 16 : clamp(Number(savedDiff) || 16, 1, 50),
+      chosenDiff: savedDiff === 'all' ? 16 : clamp(Number(savedDiff) || 16, 1, 999),
       autoTrack: true,
       syncCard: true,
     },
@@ -1109,8 +1109,8 @@
     cf: {
       nickname: savedProfile.nickname || '',
       steam_friend_id: savedProfile.steam_friend_id || '',
-      current_diff: savedDiff === 'all' ? 14 : clamp(Number(savedDiff) || 14, 1, 50),
-      target_diff: savedDiff === 'all' ? 16 : clamp((Number(savedDiff) || 14) + 2, 1, 50),
+      current_diff: savedDiff === 'all' ? 14 : clamp(Number(savedDiff) || 14, 1, 999),
+      target_diff: savedDiff === 'all' ? 16 : clamp((Number(savedDiff) || 14) + 2, 1, 999),
       server: savedProfile.server || SERVERS[0],
       play_hours: savedProfile.play_hours || PLAY_HOUR_PRESETS[0],
       voice_tool: savedProfile.voice_tool || `KOOK ${KOOK_ID}`,
@@ -1137,7 +1137,7 @@
   }
 
   function setMyDiff(val) {
-    state.myDiff = val === 'all' ? 'all' : clamp(Number(val) || 16, 1, 50);
+    state.myDiff = val === 'all' ? 'all' : clamp(Number(val) || 16, 1, 999);
     writeLS(LS_MY_DIFF, state.myDiff);
     if (state.myDiff !== 'all') {
       state.rf.difficulty = state.myDiff;
@@ -1291,12 +1291,23 @@
   // --------------------------------------------------------------------------
   // Render Helpers
   // --------------------------------------------------------------------------
+  function getDynamicMaxDiff(selected) {
+    const liveMax = Number(
+      (DC.meta && DC.meta.verified_progress && DC.meta.verified_progress.max_difficulty) ||
+      (DC.meta && DC.meta.d1_counts && DC.meta.d1_counts.max_difficulty) ||
+      27
+    );
+    const selNum = selected !== 'all' ? (Number(selected) || 0) : 0;
+    return Math.max(50, liveMax + 20, selNum + 10);
+  }
+
   function renderDiffOptions(selected, includeAll = false) {
     const out = [];
+    const maxOpt = getDynamicMaxDiff(selected);
     if (includeAll) {
-      out.push(`<option value="all"${selected === 'all' ? ' selected' : ''}>全部层数 (难 1–难 50)</option>`);
+      out.push(`<option value="all"${selected === 'all' ? ' selected' : ''}>全部层数 (不设上限 · 动态至 难 ${maxOpt})</option>`);
     }
-    for (let d = 1; d <= 50; d++) {
+    for (let d = 1; d <= maxOpt; d++) {
       out.push(`<option value="${d}"${Number(selected) === d ? ' selected' : ''}>难 ${d}</option>`);
     }
     return out.join('');
@@ -1320,7 +1331,7 @@
 
   function renderRoomCard(r, isExact = false) {
     const id = String(r.id);
-    const diff = clamp(Number(r.difficulty || 1), 1, 50);
+    const diff = clamp(Number(r.difficulty || 1), 1, 999);
     const flex = Number(r.diff_flex || 0);
     const filled = clamp(Number(r.slots_filled || 1), 1, 4);
     const total = clamp(Number(r.slots_total || 4), 2, 4);
@@ -1398,8 +1409,8 @@
 
   function renderPlayerCard(c) {
     const id = String(c.id);
-    const curD = clamp(Number(c.current_diff || 1), 1, 50);
-    const tgtD = clamp(Number(c.target_diff || curD), 1, 50);
+    const curD = clamp(Number(c.current_diff || 1), 1, 999);
+    const tgtD = clamp(Number(c.target_diff || curD), 1, 999);
     const fid = String(c.steam_friend_id || '').trim();
     const verifiedMax = Number(c.verified_max_diff || 0);
     const latestDiff = Number(c.latest_diff || 0);
@@ -1692,7 +1703,7 @@
           </div>
           ${nearRooms.length
             ? `<div class="lfg-cards-grid">${nearRooms.map((r) => renderRoomCard(r, false)).join('')}</div>`
-            : `<div class="empty-state" style="padding:18px">当前暂无临近 难 ${Math.max(1, myDiffNum - 2)}–难 ${Math.min(50, myDiffNum + 2)} 的跨层互带车队。</div>`}
+            : `<div class="empty-state" style="padding:18px">当前暂无临近 难 ${Math.max(1, myDiffNum - 2)}–难 ${Math.min(999, myDiffNum + 2)} 的跨层互带车队。</div>`}
         </section>
 
         <!-- Zone 3: Other Active Rooms -->
@@ -1956,7 +1967,7 @@
       const latestDiff = Number(d1.latest_diff || 0);
       const latestWin = Boolean(d1.latest_win);
       const detectedDiff = Number(res.detected_diff || 0);
-      const activeDiff = clamp(Number(sm.chosenDiff || detectedDiff || 16), 1, 50);
+      const activeDiff = clamp(Number(sm.chosenDiff || detectedDiff || 16), 1, 999);
       const heroes = parseHeroSlugs(res.top_heroes || []);
       const isWatched = Boolean(res.watched && res.watched.auto_track);
       const hasWatchToken = Boolean(state.watchTokens[fid]);
@@ -2089,7 +2100,7 @@
     }
     if (params && params.diff) {
       const d = parseInt(params.diff, 10);
-      if (d >= 1 && d <= 50) {
+      if (d >= 1 && d <= 999) {
         setMyDiff(d);
       }
     }
@@ -2105,7 +2116,7 @@
 
     const hotFloors = Object.entries(state.countsByDiff || {})
       .map(([d, cnt]) => ({ diff: Number(d), count: Number(cnt || 0) }))
-      .filter((x) => x.diff >= 1 && x.diff <= 50 && x.count > 0)
+      .filter((x) => x.diff >= 1 && x.diff <= 999 && x.count > 0)
       .sort((a, b) => b.count - a.count || b.diff - a.diff)
       .slice(0, 8);
 
@@ -2118,7 +2129,7 @@
               <span class="lfg-live-dot" aria-hidden="true"></span>
               <span>SAME-FLOOR SQUAD HALL · CLOUDFLARE D1 LIVE</span>
             </div>
-            <h1 class="lfg-title">⚡ 同层冲层开黑大厅 · 难 1–难 50 精准找队友</h1>
+            <h1 class="lfg-title">⚡ 同层冲层开黑大厅 · 全难度不设上限精准找队友</h1>
             <p class="lfg-sub">彻底告别「难 13/14 排不到难 16、难 16 找不到同层」的野排痛点！实时发车自动核验 D1 通关实绩 + 7 天固排通讯录 + M2 KOOK 13 个语音房。</p>
           </div>
 
@@ -2193,7 +2204,7 @@
     const g = (id) => container.querySelector(id);
     if (g('#rf-name')) state.rf.host_name = g('#rf-name').value;
     if (g('#rf-fid')) state.rf.steam_friend_id = g('#rf-fid').value;
-    if (g('#rf-diff')) state.rf.difficulty = clamp(parseInt(g('#rf-diff').value, 10) || 16, 1, 50);
+    if (g('#rf-diff')) state.rf.difficulty = clamp(parseInt(g('#rf-diff').value, 10) || 16, 1, 999);
     if (g('#rf-flex')) state.rf.diff_flex = clamp(parseInt(g('#rf-flex').value, 10) || 0, 0, 10);
     if (g('#rf-slots')) state.rf.slots_filled = clamp(parseInt(g('#rf-slots').value, 10) || 1, 1, 3);
     if (g('#rf-server')) state.rf.server = g('#rf-server').value;
@@ -2207,8 +2218,8 @@
     const g = (id) => container.querySelector(id);
     if (g('#cf-name')) state.cf.nickname = g('#cf-name').value;
     if (g('#cf-fid')) state.cf.steam_friend_id = g('#cf-fid').value;
-    if (g('#cf-cur')) state.cf.current_diff = clamp(parseInt(g('#cf-cur').value, 10) || 14, 1, 50);
-    if (g('#cf-tgt')) state.cf.target_diff = clamp(parseInt(g('#cf-tgt').value, 10) || 16, 1, 50);
+    if (g('#cf-cur')) state.cf.current_diff = clamp(parseInt(g('#cf-cur').value, 10) || 14, 1, 999);
+    if (g('#cf-tgt')) state.cf.target_diff = clamp(parseInt(g('#cf-tgt').value, 10) || 16, 1, 999);
     if (g('#cf-server')) state.cf.server = g('#cf-server').value;
     if (g('#cf-hours')) state.cf.play_hours = g('#cf-hours').value;
     if (g('#cf-voice')) state.cf.voice_tool = g('#cf-voice').value;
@@ -2239,7 +2250,7 @@
       const payload = {
         host_name: hostName,
         steam_friend_id: fid,
-        difficulty: clamp(Number(rf.difficulty) || 16, 1, 50),
+        difficulty: clamp(Number(rf.difficulty) || 16, 1, 999),
         diff_flex: clamp(Number(rf.diff_flex) || 0, 0, 10),
         server: rf.server || SERVERS[0],
         boss_target: rf.boss_target || BOSS_TARGETS[0],
@@ -2303,8 +2314,8 @@
       const payload = {
         nickname,
         steam_friend_id: fid,
-        current_diff: clamp(Number(cf.current_diff) || 14, 1, 50),
-        target_diff: clamp(Number(cf.target_diff) || 16, 1, 50),
+        current_diff: clamp(Number(cf.current_diff) || 14, 1, 999),
+        target_diff: clamp(Number(cf.target_diff) || 16, 1, 999),
         server: cf.server || SERVERS[0],
         play_hours: cf.play_hours.trim() || PLAY_HOUR_PRESETS[0],
         voice_tool: cf.voice_tool.trim(),
@@ -2415,7 +2426,7 @@
       }
 
       const detected = Number(res.detected_diff || 0);
-      const effDiff = detected >= 1 ? clamp(detected, 1, 50) : clamp(Number(state.smart.chosenDiff) || 16, 1, 50);
+      const effDiff = detected >= 1 ? clamp(detected, 1, 999) : clamp(Number(state.smart.chosenDiff) || 16, 1, 999);
       state.smart.chosenDiff = effDiff;
       state.smart.autoTrack = true;
       state.smart.syncCard = true;
@@ -2435,7 +2446,7 @@
       }
       state.rf.difficulty = effDiff;
       state.cf.current_diff = effDiff;
-      state.cf.target_diff = Math.min(50, effDiff + 1);
+      state.cf.target_diff = Math.min(999, effDiff + 1);
       if (topHeroes.length) {
         state.rf.heroes = topHeroes.slice(0, 3);
         state.cf.heroes = topHeroes.slice(0, 4);
@@ -2469,10 +2480,10 @@
     }
     const diffSel = container && container.querySelector('#lfg-smart-diff');
     if (diffSel) {
-      state.smart.chosenDiff = clamp(parseInt(diffSel.value, 10) || 16, 1, 50);
+      state.smart.chosenDiff = clamp(parseInt(diffSel.value, 10) || 16, 1, 999);
     }
     const fid = String(res.steam_friend_id);
-    const chosenDiff = clamp(Number(state.smart.chosenDiff) || 16, 1, 50);
+    const chosenDiff = clamp(Number(state.smart.chosenDiff) || 16, 1, 999);
     const existingToken = state.watchTokens[fid] || state.cardTokens[`fid:${fid}`] || '';
 
     state.smart.saving = true;
@@ -2483,7 +2494,7 @@
         nickname: res.nickname || state.cf.nickname || state.rf.host_name || `玩家 ${fid.slice(-4)}`,
         avatar: res.avatar || '',
         manual_diff: chosenDiff,
-        target_diff: Math.min(50, chosenDiff + 1),
+        target_diff: Math.min(999, chosenDiff + 1),
         top_heroes: parseHeroSlugs(res.top_heroes || state.cf.heroes || []),
         server: state.cf.server || SERVERS[0],
         play_hours: state.cf.play_hours || PLAY_HOUR_PRESETS[0],
@@ -2569,12 +2580,12 @@
     const smartDiffSel = container.querySelector('#lfg-smart-diff');
     if (smartDiffSel) {
       smartDiffSel.addEventListener('change', () => {
-        const d = clamp(parseInt(smartDiffSel.value, 10) || 16, 1, 50);
+        const d = clamp(parseInt(smartDiffSel.value, 10) || 16, 1, 999);
         state.smart.chosenDiff = d;
         setMyDiff(d);
         state.rf.difficulty = d;
         state.cf.current_diff = d;
-        state.cf.target_diff = Math.min(50, d + 1);
+        state.cf.target_diff = Math.min(999, d + 1);
         rerender();
         // Silently persist the manually chosen floor for this legit Steam ID
         const res = state.smart.result;
@@ -2586,7 +2597,7 @@
             nickname: res.nickname || state.cf.nickname || '',
             avatar: res.avatar || '',
             manual_diff: d,
-            target_diff: Math.min(50, d + 1),
+            target_diff: Math.min(999, d + 1),
             top_heroes: parseHeroSlugs(res.top_heroes || []),
             auto_track: true,
             discoverable: true,
@@ -2709,7 +2720,7 @@
       // Open room form pre-filled for floor X
       const openRoomFor = target.closest('[data-lfg-open-room-for]');
       if (openRoomFor) {
-        const d = clamp(parseInt(openRoomFor.getAttribute('data-lfg-open-room-for'), 10) || 16, 1, 50);
+        const d = clamp(parseInt(openRoomFor.getAttribute('data-lfg-open-room-for'), 10) || 16, 1, 999);
         state.rf.difficulty = d;
         state.showRoomForm = true;
         rerender();
@@ -2719,7 +2730,7 @@
       // Jump to cards filtered around floor X
       const gotoCardsFor = target.closest('[data-lfg-goto-cards-for]');
       if (gotoCardsFor) {
-        const d = clamp(parseInt(gotoCardsFor.getAttribute('data-lfg-goto-cards-for'), 10) || 16, 1, 50);
+        const d = clamp(parseInt(gotoCardsFor.getAttribute('data-lfg-goto-cards-for'), 10) || 16, 1, 999);
         setMyDiff(d);
         state.cardRange = 'around';
         state.subtab = 'cards';
