@@ -1355,10 +1355,28 @@
       });
 
       DC._renderActiveView();
+      DC._pingAnalytics(parsed.route);
 
       if (!opts.noScroll) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
+    },
+
+    _pingAnalytics(route) {
+      try {
+        const key = `${route}:${DC.state.lang || 'zh'}`;
+        const now = Date.now();
+        if (DC._lastPingKey === key && now - (DC._lastPingTs || 0) < 15000) return;
+        DC._lastPingKey = key;
+        DC._lastPingTs = now;
+        const payload = JSON.stringify({ route: route || 'home', lang: DC.state.lang || 'zh' });
+        const url = `${DC.API_BASE}/api/ping`;
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
+        } else {
+          fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(() => {});
+        }
+      } catch {}
     },
 
     _renderActiveView() {
