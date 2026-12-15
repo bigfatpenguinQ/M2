@@ -1376,8 +1376,26 @@ def main():
     except Exception as e:
         print(f"  [Warn] LFG watchlist fetch skipped: {e}", flush=True)
     if lfg_watched_seeds:
-        seen_aids = {int(s.get("account_id") or 0) for s in lfg_watched_seeds if int(s.get("account_id") or 0) > 0}
-        seeds = list(lfg_watched_seeds) + [s for s in seeds if int(s.get("account_id") or 0) not in seen_aids]
+        # Merge LFG/watched climbers WITHOUT overwriting VIP max_difficulty or priority!
+        seed_by_aid = {}
+        for s in seeds:
+            aid = int(s.get("account_id") or 0)
+            if aid > 0:
+                seed_by_aid[aid] = dict(s)
+        for ws in lfg_watched_seeds:
+            aid = int(ws.get("account_id") or 0)
+            if aid <= 0:
+                continue
+            if aid in seed_by_aid:
+                cur = seed_by_aid[aid]
+                cur["max_difficulty"] = max(int(cur.get("max_difficulty") or 0), int(ws.get("max_difficulty") or 0))
+                cur["priority"] = max(int(cur.get("priority") or 0), int(ws.get("priority") or 0))
+                cur["watched"] = True
+            else:
+                entry = dict(ws)
+                entry["watched"] = True
+                seed_by_aid[aid] = entry
+        seeds = list(seed_by_aid.values())
     before_diff_counts = Counter(int(r.get("difficulty") or 0) for r in existing_verified.values())
     before_8plus = sum(v for k, v in before_diff_counts.items() if k >= 8)
     print(
@@ -1897,7 +1915,12 @@ def main():
         now_req = int(time.time())
         prioritized_unparsed = sorted(
             unparsed_high_queue,
-            key=lambda item: (1 if item[1] >= now_req - 86400 else 0, item[1] // 3600, item[0], item[1]),
+            key=lambda item: (
+                1 if (item[0] >= 20 and item[1] >= now_req - 48 * 3600) else 0,
+                1 if item[1] >= now_req - 86400 else 0,
+                item[0],
+                item[1],
+            ),
             reverse=True,
         )
         for _, _, mid in prioritized_unparsed:
@@ -1951,6 +1974,9 @@ def main():
 
         # Also refresh Global 7-day Explorer snapshots on clean IP (skip in fast 30-min radar mode)
         if not args.no_global_refresh and args.mode != "radar" and od.rem_day > args.min_day_reserve + 45:
+            if od.rem_min <= 8:
+                print(f"  [Explorer] Waiting 62s for OpenDota minute quota reset (rem_min={od.rem_min})...", flush=True)
+                time.sleep(62)
             refresh_global_explorer_snapshots(od, worker)
 
 
@@ -1963,17 +1989,27 @@ def refresh_global_explorer_snapshots(od, worker):
 
     def run_sql(sql, label):
         q_url = "https://api.opendota.com/api/explorer?sql=" + urllib.parse.quote(sql)
-        req = urllib.request.Request(q_url, headers={"User-Agent": "dota2midway-snowball/2.1"})
-        try:
-            with urllib.request.urlopen(req, timeout=25) as r:
-                data = json.loads(r.read().decode("utf-8"))
-                if data.get("err"):
-                    print(f"  [Explorer {label} SQL err] {data.get('err')}", flush=True)
-                    return []
-                return data.get("rows") or []
-        except Exception as e:
-            print(f"  [Explorer {label} err] {e}", flush=True)
-            return []
+        for attempt in range(3):
+            req = urllib.request.Request(q_url, headers={"User-Agent": "dota2midway-snowball/2.2"})
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    data = json.loads(r.read().decode("utf-8"))
+                    if data.get("err"):
+                        print(f"  [Explorer {label} SQL err] {data.get('err')}", flush=True)
+                        return []
+                    return data.get("rows") or []
+            except urllib.error.HTTPError as e:
+                if e.code == 429 and attempt < 2:
+                    wait_s = 35 if attempt == 0 else 65
+                    print(f"  [Explorer {label} 429] Cooling down {wait_s}s before retry {attempt + 1}/2...", flush=True)
+                    time.sleep(wait_s)
+                    continue
+                print(f"  [Explorer {label} err] {e}", flush=True)
+                return []
+            except Exception as e:
+                print(f"  [Explorer {label} err] {e}", flush=True)
+                return []
+        return []
 
     # 1. Daily trend + 7d global summary
     daily_rows = run_sql(
