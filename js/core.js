@@ -1163,17 +1163,14 @@
         return cacheHit.data;
       }
 
-      // 3-tier resilient base order:
-      // 1) Our 120s Cloudflare Edge-cached /api/od proxy (50ms repeat hits, saves OpenDota quota!)
-      // 2) EdgeOne /opendota proxy (prod)
-      // 3) Direct api.opendota.com (user's own browser IP as final 429/outage fallback)
+      // 2-tier resilient base order (with 429/5xx automatic failover + 45s in-memory cache):
+      // 1) EdgeOne /opendota proxy (fast ~0.5s in China, clean non-CF IP)
+      // 2) Direct api.opendota.com (each player's own IP has independent 3,000/day quota!)
       const bases = path.startsWith('http')
         ? ['']
-        : [
-            `${DC.API_BASE}/api/od`,
-            ...(IS_EDGEONE_PROD ? ['/opendota'] : []),
-            DC.OPENDOTA_FALLBACK,
-          ];
+        : IS_EDGEONE_PROD
+          ? ['/opendota', DC.OPENDOTA_FALLBACK]
+          : [DC.OPENDOTA_FALLBACK];
 
       let lastErr = null;
       for (let i = 0; i < bases.length; i += 1) {
