@@ -1146,6 +1146,7 @@
       if (/sync-status|analyze-status|force=1|refresh=1|\/api\/analytics/.test(normPath)) return 0;
       if (/^\/api\/match\/\d+\/build/.test(normPath)) return 600000; // 10 min (completed .dem build is immutable)
       if (/^\/api\/updates\b|^\/api\/meta\b|^\/api\/lfg\/detect\b/.test(normPath)) return 180000; // 3 min
+      if (/^\/api\/sponsors\b/.test(normPath)) return 120000; // 2 min
       if (/^\/api\/runs\b/.test(normPath)) return 75000; // 75s
       if (/^\/api\/lfg\b/.test(normPath)) return 45000; // 45s
       if (/^\/api\/player\/\d+\/runs\b/.test(normPath)) return 30000; // 30s
@@ -1983,6 +1984,149 @@
       modal.setAttribute('aria-hidden', 'false');
     },
 
+    // ------------------------------------------------------------------------
+    // Sponsor Badges, 100K Builders Wall & WeChat Support Modal
+    // ------------------------------------------------------------------------
+    SPONSOR_TIERS: {
+      founder: {
+        tier: 'founder',
+        icon: '👑',
+        label: '站长 · 数据站创始人',
+        shortLabel: '站长',
+        cls: 'is-founder',
+        hasGoldFrame: true,
+        accent: '#fde68a',
+      },
+      patron: {
+        tier: 'patron',
+        icon: '👑',
+        label: '迷乱领主',
+        shortLabel: '迷乱领主',
+        cls: 'is-patron',
+        hasGoldFrame: true,
+        accent: '#fca5a5',
+      },
+      builder: {
+        tier: 'builder',
+        icon: '🏅',
+        label: '100K 共建者',
+        shortLabel: '100K 共建者',
+        cls: 'is-builder',
+        hasGoldFrame: true,
+        accent: '#f3d98b',
+      },
+      supporter: {
+        tier: 'supporter',
+        icon: '☕',
+        label: '奶茶赞助者',
+        shortLabel: '奶茶赞助者',
+        cls: 'is-supporter',
+        hasGoldFrame: false,
+        accent: '#6ee7b7',
+      },
+    },
+    sponsorsList: [],
+    sponsorsById: {},
+    sponsorsLoaded: false,
+
+    getSponsor(aid) {
+      if (aid === null || aid === undefined || aid === '') return null;
+      const key = String(aid).replace(/\D/g, '');
+      if (!key) return null;
+      return DC.sponsorsById[key] || null;
+    },
+
+    getSponsorTierMeta(tier) {
+      return DC.SPONSOR_TIERS[String(tier || '').toLowerCase()] || DC.SPONSOR_TIERS.supporter;
+    },
+
+    renderSponsorBadge(aid, opts = {}) {
+      const sp = typeof aid === 'object' && aid ? aid : DC.getSponsor(aid);
+      if (!sp) return '';
+      const meta = DC.getSponsorTierMeta(sp.tier);
+      const custom = String(sp.custom_title || '').trim();
+      let text = `${meta.icon} ${meta.label}`;
+      if (sp.tier === 'founder' && custom) {
+        text = `${meta.icon} 站长 · ${custom}`;
+      } else if (sp.tier === 'patron' && custom) {
+        text = `${meta.icon} ${meta.label} · ${custom}`;
+      } else if (opts.compact) {
+        text = `${meta.icon} ${meta.shortLabel}`;
+      }
+      const titleTip = `${text} · 感谢支持 dota2midway.site 100K 数据站`;
+      return `<span class="sponsor-badge ${meta.cls}${opts.compact ? ' is-compact' : ''}" title="${DC.esc(titleTip)}">${DC.esc(text)}</span>`;
+    },
+
+    async loadSponsors(force = false) {
+      if (force) DC.invalidateApiCache('/api/sponsors');
+      try {
+        const res = await DC.apiGet('/api/sponsors', 8000);
+        if (res && res.ok) {
+          DC.sponsorsList = Array.isArray(res.sponsors) ? res.sponsors : [];
+          DC.sponsorsById = {};
+          DC.sponsorsList.forEach((s) => {
+            if (s && s.account_id) DC.sponsorsById[String(s.account_id)] = s;
+          });
+          DC.sponsorsLoaded = true;
+          DC.renderSponsorWall();
+          window.dispatchEvent(new CustomEvent('dc:sponsors-ready', { detail: DC.sponsorsList }));
+        }
+      } catch (err) {
+        console.warn('[DC] /api/sponsors unavailable:', err && err.message);
+      }
+      return DC.sponsorsList;
+    },
+
+    renderSponsorWall() {
+      const box = document.getElementById('sponsor-wall-list');
+      if (!box) return;
+      const list = Array.isArray(DC.sponsorsList) ? DC.sponsorsList : [];
+      const countEl = document.getElementById('sponsor-wall-count');
+      if (countEl) {
+        countEl.textContent = list.length
+          ? `已点亮 ${list.length} 位共建者 · 点击任意铭牌直达战绩页`
+          : '实时同步自 Cloudflare D1 · 成为首位共建者';
+      }
+      if (!list.length) {
+        box.innerHTML = `<div class="text-dim" style="font-size:12.5px">共建鸣谢墙席位虚位以待，欢迎扫码支持点亮你的专属金色铭牌！</div>`;
+        return;
+      }
+      box.innerHTML = list.map((s) => {
+        const meta = DC.getSponsorTierMeta(s.tier);
+        const custom = String(s.custom_title || '').trim();
+        const sub = custom || meta.label;
+        return `
+          <a href="#/player/${DC.esc(s.account_id)}" class="sponsor-wall-pill ${meta.cls}" data-modal-close title="查看 ${DC.esc(s.display_name)} 的迷乱奇境战绩主页">
+            <span class="sponsor-wall-ico" aria-hidden="true">${meta.icon}</span>
+            <span class="sponsor-wall-info">
+              <strong class="sponsor-wall-name">${DC.esc(s.display_name || `Player #${s.account_id}`)}</strong>
+              <span class="sponsor-wall-sub">${DC.esc(sub)} · #${DC.esc(s.account_id)}</span>
+            </span>
+          </a>
+        `;
+      }).join('');
+      if (window.DC_I18N && typeof window.DC_I18N.apply === 'function') {
+        window.DC_I18N.apply(box);
+      }
+    },
+
+    openSponsorModal() {
+      const modal = document.getElementById('sponsor-modal');
+      if (!modal) return;
+      DC.closeModals('sponsor-modal');
+      DC.closeMobileDrawer();
+      DC.hideTooltip();
+      const bust = Math.floor(Date.now() / 60000);
+      modal.querySelectorAll('img.sponsor-qr-img').forEach((img) => {
+        const base = (img.getAttribute('src') || '').split('?')[0];
+        if (base) img.setAttribute('src', `${base}?t=${bust}`);
+      });
+      DC.renderSponsorWall();
+      DC.loadSponsors(false);
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    },
+
     async copyText(text) {
       const str = String(text || '').trim();
       if (!str) return false;
@@ -2390,6 +2534,18 @@
           return;
         }
 
+        const sponsorTrigger = e.target.closest('[data-open-sponsor]');
+        if (sponsorTrigger) {
+          e.preventDefault();
+          DC.openSponsorModal();
+          return;
+        }
+
+        const modalCloseEl = e.target.closest('[data-modal-close]');
+        if (modalCloseEl && modalCloseEl.tagName === 'A') {
+          DC.closeModals();
+        }
+
         const copySteamTrigger = e.target.closest('[data-copy-steam]');
         if (copySteamTrigger) {
           e.preventDefault();
@@ -2479,7 +2635,9 @@
           window.dispatchEvent(new CustomEvent('dc:updates-ready', { detail: null }));
         });
 
-      await Promise.allSettled([metaPromise, updatesPromise]);
+      const sponsorsPromise = DC.loadSponsors(false);
+
+      await Promise.allSettled([metaPromise, updatesPromise, sponsorsPromise]);
     },
 
     async boot() {

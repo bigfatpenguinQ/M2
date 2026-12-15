@@ -3396,6 +3396,7 @@
             <div>
               <div class="flex-wrap" style="gap:8px">
                 <h2 class="display-title text-gold-bright" style="font-size:22px">${DC.esc(pName)}</h2>
+                ${DC.renderSponsorBadge(plState.accountId)}
                 <span class="tag-pill text-gold tabular">ID #${DC.esc(plState.accountId)}</span>
                 ${rankTier ? `<span class="tag-pill text-cyan">${DC.esc(formatRankTier(rankTier))}</span>` : ''}
                 ${st.maxVerifiedDiff > 0 ? `<span class="lb-diff-gold" title="Cloudflare D1 录像精校实证最高通关难度">🏆 最高已定级通关：难 ${st.maxVerifiedDiff}${st.maxDiffRun && st.maxDiffRun.diffVerified ? ' ✓' : ''}</span>` : ''}
@@ -3780,37 +3781,105 @@
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
+    if (!DC.sponsorsLoaded) {
+      await DC.loadSponsors(false);
+    }
+    const sponsor = DC.getSponsor(plState.accountId);
+    const spMeta = sponsor ? DC.getSponsorTierMeta(sponsor.tier) : null;
+    const hasGoldFrame = Boolean(spMeta && spMeta.hasGoldFrame);
+
     // 1. Dark Carnival Velvet-Gold Background
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    bgGrad.addColorStop(0, '#130b22');
-    bgGrad.addColorStop(0.5, '#1d1130');
-    bgGrad.addColorStop(1, '#0c0716');
+    if (hasGoldFrame) {
+      bgGrad.addColorStop(0, '#180d26');
+      bgGrad.addColorStop(0.5, '#241435');
+      bgGrad.addColorStop(1, '#100818');
+    } else {
+      bgGrad.addColorStop(0, '#130b22');
+      bgGrad.addColorStop(0.5, '#1d1130');
+      bgGrad.addColorStop(1, '#0c0716');
+    }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    const glow1 = ctx.createRadialGradient(210, 95, 10, 210, 95, 420);
-    glow1.addColorStop(0, 'rgba(229, 193, 107, 0.22)');
+    const glow1 = ctx.createRadialGradient(210, 95, 10, 210, 95, hasGoldFrame ? 520 : 420);
+    glow1.addColorStop(0, hasGoldFrame ? 'rgba(251, 191, 36, 0.30)' : 'rgba(229, 193, 107, 0.22)');
     glow1.addColorStop(1, 'rgba(229, 193, 107, 0)');
     ctx.fillStyle = glow1;
     ctx.fillRect(0, 0, W, H);
 
-    const glow2 = ctx.createRadialGradient(990, 520, 10, 990, 520, 380);
-    glow2.addColorStop(0, 'rgba(16, 185, 129, 0.16)');
+    const glow2 = ctx.createRadialGradient(990, 520, 10, 990, 520, hasGoldFrame ? 440 : 380);
+    glow2.addColorStop(0, hasGoldFrame ? 'rgba(245, 158, 11, 0.22)' : 'rgba(16, 185, 129, 0.16)');
     glow2.addColorStop(1, 'rgba(16, 185, 129, 0)');
     ctx.fillStyle = glow2;
     ctx.fillRect(0, 0, W, H);
 
+    if (hasGoldFrame) {
+      // Subtle diagonal luxury golden shimmer sheen
+      const sheen = ctx.createLinearGradient(0, 0, W, H);
+      sheen.addColorStop(0, 'rgba(254, 243, 199, 0.06)');
+      sheen.addColorStop(0.35, 'rgba(254, 243, 199, 0)');
+      sheen.addColorStop(0.52, 'rgba(253, 230, 138, 0.09)');
+      sheen.addColorStop(0.68, 'rgba(254, 243, 199, 0)');
+      sheen.addColorStop(1, 'rgba(217, 119, 6, 0.08)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, W, H);
+    }
+
     // Subtle carnival top stripes
     for (let sx = 0; sx < W; sx += 40) {
-      ctx.fillStyle = (sx / 40) % 2 === 0 ? 'rgba(185, 28, 60, 0.72)' : 'rgba(229, 193, 107, 0.65)';
+      ctx.fillStyle = hasGoldFrame
+        ? ((sx / 40) % 2 === 0 ? 'rgba(245, 158, 11, 0.88)' : 'rgba(185, 28, 60, 0.82)')
+        : ((sx / 40) % 2 === 0 ? 'rgba(185, 28, 60, 0.72)' : 'rgba(229, 193, 107, 0.65)');
       ctx.fillRect(sx, 0, 40, 6);
     }
 
-    // Outer gold frame
-    drawRoundRect(ctx, 20, 22, W - 40, H - 44, 18);
-    ctx.strokeStyle = 'rgba(229, 193, 107, 0.45)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    // Outer frame (Luxury Golden Shimmer Double Frame for 100K Builders / Patrons / Founder)
+    if (hasGoldFrame) {
+      ctx.save();
+      const frameGrad = ctx.createLinearGradient(20, 22, W - 20, H - 22);
+      frameGrad.addColorStop(0, '#fffbeb');
+      frameGrad.addColorStop(0.22, '#f59e0b');
+      frameGrad.addColorStop(0.5, '#fde68a');
+      frameGrad.addColorStop(0.78, '#b45309');
+      frameGrad.addColorStop(1, '#fef3c7');
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.45)';
+      ctx.shadowBlur = 18;
+      drawRoundRect(ctx, 18, 20, W - 36, H - 40, 20);
+      ctx.strokeStyle = frameGrad;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Inner filigree hairline
+      drawRoundRect(ctx, 27, 29, W - 54, H - 58, 14);
+      ctx.strokeStyle = 'rgba(253, 230, 138, 0.34)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // 4 Luxury corner gold diamonds
+      const drawDiamond = (cx, cy, r) => {
+        ctx.save();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r);
+        ctx.lineTo(cx + r, cy);
+        ctx.lineTo(cx, cy + r);
+        ctx.lineTo(cx - r, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+      drawDiamond(36, 38, 5.5);
+      drawDiamond(W - 36, 38, 5.5);
+      drawDiamond(36, H - 38, 5.5);
+      drawDiamond(W - 36, H - 38, 5.5);
+    } else {
+      drawRoundRect(ctx, 20, 22, W - 40, H - 44, 18);
+      ctx.strokeStyle = 'rgba(229, 193, 107, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
     // 2. Top Brand Kicker
     ctx.fillStyle = '#e5c16b';
@@ -3837,14 +3906,65 @@
       ctx.fillRect(avX, avY, avSize, avSize);
     }
     ctx.restore();
+    ctx.save();
+    if (hasGoldFrame) {
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.65)';
+      ctx.shadowBlur = 14;
+    }
     drawRoundRect(ctx, avX, avY, avSize, avSize, 16);
-    ctx.strokeStyle = '#f3d98b';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = hasGoldFrame ? '#fde68a' : '#f3d98b';
+    ctx.lineWidth = hasGoldFrame ? 3.2 : 2.5;
     ctx.stroke();
+    ctx.restore();
 
+    const pNameText = pName.slice(0, 18);
     ctx.fillStyle = '#fff8e1';
     ctx.font = '800 36px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(pName.slice(0, 18), 168, 130);
+    ctx.fillText(pNameText, 168, 130);
+    const nameW = ctx.measureText(pNameText).width;
+
+    // Render Sponsor Badge Pill on PNG card if player is a Sponsor / Founder
+    if (sponsor && spMeta) {
+      const custom = String(sponsor.custom_title || '').trim();
+      let badgeTxt = `${spMeta.icon} ${spMeta.label}`;
+      if (sponsor.tier === 'founder' && custom) badgeTxt = `${spMeta.icon} 站长 · ${custom}`;
+      else if (sponsor.tier === 'patron' && custom) badgeTxt = `${spMeta.icon} ${spMeta.label} · ${custom}`;
+      ctx.font = '800 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const pillPadX = 13;
+      const pillW = Math.min(340, ctx.measureText(badgeTxt).width + pillPadX * 2);
+      const pillH = 29;
+      const maxRight = W - 52 - 340 - 16; // left of Top-Right Trophy Badge
+      const inlineX = 168 + nameW + 14;
+      const fitsInline = inlineX + pillW <= maxRight;
+      const pillX = fitsInline ? inlineX : 168;
+      const pillY = fitsInline ? 104 : 172;
+
+      ctx.save();
+      const pGrad = ctx.createLinearGradient(pillX, pillY, pillX + pillW, pillY + pillH);
+      if (sponsor.tier === 'founder') {
+        pGrad.addColorStop(0, 'rgba(217, 119, 6, 0.52)');
+        pGrad.addColorStop(1, 'rgba(185, 28, 60, 0.48)');
+      } else if (sponsor.tier === 'patron') {
+        pGrad.addColorStop(0, 'rgba(190, 18, 60, 0.56)');
+        pGrad.addColorStop(1, 'rgba(217, 119, 6, 0.42)');
+      } else if (sponsor.tier === 'builder') {
+        pGrad.addColorStop(0, 'rgba(229, 193, 107, 0.36)');
+        pGrad.addColorStop(1, 'rgba(180, 120, 28, 0.28)');
+      } else {
+        pGrad.addColorStop(0, 'rgba(16, 185, 129, 0.34)');
+        pGrad.addColorStop(1, 'rgba(6, 95, 70, 0.28)');
+      }
+      drawRoundRect(ctx, pillX, pillY, pillW, pillH, 14.5);
+      ctx.fillStyle = pGrad;
+      ctx.fill();
+      ctx.strokeStyle = spMeta.accent || '#fde68a';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = sponsor.tier === 'supporter' ? '#a7f3d0' : '#fffbeb';
+      ctx.fillText(badgeTxt, pillX + pillPadX, pillY + 20);
+      ctx.restore();
+    }
 
     ctx.fillStyle = '#b9accf';
     ctx.font = '600 18px ui-monospace, SFMono-Regular, "PingFang SC", sans-serif';
@@ -4069,8 +4189,15 @@
           <img src="${dataUrl}" alt="${DC.esc(pName)} 迷乱奇境战绩名片" style="display:block;width:100%;height:auto">
         </div>
         <div class="flex-between" style="margin-top:14px;gap:10px;flex-wrap:wrap">
-          <span class="text-muted" style="font-size:12px">已自动附带你的好友码、最高实证通关、招牌 3 英雄与双微信群码（综合群 + 高难冲层群）</span>
+          <span class="text-muted" style="font-size:12px">
+            ${hasGoldFrame
+              ? `${DC.renderSponsorBadge(sponsor, { compact: true })} <span style="margin-left:6px">暗金流光专属名片框已点亮</span>`
+              : sponsor
+                ? `${DC.renderSponsorBadge(sponsor, { compact: true })} <span style="margin-left:6px">专属赞助徽章已点亮</span>`
+                : '已自动附带你的好友码、最高实证通关、招牌 3 英雄与双微信群码（综合群 + 高难冲层群）'}
+          </span>
           <div class="flex-wrap" style="gap:8px">
+            ${!hasGoldFrame ? '<button type="button" class="btn-ghost btn-sm" id="pl-share-sponsor-btn" style="border-color:rgba(243,217,139,0.5);color:#fde68a">✨ 赞助解锁暗金名片框</button>' : ''}
             <button type="button" class="btn-ghost btn-sm" id="pl-share-copy-url">🔗 复制我的战绩页链接</button>
             <a href="${dataUrl}" download="${DC.esc(filename)}" class="btn-gold btn-sm">⬇️ 下载高清 PNG 名片</a>
           </div>
@@ -4094,6 +4221,13 @@
       copyUrlBtn.onclick = () => {
         const url = `https://dota2midway.site/#/player/${plState.accountId}`;
         DC.copyText(url).then((ok) => DC.toast(ok ? `🔗 已复制战绩页链接：${url}` : url, ok ? 'success' : 'info'));
+      };
+    }
+    const sponsorUnlockBtn = modal.querySelector('#pl-share-sponsor-btn');
+    if (sponsorUnlockBtn) {
+      sponsorUnlockBtn.onclick = () => {
+        closeModal();
+        DC.openSponsorModal();
       };
     }
   }
@@ -4233,6 +4367,13 @@
   window.addEventListener('dc:meta-ready', () => {
     if (lbContainer && DC.state.route === 'leaderboard') {
       renderLeaderboardDOM();
+    }
+  });
+
+  // Refresh Player Profile header badge when /api/sponsors arrives
+  window.addEventListener('dc:sponsors-ready', () => {
+    if (plContainer && DC.state.route === 'player' && plState.accountId) {
+      renderPlayerDOM();
     }
   });
 

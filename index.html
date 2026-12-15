@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dota2midway.site/">
   <link rel="icon" type="image/webp" href="art/brand/emblem_act2.webp">
-  <link rel="stylesheet" href="css/theater.css?v=359">
+  <link rel="stylesheet" href="css/theater.css?v=360">
 </head>
 <body>
   <!-- Architectural Scalloped Circus Tent Canopy -->
@@ -83,6 +83,11 @@
           <span>进群</span>
         </button>
 
+        <button type="button" class="sponsor-trigger" id="open-sponsor-btn" data-open-sponsor aria-label="支持迷乱奇境数据站与 100K 共建鸣谢墙" title="请站长喝杯奶茶 · 解锁官网徽章 & 暗金名片框">
+          <span aria-hidden="true">☕</span>
+          <span>支持</span>
+        </button>
+
         <button type="button" class="search-trigger" id="open-search-btn" aria-label="全局搜索 (快捷键 /)">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
           <span class="search-trigger-label">搜索</span>
@@ -117,6 +122,7 @@
     <div class="mobile-drawer-tools">
       <button type="button" class="btn-ghost btn-sm" id="mobile-search-btn">🔍 搜索</button>
       <button type="button" class="btn-wechat-drawer btn-sm" id="mobile-wechat-btn" data-open-wechat>💬 进群/KOOK</button>
+      <button type="button" class="btn-sponsor-drawer btn-sm" id="mobile-sponsor-btn" data-open-sponsor>☕ 支持</button>
       <select id="mobile-lang-select" class="lang-select" aria-label="Language / 语言切换" style="max-width:118px">
         <option value="zh">🌐 中文</option>
         <option value="en">🇬🇧 English</option>
@@ -246,6 +252,7 @@
         <a href="#/leaderboard">排行榜</a>
         <a href="#/catalog">全图鉴百科</a>
         <a href="#/updates">📡 实时热修与更新</a>
+        <a href="#sponsor" data-open-sponsor>☕ 支持站长</a>
       </div>
     </div>
   </footer>
@@ -341,6 +348,83 @@
           <a href="#/lfg" class="wechat-act-btn is-lfg" data-modal-close>
             <span>⚡ 去开黑名片大厅（自由选难度区间找队友）→</span>
           </a>
+          <button type="button" class="wechat-act-btn is-sponsor" data-open-sponsor>
+            <span>☕ 请站长喝杯奶茶 · 点亮官网徽章 &amp; 暗金名片框</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WeChat Pay Sponsor Modal & 100K Builders Wall -->
+  <div class="modal-backdrop" id="sponsor-modal" role="dialog" aria-modal="true" aria-labelledby="sponsor-modal-title" aria-hidden="true">
+    <div class="modal-panel modal-lg sponsor-modal-panel">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 class="modal-title display-title" id="sponsor-modal-title">☕ 支持迷乱奇境数据站 · 100K 共建鸣谢</h2>
+        </div>
+        <button type="button" class="modal-close" data-modal-close aria-label="关闭支持站长弹窗">✕</button>
+      </div>
+      <div class="modal-body sponsor-modal-body">
+        <div class="sponsor-promise-banner">
+          <span>✨ <strong>全站核心功能永久免费开放</strong>（实时大数据 / 构筑台 / 全球排行榜 / 战绩解析）· 赞助 100% 用于服务器、域名与 100K 录像库维护，零平台抽成直达站长。</span>
+        </div>
+
+        <div class="sponsor-modal-grid">
+          <div class="sponsor-qr-col">
+            <div class="sponsor-qr-badge">💚 微信扫码赞赏（零抽成直达）</div>
+            <div class="sponsor-qr-frame">
+              <img src="art/sponsor_wechat_qr.png?v=360" alt="微信扫码赞赏迷乱奇境数据站站长" class="sponsor-qr-img" width="220" height="220">
+            </div>
+            <div class="sponsor-qr-receiver">收款方：🐧肥鹅鹅 Q(**绅) · 站长 M2</div>
+            <div class="sponsor-howto">
+              <div class="sponsor-howto-title">🔥 付款后如何点亮专属徽章 &amp; 暗金名片框？</div>
+              <p>微信付款时在<strong>「添加付款备注」</strong>填写你的 <strong>Dota 2 好友码（32位 ID）</strong>；或赞赏后在微信群 / KOOK / 加站长好友发截图与好友码，即刻为你永久点亮！</p>
+              <div class="sponsor-howto-actions">
+                <button type="button" class="btn-ghost btn-xs" data-copy-steam="359749304">📋 复制站长好友码：359749304</button>
+                <a href="#/player/359749304" class="btn-ghost btn-xs" data-modal-close>👀 预览暗金名片效果 →</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="sponsor-tiers-col">
+            <div class="sponsor-tiers-head">三档透明答谢权益（纯自愿 · 一次赞赏永久生效）</div>
+            <div class="sponsor-tier-list">
+              <div class="sponsor-tier-card is-supporter">
+                <div class="sponsor-tier-top">
+                  <span class="sponsor-badge is-supporter">☕ 奶茶赞助者</span>
+                  <span class="sponsor-tier-price tabular">¥9.9</span>
+                </div>
+                <p class="sponsor-tier-desc">个人战绩主页 + 1200×630 高清战绩名片图永久点亮「奶茶赞助者」专属徽章。</p>
+              </div>
+
+              <div class="sponsor-tier-card is-builder">
+                <div class="sponsor-tier-top">
+                  <span class="sponsor-badge is-builder">🏅 100K 共建者</span>
+                  <span class="sponsor-tier-price tabular">¥29.9 <em class="sponsor-rec-tag">推荐</em></span>
+                </div>
+                <p class="sponsor-tier-desc">金色共建者徽章 + 战绩名片图解锁<strong>「暗金流光专属边框」</strong> + 永久列入下方「100K 数据站共建鸣谢墙」。</p>
+              </div>
+
+              <div class="sponsor-tier-card is-patron">
+                <div class="sponsor-tier-top">
+                  <span class="sponsor-badge is-patron">👑 迷乱领主</span>
+                  <span class="sponsor-tier-price tabular">¥99</span>
+                </div>
+                <p class="sponsor-tier-desc">绯红流金领主徽章 + 暗金流光名片框 + 战绩名片图<strong>「自定义专属头衔」</strong> + 鸣谢墙顶排置顶 + Discord 专属身份组。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sponsor-wall-section">
+          <div class="sponsor-wall-head">
+            <h3 class="display-title text-gold-bright">🏅 100K 数据站共建鸣谢墙</h3>
+            <span class="text-muted" id="sponsor-wall-count">实时同步自 Cloudflare D1 · 点击任意玩家直达战绩页</span>
+          </div>
+          <div class="sponsor-wall-grid" id="sponsor-wall-list">
+            <div class="text-dim" style="font-size:12.5px">正在加载共建鸣谢名单…</div>
+          </div>
         </div>
       </div>
     </div>
@@ -353,13 +437,13 @@
   <div id="dc-toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Core, 5-Language i18n & 6 Modular Views -->
-  <script defer src="js/core.js?v=359"></script>
-  <script defer src="js/i18n.js?v=359"></script>
-  <script defer src="js/views_home_meta.js?v=359"></script>
-  <script defer src="js/views_heroes_comp.js?v=359"></script>
-  <script defer src="js/views_builder.js?v=359"></script>
-  <script defer src="js/views_leaderboard_player.js?v=359"></script>
-  <script defer src="js/views_world_encyclopedia.js?v=359"></script>
-  <script defer src="js/views_lfg.js?v=359"></script>
+  <script defer src="js/core.js?v=360"></script>
+  <script defer src="js/i18n.js?v=360"></script>
+  <script defer src="js/views_home_meta.js?v=360"></script>
+  <script defer src="js/views_heroes_comp.js?v=360"></script>
+  <script defer src="js/views_builder.js?v=360"></script>
+  <script defer src="js/views_leaderboard_player.js?v=360"></script>
+  <script defer src="js/views_world_encyclopedia.js?v=360"></script>
+  <script defer src="js/views_lfg.js?v=360"></script>
 </body>
 </html>

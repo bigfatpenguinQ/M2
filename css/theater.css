@@ -389,6 +389,50 @@ body.show-en .en-sub {
   box-shadow: 0 4px 18px rgba(52, 211, 153, 0.26);
 }
 
+.sponsor-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 217, 139, 0.48);
+  background: linear-gradient(135deg, rgba(229, 193, 107, 0.22), rgba(185, 28, 60, 0.16));
+  color: #fde68a;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 0 14px rgba(229, 193, 107, 0.16);
+  transition: all 0.18s var(--ease-out);
+}
+.sponsor-trigger:hover {
+  color: #fffbeb;
+  border-color: #fde68a;
+  background: linear-gradient(135deg, rgba(229, 193, 107, 0.36), rgba(185, 28, 60, 0.26));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px rgba(229, 193, 107, 0.3);
+}
+
+.btn-sponsor-drawer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(243, 217, 139, 0.45);
+  background: linear-gradient(135deg, rgba(229, 193, 107, 0.24), rgba(185, 28, 60, 0.16));
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+.btn-sponsor-drawer:hover {
+  color: #fffbeb;
+  border-color: #fde68a;
+}
+
 .btn-wechat-drawer {
   display: inline-flex;
   align-items: center;
@@ -2570,6 +2614,7 @@ body.show-en .en-sub {
   .nav-ico { width: 13px; height: 13px; }
   .header-actions { gap: 5px; }
   .wechat-trigger { padding: 0 9px; font-size: 12px; }
+  .sponsor-trigger { padding: 0 9px; font-size: 12px; }
   .search-trigger { padding: 0 8px; gap: 5px; font-size: 12px; }
   .en-toggle { padding: 0 8px; font-size: 11.5px; }
   .kpi-grid { gap: 11px; }
@@ -2608,6 +2653,7 @@ body.show-en .en-sub {
   .brand-logo { height: 26px; }
   .ver-pill { display: none; }
   #open-wechat-btn,
+  #open-sponsor-btn,
   #open-search-btn,
   #toggle-en,
   #mobile-menu-btn {
@@ -2619,6 +2665,7 @@ body.show-en .en-sub {
     min-width: 40px;
   }
   .wechat-trigger { padding: 0 9px; font-size: 12px; }
+  .sponsor-trigger { padding: 0 9px; font-size: 12px; }
   .mobile-drawer-tools > button {
     min-height: 40px;
     height: auto;
@@ -2658,4 +2705,308 @@ body.show-en .en-sub {
   .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .kpi-card { padding: 12px; }
+}
+
+/* ============================================================================
+   18. WeChat Sponsor Modal, 3-Tier Badges & 100K Builders Wall
+   ============================================================================ */
+.wechat-act-btn.is-sponsor {
+  border-color: rgba(243, 217, 139, 0.46);
+  background: linear-gradient(135deg, rgba(229, 193, 107, 0.2), rgba(185, 28, 60, 0.14));
+  color: #fde68a;
+}
+.wechat-act-btn.is-sponsor:hover {
+  border-color: #fde68a;
+  background: linear-gradient(135deg, rgba(229, 193, 107, 0.32), rgba(185, 28, 60, 0.22));
+  color: #fffbeb;
+}
+
+.sponsor-modal-panel {
+  max-width: 820px;
+}
+.sponsor-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sponsor-promise-banner {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.12), rgba(229, 193, 107, 0.08));
+  color: #d1fae5;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.sponsor-promise-banner strong {
+  color: #6ee7b7;
+}
+.sponsor-modal-grid {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.sponsor-qr-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(243, 217, 139, 0.34);
+  background: linear-gradient(180deg, rgba(30, 20, 48, 0.9), rgba(14, 9, 24, 0.94));
+  text-align: center;
+}
+.sponsor-qr-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #a7f3d0;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.sponsor-qr-frame {
+  padding: 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 2px solid rgba(243, 217, 139, 0.85);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(229, 193, 107, 0.22);
+}
+.sponsor-qr-img {
+  display: block;
+  width: 210px;
+  height: 210px;
+  border-radius: 6px;
+}
+.sponsor-qr-receiver {
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fde68a;
+}
+.sponsor-howto {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(229, 193, 107, 0.18);
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.sponsor-howto-title {
+  font-weight: 700;
+  color: #fff6dd;
+  margin-bottom: 5px;
+}
+.sponsor-howto p {
+  margin: 0 0 10px;
+}
+.sponsor-howto strong {
+  color: #fde68a;
+}
+.sponsor-howto-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sponsor-tiers-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sponsor-tiers-head {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e5c16b;
+  letter-spacing: 0.02em;
+}
+.sponsor-tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sponsor-tier-card {
+  padding: 13px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(229, 193, 107, 0.24);
+  background: rgba(16, 11, 28, 0.78);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.sponsor-tier-card:hover {
+  transform: translateY(-1px);
+}
+.sponsor-tier-card.is-supporter {
+  border-color: rgba(52, 211, 153, 0.34);
+}
+.sponsor-tier-card.is-builder {
+  border-color: rgba(243, 217, 139, 0.56);
+  background: linear-gradient(135deg, rgba(229, 193, 107, 0.12), rgba(18, 12, 32, 0.88));
+  box-shadow: 0 0 22px rgba(229, 193, 107, 0.12);
+}
+.sponsor-tier-card.is-patron {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: linear-gradient(135deg, rgba(185, 28, 60, 0.16), rgba(229, 193, 107, 0.1));
+}
+.sponsor-tier-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.sponsor-tier-price {
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff6dd;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sponsor-rec-tag {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(243, 217, 139, 0.22);
+  border: 1px solid rgba(243, 217, 139, 0.55);
+  color: #fde68a;
+}
+.sponsor-tier-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.sponsor-tier-desc strong {
+  color: #fde68a;
+}
+
+/* Live Sponsor Badges (Player Header, Cards & Wall) */
+.sponsor-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.sponsor-badge.is-compact {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.sponsor-badge.is-founder {
+  color: #fffbeb;
+  border: 1px solid rgba(253, 230, 138, 0.85);
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.42), rgba(185, 28, 60, 0.36));
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.28);
+}
+.sponsor-badge.is-patron {
+  color: #ffe4e6;
+  border: 1px solid rgba(251, 113, 133, 0.72);
+  background: linear-gradient(135deg, rgba(190, 18, 60, 0.44), rgba(217, 119, 6, 0.28));
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.24);
+}
+.sponsor-badge.is-builder {
+  color: #fef3c7;
+  border: 1px solid rgba(243, 217, 139, 0.72);
+  background: linear-gradient(135deg, rgba(229, 193, 107, 0.3), rgba(180, 120, 28, 0.22));
+  box-shadow: 0 0 12px rgba(229, 193, 107, 0.2);
+}
+.sponsor-badge.is-supporter {
+  color: #a7f3d0;
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.2);
+}
+
+/* 100K Builders Wall */
+.sponsor-wall-section {
+  padding-top: 14px;
+  border-top: 1px solid rgba(229, 193, 107, 0.2);
+}
+.sponsor-wall-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.sponsor-wall-head h3 {
+  margin: 0;
+  font-size: 15.5px;
+}
+.sponsor-wall-head span {
+  font-size: 12px;
+}
+.sponsor-wall-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sponsor-wall-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(229, 193, 107, 0.32);
+  background: rgba(18, 12, 32, 0.86);
+  color: #fff8e1;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.sponsor-wall-pill:hover {
+  transform: translateY(-1px);
+  border-color: #fde68a;
+  box-shadow: 0 6px 18px rgba(229, 193, 107, 0.2);
+}
+.sponsor-wall-pill.is-founder {
+  border-color: rgba(253, 230, 138, 0.72);
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.22), rgba(185, 28, 60, 0.2));
+}
+.sponsor-wall-pill.is-patron {
+  border-color: rgba(251, 113, 133, 0.62);
+  background: linear-gradient(135deg, rgba(190, 18, 60, 0.24), rgba(217, 119, 6, 0.14));
+}
+.sponsor-wall-pill.is-builder {
+  border-color: rgba(243, 217, 139, 0.56);
+  background: linear-gradient(135deg, rgba(229, 193, 107, 0.18), rgba(30, 20, 48, 0.88));
+}
+.sponsor-wall-pill.is-supporter {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+}
+.sponsor-wall-ico {
+  font-size: 16px;
+  line-height: 1;
+}
+.sponsor-wall-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.25;
+}
+.sponsor-wall-name {
+  font-size: 13px;
+  color: #fff8e1;
+}
+.sponsor-wall-sub {
+  font-size: 11px;
+  color: #b9accf;
+}
+
+@media (max-width: 760px) {
+  .sponsor-modal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
