@@ -2953,18 +2953,62 @@
     plState.syncAid = numAid;
     renderPlayerDOM();
 
-    const fullMatchQuery = `/players/${numAid}/matches?significant=0&game_mode=19&limit=200`
+    if (forceRefresh && DC._odMemCache) {
+      for (const k of Array.from(DC._odMemCache.keys())) {
+        if (k.startsWith(`/players/${numAid}`)) DC._odMemCache.delete(k);
+      }
+    }
+    const fullMatchQuery = `/players/${numAid}/matches?significant=0&game_mode=19&limit=150`
       + '&project=hero_id&project=duration&project=start_time&project=deaths&project=last_hits'
       + '&project=hero_healing&project=gold_per_min&project=level&project=version'
       + '&project=item_0&project=item_1&project=item_2&project=item_3&project=item_4&project=item_5';
     const lightMatchQuery = `/players/${numAid}/matches?significant=0&game_mode=19&limit=100`;
 
+    let earlyD1Painted = false;
     try {
+      const profPromise = DC.fetchOpenDota(`/players/${numAid}`, 9000);
+      const odFullPromise = DC.fetchOpenDota(fullMatchQuery, 9500);
+      const d1Promise = DC.apiGet(`/api/player/${numAid}/runs`, 10000);
+
+      // Instant <1s D1-first progressive render! Never leave the player on a blank spinner waiting for OpenDota!
+      d1Promise.then((d1Val) => {
+        if (plState.accountId !== numAid || !plState.loading) return;
+        const earlyRuns = d1Val && Array.isArray(d1Val.runs) ? d1Val.runs : [];
+        if (!earlyRuns.length) return;
+        plState.d1Runs = earlyRuns;
+        plState.d1Runs.forEach(cacheRun);
+        plState.d1ById = {};
+        plState.d1Runs.forEach((r) => {
+          if (r && r.match_id) plState.d1ById[String(r.match_id)] = r;
+        });
+        const earlyName = extractNameFromD1Runs(plState.d1Runs, numAid);
+        plState.profile = {
+          profile: {
+            account_id: numAid,
+            personaname: earlyName || `玩家 #${numAid}`,
+          },
+        };
+        plState.matches = plState.d1Runs
+          .map((r) => convertD1RunToPlayerMatch(r, numAid))
+          .filter(Boolean)
+          .sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
+        plState.loading = false;
+        plState.notice = '⚡ 已秒加载本地 D1 实证战绩，正在后台核对 OpenDota 最新场次…';
+        plState.noticeKind = 'emerald';
+        earlyD1Painted = true;
+        renderPlayerDOM();
+      }).catch(() => {});
+
       const [profRes, odFullRes, d1PlayerRes] = await Promise.allSettled([
-        DC.fetchOpenDota(`/players/${numAid}`, 14000),
-        DC.fetchOpenDota(fullMatchQuery, 16000),
-        DC.apiGet(`/api/player/${numAid}/runs`, 12000),
+        profPromise,
+        odFullPromise,
+        d1Promise,
       ]);
+      if (plState.accountId !== numAid) return;
+      if (earlyD1Painted) {
+        plState.notice = '';
+        plState.noticeKind = 'amber';
+      }
 
       plState.d1Runs = d1PlayerRes.status === 'fulfilled' && d1PlayerRes.value && Array.isArray(d1PlayerRes.value.runs)
         ? d1PlayerRes.value.runs
@@ -3001,7 +3045,7 @@
         odErrorMsg = (odFullRes.reason && odFullRes.reason.message) ? odFullRes.reason.message : 'HTTP 500';
         // Automatic single retry with lightweight query (no heavy project= params)
         try {
-          const lightData = await DC.fetchOpenDota(lightMatchQuery, 14000);
+          const lightData = await DC.fetchOpenDota(lightMatchQuery, 7500);
           if (Array.isArray(lightData)) {
             rawOdMatches = lightData;
             odUsedLight = true;

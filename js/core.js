@@ -1154,13 +1154,26 @@
       return DC._apiRequest('DELETE', path, undefined, timeoutMs, extraHeaders);
     },
 
-    async fetchOpenDota(path, timeoutMs = 12000) {
+    _odMemCache: new Map(),
+
+    async fetchOpenDota(path, timeoutMs = 10000) {
       const normPath = path.startsWith('/') ? path : '/' + path;
+      const cacheHit = !path.startsWith('http') ? DC._odMemCache.get(normPath) : null;
+      if (cacheHit && Date.now() - cacheHit.ts < 45000) {
+        return cacheHit.data;
+      }
+
+      // 3-tier resilient base order:
+      // 1) Our 120s Cloudflare Edge-cached /api/od proxy (50ms repeat hits, saves OpenDota quota!)
+      // 2) EdgeOne /opendota proxy (prod)
+      // 3) Direct api.opendota.com (user's own browser IP as final 429/outage fallback)
       const bases = path.startsWith('http')
         ? ['']
-        : DC.OPENDOTA_BASE !== DC.OPENDOTA_FALLBACK
-          ? [DC.OPENDOTA_BASE, DC.OPENDOTA_FALLBACK]
-          : [DC.OPENDOTA_BASE];
+        : [
+            `${DC.API_BASE}/api/od`,
+            ...(IS_EDGEONE_PROD ? ['/opendota'] : []),
+            DC.OPENDOTA_FALLBACK,
+          ];
 
       let lastErr = null;
       for (let i = 0; i < bases.length; i += 1) {
@@ -1171,12 +1184,20 @@
         try {
           const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
           const ct = (res.headers.get('content-type') || '').toLowerCase();
-          if (i < bases.length - 1 && (!ct.includes('json') || res.status === 404 || res.status >= 500)) {
+          if (i < bases.length - 1 && (!ct.includes('json') || res.status === 404 || res.status === 429 || res.status >= 500)) {
             lastErr = new Error(`OpenDota HTTP ${res.status}`);
             continue;
           }
           if (!res.ok) throw new Error(`OpenDota HTTP ${res.status}`);
-          return await res.json();
+          const data = await res.json();
+          if (!path.startsWith('http')) {
+            DC._odMemCache.set(normPath, { ts: Date.now(), data });
+            if (DC._odMemCache.size > 60) {
+              const oldestKey = DC._odMemCache.keys().next().value;
+              if (oldestKey) DC._odMemCache.delete(oldestKey);
+            }
+          }
+          return data;
         } catch (err) {
           lastErr = err;
           if (i < bases.length - 1) continue;

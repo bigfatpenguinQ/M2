@@ -33,8 +33,8 @@ def main():
     ap.add_argument("--dem-diff", default="harvester/dem_diff/dem_diff", help="Path to dem_diff binary")
     ap.add_argument("--worker-base", default=os.environ.get("WORKER_BASE", "https://midway-leaderboard-api.cuteyouu.workers.dev"))
     ap.add_argument("--ingest-secret", default=os.environ.get("INGEST_SECRET", ""))
-    ap.add_argument("--max-unpack", type=int, default=10, help="Max already-parsed replays to unpack in one instant sync")
-    ap.add_argument("--max-parse-req", type=int, default=4, help="Max unparsed recent wins to queue on OpenDota")
+    ap.add_argument("--max-unpack", type=int, default=5, help="Max already-parsed replays to unpack in one instant sync")
+    ap.add_argument("--max-parse-req", type=int, default=2, help="Max unparsed recent wins to queue on OpenDota")
     args = ap.parse_args()
 
     aid_str = "".join(c for c in str(args.account_id) if c.isdigit())
@@ -185,7 +185,7 @@ def main():
                 print(f"  [Unpacked OK] #{res['mid']} -> 难{res['diff']} (win={p_res['verified_match']['radiant_win']}, build={len(res.get('b_json') or '')}B)", flush=True)
         return extra_req
 
-    # 4. Unpack all already-parsed candidates
+    # 4. Unpack all already-parsed candidates in parallel
     extra_needs_parse = run_batch(target_parsed)
     for mid in extra_needs_parse[:2]:
         if mid not in queued_for_recheck and od.can_call():
@@ -193,13 +193,13 @@ def main():
                 queued_for_recheck.append(mid)
                 print(f"  [OpenDota Parse Queued (late)] {mid}", flush=True)
 
-    # 5. Fast second pass: wait until ~18s after parse requests, then check if OpenDota already finished any!
-    if queued_for_recheck and od.can_call():
-        wait_left = max(0.0, 18.0 - (time.time() - unpack_started_at))
+    # 5. Fast flush immediately if we already unpacked fresh matches, OR do a short 10s check only when 0 matches were unpacked yet!
+    if queued_for_recheck and not verified_rows and od.can_call():
+        wait_left = max(0.0, 10.0 - (time.time() - unpack_started_at))
         if wait_left > 0.5:
             print(f"[Wait {wait_left:.1f}s] Checking if OpenDota finished parsing {len(queued_for_recheck)} newest wins...", flush=True)
             time.sleep(wait_left)
-        still_pending = run_batch(queued_for_recheck[:3])
+        still_pending = run_batch(queued_for_recheck[:2])
         if still_pending:
             print(f"[Pending] {len(still_pending)} brand-new wins still queued on OpenDota (30-min radar will pick up automatically)", flush=True)
 
