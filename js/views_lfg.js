@@ -769,6 +769,7 @@
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
               <button type="button" class="btn-ghost btn-sm" data-lfg-action="smart-sync-now"${sm.syncStatus === 'running' ? ' disabled' : ''}>${sm.syncStatus === 'running' ? '⏳ 解包中…' : '⚡ 实时拉取最新层数'}</button>
+              ${fid ? `<a href="#/player/${DC.esc(fid)}?card=1" class="btn-ghost btn-sm" style="border-color:rgba(229,193,107,.55);color:var(--gold-bright)">📸 导出个人名片 PNG</a>` : ''}
               <button type="button" class="btn-gold btn-sm" data-lfg-action="open-form-prefilled">📝 用此资料发名片 →</button>
             </div>
           </div>
@@ -932,6 +933,7 @@
         <div class="lfg-card-actions">
           ${fid ? `<button type="button" class="btn-gold btn-xs" data-copy-steam="${DC.esc(fid)}">📋 复制好友码 ${DC.esc(fid)}</button>` : ''}
           ${fid ? `<a href="#/player/${DC.esc(fid)}" class="btn-ghost btn-xs">📊 查战绩</a>` : ''}
+          ${fid ? `<a href="#/player/${DC.esc(fid)}?card=1" class="btn-ghost btn-xs" style="border-color:rgba(229,193,107,.5);color:var(--gold-bright)">📸 导出名片 PNG</a>` : ''}
           ${hasToken ? `<button type="button" class="btn-crimson btn-xs" data-lfg-del-card="${DC.esc(id)}" style="margin-left:auto">🗑️ 下架</button>` : ''}
         </div>
       </article>

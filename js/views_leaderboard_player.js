@@ -3604,8 +3604,8 @@
     DC.toast('🎨 正在生成 1200×630 高清战绩名片图…', 'info', 2000);
 
     const [qrImg, qrHighImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
-      loadCardImage('art/wechat_group_qr.jpg?v=334', false),
-      loadCardImage('art/wechat_highdiff_qr.jpg', false),
+      loadCardImage('art/wechat_group_qr.jpg?v=354', false),
+      loadCardImage('art/wechat_highdiff_qr.jpg?v=354', false),
       loadCardImage('art/brand/emblem_act2.webp', false),
       prof && prof.avatarfull ? loadCardImage(prof.avatarfull, true) : Promise.resolve(null),
       ...top3.map((fh) => {
@@ -3613,6 +3613,121 @@
         return loadCardImage(h ? (h.vert_icon || h.icon) : '', false);
       }),
     ]);
+
+    const curLang = (DC.state && DC.state.lang) || 'zh';
+    const L = {
+      zh: {
+        kicker: 'DOTA 2 · 迷乱奇境 (MIDWAY OF MADNESS) 实证个人名片',
+        fid: `好友码 #${plState.accountId}`,
+        peakWin: '🏆 官方 .dem 实证最高通关',
+        peakAny: '🔥 官方 .dem 实证最高冲层',
+        peakFallback: '🎮 迷乱奇境活跃冲层玩家',
+        diffFmt: (d) => `难 ${d} ✓`,
+        runsFmt: (n) => `${n} 场实战`,
+        pushedFmt: (d) => `已冲至 难 ${d}`,
+        k1: '迷乱总场次', k1v: `${DC.fmtNum(st.total)} 场`, k1s: `${st.winCount} 胜 / ${st.losses} 负`,
+        k2: '真实通关胜率', k2s: 'OpenDota + D1 实证融合',
+        k3: '最快通关纪录', k3none: '暂无胜局',
+        k4: 'D1 实证收录 / 最高治疗', k4s: (h) => h > 0 ? `单局最高治疗 ${DC.fmtCompact(h)}` : '官方 .dem 实况建档',
+        top3Title: '⭐ 招牌迷乱冲层英雄（Top 3）',
+        wrFmt: (w) => `${w}% 胜率`,
+        gwFmt: (g, w) => `${g} 局 · ${w} 胜`,
+        qr1: '💬 综合 2 群', qr2: '🔥 高难冲层群',
+        commTitle: '扫码进双微信群', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 Discord 永久服',
+        foot1: '🎪 迷乱奇境 5 语全百科 & .dem 战绩站 · dota2midway.site',
+        foot2: '官方 .dem 实证定级 · 难34+录像复盘 · 31英雄构筑 · 全球 Discord: discord.gg/HhKQ9VsnXX',
+        footR: `输入好友码 ${plState.accountId} 查完整战绩 →`,
+      },
+      en: {
+        kicker: 'DOTA 2 · MIDWAY OF MADNESS VERIFIED PLAYER CARD',
+        fid: `Friend ID #${plState.accountId}`,
+        peakWin: '🏆 Official .dem Highest Clear',
+        peakAny: '🔥 Official .dem Highest Push',
+        peakFallback: '🎮 Active Midway Climber',
+        diffFmt: (d) => `Diff ${d} ✓`,
+        runsFmt: (n) => `${n} Matches`,
+        pushedFmt: (d) => `Reached Diff ${d}`,
+        k1: 'Total Midway Runs', k1v: `${DC.fmtNum(st.total)}`, k1s: `${st.winCount}W / ${st.losses}L`,
+        k2: 'True Win Rate', k2s: 'OpenDota + D1 Verified',
+        k3: 'Fastest Clear', k3none: 'No wins yet',
+        k4: 'D1 Verified / Peak Heal', k4s: (h) => h > 0 ? `Peak Heal ${DC.fmtCompact(h)}` : 'Official .dem Indexed',
+        top3Title: '⭐ Top 3 Signature Midway Heroes',
+        wrFmt: (w) => `${w}% WR`,
+        gwFmt: (g, w) => `${g}G · ${w}W`,
+        qr1: 'WeChat Group 2', qr2: 'High-Diff Group',
+        commTitle: 'Join Global Hub', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        foot1: '🎪 Midway of Madness 5-Language Wiki & Live .dem Hub · dota2midway.site',
+        foot2: 'Official .dem Verified Ranks · N34+ Replay Analyzer · 31-Hero Builder · LFG Hall',
+        footR: `Lookup #${plState.accountId} →`,
+      },
+      ru: {
+        kicker: 'DOTA 2 · MIDWAY OF MADNESS КАРТОЧКА ИГРОКА',
+        fid: `ID друга #${plState.accountId}`,
+        peakWin: '🏆 Макс. сложность (.dem)',
+        peakAny: '🔥 Макс. попытка (.dem)',
+        peakFallback: '🎮 Активный игрок Midway',
+        diffFmt: (d) => `Сложн. ${d} ✓`,
+        runsFmt: (n) => `${n} игр`,
+        pushedFmt: (d) => `Дошёл до Сложн. ${d}`,
+        k1: 'Всего матчей', k1v: `${DC.fmtNum(st.total)}`, k1s: `${st.winCount}П / ${st.losses}Пор`,
+        k2: 'Винрейт', k2s: 'OpenDota + D1',
+        k3: 'Спидран', k3none: 'Нет побед',
+        k4: 'D1 / Макс. лечение', k4s: (h) => h > 0 ? `Макс. хил ${DC.fmtCompact(h)}` : 'Архив .dem',
+        top3Title: '⭐ Топ-3 коронных героя',
+        wrFmt: (w) => `${w}% WR`,
+        gwFmt: (g, w) => `${g} игр · ${w}П`,
+        qr1: 'WeChat Чат 2', qr2: 'Топ-сложность',
+        commTitle: 'Сообщество M2', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        foot1: '🎪 Midway of Madness · База знаний и реплеи .dem · dota2midway.site',
+        foot2: 'Официальная проверка .dem · Топ-34 реплеи · Конструктор · Поиск пати',
+        footR: `Профиль #${plState.accountId} →`,
+      },
+      es: {
+        kicker: 'DOTA 2 · MIDWAY OF MADNESS TARJETA DE JUGADOR',
+        fid: `ID Amigo #${plState.accountId}`,
+        peakWin: '🏆 Mayor Dif. Superada (.dem)',
+        peakAny: '🔥 Mayor Intento (.dem)',
+        peakFallback: '🎮 Jugador Activo de Midway',
+        diffFmt: (d) => `Dif. ${d} ✓`,
+        runsFmt: (n) => `${n} Partidas`,
+        pushedFmt: (d) => `Llegó a Dif. ${d}`,
+        k1: 'Partidas Totales', k1v: `${DC.fmtNum(st.total)}`, k1s: `${st.winCount}V / ${st.losses}D`,
+        k2: 'Tasa de Victoria', k2s: 'OpenDota + D1',
+        k3: 'Victoria Más Rápida', k3none: 'Sin victorias',
+        k4: 'D1 / Curación Máx.', k4s: (h) => h > 0 ? `Cura máx. ${DC.fmtCompact(h)}` : 'Verificado .dem',
+        top3Title: '⭐ Top 3 Héroes Principales',
+        wrFmt: (w) => `${w}% Vic.`,
+        gwFmt: (g, w) => `${g}P · ${w}V`,
+        qr1: 'WeChat Grupo 2', qr2: 'Alta Dificultad',
+        commTitle: 'Comunidad M2', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        foot1: '🎪 Midway of Madness · Wiki 5 Idiomas y Replays .dem · dota2midway.site',
+        foot2: 'Ranking verificado .dem · Replays Dif. 34+ · Builder · Sala LFG',
+        footR: `Ver perfil #${plState.accountId} →`,
+      },
+      th: {
+        kicker: 'DOTA 2 · MIDWAY OF MADNESS การ์ดโปรไฟล์ผู้เล่น',
+        fid: `Friend ID #${plState.accountId}`,
+        peakWin: '🏆 ระดับสูงสุดที่ผ่าน (.dem)',
+        peakAny: '🔥 ระดับสูงสุดที่ไปถึง (.dem)',
+        peakFallback: '🎮 ผู้เล่น Midway of Madness',
+        diffFmt: (d) => `ระดับ ${d} ✓`,
+        runsFmt: (n) => `${n} เกม`,
+        pushedFmt: (d) => `ถึง ระดับ ${d}`,
+        k1: 'จำนวนเกมทั้งหมด', k1v: `${DC.fmtNum(st.total)}`, k1s: `${st.winCount} ชนะ / ${st.losses} แพ้`,
+        k2: 'อัตราชนะจริง', k2s: 'OpenDota + D1',
+        k3: 'จบเร็วที่สุด', k3none: 'ยังไม่ชนะ',
+        k4: 'D1 / ฮีลสูงสุด', k4s: (h) => h > 0 ? `ฮีลสูงสุด ${DC.fmtCompact(h)}` : 'ยืนยันจาก .dem',
+        top3Title: '⭐ 3 ฮีโร่ตัวเก่งประจำตัว',
+        wrFmt: (w) => `ชนะ ${w}%`,
+        gwFmt: (g, w) => `${g} เกม · ชนะ ${w}`,
+        qr1: 'WeChat กลุ่ม 2', qr2: 'กลุ่มระดับสูง',
+        commTitle: 'ชุมชน M2', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        foot1: '🎪 Midway of Madness · วิกิ 5 ภาษาและรีเพลย์ .dem · dota2midway.site',
+        foot2: 'ยืนยันระดับจาก .dem · รีเพลย์ระดับ 34+ · ตัวจัดบิลด์ · ห้องหาตี้ LFG',
+        footR: `ดูโปรไฟล์ #${plState.accountId} →`,
+      },
+    }[curLang] || null;
+    const T = L;
 
     const W = 1200;
     const H = 630;
@@ -3656,7 +3771,7 @@
     // 2. Top Brand Kicker
     ctx.fillStyle = '#e5c16b';
     ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('DOTA 2 · 迷乱奇境 (MIDWAY OF MADNESS) 实证战绩名片', 52, 62);
+    ctx.fillText(T.kicker, 52, 62);
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.font = '600 13px ui-monospace, SFMono-Regular, monospace';
     ctx.textAlign = 'right';
@@ -3689,7 +3804,7 @@
 
     ctx.fillStyle = '#b9accf';
     ctx.font = '600 18px ui-monospace, SFMono-Regular, "PingFang SC", sans-serif';
-    ctx.fillText(`好友码 #${plState.accountId}${rankStr ? `  ·  ${rankStr}` : ''}`, 168, 164);
+    ctx.fillText(`${T.fid}${rankStr ? `  ·  ${rankStr}` : ''}`, 168, 164);
 
     // Big Trophy Badge on top right
     const badgeW = 340;
@@ -3707,28 +3822,28 @@
     ctx.stroke();
 
     const peakDiff = st.maxVerifiedDiff > 0 ? st.maxVerifiedDiff : st.maxAnyVerifiedDiff;
-    const peakLabel = st.maxVerifiedDiff > 0 ? '🏆 官方录像实证最高通关' : (st.maxAnyVerifiedDiff > 0 ? '🔥 官方录像实证最高冲层' : '🎮 迷乱奇境活跃冲层玩家');
+    const peakLabel = st.maxVerifiedDiff > 0 ? T.peakWin : (st.maxAnyVerifiedDiff > 0 ? T.peakAny : T.peakFallback);
     ctx.fillStyle = '#f3d98b';
     ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.fillText(peakLabel, badgeX + 20, badgeY + 32);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 40px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(peakDiff > 0 ? `难 ${peakDiff} ✓` : `${st.total} 场实战`, badgeX + 20, badgeY + 78);
+    ctx.fillText(peakDiff > 0 ? T.diffFmt(peakDiff) : T.runsFmt(st.total), badgeX + 20, badgeY + 78);
     if (st.maxAnyVerifiedDiff > st.maxVerifiedDiff && st.maxVerifiedDiff > 0) {
       ctx.fillStyle = '#7dd3fc';
       ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText(`已冲至 难 ${st.maxAnyVerifiedDiff}`, badgeX + badgeW - 18, badgeY + 74);
+      ctx.fillText(T.pushedFmt(st.maxAnyVerifiedDiff), badgeX + badgeW - 18, badgeY + 74);
       ctx.textAlign = 'left';
     }
 
-    // 4. 4 Crisp KPI Boxes
+    // 4. 4 Crisp KPI Boxes (No misleading PvP GPM — uses real D1 Verified + Peak Healing!)
     const kpis = [
-      { label: '迷乱总场次', val: `${DC.fmtNum(st.total)} 场`, sub: `${st.winCount} 胜 / ${st.losses} 负`, col: '#f3d98b' },
-      { label: '真实通关胜率', val: st.total ? `${st.wr.toFixed(1)}%` : '—', sub: 'OpenDota + D1 融合', col: st.wr >= 55 ? '#34d399' : '#f3d98b' },
-      { label: '最快通关纪录', val: st.fastestWin ? DC.fmtTime(st.fastestWin.duration) : '—', sub: st.fastestWin && DC.heroBySlug[st.fastestWin.slug] ? DC.heroBySlug[st.fastestWin.slug].cn : '暂无胜局', col: '#7dd3fc' },
-      { label: '最高单局治疗 / GPM', val: st.maxHeal > 0 ? DC.fmtCompact(st.maxHeal) : (st.maxGpm > 0 ? `${st.maxGpm}G` : '—'), sub: st.maxGpm > 0 ? `最高刷钱 ${DC.fmtNum(st.maxGpm)} GPM` : `D1 已收录 ${st.d1Count} 局`, col: '#34d399' },
+      { label: T.k1, val: T.k1v, sub: T.k1s, col: '#f3d98b' },
+      { label: T.k2, val: st.total ? `${st.wr.toFixed(1)}%` : '—', sub: T.k2s, col: st.wr >= 55 ? '#34d399' : '#f3d98b' },
+      { label: T.k3, val: st.fastestWin ? DC.fmtTime(st.fastestWin.duration) : '—', sub: st.fastestWin && DC.heroBySlug[st.fastestWin.slug] ? DC.heroBySlug[st.fastestWin.slug].cn : T.k3none, col: '#7dd3fc' },
+      { label: T.k4, val: st.d1Count > 0 ? `${st.d1Count} ✓` : (st.maxHeal > 0 ? DC.fmtCompact(st.maxHeal) : '—'), sub: T.k4s(st.maxHeal), col: '#34d399' },
     ];
     const kY = 208;
     const kGap = 16;
@@ -3760,7 +3875,7 @@
     const secY = 336;
     ctx.fillStyle = '#e5c16b';
     ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('⭐ 招牌迷乱冲层英雄（Top 3）', 52, secY + 14);
+    ctx.fillText(T.top3Title, 52, secY + 14);
 
     const hCardY = secY + 28;
     const hCardW = 228;
@@ -3791,11 +3906,11 @@
 
       ctx.fillStyle = Number(hwr) >= 60 ? '#34d399' : '#f3d98b';
       ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(`${hwr}% 胜率`, hx + 92, hCardY + 74);
+      ctx.fillText(T.wrFmt(hwr), hx + 92, hCardY + 74);
 
       ctx.fillStyle = '#a395ba';
       ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(`${fh.games} 局 · ${fh.wins} 胜`, hx + 92, hCardY + 98);
+      ctx.fillText(T.gwFmt(fh.games, fh.wins), hx + 92, hCardY + 98);
     });
 
     // 6. Bottom Right: Viral Community Hook (Dual WeChat QRs: General + High-Diff + KOOK 43627612)
@@ -3827,7 +3942,7 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = '#6ee7b7';
     ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('💬 综合交流群', qr1X + qrBox / 2, qrY + qrBox + 18);
+    ctx.fillText(T.qr1, qr1X + qrBox / 2, qrY + qrBox + 18);
 
     if (qrHighImg) {
       drawRoundRect(ctx, qr2X, qrY, qrBox, qrBox, 9);
@@ -3840,25 +3955,22 @@
     }
     ctx.fillStyle = '#fde68a';
     ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('🔥 高难冲层群', qr2X + qrBox / 2, qrY + qrBox + 18);
+    ctx.fillText(T.qr2, qr2X + qrBox / 2, qrY + qrBox + 18);
     ctx.textAlign = 'left';
 
     const infoX = commX + 218;
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('扫码进迷乱双群', infoX, commY + 34);
-    ctx.fillStyle = '#a395ba';
-    ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('🎧 KOOK 语音房', infoX, commY + 60);
+    ctx.font = '800 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText(T.commTitle, infoX, commY + 32);
     ctx.fillStyle = '#6ee7b7';
-    ctx.font = '800 19px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText('43627612', infoX, commY + 84);
+    ctx.font = '700 12.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
+    ctx.fillText(T.kookLbl, infoX, commY + 60);
+    ctx.fillStyle = '#a5b4fc';
+    ctx.font = '700 11.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
+    ctx.fillText(T.discLbl, infoX, commY + 86);
     ctx.fillStyle = '#f3d98b';
-    ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('⚡ 自由区间开黑', infoX, commY + 108);
-    ctx.fillStyle = '#b9accf';
-    ctx.font = '600 11.5px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText('dota2midway.site', infoX, commY + 128);
+    ctx.font = '700 12px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillText('dota2midway.site', infoX, commY + 114);
 
     // 7. Clean Footer Bar
     ctx.strokeStyle = 'rgba(229, 193, 107, 0.22)';
@@ -3870,15 +3982,15 @@
 
     ctx.fillStyle = '#e5c16b';
     ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('🎪 迷乱奇境中文百科 & 实时战绩数据站 · dota2midway.site', 52, 554);
+    ctx.fillText(T.foot1, 52, 554);
     ctx.fillStyle = '#a395ba';
-    ctx.font = '500 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText('官方 .dem 录像精校定级 · 全难度公开录像 ID · 31 英雄构筑模拟 · 同层冲层开黑大厅', 52, 582);
+    ctx.font = '500 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText(T.foot2, 52, 582);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#6ee7b7';
     ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(`输入好友码 ${plState.accountId} 查完整战绩 →`, W - 52, 566);
+    ctx.fillText(T.footR, W - 52, 566);
     ctx.textAlign = 'left';
 
     let dataUrl = '';
@@ -4052,11 +4164,21 @@
     injectStyles();
     plContainer = container;
 
+    const wantAutoCard = Boolean(params && (params.card === '1' || params.card === 'true' || params.export === '1'));
     const paramId = params && (params.id || params.arg);
     if (paramId) {
       const aid = parseSteamAccountId(paramId);
       if (aid && aid !== plState.accountId) {
-        loadPlayerProfile(aid);
+        Promise.resolve(loadPlayerProfile(aid)).then(() => {
+          if (wantAutoCard && plState.accountId === aid) {
+            setTimeout(() => openPlayerShareCardModal(), 250);
+          }
+        });
+        return;
+      }
+      if (aid && aid === plState.accountId && wantAutoCard) {
+        renderPlayerDOM();
+        setTimeout(() => openPlayerShareCardModal(), 150);
         return;
       }
     }
@@ -4078,6 +4200,7 @@
     DC.openRunReport = openRunReport;
     DC.openRunReportById = openRunReportById;
     DC.openReplayBuildModal = openReplayBuildModal;
+    DC.openPlayerShareCardModal = openPlayerShareCardModal;
     DC.registerView('leaderboard', renderLeaderboardView);
     DC.registerView('player', renderPlayerView);
   }
