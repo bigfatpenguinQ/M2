@@ -1837,19 +1837,23 @@
                       `;
                     }
                     if (it.kind === 'added_entity' || it.kind === 'added_stat') {
+                      const nvMeta = /^item_/.test(String(it.new_val || '')) ? resolvePatchEntity(it.new_val) : null;
+                      const nvText = nvMeta && nvMeta.cn && nvMeta.cn !== it.new_val ? `${nvMeta.cn}（${it.new_val.replace(/^item_dark_carnival_relic_/, '')}）` : it.new_val;
                       return `
                         <div class="patch-kv-row">
                           <span class="patch-kv-key">${DC.esc(label)}：</span>
-                          <span class="patch-val-new">新增 ${DC.esc(it.new_val)}</span>
+                          <span class="patch-val-new">新增 ${DC.esc(nvText)}</span>
                         </div>
                       `;
                     }
                     if (it.kind === 'removed_stat') {
+                      const ovMeta = /^item_/.test(String(it.old_val || '')) ? resolvePatchEntity(it.old_val) : null;
+                      const ovText = ovMeta && ovMeta.cn && ovMeta.cn !== it.old_val ? `${ovMeta.cn}（${it.old_val.replace(/^item_dark_carnival_relic_/, '')}）` : it.old_val;
                       return `
                         <div class="patch-kv-row">
                           <span class="patch-kv-key">${DC.esc(label)}：</span>
-                          <span class="patch-val-old">${DC.esc(it.old_val)}</span>
-                          ${it.new_val ? `<span class="patch-val-arrow">→</span><span class="patch-val-new">${DC.esc(it.new_val)}</span>` : '<span class="text-crimson" style="font-size:11.5px;font-weight:700">已移除</span>'}
+                          <span class="patch-val-old">${DC.esc(ovText)}</span>
+                          ${it.new_val ? `<span class="patch-val-arrow">→</span><span class="patch-val-new">${DC.esc(it.new_val)}</span>` : '<span class="text-crimson" style="font-size:11.5px;font-weight:700">仅该英雄池移除</span>'}
                         </div>
                       `;
                     }
