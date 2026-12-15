@@ -1538,7 +1538,7 @@
         const badges = [];
         if (it.cost) badges.push(`<span class="stat-chip text-gold">🪙 ${DC.fmtNum(it.cost)}</span>`);
         badges.push(`<span class="socket-chip">🔩 ${sockets} 孔</span>`);
-        if (it.kind === 'antique') badges.push('<span class="tag-pill text-amber">奇境古物</span>');
+        if (it.kind === 'antique') badges.push('<span class="tag-pill text-amber">古董</span>');
         if (gr.scales_stat) badges.push('<span class="gem-badge-stat">基础宝石 ✅</span>');
         if (gr.scales_active) badges.push('<span class="gem-badge-active">主动宝石 ✅</span>');
         if (!gr.scales_stat && !gr.scales_active) badges.push('<span class="gem-badge-none">无宝石缩放</span>');
@@ -2002,7 +2002,7 @@
       Object.values(DC.itemById).forEach((it) => {
         idx.push({
           group: 'item',
-          tag: it.kind === 'antique' ? '古物' : '装备',
+          tag: it.kind === 'antique' ? '古董' : '装备',
           id: it.id,
           title: DC.cleanName(it.cn),
           en: DC.cleanName(it.en),

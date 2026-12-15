@@ -1628,7 +1628,7 @@
     elite_clumsy: { cn: '精英词缀 · 缠绕之网', cat: '精英词缀', emoji: '🕸️' },
     item_rod_of_atos: { cn: '阿托斯之棍', cat: '装备魔改' },
     item_gungir: { cn: '缚灵索', cat: '装备魔改' },
-    item_dc_princes_knife: { cn: '亲王短刀', cat: '奇境古物' },
+    item_dc_princes_knife: { cn: '亲王短刀', cat: '古董' },
     item_dark_carnival_relic_deadeye_flintlocks: { cn: '死眼燧发枪（琼英碧灵）', cat: '专属纪念品', hero: 'muerta' },
     item_dark_carnival_relic_aggrons_lucky_tibia: { cn: '蓝胖幸运胫骨', cat: '通用纪念品' },
     item_dark_carnival_relic_lifeline_chain: { cn: '救生锯链（伐木机）', cat: '专属纪念品', hero: 'shredder' },
@@ -1686,7 +1686,7 @@
       if (!cn) cn = entry.title || entry.cn || id;
       if (!cat) {
         cat = entry.category === 'relic' ? (entry.exclusive ? '专属纪念品' : '通用纪念品')
-          : entry.category === 'antique' ? '奇境古物'
+          : entry.category === 'antique' ? '古董'
           : entry.category === 'hazard' ? '精英词缀'
           : '奇境图鉴';
       }
@@ -2868,7 +2868,7 @@
         <div style="padding:11px 14px;border-radius:var(--radius-sm);background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.3);font-size:12.5px;color:var(--text-dim);line-height:1.65">
           <strong style="color:#6ee7b7">💡 VPK 实证补充：全部额外变现 & 省钱渠道（已剔除未实装内容）</strong><br>
           1. <strong>气闸 & 支线金币 NPC</strong>：<strong>阿斯莫代（生命经纪人）</strong>可卖 1 格最大生命上限换金币或 <code>-10%</code> 商店折扣宝石；<strong>蛋叔（Eggmund）</strong>护蛋归还全队分钱（可 Double or Nothing 翻倍）；支线营救 <strong>福图娜（Fortuna）</strong>可选稳拿 <code>300g</code> 或开箱随机 <code>100–1,000g</code>（注：回收工 Scrappy 仅拆装提取全部宝石、不给钱）。<br>
-          2. <strong>点金古物「拉泽尔的迈达斯补剂」实测机制</strong>：仅持有者（或其召唤物/分身）击杀敌方单位才额外掉 <code>2–5g</code> 金袋，且<strong>谁捡归谁、不平分</strong>（不减少全队原本基础池，属于凭空多印的外快；售价 3,600g，白板需亲手补约 1,030 刀回本）。<br>
+          2. <strong>点金古董「拉泽尔的迈达斯补剂」实测机制</strong>：仅持有者（或其召唤物/分身）击杀敌方单位才额外掉 <code>2–5g</code> 金袋，且<strong>谁捡归谁、不平分</strong>（不减少全队原本基础池，属于凭空多印的外快；售价 3,600g，白板需亲手补约 1,030 刀回本）。<br>
           3. <strong>当前参考单价（S${bossState.simStage}）</strong>：🔄 商店刷新 <strong>${DC.fmtNum(rerollCost)}g</strong>（<code>${rerollBase}+15n+5n²</code>） · ❤️ 复活币 <strong>${DC.fmtNum(lifePrice)}g</strong>（上限 ${DC.fmtNum(lt.life_max_price || 800)}g） · 📘 属性经验书 <strong>${DC.fmtNum(tomePrice)}g</strong>（起始 500g，每本 +500g） · 商店单件上限 <strong>${shopCap ? DC.fmtNum(shopCap) + 'g' : '终局关'}</strong>。
         </div>
         <div style="margin-top:12px;padding:12px 14px;border-radius:var(--radius-sm);background:rgba(251,113,133,0.08);border:1px solid rgba(251,113,133,0.32);font-size:12.5px;color:var(--text-dim);line-height:1.7">
@@ -3084,7 +3084,7 @@
             <li><span class="mk">超出当前金币（买不起）降权</span><span class="mv">×${shop.not_affordable_mult || 0.04}（刷新后 ×${shop.not_affordable_reroll_mult || 0.2}）</span></li>
             <li><span class="mk">上一轮见过未买防重权重</span><span class="mv">×${shop.already_seen_mult || 0.5}</span></li>
             <li><span class="mk">买得起但主动跳过降权</span><span class="mv">×${shop.skipped_affordable_mult || 0.05}</span></li>
-            <li><span class="mk">稀有古物出现权重</span><span class="mv">×${shop.antique_weight_mult || 0.1}</span></li>
+            <li><span class="mk">稀有古董出现权重</span><span class="mv">×${shop.antique_weight_mult || 0.1}</span></li>
             <li><span class="mk">常规折扣 / 限时特惠折扣</span><span class="mv">${shopDiscountPct}% OFF / ${ltoDiscountPct}% OFF</span></li>
             <li><span class="mk">限时特惠槽位分布</span><span class="mv">装 ${Math.round(ltoItemW / ltoSum * 100)}% · 晶 ${Math.round(ltoShardW / ltoSum * 100)}% · 纪念 ${Math.round(ltoSouvW / ltoSum * 100)}% · 工具 ${Math.round((ltoUpgW + ltoClnW) / ltoSum * 100)}%</span></li>
           </ul>
@@ -4151,7 +4151,7 @@
       <div class="filter-bar">
         <div class="pill-tabs">
           <button type="button" class="pill-tab${catState.shopFilter === 'all' ? ' is-active' : ''}" data-shop-filter="all">全部装备 (${allItems.length})</button>
-          <button type="button" class="pill-tab${catState.shopFilter === 'antique' ? ' is-active' : ''}" data-shop-filter="antique">奇境古物 (${antCount})</button>
+          <button type="button" class="pill-tab${catState.shopFilter === 'antique' ? ' is-active' : ''}" data-shop-filter="antique">古董 (${antCount})</button>
           <button type="button" class="pill-tab${catState.shopFilter === 'stat' ? ' is-active' : ''}" data-shop-filter="stat">吃基础属性宝石 ✅ (${statCount})</button>
           <button type="button" class="pill-tab${catState.shopFilter === 'active' ? ' is-active' : ''}" data-shop-filter="active">吃主动强化宝石 ✅ (${activeCount})</button>
           <button type="button" class="pill-tab${catState.shopFilter === 'override' ? ' is-active' : ''}" data-shop-filter="override">迷乱魔改 (${ovCount})</button>
@@ -4164,7 +4164,7 @@
             <option value="sockets_desc"${catState.shopSort === 'sockets_desc' ? ' selected' : ''}>宝石孔数：多 → 少</option>
             <option value="name"${catState.shopSort === 'name' ? ' selected' : ''}>名称排序</option>
           </select>
-          <input type="search" class="dc-input" id="shop-search-input" value="${DC.esc(catState.shopQuery)}" placeholder="搜装备 / 古物 / 宝石属性…" style="min-width:170px">
+          <input type="search" class="dc-input" id="shop-search-input" value="${DC.esc(catState.shopQuery)}" placeholder="搜装备 / 古董 / 宝石属性…" style="min-width:170px">
         </div>
       </div>
 
@@ -4188,7 +4188,7 @@
                     <div class="flex-wrap" style="gap:5px;margin-top:4px">
                       ${it.cost ? `<span class="stat-chip text-gold">🪙 ${DC.fmtNum(it.cost)}g</span>` : ''}
                       <span class="socket-chip">🔩 ${sockets}孔</span>
-                      ${it.kind === 'antique' ? '<span class="tag-pill text-amber">古物</span>' : ''}
+                      ${it.kind === 'antique' ? '<span class="tag-pill text-amber">古董</span>' : ''}
                     </div>
                   </div>
                 </div>
@@ -4217,7 +4217,7 @@
           }).join('')}
         </div>
         ${renderPagination(catState.shopPage, totalPages, filtered.length, pageSize, 'data-shop-page')}
-      ` : '<div class="empty-state">未找到符合条件的装备或古物，请放宽筛选条件。</div>'}
+      ` : '<div class="empty-state">未找到符合条件的装备或古董，请放宽筛选条件。</div>'}
     `;
   }
 
@@ -4258,14 +4258,14 @@
     return `
       <div class="filter-bar">
         <div class="pill-tabs">
-          <button type="button" class="pill-tab${catState.relicFilter === 'antique' ? ' is-active' : ''}" data-relic-filter="antique">奇境古物 (${antiques.length})</button>
+          <button type="button" class="pill-tab${catState.relicFilter === 'antique' ? ' is-active' : ''}" data-relic-filter="antique">古董 (${antiques.length})</button>
           <button type="button" class="pill-tab${catState.relicFilter === 'excl' ? ' is-active' : ''}" data-relic-filter="excl">英雄专属纪念品 (${exclRelics.length})</button>
           <button type="button" class="pill-tab${catState.relicFilter === 'gen' ? ' is-active' : ''}" data-relic-filter="gen">通用纪念品 (${genRelics.length})</button>
           <button type="button" class="pill-tab${catState.relicFilter === 'souvenir' ? ' is-active' : ''}" data-relic-filter="souvenir">纪念品词缀 (${souvenirs.length})</button>
         </div>
         <div class="flex-wrap" style="margin-left:auto">
           <select class="dc-select" data-relic-hero aria-label="按英雄筛选">${renderHeroSelectOptions(catState.relicHero)}</select>
-          <input type="search" class="dc-input" id="relic-search-input" value="${DC.esc(catState.relicQuery)}" placeholder="搜古物 / 纪念品 / 词缀…" style="min-width:170px">
+          <input type="search" class="dc-input" id="relic-search-input" value="${DC.esc(catState.relicQuery)}" placeholder="搜古董 / 纪念品 / 词缀…" style="min-width:170px">
         </div>
       </div>
 
@@ -4314,7 +4314,7 @@
 
                 ${isAntique ? `
                   <div class="flex-between" style="margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06)">
-                    <span class="text-muted" style="font-size:11.5px">点击查看古物合成路线与宝石缩放</span>
+                    <span class="text-muted" style="font-size:11.5px">点击查看古董合成路线与宝石缩放</span>
                     <button type="button" class="btn-ghost btn-xs" data-open-recipe="${DC.esc(e.id)}">🌳 合成树</button>
                   </div>
                 ` : ''}
@@ -4323,7 +4323,7 @@
           }).join('')}
         </div>
         ${renderPagination(catState.relicPage, totalPages, filtered.length, pageSize, 'data-relic-page')}
-      ` : '<div class="empty-state">没有匹配的古物或纪念品，请修改筛选条件。</div>'}
+      ` : '<div class="empty-state">没有匹配的古董或纪念品，请修改筛选条件。</div>'}
     `;
   }
 
@@ -4695,7 +4695,7 @@
 
     const tabs = [
       { id: 'shop', label: '🛒 装备与宝石矩阵' },
-      { id: 'relics', label: '🏺 古物与纪念品' },
+      { id: 'relics', label: '🏺 古董与纪念品' },
       { id: 'hazards', label: '☠️ 精英词缀与邪异诅咒' },
       { id: 'accolades', label: '🏅 荣誉徽章与成就' },
       { id: 'patch', label: '📡 实时热修监控' },
@@ -4712,7 +4712,7 @@
       <div class="we-head-bar">
         <div>
           <div class="section-kicker">MIDWAY OF MADNESS ENCYCLOPEDIA HUB</div>
-          <h1 class="section-title">奇境全图鉴：装备宝石矩阵、古物纪念品、精英邪异与热修监控</h1>
+          <h1 class="section-title">奇境全图鉴：装备宝石矩阵、古董纪念品、精英邪异与热修监控</h1>
         </div>
         <div class="flex-wrap">
           <a href="#/upgrades" class="btn-ghost btn-sm">⚙️ 齿轮星座树</a>

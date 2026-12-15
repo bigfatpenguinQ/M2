@@ -1936,11 +1936,11 @@
     return `
       <div class="b-picker-box" id="b-item-picker">
         <div class="flex-between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
-          <strong class="text-gold-bright">为装备槽 #${state.activeSlot + 1} 挑选装备 / 古物</strong>
+          <strong class="text-gold-bright">为装备槽 #${state.activeSlot + 1} 挑选装备 / 古董</strong>
           <div class="flex-wrap">
             <button type="button" class="pill-tab${state.pickerPool === 'hero' ? ' is-active' : ''}" data-b-pool="hero">${DC.esc(h ? h.cn : '')}商店池 (${poolSet.size})</button>
             <button type="button" class="pill-tab${state.pickerPool === 'all' ? ' is-active' : ''}" data-b-pool="all">全部装备</button>
-            <button type="button" class="pill-tab${state.pickerPool === 'antique' ? ' is-active' : ''}" data-b-pool="antique">奇境古物</button>
+            <button type="button" class="pill-tab${state.pickerPool === 'antique' ? ' is-active' : ''}" data-b-pool="antique">古董</button>
             <button type="button" class="btn-ghost btn-xs" data-b-action="close-item-picker">✕ 收起</button>
           </div>
         </div>
@@ -1950,7 +1950,7 @@
             <button type="button" class="pill-tab${state.pickerGemFilter === 'stat' ? ' is-active' : ''}" data-b-gfilter="stat">吃基础宝石 ✅</button>
             <button type="button" class="pill-tab${state.pickerGemFilter === 'active' ? ' is-active' : ''}" data-b-gfilter="active">吃主动宝石 ✅</button>
           </div>
-          <input type="search" id="b-pick-q" class="dc-input" value="${DC.esc(state.pickerQ)}" placeholder="搜装备/古物名（如：大炮、奥术师、撒旦、怪蛇、艾莫克…）" style="flex:1;min-width:200px;height:32px">
+          <input type="search" id="b-pick-q" class="dc-input" value="${DC.esc(state.pickerQ)}" placeholder="搜装备/古董名（如：大炮、奥术师、撒旦、怪蛇、艾莫克…）" style="flex:1;min-width:200px;height:32px">
         </div>
         <div class="b-picker-grid">
           ${cands.length ? cands.slice(0, 72).map((it) => {
@@ -2022,7 +2022,7 @@
         <div class="b-slot-card${isActive ? ' is-active' : ''}">
           <button type="button" class="b-slot-empty" data-b-open-slot="${idx}">
             <span class="b-slot-plus">+</span>
-            <span>装备槽 #${idx + 1} · 点击挑选装备/古物</span>
+            <span>装备槽 #${idx + 1} · 点击挑选装备/古董</span>
           </button>
         </div>
       `;
@@ -2064,7 +2064,7 @@
             <div class="b-slot-meta">
               <span class="text-gold tabular" style="white-space:nowrap">${it.cost ? `${DC.fmtNum(it.cost)}g` : '特惠'}</span>
               <span class="socket-chip">🔩 ${gm.maxSockets} 孔</span>
-              ${it.kind === 'antique' ? '<span class="tag-pill text-amber" style="white-space:nowrap;flex-shrink:0">古物</span>' : ''}
+              ${it.kind === 'antique' ? '<span class="tag-pill text-amber" style="white-space:nowrap;flex-shrink:0">古董</span>' : ''}
             </div>
           </div>
         </div>

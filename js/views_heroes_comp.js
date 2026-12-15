@@ -1729,7 +1729,7 @@
             <div class="pill-tabs" id="hc-shop-tabs" style="margin-bottom:14px">
               <button type="button" class="pill-tab${heroViewState.shopTab === 'all' ? ' is-active' : ''}" data-stab="all">全部商店池 (${poolCounts.all})</button>
               <button type="button" class="pill-tab${heroViewState.shopTab === 'core' ? ' is-active' : ''}" data-stab="core">核心神装 (${poolCounts.core})</button>
-              <button type="button" class="pill-tab${heroViewState.shopTab === 'antique' ? ' is-active' : ''}" data-stab="antique">古物池 (${poolCounts.antique})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'antique' ? ' is-active' : ''}" data-stab="antique">古董池 (${poolCounts.antique})</button>
               <button type="button" class="pill-tab${heroViewState.shopTab === 'lto' ? ' is-active' : ''}" data-stab="lto">限时特惠 LTO (${poolCounts.lto})</button>
               <button type="button" class="pill-tab${heroViewState.shopTab === 'stat_gem' ? ' is-active' : ''}" data-stab="stat_gem">仅吃基础宝石 (${poolCounts.stat_gem})</button>
               <button type="button" class="pill-tab${heroViewState.shopTab === 'active_gem' ? ' is-active' : ''}" data-stab="active_gem">仅吃主动宝石 (${poolCounts.active_gem})</button>
@@ -1755,7 +1755,7 @@
                       </div>
                     </div>
                     <div class="flex-wrap" style="gap:4px">
-                      ${it.kind === 'antique' ? '<span class="tag-pill text-amber" style="font-size:10px">古物</span>' : ''}
+                      ${it.kind === 'antique' ? '<span class="tag-pill text-amber" style="font-size:10px">古董</span>' : ''}
                       ${p.isDirect ? '<span class="tag-pill text-emerald" style="font-size:10px">直出</span>' : p.isVia ? '<span class="tag-pill text-cyan" style="font-size:10px">合成带出</span>' : '<span class="tag-pill text-gold" style="font-size:10px">LTO</span>'}
                       ${gr.scales_stat ? '<span class="gem-badge-stat" style="padding:1px 6px;font-size:10px">基础宝石✅</span>' : ''}
                       ${gr.scales_active ? '<span class="gem-badge-active" style="padding:1px 6px;font-size:10px">主动宝石✅</span>' : ''}
@@ -2233,7 +2233,7 @@
           <div class="cp-radar-card">
             <span class="text-muted" style="font-size:11.5px">🛒 联合商店池</span>
             <span class="cp-radar-val text-cyan">${uniqueShopIds.size}</span>
-            <span class="text-muted" style="font-size:11px">不重复装备/古物</span>
+            <span class="text-muted" style="font-size:11px">不重复装备/古董</span>
           </div>
           <div class="cp-radar-card">
             <span class="text-muted" style="font-size:11.5px">📈 均真实胜率</span>
