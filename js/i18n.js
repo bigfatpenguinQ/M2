@@ -55,6 +55,20 @@
     '是': { en: 'Yes', ru: 'Да', es: 'Sí', th: 'ใช่' },
     '否': { en: 'No', ru: 'Нет', es: 'No', th: 'ไม่' },
     '无': { en: 'None', ru: 'Нет', es: 'Ninguno', th: 'ไม่มี' },
+    '全空': { en: 'Empty All', ru: 'Сброс', es: 'Vacío', th: 'ว่างทั้งหมด' },
+    '全绿': { en: 'All Common', ru: 'Все обычн.', es: 'Todo Común', th: 'เขียวทั้งหมด' },
+    '全蓝': { en: 'All Uncommon', ru: 'Все необычн.', es: 'Todo Poco Común', th: 'ฟ้าทั้งหมด' },
+    '全紫': { en: 'All Rare', ru: 'Все редк.', es: 'Todo Raro', th: 'ม่วงทั้งหมด' },
+    '全金': { en: 'All Legend', ru: 'Все легенд.', es: 'Todo Legend.', th: 'ทองทั้งหมด' },
+    '全红': { en: 'All Eldritch', ru: 'Все жуткие', es: 'Todo Eldritch', th: 'แดงทั้งหมด' },
+    '相关资源': { en: 'Resources', ru: 'Ресурсы', es: 'Recursos', th: 'ทรัพยากร' },
+    '折扣': { en: 'Discounts', ru: 'Скидки', es: 'Descuentos', th: 'ส่วนลด' },
+    '运气': { en: 'Luck', ru: 'Удача', es: 'Suerte', th: 'โชค' },
+    '生存': { en: 'Survival', ru: 'Выживание', es: 'Supervivencia', th: 'เอาตัวรอด' },
+    '进攻': { en: 'Offense', ru: 'Атака', es: 'Ataque', th: 'โจมตี' },
+    '通用': { en: 'Utility', ru: 'Утилити', es: 'Utilidad', th: 'อรรถประโยชน์' },
+    '经济': { en: 'Economy', ru: 'Экономика', es: 'Economía', th: 'เศรษฐกิจ' },
+    '辅助': { en: 'Support', ru: 'Саппорт', es: 'Soporte', th: 'ซัพพอร์ต' },
     '全部': { en: 'All', ru: 'Все', es: 'Todo', th: 'ทั้งหมด' },
   };
 
@@ -127,6 +141,20 @@
     ['最近巡检：', 'Last check: ', 'Проверка: ', 'Últ. revisión: ', 'ตรวจล่าสุด: '],
     ['最近游戏热修：', 'Latest game hotfix: ', 'Последний хотфикс: ', 'Último hotfix: ', 'ฮอตฟิกซ์ล่าสุด: '],
     ['当前最高通关：', 'Current max clear: ', 'Макс. сложность: ', 'Máx. superada: ', 'ระดับสูงสุดที่ผ่าน: '],
+    ['冠绝一世', 'Immortal', 'Титан', 'Inmortal', 'Immortal'],
+    ['超凡入圣', 'Divine', 'Божество', 'Divino', 'Divine'],
+    ['万古流芳', 'Ancient', 'Властелин', 'Ancestral', 'Ancient'],
+    ['传奇', 'Legend', 'Легенда', 'Leyenda', 'Legend'],
+    ['统帅', 'Archon', 'Герой', 'Arconte', 'Archon'],
+    ['中军', 'Crusader', 'Рыцарь', 'Cruzado', 'Crusader'],
+    ['卫士', 'Guardian', 'Страж', 'Guardián', 'Guardian'],
+    ['先锋', 'Herald', 'Рекрут', 'Heraldo', 'Herald'],
+    ['出场 ', 'Pick ', 'Пик ', 'Sel. ', 'เลือก '],
+    ['死 ', 'Deaths ', 'См. ', 'Muertes ', 'ตาย '],
+    ['高难攻坚队', 'High-Diff Push Squad', 'Пати для пуша', 'Equipo Alta Dif.', 'ทีมไต่ระดับสูง'],
+    ['斧王', 'Axe', 'Axe', 'Axe', 'Axe'],
+    ['玛西', 'Marci', 'Marci', 'Marci', 'Marci'],
+    ['伐木机', 'Timbersaw', 'Timbersaw', 'Timbersaw', 'Timbersaw'],
     ['底层解包', 'VPK Unpacked', 'Из VPK', 'Extraído VPK', 'แกะไฟล์ VPK'],
     ['精确分层', 'Exact Tiers', 'Точные сложн.', 'Por Dificultad', 'แยกระดับแม่นยำ'],
     ['真胜率统计', 'True Win Rates', 'Реальный винрейт', 'Victoria Real', 'สถิติอัตราชนะจริง'],
@@ -224,6 +252,12 @@
     const openReportWord = { en: 'Open #$1 Report', ru: 'Отчёт #$1', es: 'Ver #$1', th: 'เปิดรายงาน #$1' }[lang];
     const actWord = { en: 'Act $1', ru: 'Акт $1', es: 'Acto $1', th: 'องก์ $1' }[lang];
     const slotWord = { en: 'Slot $1', ru: 'Слот $1', es: 'Posición $1', th: 'ตำแหน่ง $1' }[lang];
+    const sockWord = { en: '$1 sockets', ru: '$1 слот.', es: '$1 ranuras', th: '$1 ช่อง' }[lang];
+    const itemCntWord = { en: '$1 items', ru: '$1 предм.', es: '$1 obj.', th: '$1 ชิ้น' }[lang];
+    const dayLeftWord = { en: '$1d', ru: '$1 дн.', es: '$1 d', th: '$1 วัน' }[lang];
+    const timesWord = { en: '$1×', ru: '$1 раз', es: '$1×', th: '$1 ครั้ง' }[lang];
+    const winUnit = { en: '$1W', ru: '$1П', es: '$1V', th: '$1 ชนะ' }[lang];
+    const lossUnit = { en: '$1L', ru: '$1Пор', es: '$1D', th: '$1 แพ้' }[lang];
 
     s = s.replace(/100K\s*局/g, '100K');
     s = s.replace(/止步第\s*(\d+|\?)\s*关/g, stopStageWord);
@@ -238,13 +272,19 @@
     s = s.replace(/(\d+)\s*分钟前/g, minAgo);
     s = s.replace(/(\d+)\s*小时前/g, hrAgo);
     s = s.replace(/(\d+)\s*天前/g, dayAgo);
+    s = s.replace(/(\d+)\s*天/g, dayLeftWord);
     s = s.replace(/(\d+)\s*分\s*(\d+)\s*秒/g, '$1m $2s');
     s = s.replace(/(\d+)\s*分钟/g, minWord);
     s = s.replace(/(\d+(?:\.\d+)?)\s*秒/g, secWord);
     s = s.replace(/(\d[\d,]*)\s*胜\s*\/\s*(\d[\d,]*)\s*负/g, winLossWord);
+    s = s.replace(/(\d[\d,]*)\s*胜/g, winUnit);
+    s = s.replace(/(\d[\d,]*)\s*负/g, lossUnit);
     s = s.replace(/(\d[\d,]*)\s*击杀\s*\/\s*(\d[\d,]*)\s*死/g, killDeathWord);
     s = s.replace(/(\d[\d,]*)\s*刀\s*\/\s*(\d[\d,]*)\s*死/g, lhDeathWord);
     s = s.replace(/阵亡\s*(\d+)\s*次/g, deathsWord);
+    s = s.replace(/(\d+)\s*孔/g, sockWord);
+    s = s.replace(/(\d+)\s*装/g, itemCntWord);
+    s = s.replace(/(\d[\d,]*)\s*次/g, timesWord);
     s = s.replace(/命中\s*(\d[\d,]*)\s*局/g, hitWord);
     s = s.replace(/(\d[\d,]*)\s*局/g, runWord);
     s = s.replace(/(\d[\d,]*)\s*场/g, matchWord);
@@ -299,14 +339,14 @@
       });
     }
 
-    // 4. Compiled longest-first dictionary phrase regex for any remaining embedded Chinese UI terms
-    if (/[\u4e00-\u9fff]/.test(s) && subRe) {
-      s = s.replace(subRe, (m) => uiMap[m] || m);
-    }
-
-    // 5. Numeric, time, difficulty, stage & match regex rules
+    // 4. Numeric, time, difficulty, W/L, sockets, stage & match regex rules (BEFORE partial subRe!)
     if (/[\u4e00-\u9fff]/.test(s)) {
       s = applyRegexPatterns(s, lang);
+    }
+
+    // 5. Compiled longest-first dictionary phrase regex for any remaining embedded Chinese UI terms
+    if (/[\u4e00-\u9fff]/.test(s) && subRe) {
+      s = s.replace(subRe, (m) => uiMap[m] || m);
     }
 
     // 6. Final exact check after partial cleanups
