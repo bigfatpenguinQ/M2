@@ -21,6 +21,7 @@ from snowball_100k import (  # noqa: E402
     extract_replay_difficulty,
     load_maps,
     parse_verified_match,
+    resolve_gc_replay_urls,
 )
 
 MIN_MIDWAY_MATCH_ID = 9000000000
@@ -75,6 +76,7 @@ def main():
     parsed_cands = []
     unparsed_wins = []
     seen_mids = set()
+    has_gc = bool(os.environ.get("STEAM_GC_TOKENS", "").strip())
 
     for m in od_rows:
         if not isinstance(m, dict):
@@ -97,7 +99,10 @@ def main():
         if is_parsed:
             parsed_cands.append((1 if won else 0, 0 if mid in existing_verified else 1, start_time, mid))
         elif won and mid not in existing_verified:
-            unparsed_wins.append((start_time, mid))
+            if has_gc:
+                parsed_cands.append((1, 1, start_time, mid))
+            else:
+                unparsed_wins.append((start_time, mid))
 
     # Merge any browser-discovered match_ids not already listed
     for raw_mid in (args.match_ids or "").split(","):
@@ -114,24 +119,15 @@ def main():
     target_parsed = [x[3] for x in parsed_cands[: args.max_unpack]]
     target_req = [x[1] for x in unparsed_wins[: args.max_parse_req]]
 
-    print(f"[Plan] {len(target_parsed)} parsed/browser candidates to unpack | {len(target_req)} unparsed recent wins to queue", flush=True)
+    print(f"[Plan] {len(target_parsed)} candidates to unpack (gc_enabled={has_gc}) | {len(target_req)} fallback queue", flush=True)
 
-    # 3. Immediately submit OpenDota parse requests for newest unparsed wins (so OpenDota works while we unpack!)
     queued_for_recheck = []
-    for mid in target_req:
-        if not od.can_call():
-            break
-        if od.post_parse_request(mid):
-            queued_for_recheck.append(mid)
-            print(f"  [OpenDota Parse Queued] {mid}", flush=True)
-
     verified_rows = []
     run_rows = []
     player_items_rows = []
     match_builds_rows = []
     crawler_accounts = [{"account_id": aid, "priority": 30, "last_crawled_at": int(time.time()), "matches_found": len(od_rows)}]
     max_diff_found = 0
-    unpack_started_at = time.time()
 
     def unpack_dem(mid: str, od_m: dict):
         rurl = od_m.get("replay_url") or ""
@@ -148,17 +144,33 @@ def main():
 
     def run_batch(mids):
         nonlocal max_diff_found
-        extra_req = []
         if not mids:
-            return extra_req
+            return []
+        fetched = []
+        need_gc = []
+        for mid in mids:
+            if not od.can_call():
+                break
+            od_m, m_st = od.get_json(f"/matches/{mid}")
+            if m_st != "OK" or not isinstance(od_m, dict):
+                continue
+            fetched.append((mid, od_m))
+            if not od_m.get("replay_url"):
+                need_gc.append(mid)
+
+        if need_gc and has_gc:
+            gc_map = resolve_gc_replay_urls(need_gc, lane="instant", max_per_account=10)
+            for mid, od_m in fetched:
+                info = gc_map.get(mid)
+                if info and info.get("replay_url"):
+                    od_m["replay_url"] = info["replay_url"]
+                    if info.get("cluster") and not od_m.get("cluster"):
+                        od_m["cluster"] = int(info["cluster"])
+
+        extra_req = []
         with ThreadPoolExecutor(max_workers=6) as ex:
             futs = []
-            for mid in mids:
-                if not od.can_call():
-                    break
-                od_m, m_st = od.get_json(f"/matches/{mid}")
-                if m_st != "OK" or not isinstance(od_m, dict):
-                    continue
+            for mid, od_m in fetched:
                 if not od_m.get("replay_url"):
                     if od_m.get("radiant_win"):
                         extra_req.append(mid)
@@ -185,32 +197,15 @@ def main():
                 print(f"  [Unpacked OK] #{res['mid']} -> 难{res['diff']} (win={p_res['verified_match']['radiant_win']}, build={len(res.get('b_json') or '')}B)", flush=True)
         return extra_req
 
-    # 4. Unpack all already-parsed candidates in parallel
-    extra_needs_parse = run_batch(target_parsed)
-    for mid in extra_needs_parse[:2]:
-        if mid not in queued_for_recheck and od.can_call():
-            if od.post_parse_request(mid):
-                queued_for_recheck.append(mid)
-                print(f"  [OpenDota Parse Queued (late)] {mid}", flush=True)
-
-    # 5. Fast flush immediately if we already unpacked fresh matches, OR do a short 10s check only when 0 matches were unpacked yet!
-    if queued_for_recheck and not verified_rows and od.can_call():
-        wait_left = max(0.0, 10.0 - (time.time() - unpack_started_at))
-        if wait_left > 0.5:
-            print(f"[Wait {wait_left:.1f}s] Checking if OpenDota finished parsing {len(queued_for_recheck)} newest wins...", flush=True)
-            time.sleep(wait_left)
-        still_pending = run_batch(queued_for_recheck[:2])
-        if still_pending:
-            print(f"[Pending] {len(still_pending)} brand-new wins still queued on OpenDota (30-min radar will pick up automatically)", flush=True)
+    # 4. Unpack all candidates in parallel (using Valve GC directly whenever OpenDota has no replay_url)
+    run_batch(target_parsed)
 
     # 6. Flush everything to D1 + mark player_sync_jobs = done!
     note_parts = []
     if verified_rows:
         note_parts.append(f"已实时解包 {len(verified_rows)} 场录像（最高难 {max_diff_found}）")
-    if queued_for_recheck:
-        note_parts.append(f"另有 {len(queued_for_recheck)} 场最新胜局已提交 OpenDota 解析队列")
     if not note_parts:
-        note_parts.append("当前已是最新已解析录像")
+        note_parts.append("当前已是最新已核验录像")
     note = "；".join(note_parts)
 
     resp = worker._req(

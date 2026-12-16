@@ -21,6 +21,7 @@ from snowball_100k import (  # noqa: E402
     extract_replay_difficulty,
     load_maps,
     parse_verified_match,
+    resolve_gc_replay_urls,
 )
 
 MIN_MIDWAY_MATCH_ID = 9000000000
@@ -149,24 +150,20 @@ def main():
         if 0 < aid < 4294967295:
             ca_boost.append({"account_id": aid, "priority": 25, "last_crawled_at": 0, "matches_found": 0})
 
-    # 2. Ensure replay_url is available; if unparsed, queue on OpenDota and poll up to 30s!
+    # 2. Ensure replay_url is available: use OpenDota if present, otherwise resolve directly from Valve Steam GC!
     replay_url = od_m.get("replay_url") or ""
     if not replay_url:
-        print(f"[OpenDota] No replay_url yet for #{mid} -> submitting parse request...", flush=True)
-        od.post_parse_request(mid)
-        for attempt, wait_s in enumerate((14, 16), start=1):
-            time.sleep(wait_s)
-            if not od.can_call():
-                break
-            od_m2, st2 = od.get_json(f"/matches/{mid}")
-            if st2 == "OK" and isinstance(od_m2, dict) and od_m2.get("replay_url"):
-                od_m = od_m2
-                replay_url = od_m.get("replay_url") or ""
-                print(f"[OpenDota] Got replay_url on poll #{attempt}!", flush=True)
-                break
+        print(f"[Steam GC] No OpenDota replay_url for #{mid} -> querying Valve GC directly...", flush=True)
+        gc_map = resolve_gc_replay_urls([mid], lane="instant", max_per_account=5)
+        gc_info = gc_map.get(mid) or {}
+        if gc_info.get("replay_url"):
+            replay_url = gc_info["replay_url"]
+            if gc_info.get("cluster") and not od_m.get("cluster"):
+                od_m["cluster"] = int(gc_info["cluster"])
+            print(f"[Steam GC] Resolved #{mid} in {gc_info.get('ms', 0)}ms -> {replay_url}", flush=True)
 
     if not replay_url:
-        msg = f"已向 OpenDota 提交 #{mid} 录像解析排队（当前暂未生成录像链接），请等待 1–2 分钟后再点一次「重新分析」即可自动解包！"
+        msg = f"暂未能从 Valve GC 获取对局 #{mid} 的录像链接（可能刚打完尚未落盘或录像已过保留期），请 1 分钟后重试。"
         print(f"[Pending] {msg}", flush=True)
         report_job(worker, mid, "pending_parse", msg, rwin=1 if od_m.get("radiant_win") else 0, ca_rows=ca_boost)
         return

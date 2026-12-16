@@ -46,9 +46,22 @@ jobs:
           fi
           chmod +x harvester/dem_diff/dem_diff
 
+      - name: Cache gc_salt node_modules
+        id: cache-gc-salt
+        uses: actions/cache@v4
+        with:
+          path: harvester/gc_salt/node_modules
+          key: gc-salt-node-${{ hashFiles('harvester/gc_salt/package-lock.json') }}
+
+      - name: Install gc_salt dependencies (on cache miss)
+        if: steps.cache-gc-salt.outputs.cache-hit != 'true'
+        working-directory: harvester/gc_salt
+        run: npm ci --no-audit --no-fund
+
       - name: Run Instant Single-Match .dem Analyzer
         env:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+          STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
           WORKER_BASE: https://midway-leaderboard-api.cuteyouu.workers.dev
         run: |
           python3 -u harvester/instant_match_analyze.py \

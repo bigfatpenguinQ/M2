@@ -20,6 +20,11 @@ on:
         required: false
         default: '320'
         type: string
+      max_gc_salts:
+        description: 'Max unparsed matches to resolve via Steam GC (0=auto)'
+        required: false
+        default: '0'
+        type: string
 
 concurrency:
   group: midway-snowball-100k-hourly
@@ -46,13 +51,27 @@ jobs:
         working-directory: harvester/dem_diff
         run: go build -o dem_diff .
 
+      - name: Cache gc_salt node_modules
+        id: cache-gc-salt
+        uses: actions/cache@v4
+        with:
+          path: harvester/gc_salt/node_modules
+          key: gc-salt-node-${{ hashFiles('harvester/gc_salt/package-lock.json') }}
+
+      - name: Install gc_salt dependencies (on cache miss)
+        if: steps.cache-gc-salt.outputs.cache-hit != 'true'
+        working-directory: harvester/gc_salt
+        run: npm ci --no-audit --no-fund
+
       - name: Run Hourly 100k Snowball Harvester + Global Meta Refresh
         env:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+          STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
         run: |
           python3 -u harvester/snowball_100k.py \
             --dem-diff harvester/dem_diff/dem_diff \
             --mode "${{ inputs.mode || 'mixed' }}" \
             --max-calls "${{ inputs.max_calls || '320' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '0' }}" \
             --workers 14 \
             --flush-size 35

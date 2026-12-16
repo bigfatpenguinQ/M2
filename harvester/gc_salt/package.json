@@ -1,0 +1,10 @@
+{
+  "name": "midway-gc-salt-resolver",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "protobufjs": "^7.4.0",
+    "steam-user": "^5.0.0"
+  }
+}

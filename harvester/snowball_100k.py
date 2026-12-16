@@ -337,6 +337,61 @@ class PoliteODClient:
         return None, "RETRY_EXHAUSTED"
 
 
+def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: int = 45) -> dict:
+    """
+    Batch-resolve official Valve replay URLs (cluster + replay_salt) directly via Steam Dota 2 GC
+    using harvester/gc_salt/gc_salt_resolver.mjs (reads STEAM_GC_TOKENS from env).
+    Completely bypasses OpenDota's `event match cannot be parsed` block on game_mode=19!
+    """
+    clean_ids = []
+    seen = set()
+    for m in match_ids or []:
+        s = "".join(c for c in str(m) if c.isdigit())
+        if len(s) >= 8 and s not in seen:
+            seen.add(s)
+            clean_ids.append(s)
+    if not clean_ids or not os.environ.get("STEAM_GC_TOKENS", "").strip():
+        return {}
+
+    resolver_js = Path(__file__).resolve().parent / "gc_salt" / "gc_salt_resolver.mjs"
+    if not resolver_js.exists():
+        print(f"[GC Salt] Resolver script not found at {resolver_js}", flush=True)
+        return {}
+
+    cmd = [
+        "node",
+        str(resolver_js),
+        "--lane",
+        lane,
+        "--max-per-account",
+        str(max(1, min(95, int(max_per_account or 45)))),
+        "--matches",
+        ",".join(clean_ids),
+    ]
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=125)
+        if p.stderr:
+            for line in p.stderr.strip().splitlines():
+                print(f"  {line}", flush=True)
+        out = (p.stdout or "").strip()
+        if not out:
+            return {}
+        data = json.loads(out.splitlines()[-1])
+        matches_map = data.get("matches") if isinstance(data, dict) else {}
+        resolved = {}
+        for mid, info in (matches_map or {}).items():
+            if isinstance(info, dict) and info.get("ok") and info.get("replay_url"):
+                resolved[str(mid)] = info
+        print(
+            f"[GC Salt] Resolved {len(resolved)}/{len(clean_ids)} replay_urls directly from Valve GC (lane={lane})",
+            flush=True,
+        )
+        return resolved
+    except Exception as e:
+        print(f"[GC Salt] Resolver error: {e}", flush=True)
+        return {}
+
+
 def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str, full_build: bool = True):
     """
     Extract exact official Valve difficulty (1..50+) AND full 4-player endgame Relics + Item-by-Item
@@ -547,6 +602,13 @@ def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = Non
                         if kk not in relic_seen:
                             relic_seen.add(kk)
                             relics.append(kk)
+            for rk in (dp.get("r") or []):
+                k = str(rk or "")
+                if k:
+                    kk = k if k.startswith("item_") else f"item_{k}"
+                    if kk not in relic_seen:
+                        relic_seen.add(kk)
+                        relics.append(kk)
 
             pname = sanitize_player_name(p.get("personaname"), f"玩家{idx + 1}")
             squad_raw.append(
@@ -1153,9 +1215,13 @@ def discover_from_seeds(
                 continue
 
             if m.get("version") is None:
-                # Track ultra-high-diff unparsed matches for optional background parse request
-                if unparsed_high_queue is not None and seed_max_d >= 10 and dur >= 1800:
-                    unparsed_high_queue.append((seed_max_d, start_t, mid))
+                # Track unparsed high-diff / win matches for direct Steam GC salt resolution!
+                is_win = 1 if m.get("radiant_win") else 0
+                if unparsed_high_queue is not None and (
+                    (seed_max_d >= 7 and dur >= 900)
+                    or (seed_max_d >= 5 and is_win and dur >= 1200)
+                ):
+                    unparsed_high_queue.append((seed_max_d, is_win, start_t, dur, mid))
                 continue
 
             parsed_found += 1
@@ -1340,6 +1406,7 @@ def main():
     ap.add_argument("--flush-size", type=int, default=40, help="Flush to D1 every N verified matches")
     ap.add_argument("--min-start-time", type=int, default=DEFAULT_MIN_START_TIME)
     ap.add_argument("--min-duration", type=int, default=900)
+    ap.add_argument("--max-gc-salts", type=int, default=0, help="Max unparsed matches to resolve via Steam GC (0=auto)")
     ap.add_argument("--skip-recompute", action="store_true")
     ap.add_argument("--no-global-refresh", action="store_true", help="Skip 40-unit global 7d Explorer refresh")
     args = ap.parse_args()
@@ -1633,7 +1700,72 @@ def main():
                 bi += 1
 
     queued_ids = set(c["match_id"] for c in queue)
-    print(f"[Queue] Total unique PARSED candidates queued: {len(queue)} | OD calls used so far: {od.calls}", flush=True)
+
+    # 2b. Direct Steam GC Salt Resolution for unparsed high-diff matches (bypasses OpenDota 400 block!)
+    gc_budget = int(args.max_gc_salts or 0)
+    if gc_budget <= 0:
+        gc_budget = 30 if args.mode == "radar" else (18 if args.mode in ("high_diff", "mixed") else 10)
+    if unparsed_high_queue and gc_budget > 0 and os.environ.get("STEAM_GC_TOKENS", "").strip():
+        dedup_unparsed = {}
+        for seed_d, is_win, st_t, dur_s, mid in unparsed_high_queue:
+            if mid in existing_ids or mid in queued_ids:
+                continue
+            prev = dedup_unparsed.get(mid)
+            cand_tuple = (seed_d, is_win, st_t, dur_s, mid)
+            if prev is None or (seed_d, is_win, st_t) > (prev[0], prev[1], prev[2]):
+                dedup_unparsed[mid] = cand_tuple
+        now_gc = int(time.time())
+        prioritized_gc = sorted(
+            dedup_unparsed.values(),
+            key=lambda it: (
+                1 if (it[0] >= 20 and it[1] == 1 and it[2] >= now_gc - 48 * 3600) else 0,
+                1 if (it[0] >= 20 and it[2] >= now_gc - 48 * 3600) else 0,
+                1 if (it[0] >= 10 and it[1] == 1 and it[2] >= now_gc - 72 * 3600) else 0,
+                1 if (it[0] >= 10 and it[2] >= now_gc - 72 * 3600) else 0,
+                1 if (it[1] == 1 and it[2] >= now_gc - 48 * 3600) else 0,
+                it[0],
+                it[1],
+                it[2],
+            ),
+            reverse=True,
+        )[:gc_budget]
+        if prioritized_gc:
+            gc_lane = "radar" if args.mode == "radar" else "snowball"
+            gc_mids = [it[4] for it in prioritized_gc]
+            print(
+                f"[GC Discovery] Resolving top {len(gc_mids)} unparsed high-diff matches directly via Valve GC "
+                f"(top_seed=难{prioritized_gc[0][0]}, wins={sum(it[1] for it in prioritized_gc)}/{len(gc_mids)})...",
+                flush=True,
+            )
+            gc_resolved = resolve_gc_replay_urls(gc_mids, lane=gc_lane, max_per_account=min(45, gc_budget))
+            gc_cands = []
+            for seed_d, is_win, st_t, dur_s, mid in prioritized_gc:
+                info = gc_resolved.get(mid)
+                if not info or not info.get("replay_url"):
+                    continue
+                if int(info.get("game_mode") or 19) != 19:
+                    continue
+                queued_ids.add(mid)
+                gc_cands.append(
+                    {
+                        "match_id": mid,
+                        "start_time": st_t,
+                        "duration": dur_s,
+                        "radiant_win": is_win,
+                        "parsed": 1,
+                        "seen_count": 1,
+                        "source": "steam_gc",
+                        "score": 1000 + seed_d * 20 + (80 if is_win else 0),
+                        "gc_replay_url": info["replay_url"],
+                        "gc_cluster": int(info.get("cluster") or 0),
+                    }
+                )
+            if gc_cands:
+                # Prepend Steam-GC resolved high-diff clears to front of queue!
+                queue = gc_cands + queue
+                print(f"[GC Discovery] Prepended {len(gc_cands)} Valve-GC resolved high-diff matches to queue!", flush=True)
+
+    print(f"[Queue] Total unique candidates queued: {len(queue)} | OD calls used so far: {od.calls}", flush=True)
 
     # 3. Hydration + Parallel dem_diff + Live 2-Hop Teammate Snowball + Incremental Flushing
     lock = threading.Lock()
@@ -1679,9 +1811,11 @@ def main():
             flush=True,
         )
 
-    def process_match(mid: str, od_match: dict):
+    def process_match(mid: str, od_match: dict, gc_replay_url: str = "", gc_cluster: int = 0):
         nonlocal newly_verified_total, newly_wins, newly_losses, newly_builds, failed_dem
-        rurl = od_match.get("replay_url") or ""
+        rurl = od_match.get("replay_url") or gc_replay_url or ""
+        if gc_cluster and not od_match.get("cluster"):
+            od_match["cluster"] = gc_cluster
         dem = extract_replay_difficulty(dem_diff_bin, mid, rurl, full_build=True)
         rdiff = int(dem.get("difficulty") or 0) if dem.get("ok") else 0
         if rdiff < 1:
@@ -1797,7 +1931,15 @@ def main():
                     continue
 
                 hydrated += 1
-                futures.append(ex.submit(process_match, mid, od_match))
+                futures.append(
+                    ex.submit(
+                        process_match,
+                        mid,
+                        od_match,
+                        cand.get("gc_replay_url") or "",
+                        int(cand.get("gc_cluster") or 0),
+                    )
+                )
 
                 # Periodically drain completed futures & flush every 40 verified matches
                 if hydrated % 15 == 0:
@@ -1906,9 +2048,14 @@ def main():
         except Exception as e:
             print(f"  [Warn] Build backfill skipped: {e}", flush=True)
 
-    # Queue ultra-high-diff (难10+) unparsed matches for OpenDota background parsing
-    # Prioritize brand-new matches within last 24h FIRST so fresh world-record clears parse immediately!
-    if unparsed_high_queue and od.rem_day > args.min_day_reserve + 15 and od.calls < args.max_calls:
+    # Queue ultra-high-diff (难10+) unparsed matches for OpenDota background parsing ONLY if STEAM_GC_TOKENS is unavailable
+    # (OpenDota commit 694eed4c rejects POST /api/request for game_mode=19 event matches with HTTP 400).
+    if (
+        not os.environ.get("STEAM_GC_TOKENS", "").strip()
+        and unparsed_high_queue
+        and od.rem_day > args.min_day_reserve + 15
+        and od.calls < args.max_calls
+    ):
         seen_req = set()
         req_sent = 0
         attempts = 0
@@ -1916,14 +2063,16 @@ def main():
         prioritized_unparsed = sorted(
             unparsed_high_queue,
             key=lambda item: (
-                1 if (item[0] >= 20 and item[1] >= now_req - 48 * 3600) else 0,
-                1 if item[1] >= now_req - 86400 else 0,
+                1 if (item[0] >= 20 and item[2] >= now_req - 48 * 3600) else 0,
+                1 if item[2] >= now_req - 86400 else 0,
                 item[0],
                 item[1],
+                item[2],
             ),
             reverse=True,
         )
-        for _, _, mid in prioritized_unparsed:
+        for item in prioritized_unparsed:
+            mid = item[4]
             if req_sent >= max_parse_reqs or attempts >= max_parse_reqs + 4 or not od.can_call():
                 break
             if mid in seen_req or mid in existing_verified:
