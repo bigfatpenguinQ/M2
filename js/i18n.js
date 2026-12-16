@@ -10,7 +10,7 @@
   'use strict';
 
   const SUPPORTED = ['zh', 'en', 'ru', 'es', 'th'];
-  const PACK_VER = '351';
+  const PACK_VER = '362';
   const LANG_META = {
     zh: { code: 'zh', htmlLang: 'zh-CN', short: '中文', label: '🇨🇳 简体中文' },
     en: { code: 'en', htmlLang: 'en', short: 'EN', label: '🇬🇧 English' },
@@ -27,21 +27,22 @@
     th: 'Midway of Madness · วิกิ Dota 2 เมต้าเรียลไทม์ จัดทีม และวิเคราะห์รีเพลย์ .dem',
   };
 
-  // Core always-loaded exact UI chrome dictionary (instant even before JSON loads)
+  // Core always-loaded exact UI chrome dictionary (ALWAYS overrides pack.ui so nav stays concise & accurate)
   const CORE_DICT = {
     '首页': { en: 'Home', ru: 'Главная', es: 'Inicio', th: 'หน้าแรก' },
     '大数据': { en: 'Meta', ru: 'Мета', es: 'Meta', th: 'เมต้า' },
     '英雄': { en: 'Heroes', ru: 'Герои', es: 'Héroes', th: 'ฮีโร่' },
-    '构筑': { en: 'Builder', ru: 'Билды', es: 'Builds', th: 'จัดบิลด์' },
-    '榜单': { en: 'Ranks', ru: 'Топ', es: 'Ranking', th: 'อันดับ' },
-    '查战绩': { en: 'Player', ru: 'Игрок', es: 'Jugador', th: 'ค้นหาผู้เล่น' },
+    '构筑': { en: 'Build', ru: 'Билды', es: 'Builds', th: 'บิลด์' },
+    '榜单': { en: 'Ranks', ru: 'Топ', es: 'Top', th: 'อันดับ' },
+    '查战绩': { en: 'Player', ru: 'Игрок', es: 'Jugador', th: 'ผู้เล่น' },
     '配阵': { en: 'Comp', ru: 'Драфт', es: 'Equipo', th: 'จัดทีม' },
-    '开黑': { en: 'LFG', ru: 'Поиск', es: 'Grupo', th: 'หาตี้' },
+    '开黑': { en: 'LFG', ru: 'Пати', es: 'LFG', th: 'หาตี้' },
     'Boss': { en: 'Boss', ru: 'Боссы', es: 'Jefes', th: 'บอส' },
-    '齿轮树': { en: 'Gears', ru: 'Шестерни', es: 'Engranajes', th: 'ผังเกียร์' },
-    '图鉴': { en: 'Wiki', ru: 'Вики', es: 'Wiki', th: 'สารานุกรม' },
+    '齿轮树': { en: 'Gears', ru: 'Шестерни', es: 'Engranajes', th: 'เกียร์' },
+    '图鉴': { en: 'Wiki', ru: 'Вики', es: 'Wiki', th: 'วิกิ' },
     '更新': { en: 'Updates', ru: 'Патчи', es: 'Parches', th: 'อัปเดต' },
-    '进群': { en: 'Community', ru: 'Чат', es: 'Comunidad', th: 'ชุมชน' },
+    '进群': { en: 'Chat', ru: 'Чат', es: 'Chat', th: 'กลุ่ม' },
+    '支持': { en: 'Support', ru: 'Поддержка', es: 'Apoyar', th: 'สนับสนุน' },
     '搜索': { en: 'Search', ru: 'Поиск', es: 'Buscar', th: 'ค้นหา' },
     '力': { en: 'STR', ru: 'СИЛ', es: 'FUE', th: 'STR' },
     '敏': { en: 'AGI', ru: 'ЛОВ', es: 'AGI', th: 'AGI' },
@@ -197,27 +198,26 @@
     if (compiledUiCache[lang]) return compiledUiCache[lang];
     const pack = packCache[lang];
     const uiMap = Object.create(null);
-    // Load CORE_DICT first
-    Object.keys(CORE_DICT).forEach((k) => {
-      if (CORE_DICT[k][lang]) uiMap[k] = CORE_DICT[k][lang];
-    });
-    // Overlay full translated pack.ui (3,000+ strings!)
+    // 1. Load full translated pack.ui (3,400+ strings) first
     if (pack && pack.ui) {
       Object.keys(pack.ui).forEach((k) => {
         if (pack.ui[k]) uiMap[k] = pack.ui[k];
       });
     }
-    // Also include INLINE_PHRASES in uiMap
+    // 2. Overlay INLINE_PHRASES
     const li = LANG_IDX[lang];
     INLINE_PHRASES.forEach((row) => {
       if (!uiMap[row[0]]) uiMap[row[0]] = row[li];
     });
+    // 3. Overlay CORE_DICT LAST so concise top-nav chrome labels ALWAYS win (prevents navbar overflow!)
+    Object.keys(CORE_DICT).forEach((k) => {
+      if (CORE_DICT[k][lang]) uiMap[k] = CORE_DICT[k][lang];
+    });
 
-    // Build fast compiled regex from multi-char Chinese UI keys (longest-first)
+    // Build fast compiled regex from multi-char Chinese UI keys (longest-first, no 3200 cap)
     const subKeys = Object.keys(uiMap)
-      .filter((k) => k.length >= 2 && k.length <= 120 && /[\u4e00-\u9fff]/.test(k))
-      .sort((a, b) => b.length - a.length)
-      .slice(0, 3200);
+      .filter((k) => k.length >= 2 && k.length <= 160 && /[\u4e00-\u9fff]/.test(k))
+      .sort((a, b) => b.length - a.length);
     const subRe = subKeys.length ? new RegExp(subKeys.map(escapeRe).join('|'), 'g') : null;
 
     const entry = { uiMap, subRe };
@@ -258,15 +258,26 @@
     const timesWord = { en: '$1×', ru: '$1 раз', es: '$1×', th: '$1 ครั้ง' }[lang];
     const winUnit = { en: '$1W', ru: '$1П', es: '$1V', th: '$1 ชนะ' }[lang];
     const lossUnit = { en: '$1L', ru: '$1Пор', es: '$1D', th: '$1 แพ้' }[lang];
+    const verifiedClearLbl = { en: 'Verified Diff $1', ru: 'Подтв. Сложн. $1', es: 'Verif. Dif. $1', th: 'ยืนยันระดับ $1' }[lang];
+    const flexFloorLbl = { en: '±$1 floors', ru: '±$1 ур.', es: '±$1 niv.', th: '±$1 ระดับ' }[lang];
+    const minSyncAgo = { en: 'synced $1m ago', ru: 'синхр. $1м назад', es: 'sincr. hace $1m', th: 'ซิงค์ $1 นาทีที่แล้ว' }[lang];
+    const hrSyncAgo = { en: 'synced $1h ago', ru: 'синхр. $1ч назад', es: 'sincr. hace $1h', th: 'ซิงค์ $1 ชม.ที่แล้ว' }[lang];
+    const daySyncAgo = { en: 'synced $1d ago', ru: 'синхр. $1д назад', es: 'sincr. hace $1d', th: 'ซิงค์ $1 วันที่แล้ว' }[lang];
 
     s = s.replace(/100K\s*局/g, '100K');
+    s = s.replace(/实证通难\s*(\d+)/g, verifiedClearLbl);
+    s = s.replace(/上下\s*±\s*(\d+)\s*层/g, flexFloorLbl);
+    s = s.replace(/±\s*(\d+)\s*层/g, flexFloorLbl);
+    s = s.replace(/(\d+)\s*分钟前同步/g, minSyncAgo);
+    s = s.replace(/(\d+)\s*小时前同步/g, hrSyncAgo);
+    s = s.replace(/(\d+)\s*天前同步/g, daySyncAgo);
     s = s.replace(/止步第\s*(\d+|\?)\s*关/g, stopStageWord);
     s = s.replace(/第\s*(\d+)\s*关/g, stageWord);
     s = s.replace(/(\d+)\s*幕/g, actWord);
     s = s.replace(/位次\s*(\d+)/g, slotWord);
     s = s.replace(/覆盖\s*(\d+)\s*个难度/g, coverDiffs);
     s = s.replace(/最高\s*(?:难|Diff|Сложн\.|Dif\.|ระดับ)\s*(\d+)/g, maxDiffLbl);
-    s = s.replace(/难\s*(\d+\+?)/g, diffWord + '$1');
+    s = s.replace(/难\s*(\d+\s*[–\-]\s*\d+|\d+\+?)/g, diffWord + '$1');
     s = s.replace(/客户端\s*(\d+)/g, clientWord);
     s = s.replace(/内部版本\s*(\d+)/g, buildWord);
     s = s.replace(/(\d+)\s*分钟前/g, minAgo);
@@ -364,24 +375,42 @@
     const cat = window.DC.data;
     zhSnapshot = {
       heroes: {},
+      heroShopItems: {},
       entries: {},
       items: {},
+      shopItems: {},
       abilities: {},
+      blessingBranches: {},
+      blessingNodes: {},
     };
     (cat.heroes || []).forEach((h) => {
       zhSnapshot.heroes[h.slug] = h.cn;
+      if (Array.isArray(h.shop_items)) {
+        zhSnapshot.heroShopItems[h.slug] = h.shop_items.map((si) => si.cn);
+      }
     });
     (cat.entries || []).forEach((e) => {
-      zhSnapshot.entries[e.id] = { cn: e.cn, desc: e.desc };
+      zhSnapshot.entries[e.id] = { title: e.title, cn: e.cn, desc: e.desc };
+    });
+    ((cat.shop_matrix && cat.shop_matrix.items) || []).forEach((it) => {
+      zhSnapshot.shopItems[it.id] = { cn: it.cn, desc: it.desc };
     });
     Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
-      zhSnapshot.items[k] = it.cn;
+      zhSnapshot.items[k] = { cn: it.cn, desc: it.desc };
     });
     Object.entries(cat.hero_abilities || {}).forEach(([, list]) => {
       (list || []).forEach((ab) => {
         if (ab && ab.id) zhSnapshot.abilities[ab.id] = { cn: ab.cn, desc: ab.desc };
       });
     });
+    if (cat.blessings_graph) {
+      (cat.blessings_graph.branches || []).forEach((b) => {
+        zhSnapshot.blessingBranches[b.id] = b.name;
+      });
+      (cat.blessings_graph.nodes || []).forEach((n) => {
+        zhSnapshot.blessingNodes[n.id] = { cn: n.cn, title: n.title, branch_name: n.branch_name };
+      });
+    }
   }
 
   function applyPackToCatalog(lang, pack) {
@@ -392,12 +421,25 @@
     if (lang === 'zh' || !pack) {
       (cat.heroes || []).forEach((h) => {
         if (zhSnapshot.heroes[h.slug] !== undefined) h.cn = zhSnapshot.heroes[h.slug];
+        if (Array.isArray(h.shop_items) && zhSnapshot.heroShopItems[h.slug]) {
+          h.shop_items.forEach((si, idx) => {
+            if (zhSnapshot.heroShopItems[h.slug][idx] !== undefined) si.cn = zhSnapshot.heroShopItems[h.slug][idx];
+          });
+        }
       });
       (cat.entries || []).forEach((e) => {
         const s = zhSnapshot.entries[e.id];
         if (s) {
-          e.cn = s.cn;
+          if (s.title !== undefined) e.title = s.title;
+          if (s.cn !== undefined) e.cn = s.cn;
           e.desc = s.desc;
+        }
+      });
+      ((cat.shop_matrix && cat.shop_matrix.items) || []).forEach((it) => {
+        const s = zhSnapshot.shopItems[it.id];
+        if (s) {
+          it.cn = s.cn;
+          it.desc = s.desc;
         }
       });
       Object.entries(cat.hero_abilities || {}).forEach(([, list]) => {
@@ -409,9 +451,26 @@
           }
         });
       });
+      if (cat.blessings_graph) {
+        (cat.blessings_graph.branches || []).forEach((b) => {
+          if (zhSnapshot.blessingBranches[b.id] !== undefined) b.name = zhSnapshot.blessingBranches[b.id];
+        });
+        (cat.blessings_graph.nodes || []).forEach((n) => {
+          const s = zhSnapshot.blessingNodes[n.id];
+          if (s) {
+            n.cn = s.cn;
+            n.title = s.title;
+            n.branch_name = s.branch_name;
+          }
+        });
+      }
       if (typeof window.DC.buildIndexes === 'function') window.DC.buildIndexes(cat);
       Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
-        if (zhSnapshot.items[k] !== undefined) it.cn = zhSnapshot.items[k];
+        const s = zhSnapshot.items[k];
+        if (s) {
+          it.cn = s.cn;
+          if (s.desc !== undefined) it.desc = s.desc;
+        }
       });
       if (typeof window.DC.buildSearchIndex === 'function') window.DC.buildSearchIndex();
       return;
@@ -420,30 +479,74 @@
     const hMap = pack.heroes || {};
     const eMap = pack.entries || {};
     const iMap = pack.items || {};
+    const idMap = pack.item_descs || {};
     const aMap = pack.abilities || {};
 
     (cat.heroes || []).forEach((h) => {
       if (hMap[h.slug]) h.cn = hMap[h.slug];
+      if (Array.isArray(h.shop_items)) {
+        h.shop_items.forEach((si) => {
+          if (iMap[si.id]) si.cn = iMap[si.id];
+          else if (eMap[si.id] && eMap[si.id].n) si.cn = eMap[si.id].n;
+        });
+      }
     });
     (cat.entries || []).forEach((e) => {
       const m = eMap[e.id];
-      if (m) {
-        if (m.n) e.cn = m.n;
-        if (m.d) e.desc = m.d;
+      const orig = zhSnapshot.entries[e.id] || {};
+      if (m && m.n) {
+        e.title = m.n;
+        e.cn = m.n;
+      } else if (iMap[e.id]) {
+        e.title = iMap[e.id];
+        e.cn = iMap[e.id];
       }
+      if (m && m.d) {
+        e.desc = m.d;
+      } else if (idMap[e.id]) {
+        e.desc = idMap[e.id];
+      } else if (orig.desc) {
+        e.desc = translateTextString(orig.desc, lang);
+      }
+    });
+    ((cat.shop_matrix && cat.shop_matrix.items) || []).forEach((it) => {
+      const orig = zhSnapshot.shopItems[it.id] || {};
+      if (iMap[it.id]) it.cn = iMap[it.id];
+      else if (eMap[it.id] && eMap[it.id].n) it.cn = eMap[it.id].n;
+      else if (it.en) it.cn = it.en;
+      if (idMap[it.id]) it.desc = idMap[it.id];
+      else if (eMap[it.id] && eMap[it.id].d) it.desc = eMap[it.id].d;
+      else if (orig.desc) it.desc = translateTextString(orig.desc, lang);
     });
     Object.entries(cat.hero_abilities || {}).forEach(([, list]) => {
       (list || []).forEach((ab) => {
         const m = aMap[ab.id];
-        if (m) {
-          if (m.n) ab.cn = m.n;
-          if (m.d) ab.desc = m.d;
-        }
+        const orig = zhSnapshot.abilities[ab.id] || {};
+        if (m && m.n) ab.cn = m.n;
+        if (m && m.d) ab.desc = m.d;
+        else if (orig.desc) ab.desc = translateTextString(orig.desc, lang);
       });
     });
+    if (cat.blessings_graph) {
+      (cat.blessings_graph.branches || []).forEach((b) => {
+        const orig = zhSnapshot.blessingBranches[b.id];
+        if (orig) b.name = translateTextString(orig, lang);
+      });
+      (cat.blessings_graph.nodes || []).forEach((n) => {
+        const orig = zhSnapshot.blessingNodes[n.id];
+        if (orig) {
+          if (orig.cn) n.cn = translateTextString(orig.cn, lang);
+          if (orig.title) n.title = translateTextString(orig.title, lang);
+          if (orig.branch_name) n.branch_name = translateTextString(orig.branch_name, lang);
+        }
+      });
+    }
     if (typeof window.DC.buildIndexes === 'function') window.DC.buildIndexes(cat);
     Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
       if (iMap[k]) it.cn = iMap[k];
+      else if (eMap[k] && eMap[k].n) it.cn = eMap[k].n;
+      if (idMap[k]) it.desc = idMap[k];
+      else if (eMap[k] && eMap[k].d) it.desc = eMap[k].d;
     });
     if (typeof window.DC.buildSearchIndex === 'function') window.DC.buildSearchIndex();
   }
@@ -457,6 +560,7 @@
       document.querySelector('footer'),
       document.getElementById('spotlight-modal'),
       document.getElementById('wechat-modal'),
+      document.getElementById('sponsor-modal'),
     ].filter(Boolean);
 
     chromeRoots.forEach((root) => {
@@ -541,6 +645,13 @@
     document.documentElement.lang = meta.htmlLang;
     document.title = PAGE_TITLES[lang] || PAGE_TITLES.zh;
     document.body.dataset.lang = lang;
+    // Swap brand logo cleanly between Chinese and English/International version
+    const logoSrc = lang === 'zh' ? 'art/brand/logo_cn.webp' : 'art/brand/logo_en.webp';
+    const logoAlt = lang === 'zh' ? '迷乱奇境' : 'Midway of Madness';
+    document.querySelectorAll('img[src*="art/brand/logo_"]').forEach((img) => {
+      if (img.getAttribute('src') !== logoSrc) img.setAttribute('src', logoSrc);
+      img.setAttribute('alt', logoAlt);
+    });
   }
 
   async function loadPack(lang) {

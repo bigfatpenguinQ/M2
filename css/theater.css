@@ -289,7 +289,15 @@ body.show-en .en-sub {
   gap: 2px;
   min-width: 0;
   flex: 1 1 auto;
-  justify-content: center;
+  justify-content: safe center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 0 4px;
+}
+.main-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-link {
@@ -335,9 +343,9 @@ body.show-en .en-sub {
 .nav-link.is-active::after {
   content: "";
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -13px;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
   height: 2px;
   border-radius: 2px;
   background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
@@ -2604,6 +2612,57 @@ body.show-en .en-sub {
 /* ============================================================================
    17. Strict Responsive Breakpoints (1440 / 1360 / 1265 / 1080 / 1024 / 768 / 390)
    ============================================================================ */
+/* Non-Chinese languages have longer labels: keep header crisp & overlap-free across EN/RU/ES/TH */
+body[data-lang]:not([data-lang="zh"]) .header-inner {
+  padding: 0 12px;
+  gap: 8px;
+}
+body[data-lang]:not([data-lang="zh"]) .brand-logo {
+  height: 30px;
+}
+body[data-lang]:not([data-lang="zh"]) .main-nav {
+  gap: 1px;
+}
+body[data-lang]:not([data-lang="zh"]) .nav-link {
+  padding: 6px 7px;
+  font-size: 12.5px;
+  gap: 4px;
+}
+body[data-lang]:not([data-lang="zh"]) .nav-ico {
+  width: 13px;
+  height: 13px;
+}
+body[data-lang]:not([data-lang="zh"]) .header-actions {
+  gap: 5px;
+}
+body[data-lang]:not([data-lang="zh"]) .wechat-trigger,
+body[data-lang]:not([data-lang="zh"]) .sponsor-trigger {
+  padding: 0 9px;
+  font-size: 12px;
+}
+body[data-lang]:not([data-lang="zh"]) .search-trigger {
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 12px;
+}
+body[data-lang]:not([data-lang="zh"]) .lang-select {
+  padding: 0 22px 0 8px;
+  font-size: 12px;
+}
+
+@media (max-width: 1380px) {
+  body[data-lang]:not([data-lang="zh"]) .nav-ico { display: none; }
+  body[data-lang]:not([data-lang="zh"]) .search-trigger-label { display: none; }
+  body[data-lang]:not([data-lang="zh"]) .nav-link { padding: 6px 6px; font-size: 12px; }
+  body[data-lang]:not([data-lang="zh"]) .brand-logo { height: 27px; }
+}
+
+@media (max-width: 1160px) {
+  body[data-lang]:not([data-lang="zh"]) .main-nav { display: none; }
+  body[data-lang]:not([data-lang="zh"]) .mobile-menu-btn { display: inline-flex; }
+  body[data-lang]:not([data-lang="zh"]) .search-trigger-label { display: inline; }
+}
+
 @media (max-width: 1360px) {
   .header-inner { padding: 0 12px; gap: 8px; }
   .brand-logo { height: 29px; }

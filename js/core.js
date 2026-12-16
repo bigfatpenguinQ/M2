@@ -741,6 +741,17 @@
       if (/[\u4e00-\u9fff]/.test(original)) {
         return original.replace(/Attack Damage/gi, '攻击力');
       }
+      // For non-Chinese languages, keep clean human-readable English stat keys directly
+      if (DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+        const cleanEn = original
+          .replace(/([a-z])([A-Z])/g, '$1 $2')
+          .replace(/[_\-]+/g, ' ')
+          .replace(/\s+(tooltip|units|value|val)$/i, '')
+          .replace(/\bpct\b/gi, '%')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return cleanEn.replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+      }
       const norm = original
         .replace(/([a-z])([A-Z])/g, '$1 $2')
         .replace(/[_\-]+/g, ' ')
