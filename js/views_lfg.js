@@ -1,5 +1,5 @@
 /* ============================================================================
-   Dota 2 Midway of Madness — #/lfg 灵活难度区间冲层名片大厅
+   Dota 2 Midway of Madness — #/lfg 永久开黑名片大厅（自动追层 ±3）
    dota2midway.site · js/views_lfg.js
    Registers: 'lfg'
    ============================================================================ */
@@ -25,10 +25,9 @@
     { key: 'all', label: '全部难度', min: 0, max: 0 },
     { key: '6-9', label: '难6–9', min: 6, max: 9 },
     { key: '10-15', label: '难10–15', min: 10, max: 15 },
-    { key: '10-16', label: '难10–16', min: 10, max: 16 },
-    { key: '14-18', label: '难14–18', min: 14, max: 18 },
-    { key: '16-20', label: '难16–20', min: 16, max: 20 },
-    { key: '20-999', label: '难20+', min: 20, max: 999 },
+    { key: '16-22', label: '难16–22', min: 16, max: 22 },
+    { key: '22-30', label: '难22–30', min: 22, max: 30 },
+    { key: '30-999', label: '难30+', min: 30, max: 999 },
   ];
 
   function readLS(key, fallback) {
@@ -108,13 +107,15 @@
     return out.join('');
   }
 
-  function remainingDaysLabel(expiresAt, nowRef) {
-    const expMs = toMs(expiresAt);
+  function updatedAgoLabel(ts, nowRef) {
+    const tMs = toMs(ts);
     const nowMs = nowRef ? toMs(nowRef) : Date.now();
-    if (!expMs) return '7天有效';
-    const hours = Math.ceil(Math.max(0, expMs - nowMs) / 3600000);
-    if (hours <= 24) return `剩余 ${Math.max(1, hours)} 小时`;
-    return `剩余 ${Math.ceil(hours / 24)} 天`;
+    if (!tMs) return '';
+    const mins = Math.max(1, Math.floor(Math.max(0, nowMs - tMs) / 60000));
+    if (mins < 60) return `${mins} 分钟前同步`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours} 小时前同步`;
+    return `${Math.floor(hours / 24)} 天前同步`;
   }
 
   function renderVoiceBadge(voiceStr) {
@@ -655,8 +656,7 @@
     cf: {
       nickname: savedProfile.nickname || '',
       steam_friend_id: savedProfile.steam_friend_id || '',
-      min_diff: 10,
-      max_diff: 16,
+      anchor_diff: 10,
       server: savedProfile.server || SERVERS[0],
       play_hours: savedProfile.play_hours || PLAY_HOUR_PRESETS[0],
       voice_tool: savedProfile.voice_tool || `KOOK ${KOOK_ID}`,
@@ -707,8 +707,9 @@
     const hasRangeFilter = fMin > 0 || fMax > 0;
 
     return state.cards.filter((c) => {
-      const cMin = Math.min(Number(c.current_diff || 1), Number(c.target_diff || c.current_diff || 1));
-      const cMax = Math.max(Number(c.current_diff || 1), Number(c.target_diff || c.current_diff || 1));
+      const anchor = Number(c.anchor_diff || Math.max(Number(c.verified_max_diff || 0), Number(c.latest_diff || 0), Number(c.current_diff || 1)));
+      const cMin = Math.max(1, anchor - 3);
+      const cMax = anchor + 3;
       if (hasRangeFilter && (cMax < low || cMin > high)) return false;
       if (state.filterServer !== 'all' && String(c.server || '') !== state.filterServer) return false;
       if (q) {
@@ -718,11 +719,14 @@
           if (targetN >= 1 && targetN >= cMin && targetN <= cMax) return true;
         }
         const heroesText = parseHeroSlugs(c.heroes || c.heroes_json).map((s) => (DC.heroBySlug[s] && DC.heroBySlug[s].cn) || s).join(' ');
-        const hay = `${c.nickname || ''} ${c.steam_friend_id || ''} ${c.note || ''} ${c.play_hours || ''} 难${cMin} 难${cMax} ${heroesText}`.toLowerCase();
+        const hay = `${c.nickname || ''} ${c.steam_friend_id || ''} ${c.note || ''} ${c.play_hours || ''} 难${anchor} 难${cMin} 难${cMax} ${heroesText}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     }).sort((a, b) => {
+      const da = Number(a.anchor_diff || a.verified_max_diff || a.current_diff || 0);
+      const db = Number(b.anchor_diff || b.verified_max_diff || b.current_diff || 0);
+      if (db !== da) return db - da;
       const ta = toMs(a.updated_at || a.created_at);
       const tb = toMs(b.updated_at || b.created_at);
       return tb - ta;
@@ -746,8 +750,9 @@
       const latestDiff = Number(d1.latest_diff || 0);
       const detected = Number(res.detected_diff || 0);
       const heroes = parseHeroSlugs(res.top_heroes || []);
-      const rMin = state.cf.min_diff;
-      const rMax = state.cf.max_diff;
+      const effAnchor = Math.max(1, Number(state.cf.anchor_diff || detected || 1));
+      const rMin = Math.max(1, effAnchor - 3);
+      const rMax = effAnchor + 3;
 
       resHtml = `
         <div class="lfg-smart-result">
@@ -762,7 +767,7 @@
                   ${latestDiff > verifiedMax ? `<span class="tag-pill text-cyan">近期打过 难${latestDiff}</span>` : ''}
                 </div>
                 <div class="lfg-sub-line">
-                  <span>${detected >= 1 ? `已为你自动推荐筛选范围：难 ${rMin} – 难 ${rMax}（下方随时自由调整）` : '未读到精确层数，直接在下方自由选择想打的难度范围即可'}</span>
+                  <span>${detected >= 1 ? `已按当前 难 ${detected} 自动定位上下 ±3 层冲层区间：难 ${rMin} – 难 ${rMax}` : '未读到精确层数，先点右侧实时拉取或直接填参考层数永久挂牌'}</span>
                 </div>
                 ${sm.syncNote ? `<div style="margin-top:5px;font-size:11.5px;color:${sm.syncStatus === 'done' ? '#6ee7b7' : '#fcd34d'}">${sm.syncStatus === 'running' ? '⚡ ' : (sm.syncStatus === 'done' ? '✅ ' : 'ℹ️ ')}${DC.esc(sm.syncNote)}</div>` : ''}
               </div>
@@ -770,7 +775,7 @@
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
               <button type="button" class="btn-ghost btn-sm" data-lfg-action="smart-sync-now"${sm.syncStatus === 'running' ? ' disabled' : ''}>${sm.syncStatus === 'running' ? '⏳ 解包中…' : '⚡ 实时拉取最新层数'}</button>
               ${fid ? `<a href="#/player/${DC.esc(fid)}?card=1" class="btn-ghost btn-sm" style="border-color:rgba(229,193,107,.55);color:var(--gold-bright)">📸 导出个人名片 PNG</a>` : ''}
-              <button type="button" class="btn-gold btn-sm" data-lfg-action="open-form-prefilled">📝 用此资料发名片 →</button>
+              <button type="button" class="btn-gold btn-sm" data-lfg-action="open-form-prefilled">♾️ 永久挂牌（自动追层 ±3）→</button>
             </div>
           </div>
           ${heroes.length ? `
@@ -800,12 +805,15 @@
   function renderCardForm() {
     const cf = state.cf;
     const heroes = (DC.data && DC.data.heroes) || [];
+    const anchor = clamp(Number(cf.anchor_diff || 10), 1, 999);
+    const previewMin = Math.max(1, anchor - 3);
+    const previewMax = anchor + 3;
     return `
       <form class="theater-frame lfg-form-panel" id="lfg-card-form" autocomplete="off">
         <div class="flex-between" style="flex-wrap:wrap;gap:8px">
           <div>
-            <h3 class="display-title text-gold-bright" style="font-size:17px">📝 发布我的冲层开黑名片（7 天有效）</h3>
-            <p class="text-dim" style="margin:3px 0 0;font-size:12.5px">自由选择你能接受的难度区间（如 难 10 到 难 16），让该区间内所有冲层队友直接复制好友码找你开黑。</p>
+            <h3 class="display-title text-gold-bright" style="font-size:17px">♾️ 发布我的永久冲层名片（自动更新最新层数）</h3>
+            <p class="text-dim" style="margin:3px 0 0;font-size:12.5px">留下 Steam 好友码即永久挂牌，无需续期：系统自动同步你的最新实证难度，并按当前层数上下浮动 ±3 层展示想冲层区间。</p>
           </div>
           <button type="button" class="btn-ghost btn-xs" data-lfg-action="toggle-form">收起 ✕</button>
         </div>
@@ -822,12 +830,8 @@
           </div>
 
           <div class="lfg-fitem">
-            <span class="lfg-flabel"><span>想打难度范围（不设上限）<span class="req">*</span></span></span>
-            <div class="lfg-range-inputs">
-              <select id="cf-min" class="dc-select" aria-label="最低难度">${renderDiffOptions(cf.min_diff, false)}</select>
-              <span class="lfg-range-sep">到</span>
-              <select id="cf-max" class="dc-select" aria-label="最高难度">${renderDiffOptions(cf.max_diff, false)}</select>
-            </div>
+            <label class="lfg-flabel" for="cf-anchor"><span>当前参考层数（自动同步）</span><span style="color:var(--gold-bright);font-weight:700">冲 难${previewMin}–难${previewMax} (±3)</span></label>
+            <select id="cf-anchor" class="dc-select" aria-label="当前参考层数">${renderDiffOptions(anchor, false)}</select>
           </div>
 
           <div class="lfg-fitem">
@@ -874,15 +878,15 @@
 
           <div class="lfg-fitem span-3">
             <label class="lfg-flabel" for="cf-note"><span>一句话备注（选填）</span><span class="text-muted">最多 120 字</span></label>
-            <input type="text" id="cf-note" class="dc-input" maxlength="120" placeholder="如：想找难10–16稳过队友，主玩马尔斯/电炎绝手，心态好可开麦！" value="${DC.esc(cf.note)}">
+            <input type="text" id="cf-note" class="dc-input" maxlength="120" placeholder="如：长驻冲层找同层稳过队友，主玩马尔斯/电炎绝手，心态好可开麦！" value="${DC.esc(cf.note)}">
           </div>
         </div>
 
         <div class="lfg-form-foot">
-          <span class="text-muted" style="font-size:12px">💡 同一好友码重复提交会自动更新范围并续期 7 天。</span>
+          <span class="text-muted" style="font-size:12px">💡 永久挂牌无需续期，打通更高层后名片会自动更新为「最新层数 ± 3 层」；原设备随时可下架。</span>
           <div class="flex-wrap">
             <button type="button" class="btn-ghost btn-sm" data-lfg-action="toggle-form">取消</button>
-            <button type="submit" class="btn-gold btn-sm"${cf.submitting ? ' disabled' : ''}>${cf.submitting ? '正在发布…' : '📝 发布开黑名片 (7天)'}</button>
+            <button type="submit" class="btn-gold btn-sm"${cf.submitting ? ' disabled' : ''}>${cf.submitting ? '正在挂牌…' : '♾️ 永久挂牌（自动追层 ±3）'}</button>
           </div>
         </div>
       </form>
@@ -891,41 +895,51 @@
 
   function renderPlayerCard(c) {
     const id = String(c.id);
-    const d1 = clamp(Number(c.current_diff || 1), 1, 999);
-    const d2 = clamp(Number(c.target_diff || d1), 1, 999);
-    const minD = Math.min(d1, d2);
-    const maxD = Math.max(d1, d2);
-    const rangeText = minD === maxD ? `难 ${minD}` : `难 ${minD} – 难 ${maxD}`;
-    const fid = String(c.steam_friend_id || '').trim();
     const verifiedMax = Number(c.verified_max_diff || 0);
     const latestDiff = Number(c.latest_diff || 0);
+    const liveDiff = Number(c.live_diff || Math.max(verifiedMax, latestDiff));
+    const anchor = clamp(
+      Number(c.anchor_diff || (liveDiff >= 1 ? liveDiff : Number(c.current_diff || 1))),
+      1,
+      999
+    );
+    const minD = Math.max(1, anchor - 3);
+    const maxD = anchor + 3;
+    const rangeText = `难 ${minD} – 难 ${maxD}`;
+    const fid = String(c.steam_friend_id || '').trim();
     const heroes = parseHeroSlugs(c.heroes || c.heroes_json);
     const hasToken = Boolean(state.cardTokens[id]);
-    const expLabel = remainingDaysLabel(c.expires_at, state.cardsNow);
+    const syncAgo = updatedAgoLabel(c.updated_at || c.created_at, state.cardsNow);
 
     return `
       <article class="lfg-card">
         <div class="lfg-card-top">
-          <div>
-            <div class="lfg-host-name">
-              <span>${DC.esc(DC.cleanName(c.nickname || '冲层玩家'))}</span>
-              ${verifiedMax > 0 ? `<span class="lfg-verified-badge" title="官方录像实证历史最高通关难度">✓ 实证通难 ${verifiedMax}</span>` : ''}
-              ${hasToken ? '<span class="lfg-owner-tag">我的名片</span>' : ''}
-            </div>
-            <div class="lfg-sub-line">
-              <span>${DC.esc(c.server || '完美世界国服')}</span>
-              ${c.play_hours ? `<span class="lfg-sub-sep">·</span><span>🕒 ${DC.esc(c.play_hours)}</span>` : ''}
-              ${latestDiff > verifiedMax ? `<span class="lfg-sub-sep">·</span><span style="color:#7dd3fc">近期打过 难${latestDiff}</span>` : ''}
+          <div style="display:flex;align-items:center;gap:10px;min-width:0">
+            ${c.avatar ? `<img src="${DC.esc(c.avatar)}" alt="" class="lfg-smart-avatar" style="width:40px;height:40px;border-radius:10px" decoding="async">` : ''}
+            <div style="min-width:0">
+              <div class="lfg-host-name">
+                <span>${DC.esc(DC.cleanName(c.nickname || '冲层玩家'))}</span>
+                ${verifiedMax > 0 ? `<span class="lfg-verified-badge" title="官方录像实证最新最高通关难度，自动同步">✓ 实证通难 ${verifiedMax}</span>` : ''}
+                ${hasToken ? '<span class="lfg-owner-tag">我的名片</span>' : ''}
+              </div>
+              <div class="lfg-sub-line">
+                <span>${DC.esc(c.server || '完美世界国服')}</span>
+                ${c.play_hours ? `<span class="lfg-sub-sep">·</span><span>🕒 ${DC.esc(c.play_hours)}</span>` : ''}
+                ${latestDiff > verifiedMax ? `<span class="lfg-sub-sep">·</span><span style="color:#7dd3fc">刚打过 难${latestDiff}</span>` : ''}
+              </div>
             </div>
           </div>
-          <span class="lfg-range-pill">想打 ${rangeText}</span>
+          <div style="text-align:right;flex-shrink:0">
+            <span class="lfg-range-pill">🔥 想冲 ${rangeText}</span>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${liveDiff >= 1 ? `最新 难${liveDiff} · 上下 ±3 层` : `参考 难${anchor} · 上下 ±3 层`}</div>
+          </div>
         </div>
 
         ${heroes.length ? renderHeroAvatars(heroes, 4) : ''}
 
         <div class="lfg-meta-row">
           ${renderVoiceBadge(c.voice_tool)}
-          <span class="lfg-meta-pill is-time">📅 ${DC.esc(expLabel)}</span>
+          <span class="lfg-meta-pill is-time" title="永久挂牌并随玩家最新实证战绩自动更新层数">♾️ 永久挂牌 · 自动追层${syncAgo ? ` (${DC.esc(syncAgo)})` : ''}</span>
         </div>
 
         ${c.note ? `<div class="lfg-note">${DC.esc(c.note)}</div>` : ''}
@@ -947,8 +961,8 @@
     if (params && params.diff) {
       const d = parseInt(params.diff, 10);
       if (d >= 1) {
-        state.filterMin = Math.max(1, d - 2);
-        state.filterMax = d + 2;
+        state.filterMin = Math.max(1, d - 3);
+        state.filterMax = d + 3;
       }
     }
 
@@ -1006,14 +1020,14 @@
           <div>
             <div class="lfg-kicker">
               <span class="lfg-live-dot" aria-hidden="true"></span>
-              <span>FLEXIBLE RANGE SQUAD CARDS · 自由区间冲层名片</span>
+              <span>PERMANENT AUTO-TRACKING SQUAD CARDS · 永久冲层名片 · 自动追层 ±3</span>
             </div>
-            <h1 class="lfg-title">⚡ 迷乱奇境开黑名片大厅 · 自由选难度区间找队友</h1>
-            <p class="lfg-sub">简单直接：选好你想打的难度范围（比如 <strong>难 10–15</strong>、<strong>难 10–16</strong> 或任意高层）挂一张名片，同区间队友直接复制好友码 / 进 KOOK ${KOOK_ID} 开黑！</p>
+            <h1 class="lfg-title">⚡ 迷乱奇境永久开黑名片大厅 · 自动同步层数找队友</h1>
+            <p class="lfg-sub">留下 Steam 好友码即<strong>永久挂牌</strong>：系统自动追踪你的最新实证难度，按当前层数<strong>上下浮动 ±3 层</strong>展示想冲层区间，同层队友随时复制好友码 / 进 KOOK ${KOOK_ID} 开黑！</p>
           </div>
           <div class="lfg-hero-right">
             <div class="lfg-stat-box">
-              <span class="lfg-stat-k">活跃开黑名片</span>
+              <span class="lfg-stat-k">永久冲层名片</span>
               <span class="lfg-stat-v">${DC.fmtNum(state.cards.length)}</span>
             </div>
             <button type="button" class="btn-ghost btn-sm" data-open-wechat>💬 综合群 / 高难群</button>
@@ -1037,7 +1051,7 @@
             ${hasFilter ? '<button type="button" class="btn-ghost btn-xs" data-lfg-preset="all">清除范围</button>' : ''}
           </div>
           <button type="button" class="btn-gold" data-lfg-action="toggle-form">
-            ${state.showForm ? '收起名片表单 ✕' : '📝 发一张我的冲层名片'}
+            ${state.showForm ? '收起名片表单 ✕' : '♾️ 永久挂一张我的冲层名片'}
           </button>
         </div>
 
@@ -1118,8 +1132,7 @@
     const g = (s) => container.querySelector(s);
     if (g('#cf-name')) state.cf.nickname = g('#cf-name').value;
     if (g('#cf-fid')) state.cf.steam_friend_id = g('#cf-fid').value;
-    if (g('#cf-min')) state.cf.min_diff = clamp(parseInt(g('#cf-min').value, 10) || 10, 1, 999);
-    if (g('#cf-max')) state.cf.max_diff = clamp(parseInt(g('#cf-max').value, 10) || 16, 1, 999);
+    if (g('#cf-anchor')) state.cf.anchor_diff = clamp(parseInt(g('#cf-anchor').value, 10) || 10, 1, 999);
     if (g('#cf-server')) state.cf.server = g('#cf-server').value;
     if (g('#cf-hours')) state.cf.play_hours = g('#cf-hours').value;
     if (g('#cf-voice')) state.cf.voice_tool = g('#cf-voice').value;
@@ -1175,10 +1188,9 @@
                 state.smart.result = fresh;
                 const nd = Number(fresh.detected_diff || 0);
                 if (nd >= 1) {
-                  state.cf.min_diff = Math.max(1, nd - 2);
-                  state.cf.max_diff = nd + 2;
-                  state.filterMin = state.cf.min_diff;
-                  state.filterMax = state.cf.max_diff;
+                  state.cf.anchor_diff = nd;
+                  state.filterMin = Math.max(1, nd - 3);
+                  state.filterMax = nd + 3;
                 }
               }
               state.smart.syncStatus = 'done';
@@ -1232,10 +1244,9 @@
       if (nick) state.cf.nickname = nick;
       if (topHeroes.length) state.cf.heroes = topHeroes.slice(0, 4);
       if (detected >= 1) {
-        const low = Math.max(1, detected - 2);
-        const high = detected + 2;
-        state.cf.min_diff = low;
-        state.cf.max_diff = high;
+        const low = Math.max(1, detected - 3);
+        const high = detected + 3;
+        state.cf.anchor_diff = detected;
         state.filterMin = low;
         state.filterMax = high;
       }
@@ -1270,10 +1281,10 @@
     if (!nickname) { DC.toast('请填写游戏昵称', 'warn'); return; }
     if (!/^\d{6,17}$/.test(fid)) { DC.toast('请填写有效的 Steam 好友码（或 17 位 Steam64 ID）', 'warn'); return; }
 
-    const minD = Math.min(clamp(Number(cf.min_diff) || 10, 1, 999), clamp(Number(cf.max_diff) || 16, 1, 999));
-    const maxD = Math.max(clamp(Number(cf.min_diff) || 10, 1, 999), clamp(Number(cf.max_diff) || 16, 1, 999));
-    cf.min_diff = minD;
-    cf.max_diff = maxD;
+    const anchor = clamp(Number(cf.anchor_diff) || 10, 1, 999);
+    const minD = Math.max(1, anchor - 3);
+    const maxD = anchor + 3;
+    cf.anchor_diff = anchor;
 
     cf.submitting = true;
     rerender();
@@ -1282,6 +1293,7 @@
       const payload = {
         nickname,
         steam_friend_id: fid,
+        anchor_diff: anchor,
         current_diff: minD,
         target_diff: maxD,
         server: cf.server || SERVERS[0],
@@ -1295,6 +1307,8 @@
       const res = await DC.apiPost('/api/lfg/cards', payload, 15000);
       if (!res || res.ok === false || !res.card) throw new Error((res && res.error) || '名片发布失败');
       const normFid = String(res.card.steam_friend_id || fid);
+      const savedMin = Number(res.card.current_diff || minD);
+      const savedMax = Number(res.card.target_diff || maxD);
       if (res.host_token && res.card.id !== undefined) {
         state.cardTokens[String(res.card.id)] = res.host_token;
         state.cardTokens[`fid:${normFid}`] = res.host_token;
@@ -1308,7 +1322,7 @@
         play_hours: payload.play_hours,
       });
       state.showForm = false;
-      DC.toast(`📝 你的开黑名片（想打 难 ${minD}–难 ${maxD}）已发布！`, 'success', 3800);
+      DC.toast(`♾️ 你的永久冲层名片已上线（想冲 难 ${savedMin}–难 ${savedMax}，后续自动同步最新层数）！`, 'success', 4200);
       await loadCards(true);
     } catch (err) {
       DC.toast(`发布失败：${(err && err.message) || '网络异常'}`, 'error');
@@ -1376,22 +1390,11 @@
       });
     }
 
-    const cfMin = container.querySelector('#cf-min');
-    const cfMax = container.querySelector('#cf-max');
-    if (cfMin && cfMax) {
-      cfMin.addEventListener('change', () => {
+    const cfAnchor = container.querySelector('#cf-anchor');
+    if (cfAnchor) {
+      cfAnchor.addEventListener('change', () => {
         syncFormFromDom(container);
-        if (state.cf.min_diff > state.cf.max_diff) {
-          state.cf.max_diff = state.cf.min_diff;
-          cfMax.value = String(state.cf.max_diff);
-        }
-      });
-      cfMax.addEventListener('change', () => {
-        syncFormFromDom(container);
-        if (state.cf.max_diff < state.cf.min_diff) {
-          state.cf.min_diff = state.cf.max_diff;
-          cfMin.value = String(state.cf.min_diff);
-        }
+        rerender();
       });
     }
 
