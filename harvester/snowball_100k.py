@@ -1702,10 +1702,18 @@ def main():
     queued_ids = set(c["match_id"] for c in queue)
 
     # 2b. Direct Steam GC Salt Resolution for unparsed high-diff matches (bypasses OpenDota 400 block!)
+    backfill_cap = 16 if args.mode == "radar" else 40
+    has_gc_tokens = bool(os.environ.get("STEAM_GC_TOKENS", "").strip())
+    max_parse_reqs = 0 if has_gc_tokens else (12 if args.mode == "radar" else 10)
+    reserved_tail_calls = (backfill_cap + max_parse_reqs) if args.max_calls >= 60 else 0
+    main_loop_call_cap = max(10, args.max_calls - reserved_tail_calls)
+    hydrate_room = max(0, main_loop_call_cap - od.calls)
+
     gc_budget = int(args.max_gc_salts or 0)
     if gc_budget <= 0:
-        gc_budget = 30 if args.mode == "radar" else (18 if args.mode in ("high_diff", "mixed") else 10)
-    if unparsed_high_queue and gc_budget > 0 and os.environ.get("STEAM_GC_TOKENS", "").strip():
+        gc_budget = 12 if args.mode == "radar" else (8 if args.mode in ("high_diff", "mixed") else 6)
+    gc_budget = min(gc_budget, hydrate_room)
+    if unparsed_high_queue and gc_budget > 0 and has_gc_tokens:
         dedup_unparsed = {}
         for seed_d, is_win, st_t, dur_s, mid in unparsed_high_queue:
             if mid in existing_ids or mid in queued_ids:
@@ -1858,10 +1866,6 @@ def main():
     futures = []
     q_idx = 0
     hydrated = 0
-    backfill_cap = 16 if args.mode == "radar" else 40
-    max_parse_reqs = 12 if args.mode == "radar" else 10
-    reserved_tail_calls = (backfill_cap + max_parse_reqs) if args.max_calls >= 60 else 0
-    main_loop_call_cap = max(10, args.max_calls - reserved_tail_calls)
     try:
         with ThreadPoolExecutor(max_workers=args.workers) as ex:
             while od.can_call() and od.calls < main_loop_call_cap:
