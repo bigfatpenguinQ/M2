@@ -14,7 +14,8 @@ on:
         type: string
 
 concurrency:
-  group: instant-sync-${{ inputs.account_id }}
+  # Serialize on-demand Steam GC instant jobs repo-wide so two players never kick each other off gc1 (steam_error:6)
+  group: midway-gc-instant
   cancel-in-progress: false
 
 jobs:

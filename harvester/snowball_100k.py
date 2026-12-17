@@ -1710,19 +1710,25 @@ def main():
     hydrate_room = max(0, main_loop_call_cap - od.calls)
 
     gc_budget = int(args.max_gc_salts or 0)
-    if gc_budget <= 0:
-        gc_budget = 12 if args.mode == "radar" else (8 if args.mode in ("high_diff", "mixed") else 6)
+    if gc_budget < 0:
+        gc_budget = 0  # Explicitly disabled (e.g., hourly 100k snowball preserves GC quota for instant & radar)
+    elif gc_budget == 0:
+        # Default sustainable budgets: radar = 4/run (48*4=192/day <= 200 for 2 bg accounts); snowball = 0
+        gc_budget = 4 if args.mode == "radar" else 0
     gc_budget = min(gc_budget, hydrate_room)
     if unparsed_high_queue and gc_budget > 0 and has_gc_tokens:
         dedup_unparsed = {}
+        now_gc = int(time.time())
         for seed_d, is_win, st_t, dur_s, mid in unparsed_high_queue:
             if mid in existing_ids or mid in queued_ids:
+                continue
+            # Strictly spend precious radar GC salts ONLY on fresh (<=48h) Diff 20+ WINS!
+            if args.mode == "radar" and (seed_d < 20 or is_win != 1 or st_t < now_gc - 48 * 3600):
                 continue
             prev = dedup_unparsed.get(mid)
             cand_tuple = (seed_d, is_win, st_t, dur_s, mid)
             if prev is None or (seed_d, is_win, st_t) > (prev[0], prev[1], prev[2]):
                 dedup_unparsed[mid] = cand_tuple
-        now_gc = int(time.time())
         prioritized_gc = sorted(
             dedup_unparsed.values(),
             key=lambda it: (

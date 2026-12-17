@@ -9,7 +9,8 @@ on:
         type: string
 
 concurrency:
-  group: instant-match-${{ inputs.match_id }}
+  # Share repo-wide instant GC lane with player_instant_sync so concurrent jobs never trigger steam_error:6
+  group: midway-gc-instant
   cancel-in-progress: false
 
 jobs:

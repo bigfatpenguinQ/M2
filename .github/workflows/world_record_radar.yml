@@ -12,9 +12,9 @@ on:
         default: '130'
         type: string
       max_gc_salts:
-        description: 'Max unparsed high-diff matches to resolve via Steam GC (0=auto)'
+        description: 'Max unparsed Diff 20+ wins to resolve via Steam GC (4/run * 48/day = 192 <= 200 bg GC quota)'
         required: false
-        default: '0'
+        default: '4'
         type: string
 
 concurrency:
@@ -63,7 +63,7 @@ jobs:
             --dem-diff harvester/dem_diff/dem_diff \
             --mode radar \
             --max-calls "${{ inputs.max_calls || '130' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '0' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '4' }}" \
             --workers 12 \
             --flush-size 20 \
             --no-global-refresh

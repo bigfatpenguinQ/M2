@@ -112,22 +112,25 @@ function orderPoolForLane(pool, lane) {
   const n = pool.length;
   if (n <= 1) return pool;
   if (n === 2) {
-    return lane === "instant" ? [pool[0], pool[1]] : [pool[1], pool[0]];
+    // Hard isolate pool[0] for instant and pool[1] for background radar so radar can NEVER exhaust instant!
+    if (lane === "radar" || lane === "snowball") return [pool[1]];
+    return [pool[0], pool[1]];
   }
-  // N >= 3: reserve pool[0] primarily for low-latency `instant` lane,
-  // rotate pool[1..N-1] across `radar` and `snowball` to spread daily quota & avoid kicks.
-  const instantPrimary = [pool[0]];
-  const bgPool = pool.slice(1);
+  // N >= 3: HARD-RESERVE instantPrimary (pool[0], or pool[0..1] when N>=5) exclusively for `instant` lane.
+  // Background `radar`/`snowball` lanes NEVER touch instantPrimary so player self-service always has fresh GC quota!
+  const instantCount = n >= 5 ? 2 : 1;
+  const instantPrimary = pool.slice(0, instantCount);
+  const bgPool = pool.slice(instantCount);
   const slot = Math.floor(Date.now() / (30 * 60 * 1000)) % bgPool.length;
   const rotatedBg = [...bgPool.slice(slot), ...bgPool.slice(0, slot)];
   if (lane === "instant") {
     return [...instantPrimary, ...rotatedBg];
   }
   if (lane === "snowball") {
-    return [...rotatedBg.slice().reverse(), ...instantPrimary];
+    return rotatedBg.slice().reverse();
   }
   if (lane === "radar") {
-    return [...rotatedBg, ...instantPrimary];
+    return rotatedBg;
   }
   return [...rotatedBg, ...instantPrimary];
 }

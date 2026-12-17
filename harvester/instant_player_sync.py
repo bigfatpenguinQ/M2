@@ -159,7 +159,9 @@ def main():
                 need_gc.append(mid)
 
         if need_gc and has_gc:
-            gc_map = resolve_gc_replay_urls(need_gc, lane="instant", max_per_account=10)
+            # Cap to top 3 newest unparsed wins per single-player sync to protect daily Steam GC quota
+            gc_targets = need_gc[:3]
+            gc_map = resolve_gc_replay_urls(gc_targets, lane="instant", max_per_account=3)
             for mid, od_m in fetched:
                 info = gc_map.get(mid)
                 if info and info.get("replay_url"):

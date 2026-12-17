@@ -21,9 +21,9 @@ on:
         default: '320'
         type: string
       max_gc_salts:
-        description: 'Max unparsed matches to resolve via Steam GC (0=auto)'
+        description: 'Max unparsed matches to resolve via Steam GC (-1=disabled, default keeps GC quota for Instant & Radar)'
         required: false
-        default: '0'
+        default: '-1'
         type: string
 
 concurrency:
@@ -66,12 +66,11 @@ jobs:
       - name: Run Hourly 100k Snowball Harvester + Global Meta Refresh
         env:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
-          STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
         run: |
           python3 -u harvester/snowball_100k.py \
             --dem-diff harvester/dem_diff/dem_diff \
             --mode "${{ inputs.mode || 'mixed' }}" \
             --max-calls "${{ inputs.max_calls || '320' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '0' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '-1' }}" \
             --workers 14 \
             --flush-size 35
