@@ -1271,17 +1271,18 @@
       const isVia = Array.isArray(viaList) && viaList.length > 0;
       const ltoList = it.lto_upgrade_heroes && it.lto_upgrade_heroes[slug];
       const isLtoUp = Array.isArray(ltoList) && ltoList.length > 0;
+      const full = DC.itemById[it.id] || it;
+      const isLtoGlobal = Boolean(it.lto_global || full.lto_global);
 
-      if (isDirect || isVia || isLtoUp) {
+      if (isDirect || isVia || isLtoUp || isLtoGlobal) {
         seen.add(it.id);
-        const full = DC.itemById[it.id] || it;
         out.push({
           item: full,
           isDirect,
           isVia,
           viaParents: isVia ? viaList : [],
           isLtoUp,
-          isLtoGlobal: Boolean(full.lto_global),
+          isLtoGlobal,
         });
       }
     });
@@ -1302,10 +1303,11 @@
       }
     });
 
-    // Sort: direct antiques & high-cost items first
+    // Sort: personal direct items -> personal via/LTO upgrades -> universal 8-折 LTO discount pool, high cost first
     out.sort((a, b) => {
-      const aPri = (a.isDirect ? 0 : 1) * 100000 - (a.item.cost || 0);
-      const bPri = (b.isDirect ? 0 : 1) * 100000 - (b.item.cost || 0);
+      const tierOf = (x) => (x.isDirect ? 0 : (x.isVia || x.isLtoUp) ? 1 : 2);
+      const aPri = tierOf(a) * 100000 - (a.item.cost || 0);
+      const bPri = tierOf(b) * 100000 - (b.item.cost || 0);
       return aPri - bPri;
     });
     return out;
@@ -1423,14 +1425,14 @@
     const pool = getHeroShopPool(hero.slug);
     const poolCounts = {
       all: pool.length,
-      core: pool.filter((p) => p.item.kind === 'item' && (p.item.cost || 0) >= 2400).length,
+      core: pool.filter((p) => (p.isDirect || p.isVia) && p.item.kind === 'item' && (p.item.cost || 0) >= 2400).length,
       antique: pool.filter((p) => p.item.kind === 'antique').length,
       lto: pool.filter((p) => p.isLtoUp || p.isLtoGlobal).length,
       stat_gem: pool.filter((p) => p.item.gem_rules && p.item.gem_rules.scales_stat).length,
       active_gem: pool.filter((p) => p.item.gem_rules && p.item.gem_rules.scales_active).length,
     };
     const filteredPool = pool.filter((p) => {
-      if (heroViewState.shopTab === 'core') return p.item.kind === 'item' && (p.item.cost || 0) >= 2400;
+      if (heroViewState.shopTab === 'core') return (p.isDirect || p.isVia) && p.item.kind === 'item' && (p.item.cost || 0) >= 2400;
       if (heroViewState.shopTab === 'antique') return p.item.kind === 'antique';
       if (heroViewState.shopTab === 'lto') return p.isLtoUp || p.isLtoGlobal;
       if (heroViewState.shopTab === 'stat_gem') return Boolean(p.item.gem_rules && p.item.gem_rules.scales_stat);
@@ -1721,16 +1723,16 @@
           <section class="velvet-card card-pad">
             <div class="flex-between" style="margin-bottom:12px;flex-wrap:wrap">
               <div>
-                <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">🛒 英雄专属商店池与宝石生效雷达</h2>
-                <p class="text-dim" style="margin:3px 0 0;font-size:12px">点击任意装备查看递归合成树与全套宝石生效明细 · 实时标注直出/合成带出与奇境魔改</p>
+                <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">🛒 英雄专属商店池、全英雄打折池与宝石雷达</h2>
+                <p class="text-dim" style="margin:3px 0 0;font-size:12px">点击任意装备查看递归合成树与全套宝石明细 · 除专属池外，全 31 英雄均可在「限时特惠打折格 (8折)」刷到 27 件全局共享装备（含祭品 / 炎阳纹章 / 笛子 / 赤红甲 / 辉耀 / 强袭 / 卫士胫甲 / 宽容之靴 / 银月 / 5级大根等）</p>
               </div>
             </div>
 
             <div class="pill-tabs" id="hc-shop-tabs" style="margin-bottom:14px">
-              <button type="button" class="pill-tab${heroViewState.shopTab === 'all' ? ' is-active' : ''}" data-stab="all">全部商店池 (${poolCounts.all})</button>
-              <button type="button" class="pill-tab${heroViewState.shopTab === 'core' ? ' is-active' : ''}" data-stab="core">核心神装 (${poolCounts.core})</button>
-              <button type="button" class="pill-tab${heroViewState.shopTab === 'antique' ? ' is-active' : ''}" data-stab="antique">古董池 (${poolCounts.antique})</button>
-              <button type="button" class="pill-tab${heroViewState.shopTab === 'lto' ? ' is-active' : ''}" data-stab="lto">限时特惠 LTO (${poolCounts.lto})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'all' ? ' is-active' : ''}" data-stab="all">全部可买装 (${poolCounts.all})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'core' ? ' is-active' : ''}" data-stab="core">专属核心装 (${poolCounts.core})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'antique' ? ' is-active' : ''}" data-stab="antique">专属古董池 (${poolCounts.antique})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'lto' ? ' is-active' : ''}" data-stab="lto">🏷️ 全英雄打折池 LTO (${poolCounts.lto})</button>
               <button type="button" class="pill-tab${heroViewState.shopTab === 'stat_gem' ? ' is-active' : ''}" data-stab="stat_gem">仅吃基础宝石 (${poolCounts.stat_gem})</button>
               <button type="button" class="pill-tab${heroViewState.shopTab === 'active_gem' ? ' is-active' : ''}" data-stab="active_gem">仅吃主动宝石 (${poolCounts.active_gem})</button>
             </div>
@@ -1756,7 +1758,8 @@
                     </div>
                     <div class="flex-wrap" style="gap:4px">
                       ${it.kind === 'antique' ? '<span class="tag-pill text-amber" style="font-size:10px">古董</span>' : ''}
-                      ${p.isDirect ? '<span class="tag-pill text-emerald" style="font-size:10px">直出</span>' : p.isVia ? '<span class="tag-pill text-cyan" style="font-size:10px">合成带出</span>' : '<span class="tag-pill text-gold" style="font-size:10px">LTO</span>'}
+                      ${p.isDirect ? '<span class="tag-pill text-emerald" style="font-size:10px">直出</span>' : p.isVia ? '<span class="tag-pill text-cyan" style="font-size:10px">合成带出</span>' : p.isLtoUp ? '<span class="tag-pill text-gold" style="font-size:10px">打折定向升级</span>' : '<span class="tag-pill text-gold" style="font-size:10px">全英雄打折池</span>'}
+                      ${(p.isDirect || p.isVia) && p.isLtoGlobal ? '<span class="tag-pill text-gold" style="font-size:10px">8折池</span>' : ''}
                       ${gr.scales_stat ? '<span class="gem-badge-stat" style="padding:1px 6px;font-size:10px">基础宝石✅</span>' : ''}
                       ${gr.scales_active ? '<span class="gem-badge-active" style="padding:1px 6px;font-size:10px">主动宝石✅</span>' : ''}
                     </div>
