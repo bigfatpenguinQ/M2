@@ -3239,6 +3239,9 @@
     matches: [], // merged OpenDota + D1 Midway matches
     d1ById: {},
     d1Runs: [],
+    d1Matches: [],
+    d1TrackedStats: null,
+    odPending: false,
     filterResult: 'all', // all | win | loss
     filterHero: '',
     pushingId: '',
@@ -3260,22 +3263,18 @@
     try {
       const d1Resp = await DC.apiGet(`/api/player/${numAid}/runs`, 12000);
       if (plState.accountId !== numAid) return false;
-      const runs = d1Resp && Array.isArray(d1Resp.runs) ? d1Resp.runs : [];
-      runs.forEach(cacheRun);
       const prevCount = plState.d1Runs.length;
-      plState.d1Runs = runs;
-      runs.forEach((r) => {
-        if (r && r.match_id) plState.d1ById[String(r.match_id)] = r;
-      });
+      const d1Combined = absorbD1Payload(d1Resp, numAid);
       const byId = new Map(plState.matches.map((m) => [m.match_id, m]));
-      runs.forEach((r) => {
-        const mid = String(r.match_id || '');
-        if (!mid) return;
-        const d1Match = convertD1RunToPlayerMatch(r, numAid);
-        if (!d1Match) return;
+      d1Combined.forEach((d1Match) => {
+        const mid = d1Match.match_id;
         if (byId.has(mid)) {
           const m = byId.get(mid);
           if (!m.items.length && d1Match.items.length) m.items = d1Match.items;
+          if (!m.gpm && d1Match.gpm) m.gpm = d1Match.gpm;
+          if (!m.last_hits && d1Match.last_hits) m.last_hits = d1Match.last_hits;
+          if (!m.hero_healing && d1Match.hero_healing) m.hero_healing = d1Match.hero_healing;
+          if (!m.level && d1Match.level) m.level = d1Match.level;
           if (d1Match.rawDmg) m.rawDmg = d1Match.rawDmg;
           if (d1Match.rawBossDmg) m.rawBossDmg = d1Match.rawBossDmg;
         } else {
@@ -3284,7 +3283,7 @@
       });
       plState.matches = Array.from(byId.values()).sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
       if (plContainer && DC.state.route === 'player') renderPlayerDOM();
-      return runs.length > prevCount;
+      return plState.d1Runs.length > prevCount;
     } catch {
       return false;
     }
@@ -3402,6 +3401,92 @@
     };
   }
 
+  function convertD1ItemRowToPlayerMatch(row) {
+    if (!row || !row.match_id) return null;
+    const heroId = Number(row.hero_id || 0);
+    const slug = DC.HERO_ID_TO_SLUG[heroId] || '';
+    if (!slug) return null;
+    const itemKeys = (Array.isArray(row.items) ? row.items : [])
+      .map(resolveNumericItemKey)
+      .filter(Boolean);
+    return {
+      match_id: String(row.match_id),
+      hero_id: heroId,
+      slug,
+      win: Boolean(row.win),
+      duration: Number(row.duration_sec || 0),
+      start_time: Number(row.start_time || 0),
+      deaths: Number(row.deaths || 0),
+      last_hits: Number(row.last_hits || 0),
+      hero_healing: Number(row.hero_healing || 0),
+      gpm: Number(row.gpm || 0),
+      level: Number(row.level || 0),
+      rawDmg: 0,
+      rawBossDmg: 0,
+      net_worth: 0,
+      version: row.parsed ? 1 : null,
+      rawItems: itemKeys,
+      items: itemKeys,
+      fromD1: true,
+    };
+  }
+
+  function absorbD1Payload(d1Val, numAid) {
+    const runs = d1Val && Array.isArray(d1Val.runs) ? d1Val.runs : [];
+    const piRows = d1Val && Array.isArray(d1Val.d1_matches) ? d1Val.d1_matches : [];
+    plState.d1Runs = runs;
+    plState.d1Matches = piRows;
+    plState.d1TrackedStats = (d1Val && d1Val.tracked_stats) || null;
+    plState.d1Runs.forEach(cacheRun);
+
+    const nextById = { ...(plState.d1ById || {}) };
+    runs.forEach((r) => {
+      if (r && r.match_id) nextById[String(r.match_id)] = r;
+    });
+    piRows.forEach((row) => {
+      const mid = String((row && row.match_id) || '');
+      const diff = Number((row && row.difficulty) || 0);
+      if (mid && diff >= 1 && !nextById[mid]) {
+        nextById[mid] = {
+          match_id: mid,
+          difficulty: diff,
+          insanity: Number(row.insanity || (diff > 5 ? diff - 5 : 0)),
+          diffVerified: true,
+          radiantWin: Boolean(row.win),
+          radiant_win: Boolean(row.win),
+          boss: String(row.boss || ''),
+          clearTimeSec: Number(row.duration_sec || 0),
+          startTime: Number(row.start_time || 0),
+        };
+      }
+    });
+    plState.d1ById = nextById;
+
+    // Combine full win+loss history from player_items with rich win records from runs
+    const byId = new Map();
+    piRows.forEach((row) => {
+      const pm = convertD1ItemRowToPlayerMatch(row);
+      if (pm) byId.set(pm.match_id, pm);
+    });
+    runs.forEach((r) => {
+      const rm = convertD1RunToPlayerMatch(r, numAid);
+      if (!rm) return;
+      if (byId.has(rm.match_id)) {
+        const cur = byId.get(rm.match_id);
+        if (!cur.items.length && rm.items.length) cur.items = rm.items;
+        if (!cur.gpm && rm.gpm) cur.gpm = rm.gpm;
+        if (!cur.last_hits && rm.last_hits) cur.last_hits = rm.last_hits;
+        if (!cur.hero_healing && rm.hero_healing) cur.hero_healing = rm.hero_healing;
+        if (!cur.level && rm.level) cur.level = rm.level;
+        if (rm.rawDmg) cur.rawDmg = rm.rawDmg;
+        if (rm.rawBossDmg) cur.rawBossDmg = rm.rawBossDmg;
+      } else {
+        byId.set(rm.match_id, rm);
+      }
+    });
+    return Array.from(byId.values()).sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
+  }
+
   function extractNameFromD1Runs(runs, accountId) {
     for (let i = 0; i < runs.length; i++) {
       const sq = Array.isArray(runs[i].squad) ? runs[i].squad : [];
@@ -3465,6 +3550,11 @@
     plState.notice = '';
     plState.noticeKind = 'amber';
     plState.sourceMode = 'opendota';
+    plState.d1ById = {};
+    plState.d1Runs = [];
+    plState.d1Matches = [];
+    plState.d1TrackedStats = null;
+    plState.odPending = true;
     plState.filterResult = 'all';
     plState.filterHero = '';
     plState.syncStatus = 'idle';
@@ -3485,28 +3575,19 @@
 
     let earlyD1Painted = false;
     try {
-      const profPromise = DC.fetchOpenDota(`/players/${numAid}`, 4500);
-      const odFullPromise = DC.fetchOpenDota(fullMatchQuery, 5500);
+      const profPromise = DC.fetchOpenDota(`/players/${numAid}`, 7000);
+      const odFullPromise = DC.fetchOpenDota(fullMatchQuery, 9000);
       const d1Promise = DC.apiGet(`/api/player/${numAid}/runs`, 8000);
       const steamProfPromise = DC.apiGet(`/api/steam-profile/${numAid}`, 3500).catch(() => null);
 
-      // Instant <300ms D1 + Valve Steam Profile progressive render! Never leave ANY player (new or existing) on a blank spinner!
+      // Instant <300ms D1 (full win+loss history from player_items + runs) + Valve Steam Profile progressive render!
       Promise.all([d1Promise.catch(() => null), steamProfPromise]).then(([d1Val, spVal]) => {
         if (plState.accountId !== numAid || !plState.loading) return;
-        const earlyRuns = d1Val && Array.isArray(d1Val.runs) ? d1Val.runs : [];
+        const earlyCombined = absorbD1Payload(d1Val, numAid);
         const hasSteam = Boolean(spVal && spVal.ok && spVal.personaname);
-        if (!earlyRuns.length && !hasSteam) return;
-        if (earlyRuns.length) {
-          plState.d1Runs = earlyRuns;
-          plState.d1Runs.forEach(cacheRun);
-          plState.d1ById = {};
-          plState.d1Runs.forEach((r) => {
-            if (r && r.match_id) plState.d1ById[String(r.match_id)] = r;
-          });
-          plState.matches = plState.d1Runs
-            .map((r) => convertD1RunToPlayerMatch(r, numAid))
-            .filter(Boolean)
-            .sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
+        if (!earlyCombined.length && !hasSteam) return;
+        if (earlyCombined.length) {
+          plState.matches = earlyCombined;
         }
         const earlyName = (hasSteam && spVal.personaname) || extractNameFromD1Runs(plState.d1Runs, numAid);
         if (hasSteam && typeof spVal.loccountrycode === 'string') {
@@ -3524,7 +3605,7 @@
           },
         };
         plState.loading = false;
-        plState.notice = earlyRuns.length
+        plState.notice = earlyCombined.length
           ? '⚡ 已秒加载官方头像与本地 D1 实证战绩，正在后台核对最新场次…'
           : '⚡ 已秒加载官方 Steam 档案，正在拉取该玩家迷乱奇境对局记录…';
         plState.noticeKind = 'info';
@@ -3544,15 +3625,8 @@
         plState.noticeKind = 'amber';
       }
 
-      plState.d1Runs = d1PlayerRes.status === 'fulfilled' && d1PlayerRes.value && Array.isArray(d1PlayerRes.value.runs)
-        ? d1PlayerRes.value.runs
-        : [];
-      plState.d1Runs.forEach(cacheRun);
-
-      plState.d1ById = {};
-      plState.d1Runs.forEach((r) => {
-        if (r && r.match_id) plState.d1ById[String(r.match_id)] = r;
-      });
+      const d1Payload = d1PlayerRes.status === 'fulfilled' ? d1PlayerRes.value : null;
+      const d1CombinedMatches = absorbD1Payload(d1Payload, numAid);
 
       const d1RecoveredName = extractNameFromD1Runs(plState.d1Runs, numAid);
       const spOk = steamProfRes.status === 'fulfilled' && steamProfRes.value && steamProfRes.value.ok ? steamProfRes.value : null;
@@ -3601,7 +3675,7 @@
         odErrorMsg = (odFullRes.reason && odFullRes.reason.message) ? odFullRes.reason.message : 'HTTP 500';
         // Automatic single retry with lightweight query (no heavy project= params)
         try {
-          const lightData = await DC.fetchOpenDota(lightMatchQuery, 4500);
+          const lightData = await DC.fetchOpenDota(lightMatchQuery, 7000);
           if (Array.isArray(lightData)) {
             rawOdMatches = lightData;
             odUsedLight = true;
@@ -3613,6 +3687,7 @@
           if (!odErrorMsg && lightErr && lightErr.message) odErrorMsg = lightErr.message;
         }
       }
+      plState.odPending = false;
 
       // Filter to Midway of Madness matches (match_id >= 9000000000 and playable hero in Midway)
       const odMidwayMatches = (Array.isArray(rawOdMatches) ? rawOdMatches : [])
@@ -3642,30 +3717,26 @@
           };
         });
 
-      // Merge OpenDota matches with D1 runs (enrich existing matches + append D1-only matches)
+      // Merge OpenDota matches with D1 full win+loss history (player_items + runs)
       const byMatchId = new Map();
+      const d1MatchById = new Map(d1CombinedMatches.map((m) => [m.match_id, m]));
       odMidwayMatches.forEach((m) => {
-        const d1Run = plState.d1ById[m.match_id];
-        if (d1Run) {
-          const d1Match = convertD1RunToPlayerMatch(d1Run, numAid);
-          if (d1Match) {
-            if (!m.items.length && d1Match.items.length) m.items = d1Match.items;
-            if (!m.gpm && d1Match.gpm) m.gpm = d1Match.gpm;
-            if (!m.last_hits && d1Match.last_hits) m.last_hits = d1Match.last_hits;
-            if (!m.hero_healing && d1Match.hero_healing) m.hero_healing = d1Match.hero_healing;
-            if (!m.level && d1Match.level) m.level = d1Match.level;
-            m.rawDmg = d1Match.rawDmg || 0;
-            m.rawBossDmg = d1Match.rawBossDmg || 0;
-          }
+        const d1Match = d1MatchById.get(m.match_id);
+        if (d1Match) {
+          if (!m.items.length && d1Match.items.length) m.items = d1Match.items;
+          if (!m.gpm && d1Match.gpm) m.gpm = d1Match.gpm;
+          if (!m.last_hits && d1Match.last_hits) m.last_hits = d1Match.last_hits;
+          if (!m.hero_healing && d1Match.hero_healing) m.hero_healing = d1Match.hero_healing;
+          if (!m.level && d1Match.level) m.level = d1Match.level;
+          m.rawDmg = d1Match.rawDmg || 0;
+          m.rawBossDmg = d1Match.rawBossDmg || 0;
         }
         byMatchId.set(m.match_id, m);
       });
 
-      plState.d1Runs.forEach((r) => {
-        const mid = String(r.match_id || '');
-        if (!mid || byMatchId.has(mid)) return;
-        const d1Match = convertD1RunToPlayerMatch(r, numAid);
-        if (d1Match) byMatchId.set(mid, d1Match);
+      d1CombinedMatches.forEach((d1Match) => {
+        if (!d1Match || !d1Match.match_id || byMatchId.has(d1Match.match_id)) return;
+        byMatchId.set(d1Match.match_id, d1Match);
       });
 
       const mergedMatches = Array.from(byMatchId.values())
@@ -3758,25 +3829,26 @@
       const statusMatch = String(odErrorMsg || '').match(/HTTP\s*\d+/i);
       const statusTag = statusMatch ? statusMatch[0].toUpperCase() : 'HTTP 500';
 
+      const d1TotalCount = d1CombinedMatches.length;
       if (spOk && spOk.public_match_data === false) {
-        plState.sourceMode = plState.d1Runs.length > 0 ? 'd1_private' : 'private';
+        plState.sourceMode = d1TotalCount > 0 ? 'd1_private' : 'private';
         plState.noticeKind = 'amber';
-        plState.notice = plState.d1Runs.length > 0
-          ? `🔒 Valve 官方接口确认该账号已关闭 Dota 2「公开比赛数据」，无法自动拉取最新个人对局；以下展示本站 D1 通过 .dem 穿透收录的 ${plState.d1Runs.length} 局实证战绩。如需同步最新局，请开启公开战绩或去「榜单页」粘贴 10 位录像编号！`
+        plState.notice = d1TotalCount > 0
+          ? `🔒 Valve 官方接口确认该账号已关闭 Dota 2「公开比赛数据」，无法自动拉取最新个人对局；以下展示本站 D1 通过 .dem 穿透收录的 ${d1TotalCount} 局实证战绩。如需同步最新局，请开启公开战绩或去「榜单页」粘贴 10 位录像编号！`
           : `🔒 Valve 官方接口确认该账号已关闭 Dota 2「公开比赛数据」，因此系统无法自动拉取其个人对局列表。请在游戏内开启「设置 → 社交 → 公开比赛数据」，或直接前往「榜单页」粘贴 10 位录像编号 20 秒穿透上榜！`;
-      } else if (odFinalFailed && plState.d1Runs.length > 0) {
+      } else if (odFinalFailed && d1TotalCount > 0) {
         plState.sourceMode = 'd1_fallback';
         plState.noticeKind = 'amber';
-        plState.notice = `OpenDota 接口暂时波动 (${statusTag})，已自动切换展示本站 Cloudflare D1 收录的 ${plState.d1Runs.length} 局实测深度战绩`;
-      } else if (!odFinalFailed && odMidwayMatches.length === 0 && plState.d1Runs.length > 0) {
+        plState.notice = `OpenDota 接口暂时波动 (${statusTag})，已自动切换展示本站 Cloudflare D1 收录的 ${d1TotalCount} 局实测战绩`;
+      } else if (!odFinalFailed && odMidwayMatches.length === 0 && d1TotalCount > 0) {
         plState.sourceMode = 'd1_private';
         plState.noticeKind = 'amber';
-        plState.notice = `该账号可能未在 Dota 2 游戏内勾选「设置 → 社交 → 公开比赛数据」，因此公开接口无法拉取最新场次；以下展示本站 D1 已通过 .dem 穿透收录的 ${plState.d1Runs.length} 局实证战绩。如需同步最新对局，请开启公开战绩或去「榜单页」粘贴 10 位录像编号！`;
+        plState.notice = `该账号可能未在 Dota 2 游戏内勾选「设置 → 社交 → 公开比赛数据」，因此公开接口无法拉取最新场次；以下展示本站 D1 已通过 .dem 穿透收录的 ${d1TotalCount} 局实证战绩。如需同步最新对局，请开启公开战绩或去「榜单页」粘贴 10 位录像编号！`;
       } else if (odFullFailed && odUsedLight) {
         plState.sourceMode = 'opendota_light';
         plState.noticeKind = 'info';
-        plState.notice = plState.d1Runs.length > 0
-          ? `OpenDota 详情投影接口暂时波动 (${statusTag})，已自动切换轻量接口并融合本站 D1 收录的 ${plState.d1Runs.length} 局实测出装与战报。`
+        plState.notice = d1TotalCount > 0
+          ? `OpenDota 详情投影接口暂时波动 (${statusTag})，已自动切换轻量接口并融合本站 D1 收录的 ${d1TotalCount} 局实测出装与战报。`
           : `OpenDota 详情投影接口暂时波动 (${statusTag})，已自动切换轻量接口拉取最近 ${odMidwayMatches.length} 局基础战绩。`;
       } else if (!mergedMatches.length && odFinalFailed) {
         plState.error = `OpenDota 公开接口暂时波动 (${statusTag}) 且本站 D1 暂未收录该玩家对局，请稍后重试。`;
@@ -3784,6 +3856,7 @@
     } catch (err) {
       plState.error = err && err.message ? err.message : '加载玩家战绩失败';
     } finally {
+      plState.odPending = false;
       plState.loading = false;
       if (plContainer && DC.state.route === 'player') renderPlayerDOM();
     }
@@ -3822,6 +3895,14 @@
     const wins = list.filter((m) => m.win);
     const losses = total - wins.length;
     const wr = total > 0 ? (wins.length / total) * 100 : 0;
+    const hasD1LossCoverage = (Array.isArray(plState.d1Matches) && plState.d1Matches.some((x) => x && !x.win))
+      || Boolean(plState.d1TrackedStats && Number(plState.d1TrackedStats.total_games || 0) > Number(plState.d1TrackedStats.wins || 0));
+    // Never falsely claim "100.0% win rate" when we only have win-only D1 runs (before OpenDota resolves or on private/fallback without loss records)
+    const winRateIncomplete = Boolean(
+      total > 0
+      && losses === 0
+      && (plState.odPending || ((plState.sourceMode === 'd1_fallback' || plState.sourceMode === 'd1_private') && !hasD1LossCoverage))
+    );
     const fastestWin = wins.filter((m) => m.duration >= 600).reduce((best, m) => (!best || m.duration < best.duration ? m : best), null);
     const maxHeal = list.reduce((mx, m) => Math.max(mx, m.hero_healing || 0), 0);
     const maxGpm = list.reduce((mx, m) => Math.max(mx, m.gpm || 0), 0);
@@ -3838,7 +3919,7 @@
       if (d < 1) return;
       if (d > maxAnyVerifiedDiff) maxAnyVerifiedDiff = d;
       const m = matchById.get(String(r.match_id));
-      const isWin = m ? Boolean(m.win) : (r.radiant_win !== false);
+      const isWin = m ? Boolean(m.win) : (r.radiant_win !== false && r.radiantWin !== false);
       if (isWin && d > maxVerifiedDiff) {
         maxVerifiedDiff = d;
         maxDiffRun = r;
@@ -3863,7 +3944,7 @@
       .sort((a, b) => b.games - a.games || b.wins - a.wins)
       .slice(0, 8);
 
-    return { total, winCount: wins.length, losses, wr, fastestWin, maxHeal, maxGpm, d1Count, maxVerifiedDiff, maxAnyVerifiedDiff, maxDiffRun, unverifiedRecentWins, favHeroes };
+    return { total, winCount: wins.length, losses, wr, winRateIncomplete, fastestWin, maxHeal, maxGpm, d1Count, maxVerifiedDiff, maxAnyVerifiedDiff, maxDiffRun, unverifiedRecentWins, favHeroes };
   }
 
   function renderPlayerDOM() {
@@ -4025,8 +4106,8 @@
           </div>
           <div class="kpi-card">
             <span class="kpi-label">胜 / 负 (真实胜率)</span>
-            <span class="kpi-value" style="color:${st.wr >= 55 ? 'var(--emerald)' : st.wr >= 40 ? 'var(--gold-bright)' : 'var(--crimson-bright)'}">${st.total ? `${st.wr.toFixed(1)}%` : '—'}</span>
-            <span class="kpi-sub">${st.winCount} 胜 / ${st.losses} 负</span>
+            <span class="kpi-value" style="color:${st.winRateIncomplete ? 'var(--gold-bright)' : (st.wr >= 55 ? 'var(--emerald)' : st.wr >= 40 ? 'var(--gold-bright)' : 'var(--crimson-bright)')}">${st.winRateIncomplete ? (plState.odPending ? '核对中…' : '仅含胜局') : (st.total ? `${st.wr.toFixed(1)}%` : '—')}</span>
+            <span class="kpi-sub">${st.winRateIncomplete ? (plState.odPending ? `已加载 ${st.winCount} 胜，正在核对完整胜负…` : `D1 仅收录 ${st.winCount} 胜（未含败局）`) : `${st.winCount} 胜 / ${st.losses} 负`}</span>
           </div>
           <div class="kpi-card">
             <span class="kpi-label">最快通关时间</span>
@@ -4602,9 +4683,13 @@
     }
 
     // 4. 4 Crisp KPI Boxes (No misleading PvP GPM — uses real D1 Verified + Peak Healing!)
+    const wrCardVal = st.winRateIncomplete ? '—' : (st.total ? `${st.wr.toFixed(1)}%` : '—');
+    const wrCardSub = st.winRateIncomplete
+      ? (curLang === 'zh' ? `D1 仅含 ${st.winCount} 胜（未含败局）` : `${st.winCount} D1 wins (losses hidden)`)
+      : T.k2s;
     const kpis = [
       { label: T.k1, val: T.k1v, sub: T.k1s, col: '#f3d98b' },
-      { label: T.k2, val: st.total ? `${st.wr.toFixed(1)}%` : '—', sub: T.k2s, col: st.wr >= 55 ? '#34d399' : '#f3d98b' },
+      { label: T.k2, val: wrCardVal, sub: wrCardSub, col: !st.winRateIncomplete && st.wr >= 55 ? '#34d399' : '#f3d98b' },
       { label: T.k3, val: st.fastestWin ? DC.fmtTime(st.fastestWin.duration) : '—', sub: st.fastestWin && DC.heroBySlug[st.fastestWin.slug] ? DC.heroBySlug[st.fastestWin.slug].cn : T.k3none, col: '#7dd3fc' },
       { label: T.k4, val: st.d1Count > 0 ? `${st.d1Count} ✓` : (st.maxHeal > 0 ? DC.fmtCompact(st.maxHeal) : '—'), sub: T.k4s(st.maxHeal), col: '#34d399' },
     ];
@@ -5967,7 +6052,7 @@
     const pName = prof ? (DC.cleanName(prof.personaname) || `玩家 #${plState.accountId}`) : `玩家 #${plState.accountId}`;
     const avatar = (prof && prof.avatarfull) || 'art/brand/emblem_act2.webp';
     const maxDiff = Math.max(Number(st.maxVerifiedDiff || 0), Number(st.maxAnyVerifiedDiff || 0));
-    const wr = Number(st.wr || 0);
+    const wr = st.winRateIncomplete ? 0 : Number(st.wr || 0);
     const totalCount = Number(st.total || st.d1Count || 0);
     const lang = (DC.state && DC.state.lang) || 'zh';
     const L = getOverlayI18n(lang);
@@ -6077,10 +6162,13 @@
       let wr = 0;
       let totalCount = Number((syncRes && syncRes.d1_verified_count) || runs.length || 0);
       if (tracked && Number(tracked.total_games || 0) > 0) {
-        wr = (Number(tracked.wins || 0) / Number(tracked.total_games)) * 100;
-        totalCount = Math.max(totalCount, Number(tracked.total_games));
-      } else if (runs.length > 0) {
-        wr = (winRuns.length / runs.length) * 100;
+        const tg = Number(tracked.total_games);
+        const tw = Number(tracked.wins || 0);
+        // Avoid misleading 100% if tracked_stats only captured win-only rows without loss coverage
+        if (tg > tw || tg >= 5) {
+          wr = (tw / tg) * 100;
+        }
+        totalCount = Math.max(totalCount, tg);
       }
 
       const proEntry = DC.getPro && DC.getPro(aid);
