@@ -1550,7 +1550,7 @@
         `<div class="empty-state" style="padding:26px 18px">
           <div style="font-size:16px;font-weight:800;color:var(--gold-bright);margin-bottom:8px">⏳ 该录像正在排队等待后台完整 .dem 深度解包</div>
           <p class="text-dim" style="max-width:520px;margin:0 auto 14px;font-size:13px;line-height:1.6">
-            后台采集器正在按「最高难度 & 最新对局优先」自动补全历史录像的纪念品与装备孔位宝石数据（每 30 分钟自动回填一批，新抓取的录像将直接自带完整宝石数据）。
+            后台采集器正在按「最高难度 & 最新对局优先」自动补全历史录像的纪念品与装备孔位宝石数据（每 15 分钟自动回填一批，新抓取的录像将直接自带完整宝石数据）。
           </p>
           <div class="flex-wrap" style="justify-content:center;gap:8px">
             <button type="button" class="btn-gold btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${DC.esc(mid)}');DC.toast('已复制录像ID ${DC.esc(mid)}','success')">📋 复制录像 ID ${DC.esc(mid)}</button>
@@ -3302,12 +3302,12 @@
 
     let earlyD1Painted = false;
     try {
-      const profPromise = DC.fetchOpenDota(`/players/${numAid}`, 9000);
-      const odFullPromise = DC.fetchOpenDota(fullMatchQuery, 9500);
-      const d1Promise = DC.apiGet(`/api/player/${numAid}/runs`, 10000);
-      const steamProfPromise = DC.apiGet(`/api/steam-profile/${numAid}`, 4500).catch(() => null);
+      const profPromise = DC.fetchOpenDota(`/players/${numAid}`, 4500);
+      const odFullPromise = DC.fetchOpenDota(fullMatchQuery, 5500);
+      const d1Promise = DC.apiGet(`/api/player/${numAid}/runs`, 8000);
+      const steamProfPromise = DC.apiGet(`/api/steam-profile/${numAid}`, 3500).catch(() => null);
 
-      // Instant <300ms D1 + Valve Steam Profile progressive render! Never leave the player on a blank spinner!
+      // Instant <300ms D1 + Valve Steam Profile progressive render! Never leave ANY player (new or existing) on a blank spinner!
       Promise.all([d1Promise.catch(() => null), steamProfPromise]).then(([d1Val, spVal]) => {
         if (plState.accountId !== numAid || !plState.loading) return;
         const earlyRuns = d1Val && Array.isArray(d1Val.runs) ? d1Val.runs : [];
@@ -3336,13 +3336,13 @@
             profileurl: (hasSteam && spVal.profileurl) || '',
           },
         };
-        if (earlyRuns.length) {
-          plState.loading = false;
-          plState.notice = '⚡ 已秒加载官方头像与本地 D1 实证战绩，正在后台核对最新场次…';
-          plState.noticeKind = 'emerald';
-          earlyD1Painted = true;
-          renderPlayerDOM();
-        }
+        plState.loading = false;
+        plState.notice = earlyRuns.length
+          ? '⚡ 已秒加载官方头像与本地 D1 实证战绩，正在后台核对最新场次…'
+          : '⚡ 已秒加载官方 Steam 档案，正在拉取该玩家迷乱奇境对局记录…';
+        plState.noticeKind = 'info';
+        earlyD1Painted = true;
+        renderPlayerDOM();
       }).catch(() => {});
 
       const [profRes, odFullRes, d1PlayerRes, steamProfRes] = await Promise.allSettled([
@@ -3404,7 +3404,7 @@
         odErrorMsg = (odFullRes.reason && odFullRes.reason.message) ? odFullRes.reason.message : 'HTTP 500';
         // Automatic single retry with lightweight query (no heavy project= params)
         try {
-          const lightData = await DC.fetchOpenDota(lightMatchQuery, 7500);
+          const lightData = await DC.fetchOpenDota(lightMatchQuery, 4500);
           if (Array.isArray(lightData)) {
             rawOdMatches = lightData;
             odUsedLight = true;

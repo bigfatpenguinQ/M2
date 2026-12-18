@@ -55,36 +55,52 @@ def main():
     worker = WorkerClient(args.worker_base, args.ingest_secret)
     od = PoliteODClient(max_calls=40, min_day_reserve=100)
 
-    # 1. Fetch already-verified match IDs for this player from D1 (1ms query!)
-    existing_verified = set()
-    existing_with_build = set()
-    try:
-        st_resp = worker._req("GET", f"/api/player/{aid}/sync-status", timeout=15)
-        for m in st_resp.get("verified_match_ids") or []:
-            existing_verified.add(str(m))
-        for m in st_resp.get("build_match_ids") or []:
-            existing_with_build.add(str(m))
-        print(f"[D1] Player {aid} already has {len(existing_verified)} verified matches ({len(existing_with_build)} with .dem build)", flush=True)
-    except Exception as e:
-        print(f"[Warn] sync-status check failed: {e}", flush=True)
-
-    # 2. Primary: Query Valve Official GetMatchHistory/v1 directly (0 indexing delay, 100k/day, works even if OpenDota 429s!)
-    # Secondary: Merge OpenDota /players/{aid}/matches for deeper history & already-parsed flags.
+    # 1 & 2. Run D1 sync-status, Valve GetMatchHistory/v1, and OpenDota player history IN PARALLEL!
     has_gc = bool(os.environ.get("STEAM_GC_TOKENS", "").strip())
     valve = ValveSteamAPI()
+    existing_verified = set()
+    existing_with_build = set()
     valve_seq_map = {}
     valve_rows = []
-    if valve.enabled:
-        valve_rows = valve.get_player_history(aid, limit=40)
-        for vm in valve_rows:
-            if vm.get("match_seq_num"):
-                valve_seq_map[vm["match_id"]] = int(vm["match_seq_num"])
-        print(f"[Valve WebAPI Direct] Found {len(valve_rows)} live Midway matches for {aid} directly from Valve (0 lag!)", flush=True)
+    od_rows = []
 
-    od_rows, st = od.get_json(f"/players/{aid}/matches?significant=0&game_mode=19&limit=30")
-    if st != "OK" or not isinstance(od_rows, list):
-        print(f"[Warn] OpenDota player matches returned st={st}", flush=True)
-        od_rows = []
+    def _fetch_d1_status():
+        try:
+            return worker._req("GET", f"/api/player/{aid}/sync-status", timeout=10)
+        except Exception as e:
+            print(f"[Warn] sync-status check failed: {e}", flush=True)
+            return {}
+
+    def _fetch_valve_hist():
+        return valve.get_player_history(aid, limit=40) if valve.enabled else []
+
+    def _fetch_od_hist():
+        rows, st = od.get_json(f"/players/{aid}/matches?significant=0&game_mode=19&limit=30", timeout=8)
+        if st != "OK" or not isinstance(rows, list):
+            print(f"[Warn] OpenDota player matches returned st={st}", flush=True)
+            return []
+        return rows
+
+    with ThreadPoolExecutor(max_workers=3) as init_ex:
+        f_d1 = init_ex.submit(_fetch_d1_status)
+        f_v = init_ex.submit(_fetch_valve_hist)
+        f_od = init_ex.submit(_fetch_od_hist)
+        st_resp = f_d1.result() or {}
+        valve_rows = f_v.result() or []
+        od_rows = f_od.result() or []
+
+    for m in st_resp.get("verified_match_ids") or []:
+        existing_verified.add(str(m))
+    for m in st_resp.get("build_match_ids") or []:
+        existing_with_build.add(str(m))
+    for vm in valve_rows:
+        if vm.get("match_seq_num"):
+            valve_seq_map[vm["match_id"]] = int(vm["match_seq_num"])
+    print(
+        f"[Parallel Init] D1={len(existing_verified)} verified ({len(existing_with_build)} builds) | "
+        f"Valve={len(valve_rows)} live | OpenDota={len(od_rows)} in {time.time() - t0:.1f}s",
+        flush=True,
+    )
 
     parsed_cands = []
     unparsed_wins = []
