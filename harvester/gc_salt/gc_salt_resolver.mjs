@@ -32,11 +32,47 @@ message CMsgGCMatchDetailsRequest {
   optional uint64 match_id = 1;
 }
 message CMsgDOTAMatch {
+  message Player {
+    optional uint32 account_id = 1;
+    optional uint32 player_slot = 2;
+    optional int32 hero_id = 3;
+    optional int32 item_0 = 4;
+    optional int32 item_1 = 5;
+    optional int32 item_2 = 6;
+    optional int32 item_3 = 7;
+    optional int32 item_4 = 8;
+    optional int32 item_5 = 9;
+    optional uint32 kills = 14;
+    optional uint32 deaths = 15;
+    optional uint32 assists = 16;
+    optional uint32 leaver_status = 17;
+    optional uint32 gold = 18;
+    optional uint32 last_hits = 19;
+    optional uint32 denies = 20;
+    optional uint32 gold_per_min = 21;
+    optional uint32 xp_per_min = 22;
+    optional uint32 gold_spent = 23;
+    optional uint32 hero_damage = 24;
+    optional uint32 hero_healing = 26;
+    optional uint32 level = 27;
+    optional string player_name = 29;
+    optional uint32 net_worth = 52;
+    optional int32 item_6 = 59;
+    optional int32 item_7 = 60;
+    optional int32 item_8 = 61;
+    optional string pro_name = 72;
+  }
   optional uint32 duration = 3;
+  optional fixed32 starttime = 4;
+  repeated Player players = 5;
   optional uint64 match_id = 6;
   optional uint32 cluster = 10;
   optional fixed32 replay_salt = 13;
+  optional uint32 lobby_type = 16;
   optional uint32 game_mode = 31;
+  optional uint64 match_seq_num = 33;
+  optional uint32 replay_state = 34;
+  optional uint32 match_outcome = 50;
 }
 message CMsgGCMatchDetailsResponse {
   optional uint32 result = 1;
@@ -85,8 +121,9 @@ function parseArgs(argv) {
     historyLimit: 30,
     lane: "all",
     maxPerAccount: 45,
+    concurrency: 0,
     out: "",
-    delayMs: 180,
+    delayMs: 140,
   };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
@@ -111,7 +148,10 @@ function parseArgs(argv) {
       args.maxPerAccount = Math.max(1, Math.min(95, parseInt(v, 10) || 45));
       i++;
     } else if (k === "--delay-ms" && v) {
-      args.delayMs = Math.max(50, Math.min(2000, parseInt(v, 10) || 180));
+      args.delayMs = Math.max(50, Math.min(2000, parseInt(v, 10) || 140));
+      i++;
+    } else if (k === "--concurrency" && v) {
+      args.concurrency = Math.max(0, Math.min(10, parseInt(v, 10) || 0));
       i++;
     } else if (k === "--out" && v) {
       args.out = v.trim();
@@ -178,6 +218,10 @@ function orderPoolForLane(pool, lane) {
   if (lane === "snowball") {
     return rotatedBg.slice().reverse();
   }
+  if (lane === "pro") {
+    const mid = Math.floor(rotatedBg.length / 2);
+    return [...rotatedBg.slice(mid), ...rotatedBg.slice(0, mid)];
+  }
   if (lane === "radar") {
     return rotatedBg;
   }
@@ -188,7 +232,7 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-async function queryWithAccount(acct, remainingIds, maxPerAccount, delayMs, results) {
+async function queryWithAccount(acct, remainingIds, maxPerAccount, delayMs, results, retryCounts) {
   const client = new SteamUser({ autoRelogin: false });
   let gcReady = false;
   let helloTimer = null;
@@ -282,7 +326,8 @@ async function queryWithAccount(acct, remainingIds, maxPerAccount, delayMs, resu
     let consecutiveFail = 0;
 
     while (remainingIds.length > 0 && queried < maxPerAccount && !deadReason) {
-      const mid = remainingIds[0];
+      const mid = remainingIds.shift();
+      if (!mid) break;
       const t0 = Date.now();
       queried++;
       try {
@@ -311,42 +356,98 @@ async function queryWithAccount(acct, remainingIds, maxPerAccount, delayMs, resu
         const salt = Number(m.replay_salt || 0);
         const gameMode = Number(m.game_mode || 0);
         const duration = Number(m.duration || 0);
+        const startTime = Number(m.starttime || 0);
+        const replayState = Number(m.replay_state || 0);
+        const matchOutcome = Number(m.match_outcome || 0);
+        const radiantWin = matchOutcome === 2;
+        const rawPlayers = Array.isArray(m.players) ? m.players : [];
+        const normPlayers = rawPlayers.map((p, idx) => {
+          const normItem = (v) => {
+            const n = Number(v);
+            return Number.isFinite(n) && n > 0 ? n : 0;
+          };
+          return {
+            account_id: Number(p.account_id || 0),
+            player_slot: p.player_slot !== undefined ? Number(p.player_slot) : idx,
+            hero_id: Number(p.hero_id || 0),
+            item_0: normItem(p.item_0),
+            item_1: normItem(p.item_1),
+            item_2: normItem(p.item_2),
+            item_3: normItem(p.item_3),
+            item_4: normItem(p.item_4),
+            item_5: normItem(p.item_5),
+            backpack_0: normItem(p.item_6),
+            backpack_1: normItem(p.item_7),
+            backpack_2: normItem(p.item_8),
+            kills: Number(p.kills || 0),
+            deaths: Number(p.deaths || 0),
+            assists: Number(p.assists || 0),
+            last_hits: Number(p.last_hits || 0),
+            denies: Number(p.denies || 0),
+            gold_per_min: Number(p.gold_per_min || 0),
+            xp_per_min: Number(p.xp_per_min || 0),
+            gold_spent: Number(p.gold_spent || 0),
+            net_worth: Number(p.net_worth || 0),
+            hero_damage: Number(p.hero_damage || 0),
+            hero_healing: Number(p.hero_healing || 0),
+            level: Number(p.level || 0),
+            personaname: String(p.pro_name || p.player_name || ""),
+          };
+        });
 
         if (resCode === 1 && cluster > 0 && salt > 0) {
-          remainingIds.shift();
           consecutiveFail = 0;
+          const replayUrl = `http://replay${cluster}.valve.net/570/${mid}_${salt}.dem.bz2`;
+          const replayExpired = replayState === 1 || replayState === 2;
           results[mid] = {
-            ok: true,
+            ok: !replayExpired,
             cluster,
             replay_salt: salt,
             game_mode: gameMode,
             duration,
-            replay_url: `http://replay${cluster}.valve.net/570/${mid}_${salt}.dem.bz2`,
+            start_time: startTime,
+            radiant_win: radiantWin,
+            replay_state: replayState,
+            replay_expired: replayExpired,
+            replay_url: replayExpired ? "" : replayUrl,
+            match: {
+              match_id: Number(mid),
+              game_mode: gameMode,
+              lobby_type: Number(m.lobby_type || 12),
+              duration,
+              start_time: startTime,
+              radiant_win: radiantWin,
+              cluster,
+              replay_salt: salt,
+              replay_url: replayExpired ? "" : replayUrl,
+              players: normPlayers,
+            },
             ms: Date.now() - t0,
             acct: acct.label,
           };
         } else if (resCode === 15) {
           // Blocked by Valve permanently; do not retry on another account
-          remainingIds.shift();
           consecutiveFail = 0;
           results[mid] = { ok: false, result: resCode, error: "valve_blocked" };
         } else {
-          // Possible rate limit / transient failure -> leave in queue for next account if repeated
+          // Possible rate limit / transient failure -> return to queue for next account if repeated
           consecutiveFail++;
           log(`[GC ${acct.label}] Match ${mid} returned result=${resCode} cluster=${cluster} salt=${salt} (fail=${consecutiveFail})`);
           if (consecutiveFail >= 3) {
+            retryCounts[mid] = (retryCounts[mid] || 0) + 1;
+            if (retryCounts[mid] <= 2) remainingIds.unshift(mid);
             log(`[GC ${acct.label}] 3 consecutive non-OK responses -> rotating to next account`);
             break;
           }
           // Single non-OK (e.g. invalid/expired match) -> skip this match
-          remainingIds.shift();
           results[mid] = { ok: false, result: resCode, error: `gc_result_${resCode}` };
         }
       } catch (e) {
         consecutiveFail++;
         log(`[GC ${acct.label}] Match ${mid} err=${e.message} (fail=${consecutiveFail})`);
+        retryCounts[mid] = (retryCounts[mid] || 0) + 1;
+        if (retryCounts[mid] <= 2) remainingIds.unshift(mid);
         if (deadReason || consecutiveFail >= 2) {
-          // Leave current mid in remainingIds so next account tries it!
           log(`[GC ${acct.label}] Rotating account after ${e.message}`);
           break;
         }
@@ -581,13 +682,27 @@ async function main() {
     if (args.out) fs.writeFileSync(args.out, payload);
     else process.stdout.write(payload + "\n");
     process.exit(0);
-  }, 115000);
+  }, 185000);
   watchdog.unref();
 
-  for (const acct of ordered) {
-    if (remaining.length === 0) break;
-    await queryWithAccount(acct, remaining, args.maxPerAccount, args.delayMs, results);
+  const autoConc =
+    args.lane === "instant" || remaining.length <= 20
+      ? 1
+      : Math.min(6, Math.max(1, Math.ceil(remaining.length / Math.max(15, args.maxPerAccount))), ordered.length);
+  const workerCount = args.concurrency > 0 ? Math.min(args.concurrency, ordered.length) : autoConc;
+  log(`[GC Resolver] Launching ${workerCount} parallel GC worker(s) (maxPerAccount=${args.maxPerAccount}, delayMs=${args.delayMs})`);
+
+  const retryCounts = {};
+  let acctCursor = 0;
+  async function runWorker(workerIdx) {
+    if (workerIdx > 0) await sleep(workerIdx * 350);
+    while (remaining.length > 0 && acctCursor < ordered.length) {
+      const acct = ordered[acctCursor++];
+      if (!acct) break;
+      await queryWithAccount(acct, remaining, args.maxPerAccount, args.delayMs, results, retryCounts);
+    }
   }
+  await Promise.all(Array.from({ length: workerCount }, (_, idx) => runWorker(idx)));
 
   const resolvedCount = Object.values(results).filter((r) => r && r.ok).length;
   const payload = JSON.stringify({

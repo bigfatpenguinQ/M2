@@ -345,11 +345,11 @@ class PoliteODClient:
         return None, "RETRY_EXHAUSTED"
 
 
-def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: int = 45) -> dict:
+def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: int = 45, concurrency: int = 0) -> dict:
     """
-    Batch-resolve official Valve replay URLs (cluster + replay_salt) directly via Steam Dota 2 GC
+    Batch-resolve official Valve replay URLs + FULL CMsgDOTAMatch details directly via Steam Dota 2 GC
     using harvester/gc_salt/gc_salt_resolver.mjs (reads STEAM_GC_TOKENS from env).
-    Completely bypasses OpenDota's `event match cannot be parsed` block on game_mode=19!
+    Completely bypasses OpenDota's `event match cannot be parsed` block & OpenDota /matches rate limits!
     """
     clean_ids = []
     seen = set()
@@ -373,11 +373,12 @@ def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: 
         lane,
         "--max-per-account",
         str(max(1, min(95, int(max_per_account or 45)))),
-        "--matches",
-        ",".join(clean_ids),
     ]
+    if concurrency and int(concurrency) > 0:
+        cmd.extend(["--concurrency", str(int(concurrency))])
+    cmd.extend(["--matches", ",".join(clean_ids)])
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=125)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=195)
         if p.stderr:
             for line in p.stderr.strip().splitlines():
                 print(f"  {line}", flush=True)
@@ -387,11 +388,18 @@ def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: 
         data = json.loads(out.splitlines()[-1])
         matches_map = data.get("matches") if isinstance(data, dict) else {}
         resolved = {}
+        expired_cnt = 0
         for mid, info in (matches_map or {}).items():
-            if isinstance(info, dict) and info.get("ok") and info.get("replay_url"):
+            if not isinstance(info, dict):
+                continue
+            if info.get("replay_expired"):
+                expired_cnt += 1
+                continue
+            if info.get("ok") and info.get("replay_url"):
                 resolved[str(mid)] = info
         print(
-            f"[GC Salt] Resolved {len(resolved)}/{len(clean_ids)} replay_urls directly from Valve GC (lane={lane})",
+            f"[GC Salt] Resolved {len(resolved)}/{len(clean_ids)} full Valve GC matches+replays "
+            f"(expired={expired_cnt}, lane={lane})",
             flush=True,
         )
         return resolved
@@ -474,6 +482,7 @@ class ValveSteamAPI:
         self.key = (api_key or os.environ.get("STEAM_WEB_API_KEY") or "").strip()
         self.calls = 0
         self.last_call = 0.0
+        self._lock = threading.Lock()
 
     @property
     def enabled(self) -> bool:
@@ -482,17 +491,19 @@ class ValveSteamAPI:
     def _get(self, path: str, params: dict, timeout: int = 15):
         if not self.key:
             return None
-        dt = time.time() - self.last_call
-        if dt < 0.25:
-            time.sleep(0.25 - dt)
-        self.last_call = time.time()
+        with self._lock:
+            dt = time.time() - self.last_call
+            if dt < 0.09:
+                time.sleep(0.09 - dt)
+            self.last_call = time.time()
         q = dict(params or {})
         q["key"] = self.key
         url = f"{self.BASE}{path}?{urllib.parse.urlencode(q)}"
         req = urllib.request.Request(url, headers={"User-Agent": "dota2midway-valve/1.0"})
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                self.calls += 1
+                with self._lock:
+                    self.calls += 1
                 return json.loads(r.read())
         except Exception:
             return None
@@ -637,6 +648,96 @@ class ValveSteamAPI:
                 break
             cur_seq = last_seq + 1
         return found
+
+
+def discover_from_valve_seeds(
+    valve: ValveSteamAPI,
+    seeds: list,
+    existing_ids: set,
+    min_start_time: int,
+    max_players: int,
+    limit_per_player: int = 30,
+    already_crawled_aids: set = None,
+    max_workers: int = 6,
+):
+    """
+    Parallel ZERO-OpenDota player match discovery via official Valve GetMatchHistory/v1 (100k/day free!).
+    Returns (fair_round_robin_queue, crawled_updates, players_scanned, total_found).
+    Each queue entry is (seed_max_d, 1, start_time, 1800, match_id).
+    Round-robin ordering guarantees every player's newest match #1 is resolved before any player's #2!
+    """
+    if not valve or not valve.enabled or not seeds:
+        return [], [], 0, 0
+    target_seeds = []
+    seen_aids = set()
+    for s in seeds:
+        aid = int(s.get("account_id") or 0)
+        if aid <= 0 or aid in seen_aids:
+            continue
+        if already_crawled_aids is not None and aid in already_crawled_aids:
+            continue
+        seen_aids.add(aid)
+        target_seeds.append(s)
+        if len(target_seeds) >= max_players:
+            break
+    if not target_seeds:
+        return [], [], 0, 0
+
+    now = int(time.time())
+    per_seed_buckets = [None] * len(target_seeds)
+    crawled_updates = []
+
+    def scan_one(idx, s):
+        aid = int(s["account_id"])
+        rows = valve.get_player_history(aid, limit=limit_per_player)
+        seed_d = int(s.get("max_difficulty") or 10)
+        bucket = []
+        for m in rows:
+            mid = str(m.get("match_id") or "")
+            st_t = int(m.get("start_time") or 0)
+            if not mid.isdigit() or int(mid) < MIN_MIDWAY_MATCH_ID:
+                continue
+            if st_t and st_t < min_start_time:
+                continue
+            if mid in existing_ids:
+                continue
+            bucket.append((seed_d, 1, st_t, 1800, mid))
+        bucket.sort(key=lambda x: -x[2])
+        return idx, s, bucket, len(rows)
+
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
+        futs = [ex.submit(scan_one, i, s) for i, s in enumerate(target_seeds)]
+        for f in as_completed(futs):
+            try:
+                idx, s, bucket, raw_cnt = f.result()
+            except Exception:
+                continue
+            aid = int(s["account_id"])
+            if already_crawled_aids is not None:
+                already_crawled_aids.add(aid)
+            per_seed_buckets[idx] = bucket
+            crawled_updates.append(
+                {
+                    "account_id": aid,
+                    "priority": int(s.get("priority") or 16),
+                    "last_crawled_at": now,
+                    "matches_found": max(int(s.get("matches_found") or 0), raw_cnt),
+                }
+            )
+
+    # Fair round-robin interleave: every player's newest match first (preserving target_seeds priority order!)
+    rr_queue = []
+    seen_mids = set()
+    max_depth = max((len(b) for b in per_seed_buckets if b), default=0)
+    for depth in range(max_depth):
+        for b in per_seed_buckets:
+            if b and depth < len(b):
+                item = b[depth]
+                if item[4] not in seen_mids:
+                    seen_mids.add(item[4])
+                    rr_queue.append(item)
+
+    return rr_queue, crawled_updates, len(target_seeds), len(rr_queue)
 
 
 def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: list, lookback_hours: int = 12, min_dur: int = 2340, limit: int = 36) -> int:
@@ -1850,41 +1951,89 @@ def main():
             print(f"  [Warn] Failed to load pro_players.json: {e}", flush=True)
 
     if args.mode == "pro":
-        # Dedicated Liquipedia Pro Players Harvester:
-        # Prioritizes active Midway pros first, then scans remaining Liquipedia pros round-robin!
+        # Dedicated Liquipedia Pro Players & Streamers Harvester (Valve Web API First -> ZERO OpenDota Bottleneck!):
+        # Tier 0: Active Midway pros/streamers with 0 .dem verified matches yet (immediate 100% backfill!)
+        # Tier 1: All other active Midway pros/streamers (scanned EVERY 15-min run for near-real-time updates!)
+        # Tier 2: Remaining roster pros/streamers (round-robin 80/run -> full 582 roster swept every ~1.2h!)
         seed_crawl_ts = {int(s.get("account_id") or 0): int(s.get("last_crawled_at") or 0) for s in seeds}
+        verified_pro_aids = set()
+        try:
+            pl_snap = worker._req("GET", "/api/pro-leaderboard", timeout=15)
+            for pp in (pl_snap or {}).get("players") or []:
+                if int(pp.get("max_win_diff") or 0) > 0 or int(pp.get("max_any_diff") or 0) > 0:
+                    verified_pro_aids.add(int(pp.get("account_id") or 0))
+        except Exception as e:
+            print(f"  [Warn] Could not read live pro-leaderboard snapshot: {e}", flush=True)
+
         for ps in pro_seeds:
             ps["last_crawled_at"] = seed_crawl_ts.get(ps["account_id"], 0)
+            ps["has_d1_verified"] = ps["account_id"] in verified_pro_aids
+            # Boost unverified active pros so their matches get top GC priority!
+            if ps.get("midway_games", 0) > 0 and not ps["has_d1_verified"]:
+                ps["max_difficulty"] = 28
+            elif ps.get("midway_games", 0) > 0:
+                ps["max_difficulty"] = 22
+
         pro_ordered = sorted(
             pro_seeds,
             key=lambda s: (
-                0 if s.get("midway_games", 0) > 0 else 1,
+                0 if (s.get("midway_games", 0) > 0 and not s.get("has_d1_verified")) else (1 if (s.get("midway_games", 0) > 0 or s.get("has_d1_verified")) else 2),
                 int(s.get("last_crawled_at") or 0),
                 -int(s.get("midway_games") or 0),
             ),
         )
-        max_pro_seed_calls = max(20, min(len(pro_ordered), args.max_calls // 2))
-        print(
-            f"[Pro Harvester: Liquipedia Roster] Scanning {max_pro_seed_calls}/{len(pro_ordered)} pro players "
-            f"(active Midway pros={sum(1 for x in pro_ordered if x.get('midway_games', 0) > 0)})...",
-            flush=True,
-        )
-        high_candidates, crawled_updates, sc = discover_from_seeds(
-            od=od,
-            seeds=pro_ordered[:max_pro_seed_calls],
-            existing_ids=existing_ids,
-            min_start_time=args.min_start_time,
-            min_duration=max(600, args.min_duration),
-            max_seed_calls=max_pro_seed_calls,
-            already_crawled_aids=already_crawled_aids,
-            unparsed_high_queue=unparsed_high_queue,
-        )
-        crawled_updates_pending.extend(crawled_updates)
-        print(
-            f"  [Pro Harvester] Found {len(high_candidates)} parsed pro matches & "
-            f"{len(unparsed_high_queue)} unparsed pro matches for Steam GC (calls={sc}, rem_day={od.rem_day})",
-            flush=True,
-        )
+        active_cnt = sum(1 for x in pro_ordered if x.get("midway_games", 0) > 0 or x.get("has_d1_verified"))
+        unver_active_cnt = sum(1 for x in pro_ordered if x.get("midway_games", 0) > 0 and not x.get("has_d1_verified"))
+        valve = ValveSteamAPI()
+        if valve.enabled:
+            # Scan ALL active pros/streamers + 80 round-robin roster pros directly via Valve WebAPI (0 OpenDota calls!)
+            # Only fetch last 14 days so we don't waste GC calls on expired Valve CDN replays!
+            pro_min_start = max(args.min_start_time, int(time.time()) - 14 * 86400)
+            max_valve_pros = min(len(pro_ordered), max(active_cnt + 80, 260))
+            print(
+                f"[Pro Harvester: Valve WebAPI Direct] Scanning {max_valve_pros}/{len(pro_ordered)} pros/streamers "
+                f"(unverified_active={unver_active_cnt}, total_active={active_cnt}, 0 OpenDota calls)...",
+                flush=True,
+            )
+            rr_q, crawled_updates, scanned_n, found_n = discover_from_valve_seeds(
+                valve=valve,
+                seeds=pro_ordered,
+                existing_ids=existing_ids,
+                min_start_time=pro_min_start,
+                max_players=max_valve_pros,
+                limit_per_player=35,
+                already_crawled_aids=already_crawled_aids,
+                max_workers=6,
+            )
+            unparsed_high_queue.extend(rr_q)
+            crawled_updates_pending.extend(crawled_updates)
+            print(
+                f"  [Pro Harvester: Valve Direct] Scanned {scanned_n} pros in {valve.calls} Valve calls -> "
+                f"found {found_n} fresh (<14d) unverified pro matches queued round-robin for parallel Valve GC!",
+                flush=True,
+            )
+        else:
+            max_pro_seed_calls = max(20, min(len(pro_ordered), args.max_calls // 2))
+            print(
+                f"[Pro Harvester: OpenDota Fallback] Scanning {max_pro_seed_calls}/{len(pro_ordered)} pro players "
+                f"(active={active_cnt})...",
+                flush=True,
+            )
+            high_candidates, crawled_updates, sc = discover_from_seeds(
+                od=od,
+                seeds=pro_ordered[:max_pro_seed_calls],
+                existing_ids=existing_ids,
+                min_start_time=args.min_start_time,
+                min_duration=max(600, args.min_duration),
+                max_seed_calls=max_pro_seed_calls,
+                already_crawled_aids=already_crawled_aids,
+                unparsed_high_queue=unparsed_high_queue,
+            )
+            crawled_updates_pending.extend(crawled_updates)
+            print(
+                f"  [Pro Harvester] Found {len(high_candidates)} parsed & {len(unparsed_high_queue)} unparsed pro matches (calls={sc}, rem_day={od.rem_day})",
+                flush=True,
+            )
         if crawled_updates_pending:
             try:
                 worker.ingest_batch([], [], [], crawled_updates_pending)
@@ -1969,6 +2118,25 @@ def main():
                 break
         max_seed_calls = min(len(radar_seeds), max_seed_calls)
         radar_min_start = max(args.min_start_time, int(time.time()) - 48 * 3600)
+        # Route 0 (ZERO OpenDota lag!): Scan ALL 难20+ VIP climbers directly via Valve GetMatchHistory/v1!
+        valve_radar = ValveSteamAPI()
+        if valve_radar.enabled and vip20_seeds:
+            v_rr, v_cu, v_scanned, v_found = discover_from_valve_seeds(
+                valve=valve_radar,
+                seeds=vip20_seeds,
+                existing_ids=existing_ids,
+                min_start_time=radar_min_start,
+                max_players=min(len(vip20_seeds), 80),
+                limit_per_player=15,
+                already_crawled_aids=None,
+                max_workers=6,
+            )
+            unparsed_high_queue.extend(v_rr)
+            print(
+                f"[Radar: Valve WebAPI 难20+ Direct] Scanned {v_scanned} VIP climbers (0 lag, 0 OD calls) -> "
+                f"found {v_found} brand-new (<48h) matches for direct GC!",
+                flush=True,
+            )
         print(
             f"[Radar: 难20+ VIP + Friends + Watchlist (Last 48h Priority)] Scanning {max_seed_calls} climbers "
             f"({vip_quota} 难20+ VIP + {peer_quota} 难20+ friends + {wr_quota} 难10–19 + {watched_quota} watched)...",
@@ -2105,75 +2273,105 @@ def main():
 
     gc_budget = int(args.max_gc_salts or 0)
     if gc_budget < 0:
-        gc_budget = 0  # Explicitly disabled (e.g., hourly 100k snowball preserves GC quota for instant & radar)
+        gc_budget = 0
     elif gc_budget == 0:
-        # Auto-scale GC budget to 60-account pool (~5,200 bg queries/day + 8 dedicated instant accounts!):
-        # radar = 24/run (1,152/day), pro = 120/run (480/day), snowball = 60/run (1,440/day)
-        gc_budget = 120 if args.mode == "pro" else (24 if args.mode == "radar" else 60)
-    gc_budget = min(gc_budget, hydrate_room)
+        # Auto-scale GC budget to 44 background accounts (~4,400 bg GC queries/day + 16 dedicated instant accounts!):
+        # Since GC now returns FULL CMsgDOTAMatch details (ZERO OpenDota calls!), do NOT cap by OpenDota hydrate_room!
+        gc_budget = 240 if args.mode == "pro" else (60 if args.mode == "radar" else 120)
     if unparsed_high_queue and gc_budget > 0 and has_gc_tokens:
-        dedup_unparsed = {}
         now_gc = int(time.time())
-        for seed_d, is_win, st_t, dur_s, mid in unparsed_high_queue:
-            if mid in existing_ids or mid in queued_ids:
-                continue
-            # Strictly spend precious radar GC salts ONLY on fresh (<=48h) Diff 20+ WINS!
-            # (In --mode pro, allow ALL pro player wins & losses for both Leaderboard & Meta!)
-            if args.mode == "radar" and (seed_d < 20 or is_win != 1 or st_t < now_gc - 48 * 3600):
-                continue
-            prev = dedup_unparsed.get(mid)
-            cand_tuple = (seed_d, is_win, st_t, dur_s, mid)
-            if prev is None or (seed_d, is_win, st_t) > (prev[0], prev[1], prev[2]):
-                dedup_unparsed[mid] = cand_tuple
-        prioritized_gc = sorted(
-            dedup_unparsed.values(),
-            key=lambda it: (
-                1 if (it[0] >= 20 and it[1] == 1 and it[2] >= now_gc - 48 * 3600) else 0,
-                1 if (it[0] >= 20 and it[2] >= now_gc - 48 * 3600) else 0,
-                1 if (it[0] >= 10 and it[1] == 1 and it[2] >= now_gc - 72 * 3600) else 0,
-                1 if (it[0] >= 10 and it[2] >= now_gc - 72 * 3600) else 0,
-                1 if (it[1] == 1 and it[2] >= now_gc - 48 * 3600) else 0,
-                it[0],
-                it[1],
-                it[2],
-            ),
-            reverse=True,
-        )[:gc_budget]
+        if args.mode == "pro":
+            # Preserve fair round-robin order across all pro players (every unverified pro gets covered first!)
+            seen_pro_m = set()
+            prioritized_gc = []
+            for item in unparsed_high_queue:
+                mid = item[4]
+                if mid in existing_ids or mid in queued_ids or mid in seen_pro_m:
+                    continue
+                seen_pro_m.add(mid)
+                prioritized_gc.append(item)
+                if len(prioritized_gc) >= gc_budget:
+                    break
+        else:
+            dedup_unparsed = {}
+            for seed_d, is_win, st_t, dur_s, mid in unparsed_high_queue:
+                if mid in existing_ids or mid in queued_ids:
+                    continue
+                # In radar mode, strictly spend GC salts on fresh (<=48h) Diff 20+ candidates!
+                if args.mode == "radar" and (seed_d < 20 or is_win != 1 or st_t < now_gc - 48 * 3600):
+                    continue
+                prev = dedup_unparsed.get(mid)
+                cand_tuple = (seed_d, is_win, st_t, dur_s, mid)
+                if prev is None or (seed_d, is_win, st_t) > (prev[0], prev[1], prev[2]):
+                    dedup_unparsed[mid] = cand_tuple
+            prioritized_gc = sorted(
+                dedup_unparsed.values(),
+                key=lambda it: (
+                    1 if (it[0] >= 20 and it[1] == 1 and it[2] >= now_gc - 48 * 3600) else 0,
+                    1 if (it[0] >= 20 and it[2] >= now_gc - 48 * 3600) else 0,
+                    1 if (it[0] >= 10 and it[1] == 1 and it[2] >= now_gc - 72 * 3600) else 0,
+                    1 if (it[0] >= 10 and it[2] >= now_gc - 72 * 3600) else 0,
+                    1 if (it[1] == 1 and it[2] >= now_gc - 48 * 3600) else 0,
+                    it[0],
+                    it[1],
+                    it[2],
+                ),
+                reverse=True,
+            )[:gc_budget]
         if prioritized_gc:
-            gc_lane = "radar" if args.mode in ("radar", "pro") else "snowball"
+            gc_lane = "pro" if args.mode == "pro" else ("radar" if args.mode == "radar" else "snowball")
             gc_mids = [it[4] for it in prioritized_gc]
             print(
-                f"[GC Discovery] Resolving top {len(gc_mids)} unparsed high-diff matches directly via Valve GC "
-                f"(top_seed=难{prioritized_gc[0][0]}, wins={sum(it[1] for it in prioritized_gc)}/{len(gc_mids)})...",
+                f"[GC Discovery] Resolving {len(gc_mids)} matches in parallel via Valve GC (lane={gc_lane}, 0 OD calls needed!)...",
                 flush=True,
             )
-            gc_resolved = resolve_gc_replay_urls(gc_mids, lane=gc_lane, max_per_account=min(45, gc_budget))
+            gc_resolved = resolve_gc_replay_urls(gc_mids, lane=gc_lane, max_per_account=min(48, max(20, gc_budget)))
             gc_cands = []
+            skipped_non_midway = 0
             for seed_d, is_win, st_t, dur_s, mid in prioritized_gc:
                 info = gc_resolved.get(mid)
                 if not info or not info.get("replay_url"):
                     continue
-                if int(info.get("game_mode") or 19) != 19:
+                if int(info.get("game_mode") or 0) != 19:
+                    skipped_non_midway += 1
+                    continue
+                gc_match = info.get("match") if isinstance(info.get("match"), dict) else None
+                real_dur = int(info.get("duration") or dur_s or 0)
+                real_win = 1 if info.get("radiant_win") else 0
+                real_st = int(info.get("start_time") or st_t or 0)
+                if real_dur < 600 or real_dur > 14400:
+                    skipped_non_midway += 1
+                    continue
+                if gc_match and len(gc_match.get("players") or []) != 4:
+                    skipped_non_midway += 1
+                    continue
+                # In radar mode (non-pro), prioritize wins (or Diff 25+ attempts) to keep radar blazing fast
+                if args.mode == "radar" and not real_win and seed_d < 25:
                     continue
                 queued_ids.add(mid)
                 gc_cands.append(
                     {
                         "match_id": mid,
-                        "start_time": st_t,
-                        "duration": dur_s,
-                        "radiant_win": is_win,
+                        "start_time": real_st,
+                        "duration": real_dur,
+                        "radiant_win": real_win,
                         "parsed": 1,
                         "seen_count": 1,
                         "source": "steam_gc",
-                        "score": 1000 + seed_d * 20 + (80 if is_win else 0),
+                        "score": 1000 + seed_d * 20 + (80 if real_win else 0),
                         "gc_replay_url": info["replay_url"],
                         "gc_cluster": int(info.get("cluster") or 0),
+                        "gc_match": gc_match,
                     }
                 )
             if gc_cands:
-                # Prepend Steam-GC resolved high-diff clears to front of queue!
+                # Prepend Steam-GC resolved full matches to front of queue!
                 queue = gc_cands + queue
-                print(f"[GC Discovery] Prepended {len(gc_cands)} Valve-GC resolved high-diff matches to queue!", flush=True)
+                print(
+                    f"[GC Discovery] Prepended {len(gc_cands)} full Valve-GC Midway matches to queue "
+                    f"(skipped={skipped_non_midway}, 0 OpenDota /matches calls needed!)",
+                    flush=True,
+                )
 
     print(f"[Queue] Total unique candidates queued: {len(queue)} | OD calls used so far: {od.calls}", flush=True)
 
@@ -2270,10 +2468,13 @@ def main():
     hydrated = 0
     try:
         with ThreadPoolExecutor(max_workers=args.workers) as ex:
-            while od.can_call() and od.calls < main_loop_call_cap:
-                # Check if we discovered fresh 2-hop teammates (preferring 难8+ first, or any when queue runs low!)
+            while True:
+                # Check if we discovered fresh 2-hop teammates (skip in pure Valve pro mode when max_calls <= 20)
                 if (
-                    two_hop_calls_used < max_2hop_seed_calls
+                    args.mode != "pro"
+                    and od.can_call()
+                    and od.calls < main_loop_call_cap
+                    and two_hop_calls_used < max_2hop_seed_calls
                     and (q_idx >= len(queue) or (hydrated > 0 and hydrated % 90 == 0))
                 ):
                     with lock:
@@ -2329,12 +2530,18 @@ def main():
                 if mid in existing_verified:
                     continue
 
-                od_match, st = od.get_json(f"/matches/{mid}")
-                if st != "OK":
-                    if "LIMIT" in st or "MAX_CALLS" in st:
-                        print(f"  [STOP] {st}", flush=True)
-                        break
-                    continue
+                if isinstance(cand.get("gc_match"), dict) and cand["gc_match"].get("match_id"):
+                    # ZERO OpenDota API calls: Valve GC already delivered complete CMsgDOTAMatch + replay_url!
+                    od_match = cand["gc_match"]
+                else:
+                    if not od.can_call() or od.calls >= main_loop_call_cap:
+                        continue
+                    od_match, st = od.get_json(f"/matches/{mid}")
+                    if st != "OK":
+                        if "LIMIT" in st or "MAX_CALLS" in st:
+                            print(f"  [STOP OD] {st} (continuing any Valve GC matches)", flush=True)
+                            continue
+                        continue
 
                 hydrated += 1
                 futures.append(
@@ -2503,7 +2710,7 @@ def main():
     print(f"  New diffs harvested: {dict(sorted(new_diff_hist.items()))}", flush=True)
     print(f"  Total verified_matches now: {len(existing_verified)} | 难8+: {before_8plus} -> {after_8plus} (+{after_8plus - before_8plus})", flush=True)
 
-    if not args.skip_recompute:
+    if not args.skip_recompute and (newly_verified_total > 0 or args.mode not in ("pro", "radar")):
         print("=== Re-syncing full verified_matches from D1 & recomputing 100k-ready snapshots ===", flush=True)
         try:
             fresh_verified = worker.export_all_verified()

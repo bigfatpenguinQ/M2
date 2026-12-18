@@ -127,13 +127,29 @@ def main():
 
     print(f"=== Instant Match Analyzer START | match_id={mid} ===", flush=True)
 
-    # 1. Fetch match from OpenDota
-    od_m, st = od.get_json(f"/matches/{mid}")
-    if st != "OK" or not isinstance(od_m, dict) or not od_m.get("match_id"):
-        msg = f"未在 OpenDota 找到对局 #{mid}（可能是刚打完还没同步到 Valve/OpenDota，或编号有误）。"
-        print(f"[Error] {msg} (st={st})", flush=True)
-        report_job(worker, mid, "error", msg)
-        return
+    # 1. Primary: Query Valve Steam GC DIRECTLY (returns BOTH full CMsgDOTAMatch + official replay_url in ~2-3s,
+    #    ZERO OpenDota dependency, works 10s after game ends even if OpenDota is 404/429/500!)
+    od_m = None
+    replay_url = ""
+    if os.environ.get("STEAM_GC_TOKENS", "").strip():
+        print(f"[Steam GC Direct] Querying Valve GC for full match + replay_url of #{mid}...", flush=True)
+        gc_map = resolve_gc_replay_urls([mid], lane="instant", max_per_account=3)
+        gc_info = gc_map.get(mid) or {}
+        if isinstance(gc_info.get("match"), dict) and gc_info["match"].get("match_id"):
+            od_m = gc_info["match"]
+            replay_url = gc_info.get("replay_url") or od_m.get("replay_url") or ""
+            print(f"[Steam GC Direct] Resolved #{mid} in {gc_info.get('ms', 0)}ms (0 OpenDota calls!) -> {replay_url}", flush=True)
+
+    # 2. Fallback: Fetch match from OpenDota only if Valve GC did not return full match details
+    if not od_m:
+        od_m_fb, st = od.get_json(f"/matches/{mid}")
+        if st != "OK" or not isinstance(od_m_fb, dict) or not od_m_fb.get("match_id"):
+            msg = f"未在 Valve GC 或 OpenDota 找到对局 #{mid}（可能是刚打完尚未落盘、录像已过 14 天保留期，或编号有误）。"
+            print(f"[Error] {msg} (st={st})", flush=True)
+            report_job(worker, mid, "error", msg)
+            return
+        od_m = od_m_fb
+        replay_url = replay_url or od_m.get("replay_url") or ""
 
     players = od_m.get("players") or []
     hero_ids = [int(p.get("hero_id") or 0) for p in players]
@@ -150,20 +166,8 @@ def main():
         if 0 < aid < 4294967295:
             ca_boost.append({"account_id": aid, "priority": 25, "last_crawled_at": 0, "matches_found": 0})
 
-    # 2. Ensure replay_url is available: use OpenDota if present, otherwise resolve directly from Valve Steam GC!
-    replay_url = od_m.get("replay_url") or ""
     if not replay_url:
-        print(f"[Steam GC] No OpenDota replay_url for #{mid} -> querying Valve GC directly...", flush=True)
-        gc_map = resolve_gc_replay_urls([mid], lane="instant", max_per_account=5)
-        gc_info = gc_map.get(mid) or {}
-        if gc_info.get("replay_url"):
-            replay_url = gc_info["replay_url"]
-            if gc_info.get("cluster") and not od_m.get("cluster"):
-                od_m["cluster"] = int(gc_info["cluster"])
-            print(f"[Steam GC] Resolved #{mid} in {gc_info.get('ms', 0)}ms -> {replay_url}", flush=True)
-
-    if not replay_url:
-        msg = f"暂未能从 Valve GC 获取对局 #{mid} 的录像链接（可能刚打完尚未落盘或录像已过保留期），请 1 分钟后重试。"
+        msg = f"暂未能从 Valve GC 获取对局 #{mid} 的录像链接（可能刚打完尚未落盘或录像已过 7–14 天保留期），请 1 分钟后重试。"
         print(f"[Pending] {msg}", flush=True)
         report_job(worker, mid, "pending_parse", msg, rwin=1 if od_m.get("radiant_win") else 0, ca_rows=ca_boost)
         return

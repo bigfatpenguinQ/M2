@@ -1,20 +1,21 @@
-name: Liquipedia Pro Players Midway Sync
+name: Liquipedia Pro & Streamers Real-Time Sync (15m Valve Direct)
 
 on:
   schedule:
-    # Every 6 hours: discover & .dem-verify Midway matches played by Liquipedia Dota 2 Pro Players
-    - cron: '22 */6 * * *'
+    # Every 15 minutes: Valve WebAPI scans all ~186+ active pros/streamers + 80 round-robin roster (0 OpenDota calls)
+    # and resolves all brand-new unverified matches in parallel via Valve GC + .dem!
+    - cron: '*/15 * * * *'
   workflow_dispatch:
     inputs:
       max_calls:
-        description: 'Max OpenDota API calls for Pro Players sync'
+        description: 'Fallback OpenDota API call cap (0 OD calls used when STEAM_WEB_API_KEY + GC active)'
         required: false
-        default: '220'
+        default: '40'
         type: string
       max_gc_salts:
-        description: 'Max unparsed pro Midway matches to resolve via 10-account Steam GC pool'
+        description: 'Max unverified pro/streamer matches to resolve in parallel via Valve GC (use 350-450 for backfill)'
         required: false
-        default: '80'
+        default: '120'
         type: string
 
 concurrency:
@@ -24,23 +25,36 @@ concurrency:
 jobs:
   pro-sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - name: Checkout M2 repository
         uses: actions/checkout@v4
 
-      - name: Setup Go 1.23
+      - name: Cache compiled dem_diff binary
+        id: cache-dem-diff
+        uses: actions/cache@v4
+        with:
+          path: harvester/dem_diff/dem_diff
+          key: dem-diff-linux-${{ hashFiles('harvester/dem_diff/main.go', 'harvester/dem_diff/go.mod', 'harvester/dem_diff/go.sum') }}
+
+      - name: Setup Go 1.23 (on cache miss)
+        if: steps.cache-dem-diff.outputs.cache-hit != 'true'
         uses: actions/setup-go@v5
         with:
           go-version: '1.23'
           cache-dependency-path: harvester/dem_diff/go.sum
 
-      - name: Install zstd
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd
-
-      - name: Build dem_diff binary
+      - name: Build dem_diff binary (on cache miss)
+        if: steps.cache-dem-diff.outputs.cache-hit != 'true'
         working-directory: harvester/dem_diff
         run: go build -o dem_diff .
+
+      - name: Ensure zstd is installed
+        run: |
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq zstd
+          fi
+          chmod +x harvester/dem_diff/dem_diff
 
       - name: Cache gc_salt node_modules
         id: cache-gc-salt
@@ -54,7 +68,7 @@ jobs:
         working-directory: harvester/gc_salt
         run: npm ci --no-audit --no-fund
 
-      - name: Run Liquipedia Pro Players Midway Harvester
+      - name: Run 15-min Valve-Direct Pro & Streamers Harvester
         env:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
           STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
@@ -63,8 +77,8 @@ jobs:
           python3 -u harvester/snowball_100k.py \
             --dem-diff harvester/dem_diff/dem_diff \
             --mode pro \
-            --max-calls "${{ inputs.max_calls || '220' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '160' }}" \
-            --workers 12 \
-            --flush-size 20 \
+            --max-calls "${{ inputs.max_calls || '40' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '120' }}" \
+            --workers 16 \
+            --flush-size 25 \
             --no-global-refresh

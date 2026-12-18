@@ -2,8 +2,8 @@ name: Midway 100k Snowball (Hourly + Global Meta)
 
 on:
   schedule:
-    # Every hour on public repo (unlimited free minutes!): harvests ~250-350 verified matches/hr + refreshes 7d Global Meta
-    - cron: '19 * * * *'
+    # Every hour (staggered at :11): harvests ~300-450 verified matches/hr (Valve GC + OpenDota) + refreshes 7d Global Meta
+    - cron: '11 * * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -21,9 +21,9 @@ on:
         default: '320'
         type: string
       max_gc_salts:
-        description: 'Max unparsed matches to resolve via Steam GC (-1=disabled, default keeps GC quota for Instant & Radar)'
+        description: 'Max unparsed high-diff matches to resolve in parallel via Valve GC (0 OD calls each!)'
         required: false
-        default: '-1'
+        default: '80'
         type: string
 
 concurrency:
@@ -38,18 +38,31 @@ jobs:
       - name: Checkout M2 repository
         uses: actions/checkout@v4
 
-      - name: Setup Go 1.23
+      - name: Cache compiled dem_diff binary
+        id: cache-dem-diff
+        uses: actions/cache@v4
+        with:
+          path: harvester/dem_diff/dem_diff
+          key: dem-diff-linux-${{ hashFiles('harvester/dem_diff/main.go', 'harvester/dem_diff/go.mod', 'harvester/dem_diff/go.sum') }}
+
+      - name: Setup Go 1.23 (on cache miss)
+        if: steps.cache-dem-diff.outputs.cache-hit != 'true'
         uses: actions/setup-go@v5
         with:
           go-version: '1.23'
           cache-dependency-path: harvester/dem_diff/go.sum
 
-      - name: Install zstd
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd
-
-      - name: Build dem_diff binary
+      - name: Build dem_diff binary (on cache miss)
+        if: steps.cache-dem-diff.outputs.cache-hit != 'true'
         working-directory: harvester/dem_diff
         run: go build -o dem_diff .
+
+      - name: Ensure zstd is installed
+        run: |
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq zstd
+          fi
+          chmod +x harvester/dem_diff/dem_diff
 
       - name: Cache gc_salt node_modules
         id: cache-gc-salt
@@ -73,6 +86,6 @@ jobs:
             --dem-diff harvester/dem_diff/dem_diff \
             --mode "${{ inputs.mode || 'mixed' }}" \
             --max-calls "${{ inputs.max_calls || '320' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '60' }}" \
-            --workers 14 \
+            --max-gc-salts "${{ inputs.max_gc_salts || '80' }}" \
+            --workers 16 \
             --flush-size 35

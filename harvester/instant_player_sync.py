@@ -35,7 +35,7 @@ def main():
     ap.add_argument("--dem-diff", default="harvester/dem_diff/dem_diff", help="Path to dem_diff binary")
     ap.add_argument("--worker-base", default=os.environ.get("WORKER_BASE", "https://midway-leaderboard-api.cuteyouu.workers.dev"))
     ap.add_argument("--ingest-secret", default=os.environ.get("INGEST_SECRET", ""))
-    ap.add_argument("--max-unpack", type=int, default=5, help="Max already-parsed replays to unpack in one instant sync")
+    ap.add_argument("--max-unpack", type=int, default=8, help="Max replays to unpack in one instant sync")
     ap.add_argument("--max-parse-req", type=int, default=2, help="Max unparsed recent wins to queue on OpenDota")
     args = ap.parse_args()
 
@@ -170,38 +170,39 @@ def main():
         if not mids:
             return []
         fetched = []
-        need_gc = []
+        gc_resolved_ids = set()
+
+        # Primary (ZERO OpenDota calls!): Batch-query Valve Steam GC for FULL CMsgDOTAMatch + replay_url!
+        if has_gc:
+            gc_targets = mids[:8]
+            gc_map = resolve_gc_replay_urls(gc_targets, lane="instant", max_per_account=8)
+            for mid in gc_targets:
+                info = gc_map.get(mid)
+                if info and isinstance(info.get("match"), dict) and info["match"].get("match_id") and info.get("replay_url"):
+                    gm = info["match"]
+                    if int(gm.get("game_mode") or 0) == 19 and len(gm.get("players") or []) == 4 and int(gm.get("duration") or 0) >= 600:
+                        fetched.append((mid, gm))
+                        gc_resolved_ids.add(mid)
+
+        # Fallback: OpenDota / Valve Seq only for any remaining IDs not resolved by GC
         for mid in mids:
+            if mid in gc_resolved_ids:
+                continue
             od_m = None
             if od.can_call():
                 res_m, m_st = od.get_json(f"/matches/{mid}")
                 if m_st == "OK" and isinstance(res_m, dict) and res_m.get("match_id"):
                     od_m = res_m
-            # Fallback to Valve official GetMatchHistoryBySequenceNum/v1 if OpenDota 404/429s or match is brand-new!
             if not od_m and valve.enabled and mid in valve_seq_map:
                 v_det = valve.get_match_by_seq(valve_seq_map[mid], expected_match_id=mid)
                 if isinstance(v_det, dict) and v_det.get("match_id"):
                     od_m = v_det
                     print(f"  [Valve Seq Hydrate] Hydrated #{mid} directly from Valve WebAPI!", flush=True)
-            if not od_m:
-                continue
-            fetched.append((mid, od_m))
-            if not od_m.get("replay_url"):
-                need_gc.append(mid)
-
-        if need_gc and has_gc:
-            # With 8 dedicated instant Steam GC accounts (gc1–gc8), safely unpack up to 6 unparsed wins per sync!
-            gc_targets = need_gc[:6]
-            gc_map = resolve_gc_replay_urls(gc_targets, lane="instant", max_per_account=6)
-            for mid, od_m in fetched:
-                info = gc_map.get(mid)
-                if info and info.get("replay_url"):
-                    od_m["replay_url"] = info["replay_url"]
-                    if info.get("cluster") and not od_m.get("cluster"):
-                        od_m["cluster"] = int(info["cluster"])
+            if od_m and od_m.get("replay_url"):
+                fetched.append((mid, od_m))
 
         extra_req = []
-        with ThreadPoolExecutor(max_workers=6) as ex:
+        with ThreadPoolExecutor(max_workers=8) as ex:
             futs = []
             for mid, od_m in fetched:
                 if not od_m.get("replay_url"):

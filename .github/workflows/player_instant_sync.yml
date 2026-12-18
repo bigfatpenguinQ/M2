@@ -80,4 +80,5 @@ jobs:
           python3 -u harvester/instant_player_sync.py \
             --account-id "${{ inputs.account_id }}" \
             --match-ids "${{ inputs.match_ids }}" \
+            --max-unpack 8 \
             --dem-diff harvester/dem_diff/dem_diff

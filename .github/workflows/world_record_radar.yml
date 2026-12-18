@@ -1,20 +1,20 @@
-name: World-Record Radar (30m High-Diff Hunt)
+name: World-Record Radar (15m High-Diff & Global Sweep)
 
 on:
   schedule:
-    # Every 30 minutes: fast 1-2 min scan of top 难10-难50+ climbers & parse-queue new N26/N27/N30+ clears
-    - cron: '7,37 * * * *'
+    # Every 15 minutes (staggered at :04/:19/:34/:49): Valve WebAPI 难20+ VIP direct scan + global 39m+ sweep + parallel GC!
+    - cron: '4,19,34,49 * * * *'
   workflow_dispatch:
     inputs:
       max_calls:
-        description: 'Max OpenDota API calls for radar scan'
+        description: 'Max OpenDota API calls for radar peer expansion & Explorer complement'
         required: false
-        default: '130'
+        default: '70'
         type: string
       max_gc_salts:
-        description: 'Max unparsed Diff 20+ & global sweep wins to resolve via Steam GC (24/run * 48/day = 1,152 <= 5,200 bg GC quota across 52 bg accounts)'
+        description: 'Max unparsed Diff 20+ & global sweep wins to resolve in parallel via Valve GC'
         required: false
-        default: '24'
+        default: '36'
         type: string
 
 concurrency:
@@ -29,18 +29,31 @@ jobs:
       - name: Checkout M2 repository
         uses: actions/checkout@v4
 
-      - name: Setup Go 1.23
+      - name: Cache compiled dem_diff binary
+        id: cache-dem-diff
+        uses: actions/cache@v4
+        with:
+          path: harvester/dem_diff/dem_diff
+          key: dem-diff-linux-${{ hashFiles('harvester/dem_diff/main.go', 'harvester/dem_diff/go.mod', 'harvester/dem_diff/go.sum') }}
+
+      - name: Setup Go 1.23 (on cache miss)
+        if: steps.cache-dem-diff.outputs.cache-hit != 'true'
         uses: actions/setup-go@v5
         with:
           go-version: '1.23'
           cache-dependency-path: harvester/dem_diff/go.sum
 
-      - name: Install zstd
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd
-
-      - name: Build dem_diff binary
+      - name: Build dem_diff binary (on cache miss)
+        if: steps.cache-dem-diff.outputs.cache-hit != 'true'
         working-directory: harvester/dem_diff
         run: go build -o dem_diff .
+
+      - name: Ensure zstd is installed
+        run: |
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq zstd
+          fi
+          chmod +x harvester/dem_diff/dem_diff
 
       - name: Cache gc_salt node_modules
         id: cache-gc-salt
@@ -54,7 +67,7 @@ jobs:
         working-directory: harvester/gc_salt
         run: npm ci --no-audit --no-fund
 
-      - name: Run 30-min World-Record Radar
+      - name: Run 15-min World-Record Radar
         env:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
           STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
@@ -63,8 +76,8 @@ jobs:
           python3 -u harvester/snowball_100k.py \
             --dem-diff harvester/dem_diff/dem_diff \
             --mode radar \
-            --max-calls "${{ inputs.max_calls || '130' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '24' }}" \
-            --workers 12 \
+            --max-calls "${{ inputs.max_calls || '70' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '36' }}" \
+            --workers 16 \
             --flush-size 20 \
             --no-global-refresh
