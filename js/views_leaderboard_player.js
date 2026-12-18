@@ -3513,15 +3513,18 @@
         } catch { /* non-fatal */ }
       }
 
-      // Passive auto-save legit player into cloud 30-min tracker & trigger on-demand instant .dem sync if newer unverified matches exist!
+      // Passive auto-save legit player into cloud 15-min tracker & trigger on-demand instant .dem sync if newer unverified matches exist!
+      // Includes brand-new Valve WebAPI matches (0 OpenDota indexing lag!) discovered in <300ms via /api/steam-profile!
       if (numAid > 0) {
         DC.apiGet(`/api/lfg/detect?id=${encodeURIComponent(String(numAid))}`, 10000).catch(() => {});
-        const unverifiedMids = odMidwayMatches
+        const valveFreshMids = (spOk && Array.isArray(spOk.recent_valve_midway_ids) ? spOk.recent_valve_midway_ids : [])
+          .filter((mid) => mid && (!plState.d1ById[mid] || !Number(plState.d1ById[mid].difficulty || 0)));
+        const odUnverifiedMids = odMidwayMatches
           .filter((m) => m.duration >= 600 && (!plState.d1ById[m.match_id] || !Number(plState.d1ById[m.match_id].difficulty || 0)))
           .sort((a, b) => ((b.win ? 1 : 0) - (a.win ? 1 : 0)) || ((b.start_time || 0) - (a.start_time || 0)))
-          .slice(0, 12)
           .map((m) => m.match_id);
-        const shouldAutoSync = unverifiedMids.length > 0 || (odMidwayMatches.length === 0 && plState.d1Runs.length === 0);
+        const unverifiedMids = [...new Set([...valveFreshMids, ...odUnverifiedMids])].slice(0, 12);
+        const shouldAutoSync = unverifiedMids.length > 0 || (spOk?.public_match_data !== false && odMidwayMatches.length === 0 && plState.d1Runs.length === 0);
         if (shouldAutoSync) {
           setTimeout(() => {
             if (plState.accountId === numAid && DC.state.route === 'player') {
@@ -3558,7 +3561,13 @@
       const statusMatch = String(odErrorMsg || '').match(/HTTP\s*\d+/i);
       const statusTag = statusMatch ? statusMatch[0].toUpperCase() : 'HTTP 500';
 
-      if (odFinalFailed && plState.d1Runs.length > 0) {
+      if (spOk && spOk.public_match_data === false) {
+        plState.sourceMode = plState.d1Runs.length > 0 ? 'd1_private' : 'private';
+        plState.noticeKind = 'amber';
+        plState.notice = plState.d1Runs.length > 0
+          ? `🔒 Valve 官方接口确认该账号已关闭 Dota 2「公开比赛数据」，无法自动拉取最新个人对局；以下展示本站 D1 通过 .dem 穿透收录的 ${plState.d1Runs.length} 局实证战绩。如需同步最新局，请开启公开战绩或去「榜单页」粘贴 10 位录像编号！`
+          : `🔒 Valve 官方接口确认该账号已关闭 Dota 2「公开比赛数据」，因此系统无法自动拉取其个人对局列表。请在游戏内开启「设置 → 社交 → 公开比赛数据」，或直接前往「榜单页」粘贴 10 位录像编号 20 秒穿透上榜！`;
+      } else if (odFinalFailed && plState.d1Runs.length > 0) {
         plState.sourceMode = 'd1_fallback';
         plState.noticeKind = 'amber';
         plState.notice = `OpenDota 接口暂时波动 (${statusTag})，已自动切换展示本站 Cloudflare D1 收录的 ${plState.d1Runs.length} 局实测深度战绩`;
