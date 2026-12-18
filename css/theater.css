@@ -2360,6 +2360,17 @@ body.show-en .en-sub {
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.36), rgba(56, 189, 248, 0.26));
   transform: translateY(-1px);
 }
+.wechat-act-btn.is-bilibili {
+  color: #ffe4ec;
+  background: linear-gradient(135deg, rgba(251, 114, 153, 0.26), rgba(236, 72, 153, 0.16));
+  border-color: rgba(251, 114, 153, 0.56);
+}
+.wechat-act-btn.is-bilibili:hover {
+  color: #ffffff;
+  border-color: #fb7299;
+  background: linear-gradient(135deg, rgba(251, 114, 153, 0.42), rgba(236, 72, 153, 0.28));
+  transform: translateY(-1px);
+}
 .wechat-act-btn.is-steam {
   color: var(--text);
   background: rgba(255, 255, 255, 0.055);
@@ -2399,7 +2410,7 @@ body.show-en .en-sub {
 }
 .footer-community {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 .fc-card {
@@ -2454,6 +2465,20 @@ body.show-en .en-sub {
 .fc-kook .fc-ico {
   background: rgba(16, 185, 129, 0.14);
   border-color: rgba(52, 211, 153, 0.42);
+}
+.fc-bilibili {
+  border-color: rgba(251, 114, 153, 0.38);
+  background: linear-gradient(155deg, rgba(56, 20, 44, 0.84), rgba(22, 11, 30, 0.94));
+}
+.fc-bilibili:hover {
+  border-color: rgba(251, 114, 153, 0.78);
+}
+.fc-bilibili .fc-ico {
+  background: rgba(251, 114, 153, 0.16);
+  border-color: rgba(251, 114, 153, 0.48);
+}
+.fc-bilibili .fc-title {
+  color: #fda4be;
 }
 .fc-lfg {
   border-color: rgba(229, 193, 107, 0.36);

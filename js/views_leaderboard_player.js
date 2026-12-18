@@ -791,6 +791,27 @@
         background: linear-gradient(135deg, rgba(14, 116, 144, 0.24), rgba(14, 24, 42, 0.72));
         border: 1px solid rgba(56, 217, 245, 0.42);
       }
+      #view-player .pl-privacy-tip {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 12px;
+        padding: 9px 12px;
+        border-radius: var(--radius-sm);
+        background: linear-gradient(135deg, rgba(180, 120, 16, 0.14), rgba(20, 14, 34, 0.68));
+        border: 1px solid rgba(251, 191, 36, 0.3);
+        font-size: 12px;
+        line-height: 1.55;
+        color: var(--text-dim);
+      }
+      #view-player .pl-privacy-tip strong {
+        color: #fde68a;
+      }
+      #view-player .pl-privacy-tip a {
+        color: var(--gold-bright);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
       #view-player .pl-fav-grid {
         display: grid;
         grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -2660,6 +2681,7 @@
           <div>
             <strong class="display-title text-emerald" style="font-size:15px">🔬 单局录像编号 · 官方 .dem 深度分析 & 自动实证上榜</strong>
             <div class="text-dim" style="font-size:12px;margin-top:2px">粘贴任意 Dota 2 迷乱奇境录像编号（<strong>胜局 / 败局均可</strong>），15–40 秒云端解包官方 .dem：自动验出真实难度、4 人全伤害（含 1 号位）、纯 Boss 伤、纪念品与强化宝石；<strong>胜局自动带 ✓ 实证录入全球榜</strong>，败局生成可分享复盘战报！</div>
+            <div style="font-size:11.5px;margin-top:5px;color:#fde68a;opacity:0.92">🔒 <strong>未开启「公开比赛数据」</strong>或暂未进入自动雷达的冲层玩家，粘贴任意 10 位录像编号即可穿透隐私还原实证上榜（通关难 20+ 自动加入永久高难 VIP 追踪池）。</div>
           </div>
           <span class="gem-badge-stat">支持胜局上榜 · 败局复盘 · 纪念品/宝石全解包</span>
         </div>
@@ -3543,7 +3565,7 @@
       } else if (!odFinalFailed && odMidwayMatches.length === 0 && plState.d1Runs.length > 0) {
         plState.sourceMode = 'd1_private';
         plState.noticeKind = 'amber';
-        plState.notice = `OpenDota 公开接口暂无记录（可能未勾选公开比赛数据），但本站 D1 数据库已收录该玩家参与的 ${plState.d1Runs.length} 局实测通关战绩！`;
+        plState.notice = `该账号可能未在 Dota 2 游戏内勾选「设置 → 社交 → 公开比赛数据」，因此公开接口无法拉取最新场次；以下展示本站 D1 已通过 .dem 穿透收录的 ${plState.d1Runs.length} 局实证战绩。如需同步最新对局，请开启公开战绩或去「榜单页」粘贴 10 位录像编号！`;
       } else if (odFullFailed && odUsedLight) {
         plState.sourceMode = 'opendota_light';
         plState.noticeKind = 'info';
@@ -3656,7 +3678,7 @@
         <div>
           <div class="section-kicker">PERSONAL DOSSIER · ZERO-QUOTA BROWSER-DIRECT LOOKUP</div>
           <h1 class="section-title">个人迷乱奇境战绩查询 · Steam 好友码 / 昵称</h1>
-          <p class="section-sub">浏览器直连 OpenDota 实时拉取最近 200 场迷乱奇境战绩，自动叠加 Cloudflare D1 深度 Boss 伤/难度标签，胜局一键推送上榜。</p>
+          <p class="section-sub">直连 Valve 官方 Steam API + OpenDota + 本站 Cloudflare D1 深度录像库，实时拉取迷乱奇境战绩与官方 .dem 实证难度，胜局一键推送上榜。</p>
         </div>
       </div>
 
@@ -3677,19 +3699,26 @@
           ${DEMO_PLAYERS.map((d) => `<button type="button" class="pill-tab${plState.accountId === d.id ? ' is-active' : ''}" data-pl-demo="${d.id}">${DC.esc(d.label)}</button>`).join('')}
         </div>
         <div class="flex-wrap" style="margin-top:8px">
-          <span class="text-gold" style="font-size:12px;font-weight:700">🏆 热门职业选手速查 (Liquipedia)：</span>
+          <span class="text-gold" style="font-size:12px;font-weight:700">🏆 热门职业选手 & 主播速查：</span>
           ${[
+            { id: 86784524, label: '[OB] 老菜' },
+            { id: 90137663, label: '[OB] Zhou' },
+            { id: 90892194, label: '[OB] LongDD' },
+            { id: 90045009, label: '[OB] YYF 枫哥' },
             { id: 157475523, label: '[XG] XinQ' },
             { id: 137129583, label: '[XG] Xm' },
             { id: 207829314, label: 'BoBoKa' },
-            { id: 185908355, label: '[YB] Lou' },
-            { id: 90137663, label: '[OB] Zhou' },
-            { id: 90045009, label: '[OB] YYF' },
             { id: 106863163, label: '[OB] Somnus' },
             { id: 94054712, label: 'Topson' },
-            { id: 302214028, label: '[TSpirit] Collapse' },
             { id: 321580662, label: '[TSpirit] Yatoro' },
           ].map((d) => `<button type="button" class="pill-tab${plState.accountId === d.id ? ' is-active' : ''}" data-pl-demo="${d.id}">${DC.esc(d.label)}</button>`).join('')}
+        </div>
+
+        <div class="pl-privacy-tip">
+          <span aria-hidden="true" style="flex-shrink:0">🔒</span>
+          <div>
+            <strong>查不到最新战况或刚通关的层数？</strong>请确认 Dota 2 客户端已开启「<strong>设置 → 社交 → 公开比赛数据</strong>」——若未公开战绩，第三方接口无法直接拉取个人最新对局列表。你也可以直接前往 <a href="#/leaderboard">🏆 榜单页 · 单局录像分析</a> 粘贴任意 <strong>10 位录像编号</strong>，20 秒官方 .dem 穿透还原并自动实证上榜！
+          </div>
         </div>
 
         ${plState.searchCandidates.length ? `
@@ -3871,7 +3900,11 @@
 
         ${!filteredMatches.length ? `
           <div class="empty-state">
-            ${plState.matches.length ? '当前筛选下无匹配对局。' : '未在 OpenDota 公开接口查到该玩家的迷乱奇境比赛记录（请确认游戏内已勾选「公开比赛数据」）。'}
+            ${plState.matches.length
+              ? '当前筛选下无匹配对局。'
+              : `<div>暂未查到该玩家的迷乱奇境公开对局记录，可能因游戏内<strong>未开启「公开比赛数据」</strong>导致接口无法拉取最新战况。</div>
+                 <div class="text-dim" style="font-size:12.5px;margin-top:8px">✅ 解决方法：① 在 Dota 2 勾选「<strong>设置 → 社交 → 公开比赛数据</strong>」后再打一局即可自动同步；② 或直接粘贴 10 位录像编号 20 秒官方 .dem 穿透上榜！</div>
+                 <div style="margin-top:12px"><a href="#/leaderboard" class="btn-gold btn-xs">🔬 去榜单页粘贴录像编号 20 秒穿透上榜 →</a></div>`}
           </div>
         ` : `
           <div class="table-wrap">
@@ -5051,7 +5084,8 @@
 
       <div class="pro-sync-note">
         <div>
-          <strong class="text-emerald">✅ 数据完全互通：</strong>所有职业选手的 .dem 实证胜局与败局均直接写入全服统一数据库（<code>verified_matches</code> / <code>runs</code> / <code>player_items</code>），<strong>同时计入「全球难度总榜」与「大数据胜率/出装」</strong>，本页仅额外按职业选手视角单独排行。
+          <strong class="text-emerald">✅ 数据完全互通：</strong>所有职业选手与主播的 .dem 实证胜局与败局均直接写入全服统一数据库（<code>verified_matches</code> / <code>runs</code> / <code>player_items</code>），<strong>同时计入「全球难度总榜」与「大数据胜率/出装」</strong>，本页仅额外按职业/主播视角单独排行。<br>
+          <span style="color:#fde68a;font-size:11.5px">🔒 提示：若某位选手/主播在游戏内关闭了「<strong>公开比赛数据</strong>」，可能无法直接拉取其最新单人战况，需等其与公开战绩队友同局或在 <a href="#/leaderboard" style="color:var(--gold-bright);text-decoration:underline">榜单页</a> 粘贴 10 位录像编号触发 .dem 穿透识别。</span>
         </div>
         <button type="button" class="btn-ghost btn-xs" id="pro-refresh-btn">🔄 刷新最新排名</button>
       </div>
