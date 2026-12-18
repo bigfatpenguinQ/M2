@@ -116,15 +116,17 @@ function orderPoolForLane(pool, lane) {
     if (lane === "radar" || lane === "snowball") return [pool[1]];
     return [pool[0], pool[1]];
   }
-  // N >= 3: HARD-RESERVE instantPrimary (pool[0], or pool[0..1] when N>=5) exclusively for `instant` lane.
-  // Background `radar`/`snowball` lanes NEVER touch instantPrimary so player self-service always has fresh GC quota!
-  const instantCount = n >= 5 ? 2 : 1;
+  // N >= 3: HARD-RESERVE instantPrimary exclusively for `instant` lane so player self-service always has fresh GC quota!
+  // Scales smoothly with pool size: 3–4 -> 1, 5–9 -> 2, 10–29 -> 4, 30+ -> 8 dedicated instant accounts!
+  const instantCount = n >= 30 ? 8 : (n >= 10 ? 4 : (n >= 5 ? 2 : 1));
   const instantPrimary = pool.slice(0, instantCount);
   const bgPool = pool.slice(instantCount);
   const slot = Math.floor(Date.now() / (30 * 60 * 1000)) % bgPool.length;
   const rotatedBg = [...bgPool.slice(slot), ...bgPool.slice(0, slot)];
   if (lane === "instant") {
-    return [...instantPrimary, ...rotatedBg];
+    const instSlot = Math.floor(Date.now() / (5 * 60 * 1000)) % instantPrimary.length;
+    const rotatedInst = [...instantPrimary.slice(instSlot), ...instantPrimary.slice(0, instSlot)];
+    return [...rotatedInst, ...rotatedBg];
   }
   if (lane === "snowball") {
     return rotatedBg.slice().reverse();

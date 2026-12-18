@@ -1793,8 +1793,9 @@ def main():
     if gc_budget < 0:
         gc_budget = 0  # Explicitly disabled (e.g., hourly 100k snowball preserves GC quota for instant & radar)
     elif gc_budget == 0:
-        # Default sustainable budgets: radar = 4/run; pro = 30/run; snowball = 0
-        gc_budget = 30 if args.mode == "pro" else (4 if args.mode == "radar" else 0)
+        # Auto-scale GC budget to 60-account pool (~5,200 bg queries/day + 8 dedicated instant accounts!):
+        # radar = 24/run (1,152/day), pro = 120/run (480/day), snowball = 60/run (1,440/day)
+        gc_budget = 120 if args.mode == "pro" else (24 if args.mode == "radar" else 60)
     gc_budget = min(gc_budget, hydrate_room)
     if unparsed_high_queue and gc_budget > 0 and has_gc_tokens:
         dedup_unparsed = {}

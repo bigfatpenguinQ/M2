@@ -63,7 +63,7 @@ jobs:
             --dem-diff harvester/dem_diff/dem_diff \
             --mode pro \
             --max-calls "${{ inputs.max_calls || '220' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '80' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '160' }}" \
             --workers 12 \
             --flush-size 20 \
             --no-global-refresh

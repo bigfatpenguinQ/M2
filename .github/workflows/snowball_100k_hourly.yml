@@ -71,6 +71,6 @@ jobs:
             --dem-diff harvester/dem_diff/dem_diff \
             --mode "${{ inputs.mode || 'mixed' }}" \
             --max-calls "${{ inputs.max_calls || '320' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '-1' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '60' }}" \
             --workers 14 \
             --flush-size 35
