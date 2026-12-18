@@ -72,6 +72,7 @@ jobs:
         env:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
           STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
+          STEAM_GC_TOKENS_2: ${{ secrets.STEAM_GC_TOKENS_2 }}
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
         run: |
           python3 -u harvester/snowball_100k.py \

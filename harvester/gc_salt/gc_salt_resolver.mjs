@@ -164,26 +164,33 @@ function parseArgs(argv) {
   return args;
 }
 
-function loadTokenPool() {
-  const raw = (process.env.STEAM_GC_TOKENS || "").trim();
-  if (!raw) return [];
-  let parsed = [];
-  if (raw.startsWith("[")) {
+function parseTokenEnv(raw) {
+  const s = (raw || "").trim();
+  if (!s) return [];
+  if (s.startsWith("[")) {
     try {
-      parsed = JSON.parse(raw);
+      return JSON.parse(s);
     } catch {
-      parsed = [];
+      return [];
     }
-  } else {
-    parsed = raw.split(/[\r\n,]+/).map((s) => s.trim()).filter(Boolean);
   }
+  return s.split(/[\r\n,]+/).map((x) => x.trim()).filter(Boolean);
+}
+
+function loadTokenPool() {
+  const envKeys = ["STEAM_GC_TOKENS", "STEAM_GC_TOKENS_2", "STEAM_GC_TOKENS_3", "STEAM_GC_TOKENS_4"];
+  const seen = new Set();
   const pool = [];
-  for (let i = 0; i < parsed.length; i++) {
-    const item = parsed[i];
-    if (typeof item === "string" && item.trim()) {
-      pool.push({ label: `gc${i + 1}`, token: item.trim() });
-    } else if (item && typeof item === "object" && typeof item.token === "string" && item.token.trim()) {
-      pool.push({ label: `gc${i + 1}`, token: item.token.trim() });
+  for (const key of envKeys) {
+    const parsed = parseTokenEnv(process.env[key]);
+    for (const item of parsed) {
+      const tok =
+        typeof item === "string"
+          ? item.trim()
+          : (item && typeof item === "object" && typeof item.token === "string" ? item.token.trim() : "");
+      if (!tok || seen.has(tok)) continue;
+      seen.add(tok);
+      pool.push({ label: `gc${pool.length + 1}`, token: tok });
     }
   }
   return pool;
@@ -197,14 +204,28 @@ function orderPoolForLane(pool, lane) {
     if (lane === "radar" || lane === "snowball") return [pool[1]];
     return [pool[0], pool[1]];
   }
-  // N >= 3: STRICT 3-LANE QUOTA ISOLATION so Snowball can NEVER starve Pro/Radar or Instant Player Sync!
-  // For N=60: instant=16 (1,600/day), pro+radar=12 (1,200/day), snowball=32 (3,200/day).
-  const instantCount = n >= 40 ? 16 : (n >= 30 ? 8 : (n >= 10 ? 4 : (n >= 5 ? 2 : 1)));
-  const instantPrimary = pool.slice(0, instantCount);
-  const bgAll = pool.slice(instantCount);
-  const proRadarCount = bgAll.length >= 24 ? 12 : (bgAll.length >= 12 ? 4 : Math.max(1, Math.floor(bgAll.length / 3)));
-  const proRadarPool = bgAll.slice(0, proRadarCount);
-  const snowballPool = bgAll.length > proRadarCount ? bgAll.slice(proRadarCount) : bgAll;
+  // N >= 3: STRICT 3-LANE QUOTA ISOLATION across multi-batch Steam pools!
+  // For N=110 (Batch1=60 + Batch2=50):
+  //   instant  = 24 accounts (16 B1 + 8 fresh B2 = ~2,400/day)
+  //   proRadar = 26 accounts (14 fresh B2 + 12 B1 = ~2,600/day)
+  //   snowball = 60 accounts (28 fresh B2 + 32 B1 = ~6,000/day)
+  let instantPrimary, proRadarPool, snowballPool;
+  if (n >= 90) {
+    const b1 = pool.slice(0, 60);
+    const b2 = pool.slice(60);
+    const b2Inst = Math.min(8, Math.floor(b2.length * 0.16));
+    const b2Pro = Math.min(14, Math.floor(b2.length * 0.28));
+    instantPrimary = [...b1.slice(0, 16), ...b2.slice(0, b2Inst)];
+    proRadarPool = [...b2.slice(b2Inst, b2Inst + b2Pro), ...b1.slice(16, 28)];
+    snowballPool = [...b2.slice(b2Inst + b2Pro), ...b1.slice(28)];
+  } else {
+    const instantCount = n >= 40 ? 16 : (n >= 30 ? 8 : (n >= 10 ? 4 : (n >= 5 ? 2 : 1)));
+    instantPrimary = pool.slice(0, instantCount);
+    const bgAll = pool.slice(instantCount);
+    const proRadarCount = bgAll.length >= 24 ? 12 : (bgAll.length >= 12 ? 4 : Math.max(1, Math.floor(bgAll.length / 3)));
+    proRadarPool = bgAll.slice(0, proRadarCount);
+    snowballPool = bgAll.length > proRadarCount ? bgAll.slice(proRadarCount) : bgAll;
+  }
 
   const rot = (arr, periodMin) => {
     if (!arr.length) return [];
@@ -213,14 +234,21 @@ function orderPoolForLane(pool, lane) {
   };
 
   if (lane === "instant") {
-    // Hard-pin primary slot K, then fail over across 4 OTHER dedicated instant accounts (NOT exhausted snowball accounts!)
+    // Hard-pin primary slot K, then fail over across fresh Batch 2 + other dedicated instant accounts!
     const envSlot = process.env.GC_INSTANT_SLOT;
     if (envSlot !== undefined && envSlot !== "" && /^\d+$/.test(envSlot.trim())) {
       const k = parseInt(envSlot.trim(), 10) % instantPrimary.length;
-      const orderedInst = [...instantPrimary.slice(k), ...instantPrimary.slice(0, k)].slice(0, 5);
-      return [...orderedInst, ...rot(proRadarPool, 30).slice(-2)];
+      const b2Fresh = instantPrimary.length > 16 ? rot(instantPrimary.slice(16), 5) : [];
+      const rest = [...instantPrimary.slice(k), ...instantPrimary.slice(0, k)].filter((a) => !b2Fresh.includes(a));
+      const orderedInst = [instantPrimary[k], ...b2Fresh.slice(0, 3), ...rest.slice(1, 4)];
+      const uniq = [];
+      const seenL = new Set();
+      for (const a of [...orderedInst, ...rot(proRadarPool, 20).slice(0, 2)]) {
+        if (a && !seenL.has(a.label)) { seenL.add(a.label); uniq.push(a); }
+      }
+      return uniq;
     }
-    return [...rot(instantPrimary, 5), ...rot(proRadarPool, 30)];
+    return [...rot(instantPrimary, 5), ...rot(proRadarPool, 20)];
   }
   if (lane === "pro") {
     return rot(proRadarPool, 20);
