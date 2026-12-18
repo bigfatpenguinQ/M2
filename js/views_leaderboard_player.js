@@ -5324,7 +5324,8 @@
   function renderProLeaderboardDOM() {
     if (!proContainer) return;
     const data = DC.proLb;
-    const loading = DC.proLbStatus === 'loading' && !data;
+    const hasData = !!(data && Array.isArray(data.players) && data.players.length > 0);
+    const loading = !hasData && (DC.proLbStatus === 'loading' || DC.proLbStatus === 'idle');
 
     if (loading) {
       proContainer.innerHTML = `
@@ -5334,6 +5335,50 @@
           <p class="text-dim" style="margin-top:8px">正在从 Cloudflare D1 读取职业选手 .dem 实证通关数据</p>
         </div>
       `;
+      if (proContainer && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+        window.DC_I18N.translateDom(proContainer);
+      }
+      return;
+    }
+
+    if (!hasData) {
+      const lang = (DC.state && DC.state.lang) || 'zh';
+      const errTitle = lang === 'en' ? 'Temporarily unable to load Pro Leaderboard'
+        : lang === 'ru' ? 'Не удалось загрузить рейтинг про-игроков'
+        : lang === 'es' ? 'No se pudo cargar el ranking de jugadores Pro'
+        : lang === 'th' ? 'ไม่สามารถโหลดอันดับผู้เล่นโปรได้ชั่วคราว'
+        : '职业选手排行榜暂时连接波动';
+      const errSub = lang === 'en' ? 'Cloudflare D1 / CDN had a brief hiccup. Click below to retry — no data was lost.'
+        : lang === 'ru' ? 'Кратковременный сбой сети. Нажмите ниже, чтобы повторить загрузку.'
+        : lang === 'es' ? 'Hubo una breve interrupción de red. Haz clic abajo para reintentar.'
+        : lang === 'th' ? 'การเชื่อมต่อขัดข้องชั่วคราว คลิกด้านล่างเพื่อลองโหลดใหม่อีกครั้ง'
+        : '网络或节点刚才出现瞬时波动，数据完全正常，请点击下方按钮重试。';
+      const retryLabel = lang === 'en' ? '🔄 Retry Loading Pro Leaderboard'
+        : lang === 'ru' ? '🔄 Повторить загрузку'
+        : lang === 'es' ? '🔄 Reintentar carga'
+        : lang === 'th' ? '🔄 ลองโหลดใหม่อีกครั้ง'
+        : '🔄 重新加载职业榜';
+      proContainer.innerHTML = `
+        ${renderLeaderboardModeSwitcher('pro')}
+        <div class="theater-frame" style="padding:36px;text-align:center">
+          <div class="display-title text-gold-bright" style="font-size:18px">⚠️ ${DC.esc(errTitle)}</div>
+          <p class="text-dim" style="margin-top:8px;margin-bottom:16px">${DC.esc(errSub)}</p>
+          <button type="button" class="btn-gold btn-sm" id="pro-error-retry-btn">${DC.esc(retryLabel)}</button>
+        </div>
+      `;
+      const retryBtn = proContainer.querySelector('#pro-error-retry-btn');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', () => {
+          retryBtn.disabled = true;
+          DC.loadProLeaderboard(true).then(() => {
+            if (DC.state.route === 'pro') renderProLeaderboardDOM();
+          });
+          renderProLeaderboardDOM();
+        });
+      }
+      if (proContainer && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+        window.DC_I18N.translateDom(proContainer);
+      }
       return;
     }
 
@@ -5502,12 +5547,13 @@
     if (params && params.region && ['all', 'cn', 'intl', 'cn_live', 'twitch'].includes(params.region)) {
       proState.region = params.region;
     }
-    renderProLeaderboardDOM();
-    if (!DC.proLb || DC.proLbStatus === 'idle' || DC.proLbStatus === 'error') {
-      DC.loadProLeaderboard(false).then(() => {
+    const hasData = !!(DC.proLb && Array.isArray(DC.proLb.players) && DC.proLb.players.length > 0);
+    if (!hasData || DC.proLbStatus === 'idle' || DC.proLbStatus === 'error') {
+      DC.loadProLeaderboard(!hasData && DC.proLbStatus === 'error').then(() => {
         if (DC.state.route === 'pro') renderProLeaderboardDOM();
       });
     }
+    renderProLeaderboardDOM();
   }
 
   // Refresh Champions Hall speedrun card when /api/meta arrives

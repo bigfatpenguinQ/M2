@@ -1201,7 +1201,8 @@
         if (inflight) return inflight;
       }
       const p = DC._apiRequest('GET', path, undefined, timeoutMs).then((data) => {
-        if (ttl > 0 && data && data.ok !== false) {
+        const isEmptyProLb = normPath === '/api/pro-leaderboard' && (!data || !Array.isArray(data.players) || data.players.length === 0);
+        if (ttl > 0 && data && data.ok !== false && !isEmptyProLb) {
           DC._apiGetCache.set(normPath, { ts: Date.now(), data });
           if (DC._apiGetCache.size > 120) {
             const oldest = DC._apiGetCache.keys().next().value;
@@ -2118,22 +2119,34 @@
 
     async loadProLeaderboard(force = false) {
       if (force) DC.invalidateApiCache('/api/pro-leaderboard');
-      if (!force && DC.proLb && DC.proLbStatus === 'ready') return DC.proLb;
-      DC.proLbStatus = 'loading';
-      try {
-        const res = await DC.apiGet('/api/pro-leaderboard', 10000);
-        if (res && res.ok) {
-          DC.proLb = res;
-          DC.proLbStatus = 'ready';
-          window.dispatchEvent(new CustomEvent('dc:pro-lb-ready', { detail: res }));
-          return res;
-        }
-        DC.proLbStatus = 'error';
-      } catch (e) {
-        DC.proLbStatus = 'error';
-        console.warn('[DC] /api/pro-leaderboard unavailable:', e && e.message);
+      if (!force && DC.proLb && Array.isArray(DC.proLb.players) && DC.proLb.players.length > 0 && DC.proLbStatus === 'ready') {
+        return DC.proLb;
       }
-      return DC.proLb;
+      if (!force && DC._proLbPromise) return DC._proLbPromise;
+      DC.proLbStatus = 'loading';
+      const job = (async () => {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            if (attempt > 0) DC.invalidateApiCache('/api/pro-leaderboard');
+            const res = await DC.apiGet('/api/pro-leaderboard', 15000);
+            if (res && res.ok && Array.isArray(res.players) && res.players.length > 0) {
+              DC.proLb = res;
+              DC.proLbStatus = 'ready';
+              window.dispatchEvent(new CustomEvent('dc:pro-lb-ready', { detail: res }));
+              return res;
+            }
+          } catch (e) {
+            console.warn(`[DC] /api/pro-leaderboard attempt ${attempt + 1} failed:`, e && e.message);
+          }
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 650));
+        }
+        DC.proLbStatus = DC.proLb && Array.isArray(DC.proLb.players) && DC.proLb.players.length > 0 ? 'ready' : 'error';
+        return DC.proLb;
+      })().finally(() => {
+        DC._proLbPromise = null;
+      });
+      DC._proLbPromise = job;
+      return job;
     },
 
     async loadSponsors(force = false) {
