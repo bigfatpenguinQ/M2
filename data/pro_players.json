@@ -443,6 +443,20 @@
       "midway_losses": 28
     },
     {
+      "account_id": 86784524,
+      "name": "老菜 (勇哥)",
+      "team_tag": "OB",
+      "team_name": "斗鱼 OB 主播",
+      "region": "CN",
+      "country": "cn",
+      "platform": "斗鱼",
+      "liquipedia": "",
+      "liquipedia_verified": false,
+      "midway_games": 50,
+      "midway_wins": 19,
+      "midway_losses": 31
+    },
+    {
       "account_id": 56939869,
       "name": "Gorgc",
       "team_tag": "Twitch",
@@ -8459,8 +8473,8 @@
       "midway_games": 0
     }
   ],
-  "active_midway_pros": 139,
+  "active_midway_pros": 140,
   "total_midway_matches_found": 1694,
-  "total_pros": 581,
-  "streamers_count": 108
+  "total_pros": 582,
+  "streamers_count": 109
 }
