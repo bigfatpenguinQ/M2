@@ -510,15 +510,18 @@ def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = Non
 
     for idx, p in enumerate(players):
         hid = int(p.get("hero_id") or 0)
+        slug = HERO_ID_TO_SLUG.get(hid, f"hero_{hid}")
+        dp = dem_by_hero.get(slug) or dem_by_slot.get(idx) or {}
         aid = int(p.get("account_id") or 0)
+        if not (0 < aid < 4294967295):
+            dem_aid = int(dp.get("aid") or 0)
+            if 0 < dem_aid < 4294967295:
+                aid = dem_aid
         if 0 < aid < 4294967295:
             account_ids.append(aid)
         rt = int(p.get("rank_tier") or 0)
         if rt > 0:
             rank_tiers.append(rt)
-
-        slug = HERO_ID_TO_SLUG.get(hid, f"hero_{hid}")
-        dp = dem_by_hero.get(slug) or dem_by_slot.get(idx) or {}
         items = []
         for i in range(6):
             k = normalize_item_key(p.get(f"item_{i}"))
@@ -618,7 +621,8 @@ def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = Non
                         relic_seen.add(kk)
                         relics.append(kk)
 
-            pname = sanitize_player_name(p.get("personaname"), f"玩家{idx + 1}")
+            raw_pname = p.get("personaname") or dp.get("nm")
+            pname = sanitize_player_name(raw_pname, f"玩家{idx + 1}")
             squad_raw.append(
                 {
                     "slug": slug,

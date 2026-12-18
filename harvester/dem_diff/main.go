@@ -28,6 +28,8 @@ type ItemBuild struct {
 type PlayerBuild struct {
 	Slot       int         `json:"s"`
 	Hero       string      `json:"h"`
+	AccountID  int64       `json:"aid,omitempty"`
+	Name       string      `json:"nm,omitempty"`
 	Relics     []string    `json:"r,omitempty"`
 	Items      []ItemBuild `json:"i,omitempty"`
 	Lives      int         `json:"l,omitempty"`
@@ -39,6 +41,13 @@ type PlayerBuild struct {
 	TotalGold  int         `json:"tg,omitempty"`
 	GoldSpent  int         `json:"gs,omitempty"`
 	NetWorth   int         `json:"nw,omitempty"`
+}
+
+type DemPlayerIdentity struct {
+	Slot      int    `json:"s"`
+	Hero      string `json:"h,omitempty"`
+	AccountID int64  `json:"aid,omitempty"`
+	Name      string `json:"nm,omitempty"`
 }
 
 type FullBuild struct {
@@ -55,10 +64,11 @@ type Result struct {
 	GameMode   int32      `json:"game_mode"`
 	GameState  int32      `json:"game_state"`
 	GameBuild  uint32     `json:"game_build"`
-	Tick       uint32     `json:"tick"`
-	Seed       int32      `json:"seed,omitempty"`
-	Build      *FullBuild `json:"build,omitempty"`
-	Error      string     `json:"error,omitempty"`
+	Tick       uint32              `json:"tick"`
+	Seed       int32               `json:"seed,omitempty"`
+	Players    []DemPlayerIdentity `json:"players,omitempty"`
+	Build      *FullBuild          `json:"build,omitempty"`
+	Error      string              `json:"error,omitempty"`
 }
 
 func toInt(v interface{}) int {
@@ -145,9 +155,29 @@ func main() {
 
 	// Full-build tracking state (only populated when -full is enabled)
 	var ents map[int32]*manta.Entity
-	var dcMode, affixMgr, dataRad *manta.Entity
+	var dcMode, affixMgr, dataRad, playerRes *manta.Entity
 	var heroDmg, heroBossDmg map[string]int64
 	var detectedBoss string
+	fileInfoPlayers := map[int]DemPlayerIdentity{}
+	p.Callbacks.OnCDemoFileInfo(func(m *dota.CDemoFileInfo) error {
+		if gi := m.GetGameInfo(); gi != nil && gi.GetDota() != nil {
+			for i, pi := range gi.GetDota().GetPlayerInfo() {
+				sid := pi.GetSteamid()
+				var aid int64
+				if sid > 76561197960265728 {
+					aid = int64(sid - 76561197960265728)
+				}
+				heroSlug := strings.TrimPrefix(pi.GetHeroName(), "npc_dota_hero_")
+				fileInfoPlayers[i] = DemPlayerIdentity{
+					Slot:      i,
+					Hero:      heroSlug,
+					AccountID: aid,
+					Name:      strings.TrimSpace(pi.GetPlayerName()),
+				}
+			}
+		}
+		return nil
+	})
 	if *full {
 		ents = make(map[int32]*manta.Entity, 512)
 		heroDmg = make(map[string]int64, 8)
@@ -194,9 +224,13 @@ func main() {
 				ents[idx] = e
 			} else if cls == "CDOTA_DataRadiant" {
 				dataRad = e
+			} else if cls == "CDOTA_PlayerResource" {
+				playerRes = e
 			} else if strings.HasPrefix(cls, "CDOTA_Unit_Hero_") || strings.HasPrefix(cls, "CDOTA_Item_") {
 				ents[idx] = e
 			}
+		} else if cls == "CDOTA_PlayerResource" {
+			playerRes = e
 		}
 
 		if cls == "CDOTAGamerulesProxy" {
@@ -235,8 +269,46 @@ func main() {
 	res.GameBuild = p.GameBuild
 	res.Tick = p.Tick
 
+	// Extract real Steam AccountIDs & names directly from .dem (unmasks private OpenDota profiles!)
+	prIdent := map[int]DemPlayerIdentity{}
+	if playerRes != nil {
+		for i := 0; i < 4; i++ {
+			sid := toHandle(playerRes.Get(fmt.Sprintf("m_vecPlayerData.%04d.m_iPlayerSteamID", i)))
+			var aid int64
+			if sid > 76561197960265728 {
+				aid = int64(sid - 76561197960265728)
+			}
+			nm, _ := playerRes.GetString(fmt.Sprintf("m_vecPlayerData.%04d.m_iszPlayerName", i))
+			nm = strings.TrimSpace(nm)
+			if aid > 0 || nm != "" {
+				prIdent[i] = DemPlayerIdentity{Slot: i, AccountID: aid, Name: nm}
+			}
+		}
+	}
+	for i := 0; i < 4; i++ {
+		fi, okFi := fileInfoPlayers[i]
+		pr, okPr := prIdent[i]
+		if okFi || okPr {
+			merged := DemPlayerIdentity{Slot: i}
+			if okPr {
+				merged.AccountID = pr.AccountID
+				merged.Name = pr.Name
+			}
+			if okFi {
+				if merged.AccountID == 0 {
+					merged.AccountID = fi.AccountID
+				}
+				if merged.Name == "" {
+					merged.Name = fi.Name
+				}
+				merged.Hero = fi.Hero
+			}
+			res.Players = append(res.Players, merged)
+		}
+	}
+
 	if *full && foundGR && res.RawDiff >= 0 {
-		res.Build = extractFullBuild(p, ents, dcMode, affixMgr, dataRad, heroDmg, heroBossDmg, detectedBoss)
+		res.Build = extractFullBuild(p, ents, dcMode, affixMgr, dataRad, res.Players, heroDmg, heroBossDmg, detectedBoss)
 	}
 
 	if foundGR && res.RawDiff >= 0 {
@@ -271,7 +343,7 @@ func main() {
 	}
 }
 
-func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am, dataRad *manta.Entity, heroDmg, heroBossDmg map[string]int64, detectedBoss string) *FullBuild {
+func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am, dataRad *manta.Entity, demPlayers []DemPlayerIdentity, heroDmg, heroBossDmg map[string]int64, detectedBoss string) *FullBuild {
 	getName := func(e *manta.Entity) string {
 		if e == nil {
 			return ""
@@ -419,12 +491,30 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 		}
 	}
 
+	identBySlot := map[int]DemPlayerIdentity{}
+	identByHero := map[string]DemPlayerIdentity{}
+	for _, dp := range demPlayers {
+		identBySlot[dp.Slot] = dp
+		if dp.Hero != "" {
+			identByHero[dp.Hero] = dp
+		}
+	}
+
 	for slotIdx, pid := range pids {
 		h := heroesByPid[pid]
 		heroSlug := strings.TrimPrefix(getName(h), "npc_dota_hero_")
+		ident, okId := identByHero[heroSlug]
+		if !okId {
+			ident = identBySlot[pid]
+			if ident.AccountID == 0 && ident.Name == "" {
+				ident = identBySlot[slotIdx]
+			}
+		}
 		pb := PlayerBuild{
 			Slot:       slotIdx,
 			Hero:       heroSlug,
+			AccountID:  ident.AccountID,
+			Name:       ident.Name,
 			Relics:     relicsByPid[pid],
 			Damage:     heroDmg[heroSlug],
 			BossDamage: heroBossDmg[heroSlug],

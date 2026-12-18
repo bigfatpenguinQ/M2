@@ -235,6 +235,18 @@ def main():
         f"runs={len(run_rows)} builds={len(match_builds_rows)} max_diff=难{max_diff_found} ok={resp.get('ok')} ===",
         flush=True,
     )
+    if verified_rows:
+        try:
+            pro_path = HERE.parent / "data" / "pro_players.json"
+            if pro_path.exists():
+                pro_list = json.loads(pro_path.read_text(encoding="utf-8")).get("players") or []
+                pro_aids = {int(x.get("account_id") or 0) for x in pro_list}
+                touched = {int(pi.get("account_id") or 0) for pi in player_items_rows} | {aid}
+                if touched & pro_aids:
+                    rp = worker.refresh_pro_leaderboard(pro_list)
+                    print(f"  [Pro Leaderboard Instant Refresh] ok={rp.get('ok')} verified={rp.get('verified_pros')}", flush=True)
+        except Exception as e:
+            print(f"  [Warn] Pro leaderboard instant refresh skipped: {e}", flush=True)
 
 
 if __name__ == "__main__":
