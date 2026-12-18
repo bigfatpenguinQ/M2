@@ -2030,6 +2030,37 @@ def main():
                 f"found {found_n} fresh (<14d) unverified pro matches queued round-robin for parallel Valve GC!",
                 flush=True,
             )
+            # Targeted OpenDota fallback for any still-unverified active pros whose Valve history returned 0 matches
+            # (e.g. pros who play >100 Ranked games/week or only have matches indexed via OpenDota teammates)
+            valve_empty_unver = [
+                ps for ps in pro_ordered
+                if ps.get("midway_games", 0) > 0 and not ps.get("has_d1_verified")
+            ][:30]
+            if valve_empty_unver and od.can_call():
+                od_fb_aids = set()
+                fb_unparsed = []
+                fb_parsed, _, fb_sc = discover_from_seeds(
+                    od=od,
+                    seeds=valve_empty_unver,
+                    existing_ids=existing_ids,
+                    min_start_time=pro_min_start,
+                    min_duration=max(600, args.min_duration),
+                    max_seed_calls=min(len(valve_empty_unver), max(10, args.max_calls)),
+                    already_crawled_aids=od_fb_aids,
+                    unparsed_high_queue=fb_unparsed,
+                )
+                # Put ALL newly discovered unverified-pro matches at the VERY FRONT of GC queue (incl. parsed ones -> 0 OD /matches calls!)
+                fb_front = []
+                for c in fb_parsed.values():
+                    fb_front.append((28, int(c.get("radiant_win") or 0), int(c.get("start_time") or 0), int(c.get("duration") or 1800), c["match_id"]))
+                fb_front.extend(sorted(fb_unparsed, key=lambda x: (-x[1], -x[2])))
+                if fb_front:
+                    unparsed_high_queue[:0] = fb_front
+                print(
+                    f"  [Pro Harvester: OD Unverified Fallback] Checked {fb_sc} still-unverified pros -> "
+                    f"prepended {len(fb_front)} matches to front of parallel Valve GC queue!",
+                    flush=True,
+                )
         else:
             max_pro_seed_calls = max(20, min(len(pro_ordered), args.max_calls // 2))
             print(
