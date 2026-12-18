@@ -66,6 +66,8 @@ jobs:
       - name: Run Hourly 100k Snowball Harvester + Global Meta Refresh
         env:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+          STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
+          STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
         run: |
           python3 -u harvester/snowball_100k.py \
             --dem-diff harvester/dem_diff/dem_diff \

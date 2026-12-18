@@ -68,6 +68,7 @@ jobs:
         env:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
           STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
+          STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
           WORKER_BASE: https://midway-leaderboard-api.cuteyouu.workers.dev
         run: |
           python3 -u harvester/instant_player_sync.py \

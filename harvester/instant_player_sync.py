@@ -17,11 +17,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from snowball_100k import (  # noqa: E402
     HERO_ID_TO_SLUG,
     PoliteODClient,
+    ValveSteamAPI,
     WorkerClient,
     extract_replay_difficulty,
     load_maps,
     parse_verified_match,
-    resolve_gc_player_history,
     resolve_gc_replay_urls,
 )
 
@@ -68,8 +68,19 @@ def main():
     except Exception as e:
         print(f"[Warn] sync-status check failed: {e}", flush=True)
 
-    # 2. Fetch player's latest 30 Midway matches from OpenDota (fast <500ms; Valve GC 7408 drops non-friend queries)
+    # 2. Primary: Query Valve Official GetMatchHistory/v1 directly (0 indexing delay, 100k/day, works even if OpenDota 429s!)
+    # Secondary: Merge OpenDota /players/{aid}/matches for deeper history & already-parsed flags.
     has_gc = bool(os.environ.get("STEAM_GC_TOKENS", "").strip())
+    valve = ValveSteamAPI()
+    valve_seq_map = {}
+    valve_rows = []
+    if valve.enabled:
+        valve_rows = valve.get_player_history(aid, limit=40)
+        for vm in valve_rows:
+            if vm.get("match_seq_num"):
+                valve_seq_map[vm["match_id"]] = int(vm["match_seq_num"])
+        print(f"[Valve WebAPI Direct] Found {len(valve_rows)} live Midway matches for {aid} directly from Valve (0 lag!)", flush=True)
+
     od_rows, st = od.get_json(f"/players/{aid}/matches?significant=0&game_mode=19&limit=30")
     if st != "OK" or not isinstance(od_rows, list):
         print(f"[Warn] OpenDota player matches returned st={st}", flush=True)
@@ -79,6 +90,7 @@ def main():
     unparsed_wins = []
     seen_mids = set()
 
+    # Check OpenDota rows first (has win/duration/parsed flags)
     for m in od_rows:
         if not isinstance(m, dict):
             continue
@@ -104,6 +116,16 @@ def main():
                 parsed_cands.append((1, 1, start_time, mid))
             else:
                 unparsed_wins.append((start_time, mid))
+
+    # Merge brand-new Valve-direct matches not yet indexed by OpenDota!
+    for vm in valve_rows:
+        mid = str(vm.get("match_id") or "")
+        if not mid.isdigit() or int(mid) < MIN_MIDWAY_MATCH_ID or mid in seen_mids:
+            continue
+        if mid in existing_verified and mid in existing_with_build:
+            continue
+        seen_mids.add(mid)
+        parsed_cands.append((1, 1, int(vm.get("start_time") or 0), mid))
 
     # Merge any browser-discovered match_ids not already listed
     for raw_mid in (args.match_ids or "").split(","):
@@ -150,10 +172,18 @@ def main():
         fetched = []
         need_gc = []
         for mid in mids:
-            if not od.can_call():
-                break
-            od_m, m_st = od.get_json(f"/matches/{mid}")
-            if m_st != "OK" or not isinstance(od_m, dict):
+            od_m = None
+            if od.can_call():
+                res_m, m_st = od.get_json(f"/matches/{mid}")
+                if m_st == "OK" and isinstance(res_m, dict) and res_m.get("match_id"):
+                    od_m = res_m
+            # Fallback to Valve official GetMatchHistoryBySequenceNum/v1 if OpenDota 404/429s or match is brand-new!
+            if not od_m and valve.enabled and mid in valve_seq_map:
+                v_det = valve.get_match_by_seq(valve_seq_map[mid], expected_match_id=mid)
+                if isinstance(v_det, dict) and v_det.get("match_id"):
+                    od_m = v_det
+                    print(f"  [Valve Seq Hydrate] Hydrated #{mid} directly from Valve WebAPI!", flush=True)
+            if not od_m:
                 continue
             fetched.append((mid, od_m))
             if not od_m.get("replay_url"):
