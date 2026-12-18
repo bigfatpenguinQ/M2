@@ -23,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -366,6 +367,10 @@ def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: 
         print(f"[GC Salt] Resolver script not found at {resolver_js}", flush=True)
         return {}
 
+    tmp_out = tempfile.NamedTemporaryFile(prefix="gc_salt_", suffix=".json", delete=False)
+    tmp_out_path = tmp_out.name
+    tmp_out.close()
+
     cmd = [
         "node",
         str(resolver_js),
@@ -373,6 +378,8 @@ def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: 
         lane,
         "--max-per-account",
         str(max(1, min(95, int(max_per_account or 45)))),
+        "--out",
+        tmp_out_path,
     ]
     if concurrency and int(concurrency) > 0:
         cmd.extend(["--concurrency", str(int(concurrency))])
@@ -382,10 +389,15 @@ def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: 
         if p.stderr:
             for line in p.stderr.strip().splitlines():
                 print(f"  {line}", flush=True)
-        out = (p.stdout or "").strip()
-        if not out:
+        raw_txt = ""
+        if os.path.exists(tmp_out_path):
+            with open(tmp_out_path, "r", encoding="utf-8") as fh:
+                raw_txt = fh.read().strip()
+        if not raw_txt:
+            raw_txt = (p.stdout or "").strip()
+        if not raw_txt:
             return {}
-        data = json.loads(out.splitlines()[-1])
+        data = json.loads(raw_txt.splitlines()[-1])
         matches_map = data.get("matches") if isinstance(data, dict) else {}
         resolved = {}
         expired_cnt = 0
@@ -406,6 +418,12 @@ def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: 
     except Exception as e:
         print(f"[GC Salt] Resolver error: {e}", flush=True)
         return {}
+    finally:
+        try:
+            if os.path.exists(tmp_out_path):
+                os.unlink(tmp_out_path)
+        except Exception:
+            pass
 
 
 def resolve_gc_player_history(account_ids: list, lane: str = "instant", limit: int = 30, max_per_account: int = 20) -> dict:
