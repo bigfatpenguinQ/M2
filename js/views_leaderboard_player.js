@@ -4982,7 +4982,7 @@
               const bestCell = p.best_match_id
                 ? `<div class="flex-row" style="gap:6px;flex-wrap:wrap">
                     <span class="text-gold-bright tabular" style="font-weight:800">⏱ ${p.best_clear_sec > 0 ? DC.fmtTime(p.best_clear_sec) : '—'}</span>
-                    <button type="button" class="btn-ghost btn-xs tabular" data-pro-open-run="${DC.esc(p.best_match_id)}" data-pro-aid="${DC.esc(p.account_id)}" title="查看 .dem 深度战报与出装">#${DC.esc(p.best_match_id)}</button>
+                    <button type="button" class="btn-ghost btn-xs tabular" data-pro-open-run="${DC.esc(p.best_match_id)}" data-pro-aid="${DC.esc(p.account_id)}" title="点击查看该局 .dem 深度战报与出装">战报 #${DC.esc(p.best_match_id)}</button>
                     <button type="button" class="btn-ghost btn-xs" data-pro-copy="${DC.esc(p.best_match_id)}" title="复制录像编号">📋</button>
                   </div>`
                 : `<span class="text-muted" style="font-size:12px">自动追踪队列中</span>`;
