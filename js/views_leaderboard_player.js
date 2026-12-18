@@ -2522,7 +2522,7 @@
           <span class="lb-mode-pill">全服含职业</span>
         </a>
         <a href="#/pro" class="lb-mode-tab is-pro${activeMode === 'pro' ? ' is-active' : ''}" role="tab" aria-selected="${activeMode === 'pro' ? 'true' : 'false'}">
-          <span>🌟 Liquipedia 职业选手榜</span>
+          <span>🌟 职业选手 & 主播榜</span>
           <span class="lb-mode-pill">${DC.esc(proBadgeTxt)}</span>
         </a>
       </div>
@@ -4729,14 +4729,31 @@
     return '🎭 木偶王';
   }
 
+  function renderPlatformPill(platform) {
+    const p = String(platform || '').trim();
+    if (!p) return '';
+    if (p === '斗鱼') {
+      return `<span class="tag-pill" style="font-size:10.5px;padding:0 6px;color:#fed7aa;border-color:rgba(249,115,22,0.55);background:rgba(234,88,12,0.22)">🐟 斗鱼</span>`;
+    }
+    if (p === '虎牙') {
+      return `<span class="tag-pill" style="font-size:10.5px;padding:0 6px;color:#fef08a;border-color:rgba(234,179,8,0.55);background:rgba(202,138,4,0.22)">🐯 虎牙</span>`;
+    }
+    if (p === 'Twitch') {
+      return `<span class="tag-pill" style="font-size:10.5px;padding:0 6px;color:#e9d5ff;border-color:rgba(168,85,247,0.58);background:rgba(147,51,234,0.24)">🟣 Twitch</span>`;
+    }
+    return `<span class="tag-pill" style="font-size:10.5px;padding:0 6px">${DC.esc(p)}</span>`;
+  }
+
   function getFilteredProPlayers(players) {
     const q = String(proState.q || '').trim().toLowerCase();
     let list = players.filter((p) => {
       if (proState.region === 'cn' && !isProCN(p)) return false;
       if (proState.region === 'intl' && isProCN(p)) return false;
+      if (proState.region === 'cn_live' && !['斗鱼', '虎牙'].includes(String(p.platform || ''))) return false;
+      if (proState.region === 'twitch' && String(p.platform || '') !== 'Twitch') return false;
       if (proState.verifiedOnly && !(p.max_win_diff > 0)) return false;
       if (q) {
-        const hay = `${p.name || ''} ${p.team_tag || ''} ${p.team_name || ''} ${p.account_id || ''}`.toLowerCase();
+        const hay = `${p.name || ''} ${p.team_tag || ''} ${p.team_name || ''} ${p.platform || ''} ${p.account_id || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -4779,7 +4796,7 @@
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                 <div style="min-width:0">
-                  <div style="font-size:17px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tag}${DC.esc(p.name)}</div>
+                  <div style="font-size:17px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tag}${DC.esc(p.name)} ${renderPlatformPill(p.platform)}</div>
                   <div class="text-dim tabular" style="font-size:11.5px;margin-top:2px">
                     ${p.team_name ? `${DC.esc(p.team_name)} · ` : ''}D1 实证 <strong class="text-emerald">${p.d1_wins}胜</strong>/${p.d1_losses}负 (${wr})
                   </div>
@@ -4811,13 +4828,17 @@
     const filtered = getFilteredProPlayers(players);
     const cnCount = players.filter(isProCN).length;
     const intlCount = players.length - cnCount;
+    const cnLiveCount = players.filter((p) => ['斗鱼', '虎牙'].includes(String(p.platform || ''))).length;
+    const twitchCount = players.filter((p) => String(p.platform || '') === 'Twitch').length;
     const verifiedCount = players.filter((p) => p.max_win_diff > 0).length;
 
     return `
       <div class="filter-bar" style="margin-bottom:12px">
         <div class="flex-wrap" style="gap:6px">
           <button type="button" class="pill-tab${proState.region === 'all' ? ' is-active' : ''}" data-pro-reg="all">全部 (${players.length})</button>
-          <button type="button" class="pill-tab${proState.region === 'cn' ? ' is-active' : ''}" data-pro-reg="cn">🇨🇳 中国区 & OB (${cnCount})</button>
+          <button type="button" class="pill-tab${proState.region === 'cn_live' ? ' is-active' : ''}" data-pro-reg="cn_live">🐟 斗鱼/虎牙主播 (${cnLiveCount})</button>
+          <button type="button" class="pill-tab${proState.region === 'twitch' ? ' is-active' : ''}" data-pro-reg="twitch">🟣 Twitch 主播 (${twitchCount})</button>
+          <button type="button" class="pill-tab${proState.region === 'cn' ? ' is-active' : ''}" data-pro-reg="cn">🇨🇳 全部国区 (${cnCount})</button>
           <button type="button" class="pill-tab${proState.region === 'intl' ? ' is-active' : ''}" data-pro-reg="intl">🌍 国际巨星 (${intlCount})</button>
         </div>
 
@@ -4882,6 +4903,7 @@
                       <span title="${isProCN(p) ? '中国区' : '国际区'}">${regFlag}</span>
                       ${tag}
                       <a href="#/player?id=${DC.esc(p.account_id)}" style="font-weight:800;color:var(--text);text-decoration:none">${DC.esc(p.name)}</a>
+                      ${renderPlatformPill(p.platform)}
                       ${p.liquipedia ? `<a href="${DC.esc(p.liquipedia)}" target="_blank" rel="noopener" class="pro-lp-link">LP ↗</a>` : ''}
                     </div>
                     <div class="text-muted tabular" style="font-size:11px;margin-top:2px">
@@ -4993,9 +5015,9 @@
 
       <div class="section-head">
         <div>
-          <div class="section-kicker">LIQUIPEDIA PRO LEADERBOARD · DOTA 2 职业选手迷乱实证榜</div>
-          <h1 class="section-title">🌟 职业选手迷乱排行榜 · ${DC.fmtNum(verifiedPros)} 位实证上榜</h1>
-          <p class="section-sub">覆盖 Liquipedia × Valve 认证的 ${DC.fmtNum(totalPros)} 位 Dota 2 职业选手与 OB 传奇主播，10 号池每 30 分钟雷达 + 每 6 小时专场持续自动抓包官方 .dem 核验难度与出装。</p>
+          <div class="section-kicker">LIQUIPEDIA PROS & STREAMERS · 职业选手 + 斗鱼 / 虎牙 / Twitch 主播实证榜</div>
+          <h1 class="section-title">🌟 职业选手 & 主播迷乱排行榜 · ${DC.fmtNum(verifiedPros)} 位实证上榜</h1>
+          <p class="section-sub">覆盖 Liquipedia 职业选手 + OB / 斗鱼 / 虎牙 / Twitch 等 ${DC.fmtNum(totalPros)} 位知名 Dota 2 选手与顶流主播（Zhou、YYF、LongDD、DD、820、430、B神、ZSMJ、Sccc、PIS、Axx、Gorgc、SingSing、BSJ、Wagamama、Arteezy、NS 等），每 30 分钟雷达 + 每 6 小时专场持续自动抓包官方 .dem 核验。</p>
         </div>
         <div class="flex-wrap">
           <span class="stat-chip text-gold">🕒 更新于 ${DC.esc(updatedStr)}</span>
@@ -5137,7 +5159,7 @@
     if (params && params.tab && (params.tab === 'players' || params.tab === 'runs')) {
       proState.tab = params.tab;
     }
-    if (params && params.region && ['all', 'cn', 'intl'].includes(params.region)) {
+    if (params && params.region && ['all', 'cn', 'intl', 'cn_live', 'twitch'].includes(params.region)) {
       proState.region = params.region;
     }
     renderProLeaderboardDOM();
