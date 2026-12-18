@@ -4143,7 +4143,7 @@
                 const h = DC.heroBySlug[fh.slug];
                 if (!h) return '';
                 const wr = fh.games > 0 ? (fh.wins / fh.games) * 100 : 0;
-                const wrCls = wr >= 60 ? 'wr-high' : wr >= 45 ? 'wr-mid' : 'wr-low';
+                const wrCls = st.winRateIncomplete ? 'wr-mid' : (wr >= 60 ? 'wr-high' : wr >= 45 ? 'wr-mid' : 'wr-low');
                 const active = plState.filterHero === fh.slug;
                 const heroCardImg = h.vert_icon || h.icon;
                 return `
@@ -4151,13 +4151,13 @@
                     ${heroCardImg ? `<img class="hcv-img" src="${DC.esc(heroCardImg)}" alt="${DC.esc(h.cn)}" loading="lazy">` : ''}
                     <div class="hcv-vignette"></div>
                     <div class="hcv-top">
-                      <span class="wr-pill ${wrCls}">${wr.toFixed(0)}%</span>
+                      <span class="wr-pill ${wrCls}">${st.winRateIncomplete ? `${fh.wins}胜` : `${wr.toFixed(0)}%`}</span>
                       <span class="unlock-badge is-cog">${fh.games}场</span>
                     </div>
                     <div class="hcv-bottom">
                       <div class="hcv-name">${DC.nameHtml(h)}</div>
                       <div class="hcv-meta">
-                        <span class="text-emerald">${fh.wins}W-${fh.games - fh.wins}L</span>
+                        <span class="text-emerald">${st.winRateIncomplete ? `${fh.wins} 胜` : `${fh.wins}W-${fh.games - fh.wins}L`}</span>
                         <span class="text-gold">${fh.fastest ? DC.fmtTime(fh.fastest) : '—'}</span>
                       </div>
                     </div>
@@ -4752,13 +4752,13 @@
       ctx.font = '800 18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       ctx.fillText((h ? h.cn : fh.slug).slice(0, 7), hx + 92, hCardY + 42);
 
-      ctx.fillStyle = Number(hwr) >= 60 ? '#34d399' : '#f3d98b';
+      ctx.fillStyle = st.winRateIncomplete ? '#f3d98b' : (Number(hwr) >= 60 ? '#34d399' : '#f3d98b');
       ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(T.wrFmt(hwr), hx + 92, hCardY + 74);
+      ctx.fillText(st.winRateIncomplete ? (curLang === 'zh' ? `${fh.wins} 胜` : `${fh.wins}W`) : T.wrFmt(hwr), hx + 92, hCardY + 74);
 
       ctx.fillStyle = '#a395ba';
       ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(T.gwFmt(fh.games, fh.wins), hx + 92, hCardY + 98);
+      ctx.fillText(st.winRateIncomplete ? (curLang === 'zh' ? '仅含 D1 胜局' : 'D1 wins only') : T.gwFmt(fh.games, fh.wins), hx + 92, hCardY + 98);
     });
 
     // 6. Bottom Right: Viral Community Hook (Dual WeChat QRs: General + High-Diff + KOOK 43627612)
