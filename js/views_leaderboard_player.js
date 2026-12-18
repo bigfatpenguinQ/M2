@@ -1710,7 +1710,7 @@
               <button type="button" class="rr-tab${idx === activeIdx ? ' is-active' : ''}" data-rr-tab="${idx}">
                 ${h && h.icon ? `<img class="lb-hero-ava" src="${DC.esc(h.icon)}" alt="" style="width:40px;height:28px">` : ''}
                 <div style="min-width:0;flex:1">
-                  <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(pname)}</div>
+                  <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${(() => { const ci = resolvePlayerCountry(mate.account_id || mate.accountId, mate.country); return `<span title="${DC.esc(ci.tip)}" style="margin-right:3px">${ci.flag}</span>`; })()}<span data-no-i18n>${DC.esc(pname)}</span></div>
                   <div style="font-size:11px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h ? DC.esc(h.cn) : ''} · <span class="nw-nowrap">${DC.esc(dmgText)}</span></div>
                 </div>
               </button>
@@ -1789,7 +1789,9 @@
             <div class="rr-headline-box">
               <div class="flex-between" style="flex-wrap:wrap;gap:8px">
                 <div style="min-width:0">
-                  <div style="font-size:16px;font-weight:800;color:var(--text);line-height:1.25;word-break:break-word" data-no-i18n>${DC.esc(pname)}</div>
+                  <div style="font-size:16px;font-weight:800;color:var(--text);line-height:1.25;word-break:break-word;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    ${(() => { const ci = resolvePlayerCountry(p.account_id || p.accountId, p.country); return `<span title="${DC.esc(ci.tip)}" style="font-size:15px;line-height:1;cursor:help">${ci.flag}</span><span data-no-i18n>${DC.esc(pname)}</span><span class="tag-pill" style="font-size:10.5px;padding:1px 6px;color:var(--text-dim)" title="${DC.esc(ci.tip)}">${DC.esc(ci.badgeLabel)}</span>`; })()}
+                  </div>
                   ${p.role && p.role !== p.name ? `<div style="font-size:12px;color:var(--gold)">${DC.esc(DC.cleanName(p.role))}</div>` : ''}
                   <div class="rr-headline-hero-badges" style="margin-top:4px">
                     <span style="font-size:12px;font-weight:700;color:var(--gold-bright)">${h ? DC.nameHtml(h) : DC.esc(p.slug || '')}</span>
@@ -2011,6 +2013,25 @@
     }
 
     renderModal();
+    // Resolve uncached teammate Steam countries for the modal seamlessly
+    const missingCountryIds = (Array.isArray(currentRun.squad) ? currentRun.squad : [])
+      .map((m) => Number(m && (m.account_id || m.accountId) || 0))
+      .filter((aid) => aid > 0 && !Object.prototype.hasOwnProperty.call(steamCountryCache, String(aid)) && !(DC.getPro(aid) && DC.getPro(aid).country));
+    if (missingCountryIds.length) {
+      DC.apiPost('/api/player-countries', { account_ids: missingCountryIds }, 4000).then((cRes) => {
+        if (cRes && cRes.ok && cRes.countries) {
+          let changed = false;
+          Object.entries(cRes.countries).forEach(([k, v]) => {
+            steamCountryCache[String(k)] = String(v || '').toLowerCase();
+            if (v) changed = true;
+          });
+          const modalEl = document.getElementById('match-modal');
+          if (changed && modalEl && (modalEl.classList.contains('open') || modalEl.classList.contains('is-open'))) {
+            renderModal();
+          }
+        }
+      }).catch(() => {});
+    }
     if (demBuildState.loading && initMidClean) {
       fetchMatchBuild(initMidClean).then((res) => {
         demBuildState = { loading: false, ...res };
@@ -2198,6 +2219,11 @@
     try {
       const res = await DC.apiGet(`/api/runs?${sp.toString()}`, 14000);
       lbState.runs = Array.isArray(res.runs) ? res.runs : [];
+      if (res.player_countries && typeof res.player_countries === 'object') {
+        Object.entries(res.player_countries).forEach(([k, v]) => {
+          steamCountryCache[String(k)] = String(v || '').toLowerCase();
+        });
+      }
       lbState.runs.forEach(cacheRun);
       lbState.total = Number(res.total || 0);
       lbState.globalTotal = Number(res.global_total || lbState.total);
@@ -2519,7 +2545,10 @@
 
     return `
       <div class="lb-scope-banner">
-        <div class="lb-scope-text">📊 ${scopeHtml}</div>
+        <div>
+          <div class="lb-scope-text">📊 ${scopeHtml}</div>
+          <div class="text-muted" style="font-size:11.5px;margin-top:4px">🌐 国籍说明：职业选手采用 Liquipedia 认证国籍，普通玩家按 Steam 资料所属国籍展示，未公开则显示 🌍 全球</div>
+        </div>
         <div class="lb-scope-actions">
           ${lbState.diffExact || lbState.diffBucket !== 'verified' ? '<button type="button" class="btn-ghost btn-xs" data-lb-bucket="verified">↩ 返回全部已定级</button>' : ''}
           <a href="${metaHref}" class="btn-gold btn-xs" style="white-space:nowrap">${metaBtnLabel}</a>
@@ -2791,6 +2820,7 @@
                     <td>${rankHtml}</td>
                     <td>
                       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:700;color:var(--text)">
+                        ${renderRunCountryBadges(r)}
                         <span class="tabular">#${DC.esc(r.match_id)}</span>
                         <button type="button" class="btn-ghost btn-xs" style="padding:1px 6px;font-size:11px" data-lb-copy="${DC.esc(r.match_id)}" title="一键复制录像编号 ${DC.esc(r.match_id)}">📋 复制</button>
                         ${r.has_build ? '<span class="tag-pill" style="font-size:10.5px;padding:0 6px;color:#e9d5ff;border-color:rgba(192,132,252,0.5);background:rgba(124,58,237,0.2)">💎 含宝石</span>' : ''}
@@ -3326,6 +3356,9 @@
             .sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
         }
         const earlyName = (hasSteam && spVal.personaname) || extractNameFromD1Runs(plState.d1Runs, numAid);
+        if (hasSteam && typeof spVal.loccountrycode === 'string') {
+          steamCountryCache[String(numAid)] = spVal.loccountrycode.toLowerCase();
+        }
         plState.profile = {
           profile: {
             account_id: numAid,
@@ -3334,6 +3367,7 @@
             avatarmedium: (hasSteam && spVal.avatarmedium) || '',
             avatarfull: (hasSteam && spVal.avatarfull) || '',
             profileurl: (hasSteam && spVal.profileurl) || '',
+            loccountrycode: (hasSteam && spVal.loccountrycode) || '',
           },
         };
         plState.loading = false;
@@ -3377,8 +3411,17 @@
           if (spOk.avatarmedium) plState.profile.profile.avatarmedium = spOk.avatarmedium;
           if (spOk.avatar) plState.profile.profile.avatar = spOk.avatar;
           if (spOk.profileurl) plState.profile.profile.profileurl = spOk.profileurl;
+          if (typeof spOk.loccountrycode === 'string') {
+            plState.profile.profile.loccountrycode = spOk.loccountrycode;
+            steamCountryCache[String(numAid)] = spOk.loccountrycode.toLowerCase();
+          }
+        } else if (plState.profile.profile.loccountrycode) {
+          steamCountryCache[String(numAid)] = String(plState.profile.profile.loccountrycode).toLowerCase();
         }
       } else {
+        if (spOk && typeof spOk.loccountrycode === 'string') {
+          steamCountryCache[String(numAid)] = spOk.loccountrycode.toLowerCase();
+        }
         plState.profile = {
           profile: {
             account_id: numAid,
@@ -3387,6 +3430,7 @@
             avatarmedium: (spOk && spOk.avatarmedium) || '',
             avatarfull: (spOk && spOk.avatarfull) || '',
             profileurl: (spOk && spOk.profileurl) || '',
+            loccountrycode: (spOk && spOk.loccountrycode) || '',
           },
         };
       }
@@ -3786,6 +3830,7 @@
             <div>
               <div class="flex-wrap" style="gap:8px">
                 <h2 class="display-title text-gold-bright" style="font-size:22px" data-no-i18n>${DC.esc(pName)}</h2>
+                ${(() => { const ci = resolvePlayerCountry(plState.accountId, prof && prof.loccountrycode); return `<span class="tag-pill" style="font-size:11.5px;padding:2px 8px;color:var(--text)" title="${DC.esc(ci.tip)}">${ci.flag} ${DC.esc(ci.badgeLabel)}</span>`; })()}
                 ${DC.renderProBadge(plState.accountId)}
                 ${DC.renderSponsorBadge(plState.accountId)}
                 <span class="tag-pill text-gold tabular">ID #${DC.esc(plState.accountId)}</span>
@@ -4801,6 +4846,152 @@
     } catch {
       return cc.toUpperCase();
     }
+  }
+
+  const steamCountryCache = {};
+  const COUNTRY_UI_I18N = {
+    zh: {
+      global: '全球',
+      proTip: (n) => `${n}（Liquipedia 认证国籍）`,
+      steamTip: (n) => `${n}（Steam 资料所属国籍）`,
+      globalTip: '全球（Steam 未公开所属国籍）',
+      proBadge: (n) => n,
+      steamBadge: (n) => `${n} · Steam`,
+      globalBadge: '全球',
+      squadPrefix: '队伍国籍：',
+      restUnknown: '其余未公开',
+      proShort: '认证',
+      steamShort: 'Steam',
+    },
+    en: {
+      global: 'Global',
+      proTip: (n) => `${n} (Verified Pro Nationality)`,
+      steamTip: (n) => `${n} (Steam Profile Country)`,
+      globalTip: 'Global (Steam Country Not Set)',
+      proBadge: (n) => n,
+      steamBadge: (n) => `${n} · Steam`,
+      globalBadge: 'Global',
+      squadPrefix: 'Squad Regions: ',
+      restUnknown: 'others unset',
+      proShort: 'Pro',
+      steamShort: 'Steam',
+    },
+    ru: {
+      global: 'Мир',
+      proTip: (n) => `${n} (Подтв. гражданство про)`,
+      steamTip: (n) => `${n} (Страна профиля Steam)`,
+      globalTip: 'Мир (Страна Steam не указана)',
+      proBadge: (n) => n,
+      steamBadge: (n) => `${n} · Steam`,
+      globalBadge: 'Мир',
+      squadPrefix: 'Страны команды: ',
+      restUnknown: 'ост. не указаны',
+      proShort: 'Про',
+      steamShort: 'Steam',
+    },
+    es: {
+      global: 'Global',
+      proTip: (n) => `${n} (Nacionalidad Pro verificada)`,
+      steamTip: (n) => `${n} (País de perfil Steam)`,
+      globalTip: 'Global (País Steam no indicado)',
+      proBadge: (n) => n,
+      steamBadge: (n) => `${n} · Steam`,
+      globalBadge: 'Global',
+      squadPrefix: 'Regiones del equipo: ',
+      restUnknown: 'otros sin país',
+      proShort: 'Pro',
+      steamShort: 'Steam',
+    },
+    th: {
+      global: 'ทั่วโลก',
+      proTip: (n) => `${n} (สัญชาติโปรที่ยืนยันแล้ว)`,
+      steamTip: (n) => `${n} (ประเทศในโปรไฟล์ Steam)`,
+      globalTip: 'ทั่วโลก (ไม่ได้ระบุประเทศใน Steam)',
+      proBadge: (n) => n,
+      steamBadge: (n) => `${n} · Steam`,
+      globalBadge: 'ทั่วโลก',
+      squadPrefix: 'ประเทศของทีม: ',
+      restUnknown: 'ที่เหลือไม่ระบุ',
+      proShort: 'โปร',
+      steamShort: 'Steam',
+    },
+  };
+
+  function ccToFlagEmoji(cc) {
+    return cc.toUpperCase().replace(/./g, (ch) => String.fromCodePoint(127397 + ch.charCodeAt(0)));
+  }
+
+  function resolvePlayerCountry(accountId, steamCcOverride) {
+    const lang = (DC.state && DC.state.lang) || 'zh';
+    const L = COUNTRY_UI_I18N[lang] || COUNTRY_UI_I18N.zh;
+    const aidStr = accountId ? String(accountId).replace(/\D/g, '') : '';
+
+    // 1. Verified Pro/Streamer nationality from Liquipedia (highest priority)
+    const pro = aidStr ? DC.getPro(aidStr) : null;
+    if (pro && pro.country) {
+      let cc = String(pro.country).trim().toLowerCase();
+      if (cc === 'uk') cc = 'gb';
+      if (/^[a-z]{2}$/.test(cc)) {
+        const name = getLocalizedCountryName(cc);
+        const flag = ccToFlagEmoji(cc);
+        return { cc, flag, name, source: 'pro', tip: `${flag} ${L.proTip(name)}`, badgeLabel: L.proBadge(name) };
+      }
+    }
+
+    // 2. Steam Profile Country (loccountrycode)
+    let scc = String(steamCcOverride || (aidStr && steamCountryCache[aidStr]) || '').trim().toLowerCase();
+    if (scc === 'uk') scc = 'gb';
+    if (/^[a-z]{2}$/.test(scc)) {
+      const name = getLocalizedCountryName(scc);
+      const flag = ccToFlagEmoji(scc);
+      return { cc: scc, flag, name, source: 'steam', tip: `${flag} ${L.steamTip(name)}`, badgeLabel: L.steamBadge(name) };
+    }
+
+    // 3. Fallback: Global
+    return { cc: '', flag: '🌍', name: L.global, source: 'global', tip: `🌍 ${L.globalTip}`, badgeLabel: L.globalBadge };
+  }
+
+  function renderRunCountryBadges(run) {
+    const lang = (DC.state && DC.state.lang) || 'zh';
+    const L = COUNTRY_UI_I18N[lang] || COUNTRY_UI_I18N.zh;
+    const squad = Array.isArray(run && run.squad) ? run.squad : [];
+    const byCc = new Map();
+    let unknownCnt = 0;
+
+    squad.forEach((m) => {
+      const aid = m && (m.account_id || m.accountId);
+      const ci = resolvePlayerCountry(aid, m && m.country);
+      if (!ci.cc) {
+        unknownCnt += 1;
+        return;
+      }
+      if (!byCc.has(ci.cc)) {
+        byCc.set(ci.cc, { ...ci, count: 0, proCount: 0 });
+      }
+      const entry = byCc.get(ci.cc);
+      entry.count += 1;
+      if (ci.source === 'pro') {
+        entry.proCount += 1;
+        entry.source = 'pro';
+      }
+    });
+
+    if (!byCc.size) {
+      return `<span class="lb-country-flag" title="🌍 ${DC.esc(L.globalTip)}" style="font-size:14px;line-height:1;cursor:help">🌍</span>`;
+    }
+
+    const sorted = [...byCc.values()].sort((a, b) => (b.count - a.count) || (b.proCount - a.proCount));
+    if (sorted.length === 1) {
+      const only = sorted[0];
+      const tip = only.proCount > 0 ? `${only.flag} ${L.proTip(only.name)}` : `${only.flag} ${L.steamTip(only.name)}`;
+      return `<span class="lb-country-flag" title="${DC.esc(tip)}" style="font-size:14px;line-height:1;cursor:help">${only.flag}</span>`;
+    }
+
+    const flagsHtml = sorted.slice(0, 2).map((x) => x.flag).join('');
+    const parts = sorted.map((x) => `${x.flag} ${x.name}×${x.count}(${x.proCount > 0 ? L.proShort : L.steamShort})`);
+    if (unknownCnt > 0) parts.push(`${L.restUnknown}×${unknownCnt}`);
+    const tip = `${L.squadPrefix}${parts.join(' · ')}`;
+    return `<span class="lb-country-flag" title="${DC.esc(tip)}" style="font-size:13.5px;line-height:1;letter-spacing:-1px;cursor:help">${flagsHtml}</span>`;
   }
 
   function getProCountryInfo(p) {
