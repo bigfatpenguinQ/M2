@@ -17,6 +17,8 @@ const k_EMsgGCClientWelcome = 4004;
 const k_EMsgGCClientHello = 4006;
 const k_EMsgGCMatchDetailsRequest = 7095;
 const k_EMsgGCMatchDetailsResponse = 7096;
+const k_EMsgDOTAGetPlayerMatchHistory = 7408;
+const k_EMsgDOTAGetPlayerMatchHistoryResponse = 7409;
 
 const root = protobuf.parse(
   `
@@ -40,6 +42,28 @@ message CMsgGCMatchDetailsResponse {
   optional uint32 result = 1;
   optional CMsgDOTAMatch match = 2;
 }
+message CMsgDOTAGetPlayerMatchHistory {
+  optional uint32 account_id = 1;
+  optional uint64 start_at_match_id = 2;
+  optional uint32 matches_requested = 3;
+  optional int32 hero_id = 4;
+  optional uint32 request_id = 5;
+  optional bool include_practice_matches = 7;
+  optional bool include_custom_games = 8;
+  optional bool include_event_games = 9;
+}
+message CMsgDOTAGetPlayerMatchHistoryResponse {
+  message Match {
+    optional uint64 match_id = 1;
+    optional uint32 start_time = 2;
+    optional int32 hero_id = 3;
+    optional bool winner = 4;
+    optional uint32 game_mode = 5;
+    optional uint32 duration = 11;
+  }
+  repeated Match matches = 1;
+  optional uint32 request_id = 2;
+}
 `,
   { keepCase: true }
 ).root;
@@ -47,13 +71,23 @@ message CMsgGCMatchDetailsResponse {
 const CMsgClientHello = root.lookupType("CMsgClientHello");
 const CMsgGCMatchDetailsRequest = root.lookupType("CMsgGCMatchDetailsRequest");
 const CMsgGCMatchDetailsResponse = root.lookupType("CMsgGCMatchDetailsResponse");
+const CMsgDOTAGetPlayerMatchHistory = root.lookupType("CMsgDOTAGetPlayerMatchHistory");
+const CMsgDOTAGetPlayerMatchHistoryResponse = root.lookupType("CMsgDOTAGetPlayerMatchHistoryResponse");
 
 function log(msg) {
   process.stderr.write(`${msg}\n`);
 }
 
 function parseArgs(argv) {
-  const args = { matches: [], lane: "all", maxPerAccount: 45, out: "", delayMs: 180 };
+  const args = {
+    matches: [],
+    historyAccounts: [],
+    historyLimit: 30,
+    lane: "all",
+    maxPerAccount: 45,
+    out: "",
+    delayMs: 180,
+  };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
     const v = argv[i + 1];
@@ -63,6 +97,12 @@ function parseArgs(argv) {
     } else if (k === "--matches-file" && v) {
       const txt = fs.readFileSync(v, "utf8");
       args.matches.push(...txt.split(/[\s,]+/).map((s) => s.trim()).filter((s) => /^\d{8,12}$/.test(s)));
+      i++;
+    } else if (k === "--history-accounts" && v) {
+      args.historyAccounts.push(...v.split(",").map((s) => s.trim()).filter((s) => /^\d{4,10}$/.test(s)));
+      i++;
+    } else if (k === "--history-limit" && v) {
+      args.historyLimit = Math.max(5, Math.min(100, parseInt(v, 10) || 30));
       i++;
     } else if (k === "--lane" && v) {
       args.lane = v.trim().toLowerCase();
@@ -80,6 +120,7 @@ function parseArgs(argv) {
   }
   // Deduplicate preserving order
   args.matches = [...new Set(args.matches)];
+  args.historyAccounts = [...new Set(args.historyAccounts)];
   return args;
 }
 
@@ -319,9 +360,191 @@ async function queryWithAccount(acct, remainingIds, maxPerAccount, delayMs, resu
   }
 }
 
+async function queryHistoryWithAccount(acct, remainingAids, historyLimit, maxPerAccount, delayMs, histResults) {
+  const client = new SteamUser({ autoRelogin: false });
+  let gcReady = false;
+  let helloTimer = null;
+  let deadReason = null;
+  const pending = new Map();
+  let reqSeq = 100;
+
+  const cleanup = () => {
+    if (helloTimer) {
+      clearInterval(helloTimer);
+      helloTimer = null;
+    }
+    for (const [k, p] of pending.entries()) {
+      p.reject(new Error(deadReason || "session_closed"));
+      pending.delete(k);
+    }
+    try { client.gamesPlayed([]); } catch {}
+    try { client.logOff(); } catch {}
+  };
+
+  try {
+    const readyPromise = new Promise((resolve, reject) => {
+      const loginTimer = setTimeout(() => reject(new Error("login_or_gc_timeout")), 22000);
+      client.on("error", (err) => {
+        deadReason = `steam_error:${err?.eresult || err?.message || "unknown"}`;
+        clearTimeout(loginTimer);
+        reject(new Error(deadReason));
+      });
+      client.on("disconnected", (eresult, msg) => {
+        deadReason = `disconnected:${eresult}:${msg || ""}`;
+        if (!gcReady) {
+          clearTimeout(loginTimer);
+          reject(new Error(deadReason));
+        }
+      });
+      client.once("loggedOn", () => {
+        client.setPersona(SteamUser.EPersonaState.Online);
+        client.gamesPlayed([DOTA_APPID]);
+        const sendHello = () => {
+          if (gcReady || deadReason) return;
+          try {
+            const buf = Buffer.from(CMsgClientHello.encode({ engine: 1 }).finish());
+            client.sendToGC(DOTA_APPID, k_EMsgGCClientHello, {}, buf);
+          } catch {}
+        };
+        sendHello();
+        helloTimer = setInterval(sendHello, 2200);
+      });
+      client.on("receivedFromGC", (appid, msgType, payload) => {
+        if (appid !== DOTA_APPID) return;
+        if (msgType === k_EMsgGCClientWelcome) {
+          if (!gcReady) {
+            gcReady = true;
+            clearTimeout(loginTimer);
+            if (helloTimer) { clearInterval(helloTimer); helloTimer = null; }
+            resolve();
+          }
+        } else if (msgType === k_EMsgDOTAGetPlayerMatchHistoryResponse) {
+          try {
+            const resp = CMsgDOTAGetPlayerMatchHistoryResponse.decode(payload);
+            const obj = CMsgDOTAGetPlayerMatchHistoryResponse.toObject(resp, { longs: String });
+            const rid = String(obj.request_id || "");
+            if (rid && pending.has(rid)) {
+              pending.get(rid).resolve(obj);
+              pending.delete(rid);
+            } else if (pending.size === 1) {
+              const [onlyKey, onlyP] = pending.entries().next().value;
+              onlyP.resolve(obj);
+              pending.delete(onlyKey);
+            }
+          } catch {}
+        }
+      });
+      client.logOn({ refreshToken: acct.token });
+    });
+
+    await readyPromise;
+    log(`[GC-Hist ${acct.label}] Connected & GCReady`);
+
+    let queried = 0;
+    let consecutiveFail = 0;
+    while (remainingAids.length > 0 && queried < maxPerAccount && !deadReason) {
+      const aidStr = remainingAids[0];
+      const aidNum = parseInt(aidStr, 10);
+      queried++;
+      try {
+        // Fetch up to 2 pages (20 matches/page) so players who also play Ranked still yield Midway games!
+        let cursor = "0";
+        const collected = [];
+        for (let page = 0; page < 2 && collected.length < historyLimit; page++) {
+          const rid = String(++reqSeq);
+          const resp = await new Promise((resolve, reject) => {
+            const tm = setTimeout(() => {
+              pending.delete(rid);
+              reject(new Error("gc_hist_timeout"));
+            }, 7000);
+            pending.set(rid, {
+              resolve: (v) => { clearTimeout(tm); resolve(v); },
+              reject: (e) => { clearTimeout(tm); reject(e); },
+            });
+            const reqPayload = {
+              account_id: aidNum,
+              matches_requested: Math.min(20, historyLimit),
+              request_id: parseInt(rid, 10),
+              include_event_games: true,
+              include_custom_games: false,
+              include_practice_matches: false,
+            };
+            if (cursor !== "0") reqPayload.start_at_match_id = cursor;
+            const reqBuf = Buffer.from(CMsgDOTAGetPlayerMatchHistory.encode(reqPayload).finish());
+            client.sendToGC(DOTA_APPID, k_EMsgDOTAGetPlayerMatchHistory, {}, reqBuf);
+          });
+
+          const matches = Array.isArray(resp.matches) ? resp.matches : [];
+          if (!matches.length) break;
+          for (const m of matches) {
+            const mid = String(m.match_id || "");
+            if (!mid) continue;
+            if (Number(m.game_mode || 0) === 19 && Number(mid) >= 9000000000) {
+              collected.push({
+                match_id: mid,
+                start_time: Number(m.start_time || 0),
+                hero_id: Number(m.hero_id || 0),
+                radiant_win: Boolean(m.winner),
+                game_mode: 19,
+                duration: Number(m.duration || 0),
+              });
+            }
+          }
+          const lastMid = String(matches[matches.length - 1].match_id || "0");
+          if (matches.length < 20 || lastMid === "0" || lastMid === cursor) break;
+          cursor = String(BigInt(lastMid) - 1n);
+          await sleep(Math.max(120, delayMs));
+        }
+
+        remainingAids.shift();
+        consecutiveFail = 0;
+        histResults[aidStr] = { ok: true, matches: collected, acct: acct.label };
+      } catch (e) {
+        consecutiveFail++;
+        log(`[GC-Hist ${acct.label}] aid=${aidStr} err=${e.message} (fail=${consecutiveFail})`);
+        if (deadReason || consecutiveFail >= 2) break;
+        remainingAids.shift();
+        histResults[aidStr] = { ok: false, error: e.message, matches: [] };
+      }
+      if (remainingAids.length > 0 && queried < maxPerAccount && !deadReason) {
+        await sleep(delayMs);
+      }
+    }
+    log(`[GC-Hist ${acct.label}] Done batch: queried=${queried}, remaining=${remainingAids.length}`);
+  } catch (e) {
+    log(`[GC-Hist ${acct.label}] Session error: ${e.message}`);
+  } finally {
+    cleanup();
+    await sleep(300);
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   const pool = loadTokenPool();
+
+  if (args.historyAccounts.length > 0) {
+    if (pool.length === 0) {
+      const empty = { ok: false, error: "missing_STEAM_GC_TOKENS", accounts: {} };
+      const outStr = JSON.stringify(empty);
+      if (args.out) fs.writeFileSync(args.out, outStr);
+      else process.stdout.write(outStr + "\n");
+      process.exit(0);
+    }
+    const ordered = orderPoolForLane(pool, args.lane);
+    const remainingAids = [...args.historyAccounts];
+    const histResults = {};
+    log(`[GC History] lane=${args.lane} accounts_req=${remainingAids.length} pool=${ordered.length}`);
+    for (const acct of ordered) {
+      if (remainingAids.length === 0) break;
+      await queryHistoryWithAccount(acct, remainingAids, args.historyLimit, args.maxPerAccount, args.delayMs, histResults);
+    }
+    const okCount = Object.values(histResults).filter((r) => r && r.ok).length;
+    const outStr = JSON.stringify({ ok: okCount > 0, resolved: okCount, requested: args.historyAccounts.length, accounts: histResults });
+    if (args.out) fs.writeFileSync(args.out, outStr);
+    else process.stdout.write(outStr + "\n");
+    process.exit(0);
+  }
 
   if (args.matches.length === 0) {
     const empty = { ok: true, resolved: 0, requested: 0, matches: {} };

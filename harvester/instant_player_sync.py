@@ -21,6 +21,7 @@ from snowball_100k import (  # noqa: E402
     extract_replay_difficulty,
     load_maps,
     parse_verified_match,
+    resolve_gc_player_history,
     resolve_gc_replay_urls,
 )
 
@@ -67,7 +68,16 @@ def main():
     except Exception as e:
         print(f"[Warn] sync-status check failed: {e}", flush=True)
 
-    # 2. Fetch player's latest 30 Midway matches from OpenDota
+    # 2. Route 1: Query Valve Dota 2 GC DIRECTLY first (10s-fresh, zero OpenDota lag/429!),
+    # then merge with OpenDota /players/{aid}/matches for deeper history fallback.
+    has_gc = bool(os.environ.get("STEAM_GC_TOKENS", "").strip())
+    gc_rows = []
+    if has_gc:
+        gc_hist_map = resolve_gc_player_history([aid], lane="instant", limit=30, max_per_account=1)
+        gc_rows = gc_hist_map.get(str(aid)) or []
+        if gc_rows:
+            print(f"[Valve GC Direct] Found {len(gc_rows)} live Midway matches for {aid} directly from Valve GC!", flush=True)
+
     od_rows, st = od.get_json(f"/players/{aid}/matches?significant=0&game_mode=19&limit=30")
     if st != "OK" or not isinstance(od_rows, list):
         print(f"[Warn] OpenDota player matches returned st={st}", flush=True)
@@ -76,7 +86,25 @@ def main():
     parsed_cands = []
     unparsed_wins = []
     seen_mids = set()
-    has_gc = bool(os.environ.get("STEAM_GC_TOKENS", "").strip())
+
+    # Prioritize Valve GC live matches first (zero indexing delay!)
+    for m in gc_rows:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("match_id") or "")
+        if not mid.isdigit() or int(mid) < MIN_MIDWAY_MATCH_ID or mid in seen_mids:
+            continue
+        hid = int(m.get("hero_id") or 0)
+        dur = int(m.get("duration") or 0)
+        if hid not in HERO_ID_TO_SLUG or dur < 600:
+            continue
+        seen_mids.add(mid)
+        won = bool(m.get("radiant_win"))
+        start_time = int(m.get("start_time") or 0)
+        if mid in existing_verified and mid in existing_with_build:
+            continue
+        if won or mid not in existing_verified:
+            parsed_cands.append((1 if won else 0, 0 if mid in existing_verified else 1, start_time, mid))
 
     for m in od_rows:
         if not isinstance(m, dict):
@@ -159,9 +187,9 @@ def main():
                 need_gc.append(mid)
 
         if need_gc and has_gc:
-            # Cap to top 3 newest unparsed wins per single-player sync to protect daily Steam GC quota
-            gc_targets = need_gc[:3]
-            gc_map = resolve_gc_replay_urls(gc_targets, lane="instant", max_per_account=3)
+            # With 8 dedicated instant Steam GC accounts (gc1–gc8), safely unpack up to 6 unparsed wins per sync!
+            gc_targets = need_gc[:6]
+            gc_map = resolve_gc_replay_urls(gc_targets, lane="instant", max_per_account=6)
             for mid, od_m in fetched:
                 info = gc_map.get(mid)
                 if info and info.get("replay_url"):

@@ -400,6 +400,103 @@ def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: 
         return {}
 
 
+def resolve_gc_player_history(account_ids: list, lane: str = "instant", limit: int = 30, max_per_account: int = 20) -> dict:
+    """
+    Query Valve Dota 2 GC directly (CMsgDOTAGetPlayerMatchHistory, msg 7408, include_event_games=true)
+    to fetch players' newest Midway (game_mode=19) matches WITHOUT OpenDota rate limits or indexing lag!
+    Returns {str(account_id): [match_dict, ...]}.
+    """
+    clean_aids = []
+    seen = set()
+    for a in account_ids or []:
+        s = "".join(c for c in str(a) if c.isdigit())
+        if len(s) >= 4 and s not in seen:
+            seen.add(s)
+            clean_aids.append(s)
+    if not clean_aids or not os.environ.get("STEAM_GC_TOKENS", "").strip():
+        return {}
+
+    resolver_js = Path(__file__).resolve().parent / "gc_salt" / "gc_salt_resolver.mjs"
+    if not resolver_js.exists():
+        return {}
+
+    cmd = [
+        "node",
+        str(resolver_js),
+        "--lane",
+        lane,
+        "--history-limit",
+        str(max(5, min(60, int(limit or 30)))),
+        "--max-per-account",
+        str(max(1, min(60, int(max_per_account or 20)))),
+        "--history-accounts",
+        ",".join(clean_aids),
+    ]
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        if p.stderr:
+            for line in p.stderr.strip().splitlines():
+                print(f"  {line}", flush=True)
+        out = (p.stdout or "").strip()
+        if not out:
+            return {}
+        data = json.loads(out.splitlines()[-1])
+        accts = data.get("accounts") if isinstance(data, dict) else {}
+        out_map = {}
+        total_m = 0
+        for aid_s, info in (accts or {}).items():
+            if isinstance(info, dict) and info.get("ok") and isinstance(info.get("matches"), list):
+                out_map[str(aid_s)] = info["matches"]
+                total_m += len(info["matches"])
+        print(
+            f"[GC History] Resolved {len(out_map)}/{len(clean_aids)} players directly from Valve GC ({total_m} Midway matches, lane={lane})",
+            flush=True,
+        )
+        return out_map
+    except Exception as e:
+        print(f"[GC History] Resolver error: {e}", flush=True)
+        return {}
+
+
+def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: list, lookback_hours: int = 12, min_dur: int = 2340, limit: int = 36) -> int:
+    """
+    Global All-Anonymous High-Diff Midway Sweep (1 single Explorer SQL call, ZERO Steam Web API Key needed!).
+    Catches 39min+ Midway wins across ALL clusters (including 4-player ALL-HIDDEN-PROFILE squads!),
+    feeding them straight to our 60-account Valve GC pool + dem_diff Steam ID unmasker!
+    """
+    if not od.can_call():
+        return 0
+    since_ts = int(time.time()) - lookback_hours * 3600
+    sql = (
+        f"SELECT match_id, start_time, duration, cluster FROM public_matches "
+        f"WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4 "
+        f"AND radiant_win = true AND start_time >= {since_ts} AND duration >= {min_dur} "
+        f"ORDER BY duration DESC, match_id DESC LIMIT {limit}"
+    )
+    data, st = od.get_json("/explorer?sql=" + urllib.parse.quote(sql), timeout=25)
+    if st != "OK" or not isinstance(data, dict):
+        print(f"  [Global Sweep] Explorer skipped (st={st})", flush=True)
+        return 0
+    rows = data.get("rows") or []
+    added = 0
+    for r in rows:
+        mid = str(r.get("match_id") or "")
+        if not mid.isdigit() or mid in existing_ids:
+            continue
+        dur = int(r.get("duration") or 0)
+        st_t = int(r.get("start_time") or 0)
+        # Prioritize longer clears (44min+ likely Diff 25–45+, 39–44min likely Diff 15–30)
+        pseudo_seed = 26 if dur >= 2640 else 22
+        unparsed_high_queue.append((pseudo_seed, 1, st_t, dur, mid))
+        added += 1
+    print(
+        f"[Global All-Anonymous Sweep] Scanned {len(rows)} global {min_dur//60}m+ wins (last {lookback_hours}h) -> "
+        f"queued {added} new matches for Valve GC + .dem unmasking!",
+        flush=True,
+    )
+    return added
+
+
 def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str, full_build: bool = True):
     """
     Extract exact official Valve difficulty (1..50+) AND full 4-player endgame Relics + Item-by-Item
@@ -1684,6 +1781,8 @@ def main():
             f"{len(unparsed_high_queue)} unparsed candidates to queue (calls={sc}, rem_day={od.rem_day})",
             flush=True,
         )
+        # Route 2: Global All-Anonymous High-Diff Sweep (catches even 4-player all-hidden-profile 39min+ clears!)
+        discover_global_high_diff_sweep(od, existing_ids, unparsed_high_queue, lookback_hours=12, min_dur=2340, limit=24)
         if crawled_updates_pending:
             try:
                 worker.ingest_batch([], [], [], crawled_updates_pending)
@@ -1736,6 +1835,8 @@ def main():
             flush=True,
         )
         # Immediately persist crawled seed timestamps so concurrent runners pick fresh seeds
+        # Also run Global All-Anonymous Sweep (38min+ wins, last 24h) so hourly 60-salt GC catches hidden high-diff teams!
+        discover_global_high_diff_sweep(od, existing_ids, unparsed_high_queue, lookback_hours=24, min_dur=2280, limit=40)
         if crawled_updates_pending:
             try:
                 worker.ingest_batch([], [], [], crawled_updates_pending)
