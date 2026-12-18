@@ -1266,6 +1266,7 @@
       body.is-overlay-mode::after {
         display: none !important;
       }
+      body.is-overlay-mode .carnival-canopy,
       body.is-overlay-mode .site-header,
       body.is-overlay-mode .site-footer,
       body.is-overlay-mode .mobile-drawer,
@@ -5982,8 +5983,8 @@
     const buildUrl = (m) => {
       const q = [];
       if (m === 'safe') q.push('mode=safe');
-      if (lang && lang !== 'zh') q.push(`lang=${encodeURIComponent(lang)}`);
-      return `https://dota2midway.site/#/overlay/${plState.accountId}${q.length ? `?${q.join('&')}` : ''}`;
+      q.push(`lang=${encodeURIComponent(lang || 'zh')}`);
+      return `https://dota2midway.site/#/overlay/${plState.accountId}?${q.join('&')}`;
     };
 
     const renderBody = () => {
