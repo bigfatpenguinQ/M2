@@ -10,7 +10,7 @@
   'use strict';
 
   const SUPPORTED = ['zh', 'en', 'ru', 'es', 'th'];
-  const PACK_VER = '378';
+  const PACK_VER = '379';
   const LANG_META = {
     zh: { code: 'zh', htmlLang: 'zh-CN', short: '中文', label: '🇨🇳 简体中文' },
     en: { code: 'en', htmlLang: 'en', short: 'EN', label: '🇬🇧 English' },
@@ -378,6 +378,7 @@
     s = s.replace(/榜单仅展示通关胜局；另有\s*([\d,]+)\s*局录像实证败局纳入大数据页真实胜率统计/g, lbLossTip);
     s = s.replace(/覆盖\s*Liquipedia\s*职业选手\s*\+\s*OB\s*\/\s*斗鱼\s*\/\s*虎牙\s*\/\s*Twitch\s*等\s*([\d,]+)\s*位知名\s*Dota\s*2\s*选手与顶流主播（[^）]+），每\s*\d+\s*分钟雷达\s*\+\s*每\s*\d+\s*小时专场持续自动抓包官方\s*\.dem\s*核验。/g, proSubDesc);
     s = s.replace(/🔒\s*Valve\s*官方接口确认该账号已关闭\s*Dota\s*2「公开比赛数据」，无法自动拉取最新个人对局；以下展示本站\s*D1\s*通过\s*\.dem\s*穿透收录的\s*(\d+)\s*局实证战绩。如需同步最新局，请开启公开战绩或去「榜单页」粘贴\s*10\s*位录像编号！/g, plPrivateHasD1);
+    s = s.replace(/该账号可能未在\s*Dota\s*2\s*游戏内勾选「设置\s*→\s*社交\s*→\s*公开比赛数据」，因此公开接口无法拉取最新场次；以下展示本站\s*D1\s*已通过\s*\.dem\s*穿透收录的\s*(\d+)\s*局实证战绩。如需同步最新对局，请开启公开战绩或去「榜单页」粘贴\s*10\s*位录像编号！/g, plPrivateHasD1);
     s = s.replace(/🔒\s*Valve\s*官方接口确认该账号已关闭\s*Dota\s*2「公开比赛数据」，因此系统无法自动拉取其个人对局列表。请在游戏内开启「设置\s*→\s*社交\s*→\s*公开比赛数据」，或直接前往「榜单页」粘贴\s*10\s*位录像编号\s*20\s*秒穿透上榜！/g, plPrivateNoD1);
     s = s.replace(/📈\s*木偶王随难度变化（难\s*1\s*→\s*难\s*(\d+)）&\s*进场「越打越难」软狂暴机制/g, bossEscTitle);
     s = s.replace(/每释放\s*1\s*次长鞭，小\s*\/\s*中\s*\/\s*大裂地半径永久\s*\+2\s*\/\s*\+3\s*\/\s*\+4（最高可叠至\s*4\.0\s*倍上限）。拖到后期一鞭覆盖大半个场地，叠加难\s*(\d+)\s*引导仅\s*([\d.]+)s，容错急剧下降。/g, bossWhipEsc);

@@ -1896,6 +1896,10 @@
         btn.addEventListener('click', () => {
           activeIdx = Number(btn.getAttribute('data-rr-tab')) || 0;
           renderModal();
+    const mmEl = document.getElementById('match-modal');
+    if (mmEl && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+      window.DC_I18N.translateDom(mmEl);
+    }
         });
       });
 
@@ -1968,6 +1972,10 @@
               currentRun = anRes.run;
               cacheRun(currentRun);
               renderModal();
+    const mmEl = document.getElementById('match-modal');
+    if (mmEl && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+      window.DC_I18N.translateDom(mmEl);
+    }
               DC.toast(`对局 #${mid} 官方 .dem 实况已刷新！`, 'success');
               return;
             }
@@ -1986,6 +1994,10 @@
                   const modalEl = document.getElementById('match-modal');
                   if (modalEl && (modalEl.classList.contains('open') || modalEl.classList.contains('is-open'))) {
                     renderModal();
+    const mmEl = document.getElementById('match-modal');
+    if (mmEl && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+      window.DC_I18N.translateDom(mmEl);
+    }
                   }
                   DC.toast(st.note || `对局 #${mid} 官方 .dem 实况解包完成！`, 'success', 4200);
                   if (DC.state.route === 'leaderboard') fetchLeaderboardRuns();
@@ -2013,6 +2025,10 @@
     }
 
     renderModal();
+    const mmEl = document.getElementById('match-modal');
+    if (mmEl && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+      window.DC_I18N.translateDom(mmEl);
+    }
     // Resolve uncached teammate Steam countries for the modal seamlessly
     const missingCountryIds = (Array.isArray(currentRun.squad) ? currentRun.squad : [])
       .map((m) => Number(m && (m.account_id || m.accountId) || 0))
@@ -2028,6 +2044,10 @@
           const modalEl = document.getElementById('match-modal');
           if (changed && modalEl && (modalEl.classList.contains('open') || modalEl.classList.contains('is-open'))) {
             renderModal();
+    const mmEl = document.getElementById('match-modal');
+    if (mmEl && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+      window.DC_I18N.translateDom(mmEl);
+    }
           }
         }
       }).catch(() => {});
@@ -2038,6 +2058,10 @@
         const modalEl = document.getElementById('match-modal');
         if (modalEl && (modalEl.classList.contains('open') || modalEl.classList.contains('is-open'))) {
           renderModal();
+    const mmEl = document.getElementById('match-modal');
+    if (mmEl && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+      window.DC_I18N.translateDom(mmEl);
+    }
         }
       });
     }
@@ -2848,6 +2872,9 @@
     `;
 
     bindLeaderboardEvents();
+    if (lbContainer && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+      window.DC_I18N.translateDom(lbContainer);
+    }
   }
 
   function bindLeaderboardEvents() {
@@ -4051,6 +4078,9 @@
     `;
 
     bindPlayerEvents();
+    if (plContainer && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+      window.DC_I18N.translateDom(plContainer);
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -5381,6 +5411,9 @@
     `;
 
     bindProEvents();
+    if (proContainer && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+      window.DC_I18N.translateDom(proContainer);
+    }
   }
 
   function bindProEvents() {

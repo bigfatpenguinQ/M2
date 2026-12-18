@@ -644,9 +644,14 @@ class ValveSteamAPI:
         """
         if not self.enabled:
             return []
-        # 1. Get the very latest global match_seq_num directly from Valve
-        d0 = self._get("/IDOTA2Match_570/GetMatchHistory/v1/", {"matches_requested": 1})
-        m0 = (((d0 or {}).get("result") or {}).get("matches") or [])
+        # 1. Get the very latest global match_seq_num directly from Valve (with retry)
+        m0 = []
+        for _try in range(2):
+            d0 = self._get("/IDOTA2Match_570/GetMatchHistory/v1/", {"matches_requested": 1})
+            m0 = (((d0 or {}).get("result") or {}).get("matches") or [])
+            if m0 and m0[0].get("match_seq_num"):
+                break
+            time.sleep(0.8)
         if not m0 or not m0[0].get("match_seq_num"):
             return []
         latest_seq = int(m0[0]["match_seq_num"])
@@ -654,6 +659,7 @@ class ValveSteamAPI:
         cur_seq = max(1, latest_seq - pages * 100)
         found = []
         seen = set()
+        consecutive_empty = 0
         for _ in range(pages):
             d = self._get(
                 "/IDOTA2Match_570/GetMatchHistoryBySequenceNum/v1/",
@@ -661,7 +667,13 @@ class ValveSteamAPI:
             )
             ms = ((d or {}).get("result") or {}).get("matches") or []
             if not ms:
-                break
+                consecutive_empty += 1
+                if consecutive_empty >= 2:
+                    break
+                cur_seq += 100
+                time.sleep(0.4)
+                continue
+            consecutive_empty = 0
             for m in ms:
                 mid = str(m.get("match_id") or "")
                 if not mid or mid in seen or mid in existing_ids:
@@ -2442,7 +2454,10 @@ def main():
                 )
             if new_skip_ids:
                 try:
-                    merged_skips = sorted(gc_skip_ids | new_skip_ids, key=lambda x: int(x), reverse=True)[:25000]
+                    # Re-read latest remote skip list before writing to avoid concurrent overwrite between Pro/Snowball runs
+                    latest_snap = worker.get_snapshot("gc_skip_ids")
+                    remote_ids = {str(x) for x in (latest_snap.get("ids") or []) if str(x).isdigit()} if isinstance(latest_snap, dict) else set()
+                    merged_skips = sorted(remote_ids | gc_skip_ids | new_skip_ids, key=lambda x: int(x), reverse=True)[:25000]
                     worker.put_snapshot("gc_skip_ids", {"ids": merged_skips, "updated_at": int(time.time())}, len(merged_skips))
                     print(f"[GC Skip Cache] Saved +{len(new_skip_ids)} non-Midway/short/expired IDs (total cached={len(merged_skips):,}) — never re-queried again!", flush=True)
                 except Exception as e:
@@ -2669,6 +2684,7 @@ def main():
                     f.result()
                 except Exception as e:
                     print(f"  [Worker err] {e}", flush=True)
+                flush_buffers(force=False)
     finally:
         flush_buffers(force=True)
 
