@@ -526,6 +526,7 @@
     'leaderboard',
     'pro',
     'player',
+    'overlay',
     'comp',
     'lfg',
     'boss',
@@ -1400,6 +1401,10 @@
         if (arg) params.id = arg;
         return { route: 'player', params };
       }
+      if (head === 'overlay') {
+        if (arg && !params.id) params.id = arg;
+        return { route: 'overlay', params };
+      }
       if (head === 'builder') {
         if (arg) params.slug = arg;
         return { route: 'builder', params };
@@ -1448,6 +1453,10 @@
       const parsed = DC.parseHash(rawHash);
       DC.state.route = parsed.route;
       DC.state.params = parsed.params;
+
+      const isOverlay = parsed.route === 'overlay';
+      document.documentElement.classList.toggle('is-overlay-mode', isOverlay);
+      document.body.classList.toggle('is-overlay-mode', isOverlay);
 
       // Toggle visible view section
       document.querySelectorAll('.app-view').forEach((sec) => {

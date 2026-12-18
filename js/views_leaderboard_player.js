@@ -1251,6 +1251,131 @@
         #view-pro .pro-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         #view-pro .pro-podium-grid { grid-template-columns: 1fr; }
       }
+
+      /* Transparent OBS / Livestream Corner Overlay Mode (#/overlay/:id) */
+      html.is-overlay-mode,
+      body.is-overlay-mode {
+        background: transparent !important;
+        background-image: none !important;
+        overflow: hidden !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: 0 !important;
+      }
+      body.is-overlay-mode::before,
+      body.is-overlay-mode::after {
+        display: none !important;
+      }
+      body.is-overlay-mode .site-header,
+      body.is-overlay-mode .site-footer,
+      body.is-overlay-mode .mobile-drawer,
+      body.is-overlay-mode #dc-toast-stack,
+      body.is-overlay-mode .bg-ornament,
+      body.is-overlay-mode .floating-community {
+        display: none !important;
+      }
+      body.is-overlay-mode main.app-main,
+      body.is-overlay-mode main {
+        margin: 0 !important;
+        padding: 8px !important;
+        max-width: none !important;
+        background: transparent !important;
+      }
+      #view-overlay {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+      }
+      .ov-card {
+        width: 100%;
+        max-width: 540px;
+        border-radius: 18px;
+        background: linear-gradient(145deg, rgba(24, 13, 38, 0.95), rgba(10, 6, 20, 0.97));
+        border: 2.5px solid #f59e0b;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        padding: 13px 17px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-family: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .ov-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .ov-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+      .ov-ava {
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+        object-fit: cover;
+        border: 2px solid #fbbf24;
+        flex-shrink: 0;
+        background: #140b24;
+      }
+      .ov-name {
+        font-size: 26px;
+        font-weight: 900;
+        color: #ffffff;
+        line-height: 1.08;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 245px;
+      }
+      .ov-sub {
+        margin-top: 4px;
+        font-size: 16px;
+        font-weight: 800;
+        color: #cbd5e1;
+        white-space: nowrap;
+      }
+      .ov-sub .ov-wr {
+        color: #34d399;
+        font-weight: 900;
+      }
+      .ov-diff {
+        flex-shrink: 0;
+        padding: 8px 18px;
+        border-radius: 13px;
+        background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+        color: #1a0e02;
+        font-size: 29px;
+        font-weight: 900;
+        line-height: 1;
+        box-shadow: 0 5px 16px rgba(245, 158, 11, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+        white-space: nowrap;
+      }
+      .ov-bot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 13px;
+        border-radius: 10px;
+        background: linear-gradient(90deg, rgba(251, 191, 36, 0.18), rgba(124, 58, 237, 0.24));
+        border: 1.5px solid rgba(251, 191, 36, 0.5);
+      }
+      .ov-cta-lbl {
+        font-size: 17px;
+        font-weight: 900;
+        color: #fef08a;
+        white-space: nowrap;
+      }
+      .ov-cta-val {
+        font-size: 23px;
+        font-weight: 900;
+        color: #38bdf8;
+        letter-spacing: 0.4px;
+        white-space: nowrap;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -3874,6 +3999,7 @@
           </div>
           <div class="flex-wrap" style="gap:8px">
             <button type="button" class="btn-gold btn-sm" id="pl-share-card-btn">📸 生成战绩名片图</button>
+            <button type="button" class="btn-ghost btn-sm" id="pl-overlay-btn" style="border-color:rgba(56,189,248,0.48);color:#7dd3fc">📺 直播间挂件</button>
             <button type="button" class="btn-ghost btn-sm" id="pl-instant-sync-btn"${plState.syncStatus === 'running' ? ' disabled' : ''}>
               ${plState.syncStatus === 'running' ? '⏳ 云端解包中…' : '⚡ 实时同步最新录像'}
             </button>
@@ -4735,6 +4861,10 @@
     if (shareBtn && plState.accountId) {
       shareBtn.addEventListener('click', () => openPlayerShareCardModal());
     }
+    const overlayBtn = plContainer.querySelector('#pl-overlay-btn');
+    if (overlayBtn && plState.accountId) {
+      overlayBtn.addEventListener('click', () => openStreamOverlayModal());
+    }
     const copyLinkBtn = plContainer.querySelector('#pl-copy-link-btn');
     if (copyLinkBtn && plState.accountId) {
       copyLinkBtn.addEventListener('click', () => {
@@ -5594,6 +5724,395 @@
   });
 
   // --------------------------------------------------------------------------
+  // Streamer OBS Transparent Corner Overlay (#/overlay/:id) + Modal Generator
+  // --------------------------------------------------------------------------
+  function getOverlayI18n(lang) {
+    const l = ['zh', 'en', 'ru', 'es', 'th'].includes(lang) ? lang : 'zh';
+    const map = {
+      zh: {
+        subFmt: (wr, cnt) => (wr > 0 ? `迷乱实证 · <span class="ov-wr">${wr.toFixed(1)}% 胜率</span>` : `迷乱实证 · ${cnt} 场收录`),
+        subPlain: (wr, cnt) => (wr > 0 ? `迷乱实证 · ${wr.toFixed(1)}% 胜率` : `迷乱实证 · ${cnt} 场收录`),
+        diffFmt: (d) => (d > 0 ? `🏆 难 ${d} ✓` : '🎮 迷乱冲层'),
+        ctaDomainLbl: '📊 迷乱查战绩 / 全球榜',
+        ctaDomainVal: 'dota2midway.site',
+        ctaSafeLbl: '📊 查战绩 / 全球榜 搜',
+        ctaSafeVal: 'dota2midway',
+        modalTitle: '📺 直播间透明角标 & OBS 实时挂件',
+        modalSub: '专为抖音直播伴侣 / OBS / 斗鱼 / 虎牙 / Twitch 设计：无二维码、大字高对比，缩小到手机直播间角落也能一眼看清，冲破新难度自动更新！',
+        modeDomain: '🌐 标准域名版 (dota2midway.site)',
+        modeSafe: '🎵 抖音防风控版 (搜 dota2midway)',
+        obsTitle: '方式一：OBS / 抖音直播伴侣「浏览器源」（推荐 · 难度自动实时刷新）',
+        obsTip: '建议浏览器源尺寸：宽 540 × 高 150，背景自带全透明，每 3 分钟自动同步最新最高通关难度。',
+        copyUrl: '📋 复制 OBS 挂件链接',
+        dlPng: '⬇️ 下载透明底高清 PNG 角标',
+        copied: '✅ 已复制 OBS 透明挂件链接！',
+        downloaded: '✅ 已下载 760×210 透明底直播角标 PNG！',
+      },
+      en: {
+        subFmt: (wr, cnt) => (wr > 0 ? `Verified · <span class="ov-wr">${wr.toFixed(1)}% WR</span>` : `Verified · ${cnt} Runs`),
+        subPlain: (wr, cnt) => (wr > 0 ? `Verified · ${wr.toFixed(1)}% WR` : `Verified · ${cnt} Runs`),
+        diffFmt: (d) => (d > 0 ? `🏆 Diff ${d} ✓` : '🎮 Midway'),
+        ctaDomainLbl: '📊 Live Stats & Leaderboard',
+        ctaDomainVal: 'dota2midway.site',
+        ctaSafeLbl: '📊 Stats & Builds · Search',
+        ctaSafeVal: 'dota2midway',
+        modalTitle: '📺 Streamer OBS Transparent Overlay & Badge',
+        modalSub: 'Built for OBS / Twitch / YouTube / Douyin Live: bold high-contrast text, zero QR clutter, auto-updates every 3 minutes when you clear a new difficulty!',
+        modeDomain: '🌐 Domain Mode (dota2midway.site)',
+        modeSafe: '🎵 Search-Only Safe Mode (dota2midway)',
+        obsTitle: 'Option 1: OBS Browser Source (Recommended · Auto-Updates Live)',
+        obsTip: 'Recommended OBS size: 540 × 150, transparent background built-in, refreshes every 3 min.',
+        copyUrl: '📋 Copy OBS Browser Source URL',
+        dlPng: '⬇️ Download Transparent PNG Badge',
+        copied: '✅ OBS Overlay URL copied!',
+        downloaded: '✅ Downloaded 760×210 transparent PNG badge!',
+      },
+      ru: {
+        subFmt: (wr, cnt) => (wr > 0 ? `Верификация · <span class="ov-wr">${wr.toFixed(1)}% ВР</span>` : `Верификация · ${cnt} игр`),
+        subPlain: (wr, cnt) => (wr > 0 ? `Верификация · ${wr.toFixed(1)}% ВР` : `Верификация · ${cnt} игр`),
+        diffFmt: (d) => (d > 0 ? `🏆 Сл. ${d} ✓` : '🎮 Midway'),
+        ctaDomainLbl: '📊 Статистика и рейтинг',
+        ctaDomainVal: 'dota2midway.site',
+        ctaSafeLbl: '📊 Статистика · Поиск',
+        ctaSafeVal: 'dota2midway',
+        modalTitle: '📺 OBS Оверлей для стрима',
+        modalSub: 'Прозрачный виджет для OBS / Twitch / YouTube: крупный шрифт, без QR-кодов, автообновление каждые 3 минуты.',
+        modeDomain: '🌐 С доменом (dota2midway.site)',
+        modeSafe: '🎵 Безопасный (dota2midway)',
+        obsTitle: 'Вариант 1: OBS Browser Source (автообновление)',
+        obsTip: 'Размер: 540 × 150, прозрачный фон, обновление раз в 3 мин.',
+        copyUrl: '📋 Копировать ссылку OBS',
+        dlPng: '⬇️ Скачать PNG (прозрачный фон)',
+        copied: '✅ Ссылка OBS скопирована!',
+        downloaded: '✅ PNG значок скачан!',
+      },
+      es: {
+        subFmt: (wr, cnt) => (wr > 0 ? `Verificado · <span class="ov-wr">${wr.toFixed(1)}% WR</span>` : `Verificado · ${cnt} partidas`),
+        subPlain: (wr, cnt) => (wr > 0 ? `Verificado · ${wr.toFixed(1)}% WR` : `Verificado · ${cnt} partidas`),
+        diffFmt: (d) => (d > 0 ? `🏆 Dif. ${d} ✓` : '🎮 Midway'),
+        ctaDomainLbl: '📊 Stats y Ranking',
+        ctaDomainVal: 'dota2midway.site',
+        ctaSafeLbl: '📊 Stats y Builds · Buscar',
+        ctaSafeVal: 'dota2midway',
+        modalTitle: '📺 Overlay Transparente OBS para Stream',
+        modalSub: 'Diseñado para OBS / Twitch / YouTube: texto grande sin QR, se actualiza automáticamente cada 3 min.',
+        modeDomain: '🌐 Con dominio (dota2midway.site)',
+        modeSafe: '🎵 Modo seguro (dota2midway)',
+        obsTitle: 'Opción 1: OBS Browser Source (se actualiza solo)',
+        obsTip: 'Tamaño recomendado: 540 × 150, fondo transparente, actualiza cada 3 min.',
+        copyUrl: '📋 Copiar URL de OBS',
+        dlPng: '⬇️ Descargar PNG transparente',
+        copied: '✅ ¡URL de OBS copiada!',
+        downloaded: '✅ ¡PNG transparente descargado!',
+      },
+      th: {
+        subFmt: (wr, cnt) => (wr > 0 ? `ยืนยันแล้ว · <span class="ov-wr">ชนะ ${wr.toFixed(1)}%</span>` : `ยืนยันแล้ว · ${cnt} เกม`),
+        subPlain: (wr, cnt) => (wr > 0 ? `ยืนยันแล้ว · ชนะ ${wr.toFixed(1)}%` : `ยืนยันแล้ว · ${cnt} เกม`),
+        diffFmt: (d) => (d > 0 ? `🏆 ระดับ ${d} ✓` : '🎮 Midway'),
+        ctaDomainLbl: '📊 เช็คสถิติ / อันดับโลก',
+        ctaDomainVal: 'dota2midway.site',
+        ctaSafeLbl: '📊 เช็คสถิติ ค้นหา',
+        ctaSafeVal: 'dota2midway',
+        modalTitle: '📺 วิดเจ็ต OBS โปร่งใสสำหรับสตรีม',
+        modalSub: 'ออกแบบสำหรับ OBS / Twitch / YouTube / TikTok: ตัวหนังสือใหญ่ชัด อัปเดตระดับอัตโนมัติทุก 3 นาที',
+        modeDomain: '🌐 แสดงโดเมน (dota2midway.site)',
+        modeSafe: '🎵 โหมดปลอดภัย (dota2midway)',
+        obsTitle: 'วิธีที่ 1: OBS Browser Source (อัปเดตอัตโนมัติ)',
+        obsTip: 'ขนาดแนะนำ 540 × 150 พื้นหลังโปร่งใส อัปเดตทุก 3 นาที',
+        copyUrl: '📋 คัดลอกลิงก์ OBS',
+        dlPng: '⬇️ ดาวน์โหลด PNG พื้นโปร่งใส',
+        copied: '✅ คัดลอกลิงก์ OBS แล้ว!',
+        downloaded: '✅ ดาวน์โหลด PNG พื้นโปร่งใสแล้ว!',
+      },
+    };
+    return map[l];
+  }
+
+  function renderOverlayCardMarkup({ name, avatar, maxDiff, wr, totalCount, mode, lang }) {
+    const L = getOverlayI18n(lang);
+    const isSafe = mode === 'safe';
+    const ctaLbl = isSafe ? L.ctaSafeLbl : L.ctaDomainLbl;
+    const ctaVal = isSafe ? L.ctaSafeVal : L.ctaDomainVal;
+    return `
+      <div class="ov-card">
+        <div class="ov-top">
+          <div class="ov-left">
+            <img class="ov-ava" src="${DC.esc(avatar || 'art/brand/emblem_act2.webp')}" alt="${DC.esc(name)}">
+            <div style="min-width:0">
+              <div class="ov-name" data-no-i18n>${DC.esc(name)}</div>
+              <div class="ov-sub">${L.subFmt(wr, totalCount)}</div>
+            </div>
+          </div>
+          <div class="ov-diff">${DC.esc(L.diffFmt(maxDiff))}</div>
+        </div>
+        <div class="ov-bot">
+          <span class="ov-cta-lbl">${DC.esc(ctaLbl)}</span>
+          <span class="ov-cta-val" data-no-i18n>${DC.esc(ctaVal)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  async function downloadStreamOverlayPng({ accountId, name, avatar, maxDiff, wr, totalCount, mode, lang }) {
+    const L = getOverlayI18n(lang);
+    const isSafe = mode === 'safe';
+    const W = 760, H = 210;
+    const canvas = document.createElement('canvas');
+    canvas.width = W * 2;
+    canvas.height = H * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
+
+    const [avaImg, emblemImg] = await Promise.all([
+      avatar ? loadCardImage(avatar, true) : Promise.resolve(null),
+      loadCardImage('art/brand/emblem_act2.webp', false),
+    ]);
+
+    // Outer rounded badge with subtle shadow (transparent outside)
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 6;
+    drawRoundedRect(ctx, 12, 12, 736, 186, 26);
+    const bgGrad = ctx.createLinearGradient(12, 12, 748, 198);
+    bgGrad.addColorStop(0, 'rgba(24, 13, 38, 0.96)');
+    bgGrad.addColorStop(1, 'rgba(10, 6, 20, 0.98)');
+    ctx.fillStyle = bgGrad;
+    ctx.fill();
+    ctx.restore();
+
+    drawRoundedRect(ctx, 12, 12, 736, 186, 26);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#f59e0b';
+    ctx.stroke();
+
+    // Avatar
+    const pic = avaImg || emblemImg;
+    if (pic) {
+      ctx.save();
+      drawRoundedRect(ctx, 36, 30, 78, 78, 16);
+      ctx.clip();
+      ctx.drawImage(pic, 36, 30, 78, 78);
+      ctx.restore();
+    }
+    drawRoundedRect(ctx, 36, 30, 78, 78, 16);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.stroke();
+
+    // Name + Winrate
+    ctx.font = '900 36px "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.textBaseline = 'top';
+    let dispName = String(name || `ID #${accountId}`);
+    while (dispName.length > 3 && ctx.measureText(dispName).width > 315) {
+      dispName = dispName.slice(0, -2) + '…';
+    }
+    ctx.fillText(dispName, 130, 32);
+
+    ctx.font = '800 23px "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
+    ctx.fillStyle = wr > 0 ? '#34d399' : '#cbd5e1';
+    ctx.fillText(L.subPlain(wr, totalCount), 130, 78);
+
+    // Gold Diff Pill
+    const diffText = L.diffFmt(maxDiff);
+    ctx.font = '900 40px "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
+    const dw = Math.max(210, Math.ceil(ctx.measureText(diffText).width + 48));
+    const dx = 724 - dw;
+    drawRoundedRect(ctx, dx, 32, dw, 74, 18);
+    const pillGrad = ctx.createLinearGradient(dx, 32, dx + dw, 106);
+    pillGrad.addColorStop(0, '#fde047');
+    pillGrad.addColorStop(0.55, '#f59e0b');
+    pillGrad.addColorStop(1, '#d97706');
+    ctx.fillStyle = pillGrad;
+    ctx.fill();
+    ctx.fillStyle = '#1a0e02';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(diffText, dx + dw / 2, 70);
+
+    // Bottom CTA strip
+    ctx.textAlign = 'left';
+    drawRoundedRect(ctx, 36, 124, 688, 56, 14);
+    const botGrad = ctx.createLinearGradient(36, 124, 724, 124);
+    botGrad.addColorStop(0, 'rgba(251, 191, 36, 0.20)');
+    botGrad.addColorStop(1, 'rgba(124, 58, 237, 0.26)');
+    ctx.fillStyle = botGrad;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.52)';
+    ctx.stroke();
+
+    ctx.font = '900 24px "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText(isSafe ? L.ctaSafeLbl : L.ctaDomainLbl, 54, 152);
+
+    ctx.font = '900 32px "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
+    ctx.fillStyle = '#38bdf8';
+    ctx.textAlign = 'right';
+    ctx.fillText(isSafe ? L.ctaSafeVal : L.ctaDomainVal, 706, 152);
+
+    const a = document.createElement('a');
+    a.download = `midway_overlay_${accountId}_${isSafe ? 'douyin_safe' : 'domain'}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    DC.toast(L.downloaded, 'success');
+  }
+
+  function openStreamOverlayModal() {
+    if (!plState.accountId) return;
+    const st = computePlayerStats();
+    const prof = (plState.profile && plState.profile.profile) || null;
+    const pName = prof ? (DC.cleanName(prof.personaname) || `玩家 #${plState.accountId}`) : `玩家 #${plState.accountId}`;
+    const avatar = (prof && prof.avatarfull) || 'art/brand/emblem_act2.webp';
+    const maxDiff = Math.max(Number(st.maxVerifiedDiff || 0), Number(st.maxAnyVerifiedDiff || 0));
+    const wr = Number(st.wr || 0);
+    const totalCount = Number(st.total || st.d1Count || 0);
+    const lang = (DC.state && DC.state.lang) || 'zh';
+    const L = getOverlayI18n(lang);
+
+    const modal = document.getElementById('match-modal');
+    const titleEl = document.getElementById('match-modal-title');
+    const bodyEl = document.getElementById('match-modal-body');
+    if (!modal || !bodyEl) return;
+
+    let mode = lang === 'zh' ? 'safe' : 'domain';
+    if (titleEl) titleEl.textContent = L.modalTitle;
+
+    const buildUrl = (m) => {
+      const q = [];
+      if (m === 'safe') q.push('mode=safe');
+      if (lang && lang !== 'zh') q.push(`lang=${encodeURIComponent(lang)}`);
+      return `https://dota2midway.site/#/overlay/${plState.accountId}${q.length ? `?${q.join('&')}` : ''}`;
+    };
+
+    const renderBody = () => {
+      const obsUrl = buildUrl(mode);
+      bodyEl.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <p class="text-dim" style="font-size:13px;line-height:1.55">${DC.esc(L.modalSub)}</p>
+          <div class="flex-wrap" style="gap:8px">
+            <button type="button" class="${mode === 'domain' ? 'btn-gold' : 'btn-ghost'} btn-sm" id="ov-mode-domain">${DC.esc(L.modeDomain)}</button>
+            <button type="button" class="${mode === 'safe' ? 'btn-gold' : 'btn-ghost'} btn-sm" id="ov-mode-safe">${DC.esc(L.modeSafe)}</button>
+          </div>
+          <div style="padding:18px;border-radius:14px;background:repeating-conic-gradient(rgba(255,255,255,0.04) 0% 25%, rgba(0,0,0,0.22) 0% 50%) 50% / 18px 18px;border:1px dashed rgba(251,191,36,0.35);display:flex;justify-content:center">
+            ${renderOverlayCardMarkup({ name: pName, avatar, maxDiff, wr, totalCount, mode, lang })}
+          </div>
+          <div style="padding:14px 16px;border-radius:12px;background:rgba(15,10,28,0.85);border:1px solid var(--border);display:flex;flex-direction:column;gap:10px">
+            <div style="font-size:13px;font-weight:800;color:var(--gold-bright)">${DC.esc(L.obsTitle)}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <code style="flex:1;min-width:220px;padding:8px 11px;border-radius:8px;background:rgba(0,0,0,0.45);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;font-size:12.5px;word-break:break-all" data-no-i18n>${DC.esc(obsUrl)}</code>
+              <button type="button" class="btn-gold btn-sm" id="ov-copy-url-btn">${DC.esc(L.copyUrl)}</button>
+            </div>
+            <div class="text-dim" style="font-size:12px">${DC.esc(L.obsTip)}</div>
+          </div>
+          <div class="flex-wrap" style="justify-content:flex-end;gap:10px">
+            <button type="button" class="btn-ghost btn-sm" id="ov-dl-png-btn" style="border-color:rgba(52,211,153,0.5);color:#6ee7b7">${DC.esc(L.dlPng)}</button>
+          </div>
+        </div>
+      `;
+      bodyEl.querySelector('#ov-mode-domain')?.addEventListener('click', () => { mode = 'domain'; renderBody(); });
+      bodyEl.querySelector('#ov-mode-safe')?.addEventListener('click', () => { mode = 'safe'; renderBody(); });
+      bodyEl.querySelector('#ov-copy-url-btn')?.addEventListener('click', () => {
+        DC.copyText(obsUrl).then((ok) => DC.toast(ok ? L.copied : obsUrl, ok ? 'success' : 'info'));
+      });
+      bodyEl.querySelector('#ov-dl-png-btn')?.addEventListener('click', () => {
+        downloadStreamOverlayPng({ accountId: plState.accountId, name: pName, avatar, maxDiff, wr, totalCount, mode, lang });
+      });
+    };
+
+    renderBody();
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  let overlayTimer = null;
+  function renderOverlayView(container, params) {
+    injectStyles();
+    if (overlayTimer) {
+      clearInterval(overlayTimer);
+      overlayTimer = null;
+    }
+    const rawId = (params && (params.id || params.arg)) || '';
+    const aid = parseSteamAccountId(rawId);
+    const mode = params && params.mode === 'safe' ? 'safe' : 'domain';
+    const lang = (params && params.lang) || (DC.state && DC.state.lang) || 'zh';
+
+    if (!aid) {
+      container.innerHTML = renderOverlayCardMarkup({
+        name: 'dota2midway.site',
+        avatar: 'art/brand/emblem_act2.webp',
+        maxDiff: 46,
+        wr: 0,
+        totalCount: 26650,
+        mode,
+        lang,
+      });
+      return;
+    }
+
+    const fetchAndDraw = async (bustCache = false) => {
+      if (DC.state.route !== 'overlay') {
+        if (overlayTimer) { clearInterval(overlayTimer); overlayTimer = null; }
+        return;
+      }
+      if (bustCache) {
+        DC.invalidateApiCache(`/api/player/${aid}/sync-status`);
+        DC.invalidateApiCache(`/api/player/${aid}/runs`);
+      }
+      const [steamRes, syncRes, runsRes] = await Promise.all([
+        DC.apiGet(`/api/steam-profile/${aid}`, 8000).catch(() => null),
+        DC.apiGet(`/api/player/${aid}/sync-status`, 8000).catch(() => null),
+        DC.apiGet(`/api/player/${aid}/runs`, 10000).catch(() => null),
+      ]);
+      if (DC.state.route !== 'overlay') return;
+
+      const runs = (runsRes && Array.isArray(runsRes.runs)) ? runsRes.runs : [];
+      const tracked = (runsRes && runsRes.tracked_stats) || null;
+      const winRuns = runs.filter((r) => r && (r.radiantWin === true || r.radiantWin === 1 || r.radiant_win === 1));
+      const maxWinFromRuns = winRuns.reduce((m, r) => Math.max(m, Number(r.difficulty || 0)), 0);
+      const maxDiff = Math.max(Number((syncRes && syncRes.d1_max_diff) || 0), maxWinFromRuns);
+
+      let wr = 0;
+      let totalCount = Number((syncRes && syncRes.d1_verified_count) || runs.length || 0);
+      if (tracked && Number(tracked.total_games || 0) > 0) {
+        wr = (Number(tracked.wins || 0) / Number(tracked.total_games)) * 100;
+        totalCount = Math.max(totalCount, Number(tracked.total_games));
+      } else if (runs.length > 0) {
+        wr = (winRuns.length / runs.length) * 100;
+      }
+
+      const proEntry = DC.getPro && DC.getPro(aid);
+      const name = (steamRes && steamRes.personaname && DC.cleanName(steamRes.personaname))
+        || (proEntry && proEntry.name)
+        || `ID #${aid}`;
+      const avatar = (steamRes && steamRes.avatarfull) || 'art/brand/emblem_act2.webp';
+
+      container.innerHTML = renderOverlayCardMarkup({
+        name,
+        avatar,
+        maxDiff,
+        wr,
+        totalCount,
+        mode,
+        lang,
+      });
+    };
+
+    container.innerHTML = renderOverlayCardMarkup({
+      name: `ID #${aid}`,
+      avatar: 'art/brand/emblem_act2.webp',
+      maxDiff: 0,
+      wr: 0,
+      totalCount: 0,
+      mode,
+      lang,
+    });
+    fetchAndDraw(false);
+    overlayTimer = setInterval(() => fetchAndDraw(true), 180000);
+  }
+
+  // --------------------------------------------------------------------------
   // Register Views & Expose Shared Helpers on window.DC
   // --------------------------------------------------------------------------
   if (window.DC) {
@@ -5602,8 +6121,10 @@
     DC.openRunReportById = openRunReportById;
     DC.openReplayBuildModal = openReplayBuildModal;
     DC.openPlayerShareCardModal = openPlayerShareCardModal;
+    DC.openStreamOverlayModal = openStreamOverlayModal;
     DC.registerView('leaderboard', renderLeaderboardView);
     DC.registerView('pro', renderProLeaderboardView);
     DC.registerView('player', renderPlayerView);
+    DC.registerView('overlay', renderOverlayView);
   }
 })();
