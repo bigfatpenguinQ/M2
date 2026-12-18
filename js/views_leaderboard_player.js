@@ -1789,7 +1789,7 @@
             <div class="rr-headline-box">
               <div class="flex-between" style="flex-wrap:wrap;gap:8px">
                 <div style="min-width:0">
-                  <div style="font-size:16px;font-weight:800;color:var(--text);line-height:1.25;word-break:break-word">${DC.esc(pname)}</div>
+                  <div style="font-size:16px;font-weight:800;color:var(--text);line-height:1.25;word-break:break-word" data-no-i18n>${DC.esc(pname)}</div>
                   ${p.role && p.role !== p.name ? `<div style="font-size:12px;color:var(--gold)">${DC.esc(DC.cleanName(p.role))}</div>` : ''}
                   <div class="rr-headline-hero-badges" style="margin-top:4px">
                     <span style="font-size:12px;font-weight:700;color:var(--gold-bright)">${h ? DC.nameHtml(h) : DC.esc(p.slug || '')}</span>
@@ -2345,8 +2345,8 @@
         flag: 'art/ui/flag_gold.png',
         kicker: '最高难度（实证）· LIVE D1',
         val: `难 ${topDiffNum} ✓`,
-        sub: liveTop
-          ? `${DC.cleanName(liveTop.author)} · #${liveTop.match_id} · ${liveTop.clearTimeStr}${liveTopParsed && liveTopParsed.match_id !== liveTop.match_id ? ` · 难${liveTopParsed.difficulty}已深解析` : ''}`
+        subHtml: liveTop
+          ? `<span data-no-i18n>${DC.esc(DC.cleanName(liveTop.author))}</span> · #${DC.esc(liveTop.match_id)} · ${DC.esc(liveTop.clearTimeStr)}${liveTopParsed && liveTopParsed.match_id !== liveTop.match_id ? ` · 难${liveTopParsed.difficulty}已深解析` : ''}`
           : '录像精校实证最高通关',
         heroes: liveTop ? liveTop.squad : [],
         cls: 'is-gold',
@@ -2357,7 +2357,7 @@
         flag: 'art/ui/flag_gold.png',
         kicker: '难 25 世界纪录基准',
         val: '难 25',
-        sub: `${topBench.author} · ${topBench.clearTimeStr} · 木偶王 ${topBench.bossTimeStr}`,
+        subHtml: `<span data-no-i18n>${DC.esc(topBench.author)}</span> · ${DC.esc(topBench.clearTimeStr)} · 木偶王 ${DC.esc(topBench.bossTimeStr)}`,
         heroes: topBench.squad,
         cls: 'is-gold',
         openId: topBench.id,
@@ -2377,7 +2377,7 @@
         flag: 'art/ui/flag_red.png',
         kicker: `隐藏关阿哈利姆 (${DC.fmtNum(aghTotal)} 局)`,
         val: agh ? (Number(agh.difficulty) > 0 ? `难 ${agh.difficulty}${agh.diffVerified ? ' ✓' : ''} · ${agh.clearTimeStr}` : agh.clearTimeStr) : '最高难 8',
-        sub: agh ? `${DC.cleanName(agh.author)} · 真Boss伤 ${DC.fmtCompact(agh.totalBossDmg)}` : '难6+ 阿哈利姆隐藏终局',
+        subHtml: agh ? `<span data-no-i18n>${DC.esc(DC.cleanName(agh.author))}</span> · 真Boss伤 ${DC.esc(DC.fmtCompact(agh.totalBossDmg))}` : '难6+ 阿哈利姆隐藏终局',
         heroes: agh ? agh.squad : [],
         cls: 'is-crimson',
         openId: agh ? agh.match_id : '',
@@ -2387,8 +2387,8 @@
         flag: 'art/ui/flag_bronze.png',
         kicker: '最高真 Boss 伤 · 本体统计',
         val: maxBoss && maxBoss.totalBossDmg > 0 ? DC.fmtCompact(maxBoss.totalBossDmg) : (metaCounts.max_boss_damage ? DC.fmtCompact(metaCounts.max_boss_damage) : '98.1万'),
-        sub: maxBoss
-          ? `${Number(maxBoss.difficulty) > 0 ? `难 ${maxBoss.difficulty}${maxBoss.diffVerified ? ' ✓' : ''} · ` : ''}${DC.cleanName(maxBoss.author)} · #${maxBoss.match_id}`
+        subHtml: maxBoss
+          ? `${Number(maxBoss.difficulty) > 0 ? `难 ${maxBoss.difficulty}${maxBoss.diffVerified ? ' ✓' : ''} · ` : ''}<span data-no-i18n>${DC.esc(DC.cleanName(maxBoss.author))}</span> · #${DC.esc(maxBoss.match_id)}`
           : '难 20 · #9139059019 深度实证',
         heroes: maxBoss ? maxBoss.squad : [],
         cls: '',
@@ -2399,8 +2399,8 @@
         flag: 'art/ui/flag_silver.png',
         kicker: '最高全队治疗量',
         val: maxHeal && maxHeal.totalHealing > 0 ? DC.fmtCompact(maxHeal.totalHealing) : '加载中…',
-        sub: maxHeal
-          ? `${Number(maxHeal.difficulty) > 0 ? `难 ${maxHeal.difficulty}${maxHeal.diffVerified ? ' ✓' : ''} · ` : ''}${DC.cleanName(maxHeal.author)} · ${maxHeal.clearTimeStr}`
+        subHtml: maxHeal
+          ? `${Number(maxHeal.difficulty) > 0 ? `难 ${maxHeal.difficulty}${maxHeal.diffVerified ? ' ✓' : ''} · ` : ''}<span data-no-i18n>${DC.esc(DC.cleanName(maxHeal.author))}</span> · ${DC.esc(maxHeal.clearTimeStr)}`
           : 'D1 实测最高团队治疗',
         heroes: maxHeal ? maxHeal.squad : [],
         cls: '',
@@ -2422,7 +2422,7 @@
             </div>
             <div class="lb-champ-val">${DC.esc(c.val)}</div>
             <div class="lb-champ-foot">
-              <span class="lb-champ-sub text-dim">${DC.esc(c.sub)}</span>
+              <span class="lb-champ-sub text-dim">${c.subHtml || DC.esc(c.sub)}</span>
               ${renderHeroMiniAvatars(c.heroes)}
             </div>
           </button>
@@ -2562,7 +2562,7 @@
       ? topPlayers.map((p, idx) => {
           const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
           const tag = p.team_tag ? `[${p.team_tag}] ` : '';
-          return `<a href="#/player?id=${DC.esc(p.account_id)}" class="tag-pill" style="text-decoration:none;color:#fef08a;border-color:rgba(250,204,21,0.48);background:rgba(180,83,9,0.24)">${medal} ${DC.esc(tag + p.name)} · <strong>难${p.max_win_diff} ✓</strong></a>`;
+          return `<a href="#/player?id=${DC.esc(p.account_id)}" class="tag-pill" style="text-decoration:none;color:#fef08a;border-color:rgba(250,204,21,0.48);background:rgba(180,83,9,0.24)">${medal} <span data-no-i18n>${DC.esc(tag + p.name)}</span> · <strong>难${p.max_win_diff} ✓</strong></a>`;
         }).join('')
       : `<span class="tag-pill text-emerald">已收录 ${DC.fmtNum(totalPros)} 位 Liquipedia 职业 ID · ${activePros} 位近期实玩迷乱</span>`;
 
@@ -2795,7 +2795,7 @@
                         <button type="button" class="btn-ghost btn-xs" style="padding:1px 6px;font-size:11px" data-lb-copy="${DC.esc(r.match_id)}" title="一键复制录像编号 ${DC.esc(r.match_id)}">📋 复制</button>
                         ${r.has_build ? '<span class="tag-pill" style="font-size:10.5px;padding:0 6px;color:#e9d5ff;border-color:rgba(192,132,252,0.5);background:rgba(124,58,237,0.2)">💎 含宝石</span>' : ''}
                         ${proBadgesHtml}
-                        <span class="text-dim" style="font-weight:500">· ${DC.esc(authorClean)}</span>
+                        <span class="text-dim" style="font-weight:500" data-no-i18n>· ${DC.esc(authorClean)}</span>
                       </div>
                       <div style="font-size:11px;color:var(--text-muted)">${DC.timeAgo(r.startTime)} ${r.avgRankTier ? `· ${formatRankTier(r.avgRankTier)}` : ''}</div>
                     </td>
@@ -3720,7 +3720,7 @@
             { id: 106863163, label: '[OB] Somnus' },
             { id: 94054712, label: 'Topson' },
             { id: 321580662, label: '[TSpirit] Yatoro' },
-          ].map((d) => `<button type="button" class="pill-tab${plState.accountId === d.id ? ' is-active' : ''}" data-pl-demo="${d.id}">${DC.esc(d.label)}</button>`).join('')}
+          ].map((d) => `<button type="button" class="pill-tab${plState.accountId === d.id ? ' is-active' : ''}" data-pl-demo="${d.id}" data-no-i18n>${DC.esc(d.label)}</button>`).join('')}
         </div>
 
         <div class="pl-privacy-tip">
@@ -3785,7 +3785,7 @@
             <img class="pl-avatar" src="${DC.esc((prof && prof.avatarfull) || 'art/brand/emblem_act2.webp')}" alt="${DC.esc(pName)}">
             <div>
               <div class="flex-wrap" style="gap:8px">
-                <h2 class="display-title text-gold-bright" style="font-size:22px">${DC.esc(pName)}</h2>
+                <h2 class="display-title text-gold-bright" style="font-size:22px" data-no-i18n>${DC.esc(pName)}</h2>
                 ${DC.renderProBadge(plState.accountId)}
                 ${DC.renderSponsorBadge(plState.accountId)}
                 <span class="tag-pill text-gold tabular">ID #${DC.esc(plState.accountId)}</span>
@@ -4322,9 +4322,10 @@
     // Render Sponsor Badge Pill on PNG card if player is a Sponsor / Founder
     if (sponsor && spMeta) {
       const custom = String(sponsor.custom_title || '').trim();
-      let badgeTxt = `${spMeta.icon} ${spMeta.label}`;
-      if (sponsor.tier === 'founder' && custom) badgeTxt = `${spMeta.icon} 站长 · ${custom}`;
-      else if (sponsor.tier === 'patron' && custom) badgeTxt = `${spMeta.icon} ${spMeta.label} · ${custom}`;
+      const tFn = (s) => (window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') ? window.DC_I18N.translateText(s) : s;
+      let badgeTxt = `${spMeta.icon} ${tFn(spMeta.label)}`;
+      if (sponsor.tier === 'founder' && custom) badgeTxt = `${spMeta.icon} ${tFn('站长')} · ${custom}`;
+      else if (sponsor.tier === 'patron' && custom) badgeTxt = `${spMeta.icon} ${tFn(spMeta.label)} · ${custom}`;
       ctx.font = '800 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       const pillPadX = 13;
       const pillW = Math.min(340, ctx.measureText(badgeTxt).width + pillPadX * 2);
@@ -4784,6 +4785,20 @@
     pe: '秘鲁', br: '巴西', ar: '阿根廷', bo: '玻利维亚', cl: '智利', co: '哥伦比亚', ve: '委内瑞拉', ec: '厄瓜多尔', uy: '乌拉圭',
   };
 
+  const _regionDisplayCache = {};
+  function getLocalizedCountryName(cc) {
+    const lang = (DC.state && DC.state.lang) || 'zh';
+    if (lang === 'zh') return PRO_COUNTRY_CN[cc] || cc.toUpperCase();
+    try {
+      if (!_regionDisplayCache[lang]) {
+        _regionDisplayCache[lang] = new Intl.DisplayNames([lang], { type: 'region' });
+      }
+      return _regionDisplayCache[lang].of(cc.toUpperCase()) || cc.toUpperCase();
+    } catch {
+      return cc.toUpperCase();
+    }
+  }
+
   function getProCountryInfo(p) {
     let cc = String((p && p.country) || '').trim().toLowerCase();
     if ((!cc || cc.length !== 2) && isProCN(p)) cc = 'cn';
@@ -4792,7 +4807,7 @@
       return { cc: '', flag: '🌍', cn: '' };
     }
     const flag = cc.toUpperCase().replace(/./g, (ch) => String.fromCodePoint(127397 + ch.charCodeAt(0)));
-    return { cc, flag, cn: PRO_COUNTRY_CN[cc] || cc.toUpperCase() };
+    return { cc, flag, cn: getLocalizedCountryName(cc) };
   }
 
   function isProCN(p) {
@@ -4886,7 +4901,7 @@
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                 <div style="min-width:0">
-                  <div style="font-size:17px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span title="${DC.esc(cInfo.cn || '国际区')}" style="margin-right:4px">${cInfo.flag}</span>${tag}${DC.esc(p.name)} ${renderPlatformPill(p.platform)}</div>
+                  <div style="font-size:17px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span title="${DC.esc(cInfo.cn || '国际区')}" style="margin-right:4px">${cInfo.flag}</span>${tag}<span data-no-i18n>${DC.esc(p.name)}</span> ${renderPlatformPill(p.platform)}</div>
                   <div class="text-dim tabular" style="font-size:11.5px;margin-top:2px">
                     ${cInfo.cn ? `${DC.esc(cInfo.cn)} · ` : ''}${p.team_name ? `${DC.esc(p.team_name)} · ` : ''}D1 实证 <strong class="text-emerald">${p.d1_wins}胜</strong>/${p.d1_losses}负 (${wr})
                   </div>
@@ -4993,7 +5008,7 @@
                     <div class="flex-row" style="gap:6px;flex-wrap:wrap">
                       <span title="${DC.esc(cInfo.cn || '国际区')}" style="font-size:14px;line-height:1">${regFlag}</span>
                       ${tag}
-                      <a href="#/player?id=${DC.esc(p.account_id)}" style="font-weight:800;color:var(--text);text-decoration:none">${DC.esc(p.name)}</a>
+                      <a href="#/player?id=${DC.esc(p.account_id)}" style="font-weight:800;color:var(--text);text-decoration:none" data-no-i18n>${DC.esc(p.name)}</a>
                       ${renderPlatformPill(p.platform)}
                       ${p.liquipedia ? `<a href="${DC.esc(p.liquipedia)}" target="_blank" rel="noopener" class="pro-lp-link">LP ↗</a>` : ''}
                     </div>
@@ -5051,7 +5066,7 @@
               const rCls = idx === 0 ? ' r1' : idx === 1 ? ' r2' : idx === 2 ? ' r3' : '';
               const proTags = (r.pros || []).map((pr) => {
                 const tag = pr.team_tag ? `[${pr.team_tag}] ` : '';
-                return `<a href="#/player?id=${DC.esc(pr.account_id)}" class="tag-pill" style="text-decoration:none;font-size:11px;padding:1px 7px;color:#fef08a;border-color:rgba(250,204,21,0.5);background:rgba(180,83,9,0.28)">🏆 ${DC.esc(tag + pr.name)}</a>`;
+                return `<a href="#/player?id=${DC.esc(pr.account_id)}" class="tag-pill" style="text-decoration:none;font-size:11px;padding:1px 7px;color:#fef08a;border-color:rgba(250,204,21,0.5);background:rgba(180,83,9,0.28)" data-no-i18n>🏆 ${DC.esc(tag + pr.name)}</a>`;
               }).join(' ');
               const dmgStr = r.total_dmg_m > 0 ? `${r.total_dmg_m}M` : '—';
               return `

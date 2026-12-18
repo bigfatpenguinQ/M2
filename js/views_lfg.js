@@ -124,7 +124,7 @@
     if (text.includes(KOOK_ID) || /kook\.vip/i.test(text)) {
       return `<a href="${KOOK_URL}" target="_blank" rel="noopener" class="lfg-meta-pill is-kook" title="点击直达 M2 KOOK 语音频道">🎧 ${DC.esc(text)} ↗</a>`;
     }
-    return `<span class="lfg-meta-pill">🎙️ ${DC.esc(text)}</span>`;
+    return `<span class="lfg-meta-pill" data-no-i18n>🎙️ ${DC.esc(text)}</span>`;
   }
 
   function renderHeroAvatars(slugs, maxCount = 4) {
@@ -761,7 +761,7 @@
               ${res.avatar ? `<img src="${DC.esc(res.avatar)}" alt="" class="lfg-smart-avatar" decoding="async">` : ''}
               <div>
                 <div class="lfg-host-name">
-                  <span>${DC.esc(DC.cleanName(res.nickname || `玩家 ${fid.slice(-4)}`))}</span>
+                  <span data-no-i18n>${DC.esc(DC.cleanName(res.nickname || `Player ${fid.slice(-4)}`))}</span>
                   <span class="tag-pill tabular">ID: ${DC.esc(fid)}</span>
                   ${verifiedMax > 0 ? `<span class="lfg-verified-badge">✓ 实证通难 ${verifiedMax}</span>` : ''}
                   ${latestDiff > verifiedMax ? `<span class="tag-pill text-cyan">近期打过 难${latestDiff}</span>` : ''}
@@ -918,7 +918,7 @@
             ${c.avatar ? `<img src="${DC.esc(c.avatar)}" alt="" class="lfg-smart-avatar" style="width:40px;height:40px;border-radius:10px" decoding="async">` : ''}
             <div style="min-width:0">
               <div class="lfg-host-name">
-                <span>${DC.esc(DC.cleanName(c.nickname || '冲层玩家'))}</span>
+                <span data-no-i18n>${DC.esc(DC.cleanName(c.nickname || '冲层玩家'))}</span>
                 ${verifiedMax > 0 ? `<span class="lfg-verified-badge" title="官方录像实证最新最高通关难度，自动同步">✓ 实证通难 ${verifiedMax}</span>` : ''}
                 ${hasToken ? '<span class="lfg-owner-tag">我的名片</span>' : ''}
               </div>
@@ -942,7 +942,7 @@
           <span class="lfg-meta-pill is-time" title="永久挂牌并随玩家最新实证战绩自动更新层数">♾️ 永久挂牌 · 自动追层${syncAgo ? ` (${DC.esc(syncAgo)})` : ''}</span>
         </div>
 
-        ${c.note ? `<div class="lfg-note">${DC.esc(c.note)}</div>` : ''}
+        ${c.note ? `<div class="lfg-note" data-no-i18n>${DC.esc(c.note)}</div>` : ''}
 
         <div class="lfg-card-actions">
           ${fid ? `<button type="button" class="btn-gold btn-xs" data-copy-steam="${DC.esc(fid)}">📋 复制好友码 ${DC.esc(fid)}</button>` : ''}

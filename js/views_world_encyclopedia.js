@@ -3605,6 +3605,48 @@
     const cn = node.cn || '';
     const v = node.value;
     const hasPct = cn.includes('%');
+    const lang = (DC.state && DC.state.lang) || 'zh';
+    if (lang !== 'zh') {
+      const enShortMap = {
+        bonus_starting_gold: `Gold+${v}`,
+        shop_reroll_cost: `Roll-${v}`,
+        limited_time_offer_slot: `Deal+${v}`,
+        shop_free_reroll: `Free+${v}`,
+        shop_item_slot: `Slot+${v}`,
+        max_health_per_level: `HP/Lv+${v}`,
+        max_mana_per_level: `MP/Lv+${v}`,
+        potion_effectiveness: `Pot+${v}%`,
+        starting_life: `Life+${v}`,
+        max_life_starting_life: `MaxL+${v}`,
+        bonus_primary_stat: `Pri+${v}`,
+        bonus_all_stat: `All+${v}`,
+        starting_enchantment_scroll: `Scr+${v}`,
+        starting_enchantment_scroll_upgrade: `Tier+${v}`,
+        shop_discount_amount: `Disc+${v}%`,
+        augment_cost: `Gem-${v}%`,
+        life_cost: `Life-${v}%`,
+        shop_discount_item: `Deal+${v}%`,
+        luck_increase: `Luck+${v}`,
+        legendary_augment_chance: `Leg+${v}%`,
+        augment_frequency: `Drop+${v}%`,
+        bonus_magic_resistance: `MR+${v}%`,
+        bonus_movement_speed: `MS+${v}`,
+        bonus_armor: `Arm+${v}`,
+        bonus_evasion: `Eva+${v}%`,
+        bonus_movement_speed_pct: `MS+${v}%`,
+        bonus_attack_damage: `DMG+${v}`,
+        bonus_attack_speed: `AS+${v}`,
+        bonus_attack_range: `Rng+${v}`,
+        bonus_attack_speed_pct: `AS+${v}%`,
+        bonus_lifesteal: `LS+${v}%`,
+        bonus_cast_range: `Cast+${v}`,
+        bonus_spell_amp: `Amp+${v}%`,
+        cooldown_reduction: `CDR+${v}%`,
+        bonus_aoe: `AoE+${v}`,
+        bonus_spell_lifesteal: `SLS+${v}%`,
+      };
+      if (enShortMap[node.blessing_type]) return enShortMap[node.blessing_type];
+    }
     const shortMap = {
       bonus_starting_gold: `金币+${v}`,
       shop_reroll_cost: `刷价-${v}`,

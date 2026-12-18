@@ -696,7 +696,8 @@
     fmtNum(n, digits = 0) {
       if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
       const num = Number(n);
-      return num.toLocaleString('zh-CN', {
+      const locale = (DC.state && DC.state.lang && DC.state.lang !== 'zh') ? 'en-US' : 'zh-CN';
+      return num.toLocaleString(locale, {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       });
@@ -706,6 +707,12 @@
       if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
       const num = Number(n);
       const abs = Math.abs(num);
+      const isNonZh = Boolean(DC.state && DC.state.lang && DC.state.lang !== 'zh');
+      if (isNonZh) {
+        if (abs >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+        if (abs >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+        return DC.fmtNum(num);
+      }
       if (abs >= 1e8) return (num / 1e8).toFixed(2) + '亿';
       if (abs >= 1e4) return (num / 1e4).toFixed(1) + '万';
       return DC.fmtNum(num);
@@ -744,8 +751,11 @@
       if (raw === null || raw === undefined) return '';
       const original = String(raw).trim();
       if (!original) return '';
-      // Preserve strings that are already localized in Chinese (clean stray English tokens if any)
+      // Preserve strings that are already localized in Chinese (translate cleanly for non-zh)
       if (/[\u4e00-\u9fff]/.test(original)) {
+        if (DC.state && DC.state.lang && DC.state.lang !== 'zh' && window.DC_I18N && typeof window.DC_I18N.translateText === 'function') {
+          return window.DC_I18N.translateText(original);
+        }
         return original.replace(/Attack Damage/gi, '攻击力');
       }
       // For non-Chinese languages, keep clean human-readable English stat keys directly
@@ -2084,9 +2094,9 @@
       const pro = typeof aid === 'object' && aid ? aid : DC.getPro(aid);
       if (!pro) return '';
       const tag = pro.team_tag ? `[${pro.team_tag}] ` : '';
-      const label = opts.compact ? `PRO · ${pro.name}` : `🏆 PRO · ${tag}${pro.name}`;
+      const prefix = opts.compact ? 'PRO · ' : `🏆 PRO · ${tag}`;
       const tip = `${pro.name}${pro.team_name ? ` (${pro.team_name})` : ''} · Liquipedia 认证 Dota 2 职业选手`;
-      return `<span class="tag-pill" style="font-size:${opts.compact ? '10.5px' : '11.5px'};padding:${opts.compact ? '0 6px' : '2px 8px'};color:#fef08a;border-color:rgba(250,204,21,0.65);background:linear-gradient(135deg,rgba(180,83,9,0.38),rgba(14,116,144,0.34));font-weight:800" title="${DC.esc(tip)}">${DC.esc(label)}</span>`;
+      return `<span class="tag-pill" style="font-size:${opts.compact ? '10.5px' : '11.5px'};padding:${opts.compact ? '0 6px' : '2px 8px'};color:#fef08a;border-color:rgba(250,204,21,0.65);background:linear-gradient(135deg,rgba(180,83,9,0.38),rgba(14,116,144,0.34));font-weight:800" title="${DC.esc(tip)}">${DC.esc(prefix)}<span data-no-i18n>${DC.esc(pro.name)}</span></span>`;
     },
 
     async loadProPlayers() {
@@ -2168,14 +2178,15 @@
           <a href="#/player/${DC.esc(s.account_id)}" class="sponsor-wall-pill ${meta.cls}" data-modal-close title="查看 ${DC.esc(s.display_name)} 的迷乱奇境战绩主页">
             <span class="sponsor-wall-ico" aria-hidden="true">${meta.icon}</span>
             <span class="sponsor-wall-info">
-              <strong class="sponsor-wall-name">${DC.esc(s.display_name || `Player #${s.account_id}`)}</strong>
+              <strong class="sponsor-wall-name" data-no-i18n>${DC.esc(s.display_name || `Player #${s.account_id}`)}</strong>
               <span class="sponsor-wall-sub">${DC.esc(sub)} · #${DC.esc(s.account_id)}</span>
             </span>
           </a>
         `;
       }).join('');
-      if (window.DC_I18N && typeof window.DC_I18N.apply === 'function') {
-        window.DC_I18N.apply(box);
+      const sponsorModal = document.getElementById('sponsor-modal');
+      if (window.DC_I18N && typeof window.DC_I18N.translateDom === 'function') {
+        window.DC_I18N.translateDom(sponsorModal || box);
       }
     },
 

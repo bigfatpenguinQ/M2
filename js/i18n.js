@@ -10,7 +10,7 @@
   'use strict';
 
   const SUPPORTED = ['zh', 'en', 'ru', 'es', 'th'];
-  const PACK_VER = '365';
+  const PACK_VER = '375';
   const LANG_META = {
     zh: { code: 'zh', htmlLang: 'zh-CN', short: '中文', label: '🇨🇳 简体中文' },
     en: { code: 'en', htmlLang: 'en', short: 'EN', label: '🇬🇧 English' },
@@ -39,7 +39,7 @@
     '配阵': { en: 'Comp', ru: 'Драфт', es: 'Equipo', th: 'จัดทีม' },
     '开黑': { en: 'LFG', ru: 'Пати', es: 'LFG', th: 'หาตี้' },
     'Boss': { en: 'Boss', ru: 'Боссы', es: 'Jefes', th: 'บอส' },
-    '齿轮树': { en: 'Gears', ru: 'Шестерни', es: 'Engranajes', th: 'เกียร์' },
+    '齿轮树': { en: 'Gears', ru: 'Древо', es: 'Engranajes', th: 'เกียร์' },
     '图鉴': { en: 'Wiki', ru: 'Вики', es: 'Wiki', th: 'วิกิ' },
     '更新': { en: 'Updates', ru: 'Патчи', es: 'Parches', th: 'อัปเดต' },
     '进群': { en: 'Chat', ru: 'Чат', es: 'Chat', th: 'กลุ่ม' },
@@ -103,6 +103,12 @@
     ['官方 .dem 实证', 'Official .dem Verified', 'Проверено .dem', 'Verificado .dem', 'ยืนยันจาก .dem'],
     ['纯Boss伤', 'Boss Dmg', 'Урон боссу', 'Daño Boss', 'ดาเมจบอส'],
     ['纯 Boss 伤', 'Boss Dmg', 'Урон боссу', 'Daño Boss', 'ดาเมจบอส'],
+    ['真Boss伤', 'Boss Dmg', 'Урон боссу', 'Daño Boss', 'ดาเมจบอส'],
+    ['真 Boss 伤', 'Boss Dmg', 'Урон боссу', 'Daño Boss', 'ดาเมจบอส'],
+    ['阿哈利姆神杖效果', "Aghanim's Scepter", 'Эффект Аганима', 'Cetro de Aghanim', "Aghanim's Scepter"],
+    ['阿哈利姆神杖', "Aghanim's Scepter", 'Aghanim’s Scepter', 'Cetro de Aghanim', "Aghanim's Scepter"],
+    ['阿哈利姆魔晶', "Aghanim's Shard", 'Aghanim’s Shard', 'Fragmento de Aghanim', "Aghanim's Shard"],
+    ['起步衰减速度', 'Decay Start Rate', 'Начальная скорость спада', 'Vel. inicio decaimiento', 'อัตราลดเริ่มต้น'],
     ['世界纪录基准', 'World Record Benchmark', 'Эталон рекорда', 'Referencia Récord', 'สถิติโลกอ้างอิง'],
     ['D1 实证 #1', 'D1 Verified #1', 'D1 Топ #1', 'D1 Verif. #1', 'D1 อันดับ #1'],
     ['极速竞速', 'Speedrun', 'Спидран', 'Speedrun', 'สปีดรัน'],
@@ -160,12 +166,13 @@
     ['底层解包', 'VPK Unpacked', 'Из VPK', 'Extraído VPK', 'แกะไฟล์ VPK'],
     ['精确分层', 'Exact Tiers', 'Точные сложн.', 'Por Dificultad', 'แยกระดับแม่นยำ'],
     ['真胜率统计', 'True Win Rates', 'Реальный винрейт', 'Victoria Real', 'สถิติอัตราชนะจริง'],
-  ];
+  ].sort((a, b) => b[0].length - a[0].length);
 
   const LANG_IDX = { en: 1, ru: 2, es: 3, th: 4 };
   const packCache = {};
   const compiledUiCache = {};
   const strResultCache = {}; // lang -> Map(zh -> translated)
+  const origTextMap = new WeakMap(); // TextNode -> original Chinese string
   let zhSnapshot = null;
   let staticTextSnapshots = null;
   let observer = null;
@@ -264,8 +271,181 @@
     const minSyncAgo = { en: 'synced $1m ago', ru: 'синхр. $1м назад', es: 'sincr. hace $1m', th: 'ซิงค์ $1 นาทีที่แล้ว' }[lang];
     const hrSyncAgo = { en: 'synced $1h ago', ru: 'синхр. $1ч назад', es: 'sincr. hace $1h', th: 'ซิงค์ $1 ชม.ที่แล้ว' }[lang];
     const daySyncAgo = { en: 'synced $1d ago', ru: 'синхр. $1д назад', es: 'sincr. hace $1d', th: 'ซิงค์ $1 วันที่แล้ว' }[lang];
+    const diffReportWord = { en: 'Diff $1 Report #$2', ru: 'Сложн. $1 Отчёт #$2', es: 'Dif. $1 Informe #$2', th: 'ระดับ $1 รายงาน #$2' }[lang];
+    const reportWord = { en: 'Report #$1', ru: 'Отчёт #$1', es: 'Informe #$1', th: 'รายงาน #$1' }[lang];
+    const pendingPlayDiff = { en: 'No clear (Played Diff $1)', ru: 'Нет победы (играл Сложн. $1)', es: 'Sin victoria (jugó Dif. $1)', th: 'ยังไม่ผ่าน (เล่นระดับ $1)' }[lang];
+    const shortDeaths = { en: '$1D', ru: '$1 См.', es: '$1M', th: 'ตาย $1' }[lang];
+    const shortLH = { en: '$1 LH', ru: '$1 Кр.', es: '$1 LH', th: '$1 ครีป' }[lang];
+    const armorUnit = { en: '$1 Armor', ru: '$1 Броня', es: '$1 Arm.', th: 'เกราะ $1' }[lang];
+    const vsEffArmor = { en: 'vs $1 effective armor', ru: 'против $1 эфф. брони', es: 'vs $1 armadura ef.', th: 'เทียบเกราะสุทธิ $1' }[lang];
+    const quadRefPrefix = { en: '4-player squad ref ≈ ', ru: 'Ориентир для 4 игр. ≈ ', es: 'Ref. escuadrón 4 jug. ≈ ', th: 'อ้างอิงทีม 4 คน ≈ ' }[lang];
+    const sharePctWord = { en: 'Share $1%', ru: 'Доля $1%', es: 'Cuota $1%', th: 'สัดส่วน $1%' }[lang];
+    const inclAghWord = { en: 'incl. Aghanim $1×', ru: 'вкл. Аганим $1×', es: 'incl. Aghanim $1×', th: 'รวม Aghanim $1 ครั้ง' }[lang];
+    const unitCntWord = { en: '$1 units', ru: '$1 шт.', es: '$1 unid.', th: '$1 ตัว' }[lang];
+    const shopPoolHeroes = { en: '$1 hero shop pools', ru: 'Магазин $1 героев', es: 'Tienda de $1 héroes', th: 'ร้านค้าฮีโร่ $1 ตัว' }[lang];
+    const honoredBuilders = { en: '$1 Builders honored', ru: 'Отмечено $1 соавторов', es: '$1 Colaboradores destacados', th: 'ผู้ร่วมสร้าง $1 คน' }[lang];
+    const verifiedProsWord = { en: '$1 verified pros', ru: '$1 подтв. про', es: '$1 pros verif.', th: 'โปรยืนยัน $1 คน' }[lang];
+    const verifiedCountLbl = { en: '$1 Verified', ru: '$1 подтв.', es: '$1 verif.', th: 'ยืนยัน $1 คน' }[lang];
+    const d1Recorded = { en: 'D1: $1 runs', ru: 'D1: $1 игр', es: 'D1: $1 partidas', th: 'D1: $1 เกม' }[lang];
+    const winsOnlyCnt = { en: 'Wins Only ($1)', ru: 'Только победы ($1)', es: 'Solo victorias ($1)', th: 'เฉพาะชนะ ($1)' }[lang];
+    const lossesOnlyCnt = { en: 'Losses Only ($1)', ru: 'Только поражения ($1)', es: 'Solo derrotas ($1)', th: 'เฉพาะแพ้ ($1)' }[lang];
+    const allPlayedHeroes = { en: 'All Played Heroes ($1)', ru: 'Все сыгранные герои ($1)', es: 'Todos los héroes jugados ($1)', th: 'ฮีโร่ที่เล่นทั้งหมด ($1)' }[lang];
+    const parsedOnlyCnt = { en: 'Parsed Only ($1)', ru: 'Только с разбором ($1)', es: 'Solo analizadas ($1)', th: 'เฉพาะแกะไฟล์ ($1)' }[lang];
+    const verifiedOnlyCnt = { en: 'Verified Only ($1)', ru: 'Только подтв. ($1)', es: 'Solo verificados ($1)', th: 'เฉพาะยืนยันแล้ว ($1)' }[lang];
+    const baseGemOnlyCnt = { en: 'Base Gem Only ($1)', ru: 'Только баз. гемы ($1)', es: 'Solo Gema Base ($1)', th: 'เฉพาะเจมพื้นฐาน ($1)' }[lang];
+    const activeGemOnlyCnt = { en: 'Active Gem Only ($1)', ru: 'Только акт. гемы ($1)', es: 'Solo Gema Activa ($1)', th: 'เฉพาะเจมแอคทีฟ ($1)' }[lang];
+    const heroAugCnt = { en: 'Hero Ability Augments ($1)', ru: 'Аугменты способностей ($1)', es: 'Aumentos de Habilidad ($1)', th: 'เสริมสกิลฮีโร่ ($1)' }[lang];
+    const souvAugCnt = { en: 'Souvenir Augments ($1)', ru: 'Аугменты сувениров ($1)', es: 'Aumentos de Recuerdos ($1)', th: 'เสริมของที่ระลึก ($1)' }[lang];
+    const maxClearedTitle = { en: 'Highest Verified Clear: Diff $1', ru: 'Макс. подтв. победа: Сложн. $1', es: 'Máx. victoria verif.: Dif. $1', th: 'ผ่านระดับสูงสุดที่ยืนยัน: ระดับ $1' }[lang];
+    const maxAttemptTitle = { en: 'Highest Verified Attempt: Diff $1', ru: 'Макс. попытка: Сложн. $1', es: 'Máx. intento verif.: Dif. $1', th: 'พยายามสูงสุดที่ยืนยัน: ระดับ $1' }[lang];
+    const socketNumPrefix = { en: 'Socket $1: ', ru: 'Слот $1: ', es: 'Ranura $1: ', th: 'ช่องที่ $1: ' }[lang];
+    const copyMatchIdWord = { en: 'Copy Match ID $1', ru: 'Копировать ID матча $1', es: 'Copiar ID de partida $1', th: 'คัดลอกเลขแมตช์ $1' }[lang];
+    const viewProfileOf = { en: "View $1's Midway of Madness Profile", ru: 'Профиль $1 в Midway of Madness', es: 'Ver perfil de $1 en Midway of Madness', th: 'ดูโปรไฟล์ Midway of Madness ของ $1' }[lang];
+    const m2FilesWord = { en: '$1 Midway of Madness files', ru: '$1 файлов Midway of Madness', es: '$1 archivos de Midway of Madness', th: '$1 ไฟล์ Midway of Madness' }[lang];
+    const updatedAtWord = { en: 'Updated $1', ru: 'Обновлено $1', es: 'Actualizado $1', th: 'อัปเดต $1' }[lang];
+    const siteUpdateWord = { en: 'Site Update ($1): ', ru: 'Обновление сайта ($1): ', es: 'Actualización ($1): ', th: 'อัปเดตเว็บ ($1): ' }[lang];
+    const hitPopularComp = { en: 'Matches Global Popular Comp #$1!', ru: 'Совпадает с топ-$1 метовым драфтом!', es: '¡Coincide con el equipo popular #$1!', th: 'ตรงกับทีมยอดนิยมอันดับ #$1 ของโลก!' }[lang];
+    const swapInPrefix = { en: 'Swap in: ', ru: 'Можно взять: ', es: 'Cambiar por: ', th: 'เปลี่ยนเป็น: ' }[lang];
+    const wickedCurseCnt = { en: '$1 Wicked Cursed', ru: 'Проклято: $1', es: '$1 Maldición', th: 'คำสาปชั่วร้าย $1 ชิ้น' }[lang];
+    const socketedRatio = { en: 'Socketed $1/$2 sockets', ru: 'Вставлено $1/$2 слот.', es: 'Engarzadas $1/$2 ranuras', th: 'ใส่เจม $1/$2 ช่อง' }[lang];
+    const everyMinWord = { en: 'every $1m', ru: 'каждые $1м', es: 'cada $1m', th: 'ทุก $1 นาที' }[lang];
+    const everyHrWord = { en: 'every $1h', ru: 'каждые $1ч', es: 'cada $1h', th: 'ทุก $1 ชม.' }[lang];
+    const simDiffWord = { en: 'Simulating: Diff $1 (Ability Tier $2/$3 · Asc $4)', ru: 'Симуляция: Сложн. $1 (Ур. способн. $2/$3 · Asc $4)', es: 'Simulando: Dif. $1 (Nivel hab. $2/$3 · Asc $4)', th: 'จำลอง: ระดับ $1 (ขั้นสกิล $2/$3 · Asc $4)' }[lang];
+    const pageSummaryWord = { en: '/ $1 pages · $2 matching reports', ru: '/ $1 стр. · $2 совпадений', es: '/ $1 págs · $2 informes', th: '/ $1 หน้า · $2 รายงานที่ตรงกัน' }[lang];
+    const globalDbParsedWord = { en: '(Global DB: $1 runs · Parsed: $2 runs)', ru: '(Всего в базе: $1 · С разбором: $2)', es: '(Base global: $1 · Analizadas: $2)', th: '(ฐานข้อมูลรวม: $1 เกม · แกะไฟล์: $2 เกม)' }[lang];
+    const lbScopeRangeWord = { en: '($1 runs · Covers Diff $2–Diff $3 · plus $4 unranked runs)', ru: '($1 игр · Сложн. $2–$3 · ещё $4 без ранга)', es: '($1 partidas · Dif. $2–Dif. $3 · más $4 sin rango)', th: '($1 เกม · ครอบคลุมระดับ $2–$3 · และอีก $4 เกมยังไม่จัดระดับ)' }[lang];
+    const sampleRunsWord = { en: '$1 samples', ru: '$1 игр', es: '$1 muestras', th: '$1 ตัวอย่าง' }[lang];
+    const showingProsWord = { en: 'Showing $1 / $2 active Midway pros', ru: 'Показано $1 / $2 активных про', es: 'Mostrando $1 / $2 pros activos', th: 'แสดงโปรที่เล่นอยู่ $1 / $2 คน' }[lang];
+    const proTabRankCnt = { en: '🏅 Pro Rankings ($1)', ru: '🏅 Рейтинг про ($1)', es: '🏅 Ranking Pros ($1)', th: '🏅 อันดับโปร ($1)' }[lang];
+    const proTabRunsCnt = { en: '🎬 Top Verified Pro Runs ($1)', ru: '🎬 Топ матчи про ($1)', es: '🎬 Mejores partidas Pro ($1)', th: '🎬 แมตช์ระดับสูงของโปร ($1)' }[lang];
+    const cnLiveFilterCnt = { en: '🐟 Douyu / Huya Streamers ($1)', ru: '🐟 Стримеры Douyu/Huya ($1)', es: '🐟 Streamers Douyu/Huya ($1)', th: '🐟 สตรีมเมอร์ Douyu/Huya ($1)' }[lang];
+    const twitchFilterCnt = { en: '🟣 Twitch Streamers ($1)', ru: '🟣 Стримеры Twitch ($1)', es: '🟣 Streamers Twitch ($1)', th: '🟣 สตรีมเมอร์ Twitch ($1)' }[lang];
+    const cnAllFilterCnt = { en: '🇨🇳 China Region ($1)', ru: '🇨🇳 Китай ($1)', es: '🇨🇳 Región China ($1)', th: '🇨🇳 โซนจีน ($1)' }[lang];
+    const intlFilterCnt = { en: '🌍 International ($1)', ru: '🌍 Международные ($1)', es: '🌍 Internacional ($1)', th: '🌍 ต่างประเทศ ($1)' }[lang];
+    const curScopePrefix = { en: 'Current Stat Scope: ', ru: 'Текущая выборка: ', es: 'Alcance actual: ', th: 'ขอบเขตสถิติปัจจุบัน: ' }[lang];
+    const scopePrefix = { en: 'Scope: ', ru: 'Выборка: ', es: 'Alcance: ', th: 'ขอบเขต: ' }[lang];
+    const totalRunsWL = { en: '($1 runs · $2W / $3L)', ru: '($1 игр · $2П / $3Пор)', es: '($1 partidas · $2V / $3D)', th: '($1 เกม · $2 ชนะ / $3 แพ้)' }[lang];
+    const verifiedWlData = { en: ' Replay-Verified W/L Data ', ru: ' Данные по реплеям (П/Пор) ', es: ' Datos Verificados (V/D) ', th: ' ข้อมูลรีเพลย์ยืนยัน (ชนะ/แพ้) ' }[lang];
+    const verifiedWlBuild = { en: ' Replay-Verified Builds ', ru: ' Сборки по реплеям ', es: ' Builds Verificadas ', th: ' ไอเทมยืนยันจากรีเพลย์ ' }[lang];
+    const parsedTagDiff = { en: 'Diff $1 Parsed', ru: 'Сложн. $1 разобрана', es: 'Dif. $1 analizada', th: 'ระดับ $1 แกะไฟล์แล้ว' }[lang];
+    const heroAbDetailsCnt = { en: '✨ Official Hero Abilities & Midway Changes ($1)', ru: '✨ Способности героя и изменения Midway ($1)', es: '✨ Habilidades Oficiales y Cambios Midway ($1)', th: '✨ สกิลทางการและปรับแต่งใน Midway ($1)' }[lang];
+    const perAscHp = { en: 'Base HP $1 (+$2 / Asc) · Armor $3 (+$4/lvl) · Magic Resist $5% (+$6%/lvl)', ru: 'Баз. HP $1 (+$2 / Asc) · Броня $3 (+$4/ур.) · Сопр. магии $5% (+$6%/ур.)', es: 'HP Base $1 (+$2 / Asc) · Armadura $3 (+$4/niv) · Resist. mágica $5% (+$6%/niv)', th: 'HP พื้นฐาน $1 (+$2 / Asc) · เกราะ $3 (+$4/เวล) · กันเวท $5% (+$6%/เวล)' }[lang];
+    const p2SameDiffWait = { en: 'Phase 2 True Form at same diff: only $1 early cast', ru: 'В фазе 2 на этой же сложн.: $1 (опереж.)', es: 'Fase 2 en misma dif.: solo $1', th: 'ร่างจริงเฟส 2 ระดับเดียวกัน: แค่ $1 (ร่ายแทรก)' }[lang];
+    const proPendingTip = { en: 'No clear win recorded yet; highest played attempt is a Diff $1 loss', ru: 'Побед ещё нет; макс. записанная попытка — поражение на Сложн. $1', es: 'Sin victorias aún; mayor intento registrado: derrota en Dif. $1', th: 'ยังไม่พบเกมชนะที่ผ่านด่าน สูงสุดที่บันทึกคือแพ้ที่ระดับ $1' }[lang];
+    const clickFullReport = { en: 'Click for full 4-player report', ru: 'Открыть полный отчёт 4 игроков', es: 'Clic para informe completo (4 jug.)', th: 'คลิกดูรายงานทีม 4 คนแบบเต็ม' }[lang];
+    const bossOptCog1 = { en: 'Cogliacci (Phase 1)', ru: 'Кольяччи (Фаза 1)', es: 'Cogliacci (Fase 1)', th: 'Cogliacci (เฟส 1)' }[lang];
+    const metaCompTitle = { en: 'Verified 4-Player Comps & True Win Rates', ru: 'Проверенные драфты из 4 героев и винрейт', es: 'Equipos verificados de 4 y victoria real', th: 'ทีม 4 ฮีโร่ที่ยืนยันและอัตราชนะจริง' }[lang];
+    const marsBulwark7038 = { en: '7038 Hidden Buff: Active Bulwark now grants 1/2/3/4 Base Armor (was 0); Armor augment buffed to 3/5/7/9', ru: 'Скрытый бафф 7038: Bulwark даёт 1/2/3/4 базовой брони (было 0), аугмент брони 3/5/7/9', es: 'Buff oculto 7038: Baluarte activo da 1/2/3/4 armadura base (antes 0); aumento 3/5/7/9', th: 'บัฟลับ 7038: เปิด Bulwark เพิ่มเกราะพื้นฐาน 1/2/3/4 (เดิม 0) ออปชันเกราะเพิ่มเป็น 3/5/7/9' }[lang];
+    const bossOptCog2 = { en: 'Cogliacci · Carnival True Form (Phase 2)', ru: 'Кольяччи · Истинная форма (Фаза 2)', es: 'Cogliacci · Forma Real (Fase 2)', th: 'Cogliacci · ร่างจริง (เฟส 2)' }[lang];
+    const bossOptAgh = { en: 'Apex Mage · Aghanim (Secret Finale)', ru: 'Верховный маг Аганим (Секрет. финал)', es: 'Mago Supremo Aghanim (Final Secreto)', th: 'Aghanim จอมเวทสูงสุด (ด่านลับ)' }[lang];
+    const bossOptAuto = { en: '$1 Automaton', ru: 'Автоматон $1', es: 'Autómata $1', th: 'หุ่นยนต์ $1' }[lang];
+    const homeHeroSub = { en: 'Diff 1–Diff $1 Replay Exact Tiers + True Win Rates', ru: 'Точные сложности Сложн. 1–$1 по реплеям + реальный винрейт', es: 'Niveles exactos Dif. 1–Dif. $1 por replay + Victoria real', th: 'แยกระดับแม่นยำ ระดับ 1–$1 จากรีเพลย์ + อัตราชนะจริง' }[lang];
+    const metaHeroSub = { en: 'Exact Dota 2 replay difficulty tiers (uncapped · live up to Diff $1) for true win rates, pick rates, core builds & 4-player comps — zero cross-tier mixing; plus 8.60M global match trends', ru: 'Точные сложности по реплеям Dota 2 (без лимита · до Сложн. $1): реальный винрейт, пикрейт, билды и 4-игроковые драфты без смешивания; плюс тренды 8.60M матчей', es: 'Niveles exactos por replay de Dota 2 (sin límite · hasta Dif. $1) con victoria real, builds y equipos de 4 sin mezclar niveles; más tendencias de 8.60M partidas', th: 'แยกสถิติตามระดับความยากจากรีเพลย์จริง (ไม่จำกัดเพดาน · ล่าสุดถึง ระดับ $1) ทั้งอัตราชนะจริง ไอเทม และทีม 4 คน ไม่ปนข้ามระดับ พร้อมเทรนด์รวม 8.60M เกม' }[lang];
+    const metaCompSub = { en: 'All from "$1" replay W/L stats · 1-click load into 4-Player Comp to check 10 high-diff survival/aura shop coverage', ru: 'Из статистики реплеев «$1» · Загрузите в «Драфт 4» для проверки 10 ключевых аур/сейв-предметов в магазине', es: 'De estadísticas reales de "$1" · Carga en 1 clic en Equipo 4 para comprobar cobertura de 10 auras/defensa', th: 'จากสถิติรีเพลย์จริง "$1" · คลิกเดียวโหลดเข้าจัดทีม 4 คน เพื่อตรวจไอเทมกันตาย/ออร่า 10 ชิ้นในร้านค้า' }[lang];
+    const lbHeadSub = { en: 'Strict replay-verified difficulty rankings (uncapped): defaults to verified wins ($1 runs · plus $2 verified losses used for Meta true win rates), tracking global world records with 1-click Match ID copy & Build import.', ru: 'Точный рейтинг по реплеям (без лимита): по умолчанию подтв. победы ($1 игр · ещё $2 поражений идут в реальный винрейт Меты), мировые рекорды, копирование ID и импорт сборок.', es: 'Ranking verificado por replay (sin límite): muestra victorias verificadas ($1 partidas · más $2 derrotas para tasa real en Meta), récords mundiales, copiar ID e importar builds.', th: 'จัดอันดับตามความยากยืนยันจากรีเพลย์ (ไม่จำกัดเพดาน): แสดงเกมชนะที่ยืนยัน ($1 เกม · และเกมแพ้ $2 เกมสำหรับคำนวณอัตราชนะจริงในหน้าเมต้า) พร้อมคัดลอกเลขแมตช์และนำเข้าบิลด์' }[lang];
+    const lbLossTip = { en: 'Rankings show clear wins only; plus $1 replay-verified losses counted in Meta true win rates', ru: 'В топе только победы; ещё $1 подтв. поражений учтены в реальном винрейте Меты', es: 'El ranking muestra solo victorias; más $1 derrotas verificadas contadas en la tasa real de Meta', th: 'อันดับแสดงเฉพาะเกมชนะที่ผ่านด่าน ส่วนเกมแพ้ที่ยืนยันอีก $1 เกมนำไปคำนวณอัตราชนะจริงในหน้าเมต้า' }[lang];
+    const proSubDesc = { en: 'Covers $1 notable Dota 2 pros & top streamers from Liquipedia + OB / Douyu / Huya / Twitch (Zhou, YYF, LongDD, DD, 820, 430, Burning, ZSMJ, Sccc, PIS, Axx, Gorgc, SingSing, BSJ, Wagamama, Arteezy, NS, etc.), continuously auto-verified via official .dem replays.', ru: 'Охватывает $1 про-игроков и топ-стримеров с Liquipedia + OB / Douyu / Huya / Twitch (Zhou, YYF, LongDD, Gorgc, SingSing, BSJ, Wagamama, Arteezy, NS и др.) с авто-проверкой официальных реплеев .dem.', es: 'Cubre $1 jugadores pro y streamers de Liquipedia + OB / Douyu / Huya / Twitch (Zhou, YYF, LongDD, Gorgc, SingSing, BSJ, Wagamama, Arteezy, NS, etc.), verificados automáticamente con replays .dem.', th: 'ครอบคลุมโปรเพลเยอร์และสตรีมเมอร์ดัง $1 คนจาก Liquipedia + OB / Douyu / Huya / Twitch (Zhou, YYF, LongDD, Gorgc, SingSing, BSJ, Wagamama, Arteezy, NS ฯลฯ) ตรวจสอบรีเพลย์ .dem อัตโนมัติต่อเนื่อง' }[lang];
+    const plPrivateHasD1 = { en: '🔒 Valve API confirmed this account has "Expose Public Match Data" disabled in Dota 2, so recent solo matches cannot be auto-fetched. Showing $1 D1 .dem-verified runs below. Enable public data or paste a 10-digit Match ID on the Ranks page to sync!', ru: '🔒 API Valve подтвердил, что у аккаунта отключена «Общедоступная история матчей» в Dota 2. Ниже показаны $1 подтв. игр из базы D1 .dem. Включите историю матчей или вставьте 10-значный ID на странице «Топ»!', es: '🔒 La API de Valve confirmó que esta cuenta tiene desactivado «Exponer datos públicos de partidas» en Dota 2. Mostrando $1 partidas verificadas en D1 .dem. ¡Activa datos públicos o pega un ID de 10 dígitos en Top!', th: '🔒 API ของ Valve ยืนยันว่าบัญชีนี้ปิด "เปิดเผยข้อมูลแมตช์สาธารณะ" ใน Dota 2 ด้านล่างแสดง $1 เกมที่ยืนยันด้วย .dem ในฐานข้อมูล D1 หากต้องการซิงค์เกมล่าสุด ให้เปิดข้อมูลสาธารณะหรือนำเลขแมตช์ 10 หลักไปวางที่หน้าอันดับ!' }[lang];
+    const plPrivateNoD1 = { en: '🔒 Valve API confirmed this account has "Expose Public Match Data" disabled in Dota 2, so recent matches cannot be auto-fetched. Enable Settings → Social → Expose Public Match Data, or paste a 10-digit Match ID on the Ranks page!', ru: '🔒 API Valve подтвердил, что у аккаунта отключена «Общедоступная история матчей». Включите Настройки → Сообщество → Общедоступная история матчей или вставьте 10-значный ID на странице «Топ»!', es: '🔒 La API de Valve confirmó que esta cuenta tiene desactivado «Exponer datos públicos de partidas». Activa Ajustes → Social → Exponer datos públicos, o pega un ID de 10 dígitos en la página Top.', th: '🔒 API ของ Valve ยืนยันว่าบัญชีนี้ปิด "เปิดเผยข้อมูลแมตช์สาธารณะ" กรุณาเปิดที่ การตั้งค่า → โซเชียล → เปิดเผยข้อมูลแมตช์สาธารณะ หรือนำเลขแมตช์ 10 หลักไปวางที่หน้าอันดับ!' }[lang];
+    const bossEscTitle = { en: '📈 Cogliacci Difficulty Scaling (Diff 1 → Diff $1) & In-Fight Soft-Enrage Mechanics', ru: '📈 Скалирование Кольяччи (Сложн. 1 → Сложн. $1) и механики софт-энрейджа', es: '📈 Escalado de Cogliacci (Dif. 1 → Dif. $1) y mecánicas de enfurecimiento', th: '📈 การสเกลของ Cogliacci (ระดับ 1 → ระดับ $1) และกลไกยิ่งสู้นานยิ่งโหด' }[lang];
+    const bossWhipEsc = { en: 'Each Whip cast permanently adds +2 / +3 / +4 fissure radius (caps at 4.0×). Late in the fight one whip covers half the arena; at Diff $1 the channel is only $2s, sharply shrinking margin for error.', ru: 'Каждый удар кнутом навсегда добавляет +2 / +3 / +4 к радиусу трещин (макс. 4.0×). Позже удар накрывает пол-арены; на Сложн. $1 каст всего $2с — окно уклонения минимально.', es: 'Cada látigo añade +2 / +3 / +4 de radio permanente (hasta 4.0×). Al alargar la pelea cubre media arena; en Dif. $1 la canalización es solo $2s.', th: 'ทุกครั้งที่ฟาดแส้ รัศมีรอยแยกจะเพิ่มถาวร +2 / +3 / +4 (สูงสุด 4.0 เท่า) ยิ่งสู้นานยิ่งกินพื้นที่เกือบทั้งลาน และที่ระดับ $1 ร่ายเพียง $2 วิ ทำให้หลบยากขึ้นมาก' }[lang];
+    const bossChargeEsc = { en: 'At Diff $1, initial Charge Speed is $2; each cast permanently adds +4% speed & +4% damage (5 casts → $3; 10 casts → $4 & +40% DMG), while throwing bleed daggers ($5).', ru: 'На Сложн. $1 нач. скорость рывка $2; каждый каст навсегда даёт +4% скорости и +4% урона (5 кастов → $3; 10 кастов → $4 и +40% урона), бросая кинжалы ($5).', es: 'En Dif. $1, velocidad inicial $2; cada uso añade +4% velocidad y +4% daño permanente (5 usos → $3; 10 usos → $4 y +40% daño), lanzando dagas ($5).', th: 'ที่ระดับ $1 ความเร็วพุ่งเริ่มต้น $2 ทุกครั้งที่ใช้เพิ่มความเร็วและดาเมจถาวร +4% (5 ครั้ง → $3; 10 ครั้ง → $4 และดาเมจ +40%) พร้อมปามีดเลือดไหล ($5)' }[lang];
+    const bossSpotEsc = { en: 'At Diff $1, initial safe ring radius is only $2 (MS $3); each cast permanently shrinks radius by 2.5% and adds +5 MS (8 casts → ~$4 radius, MS $5). Stepping outside deals $6 Max HP/s burn$7!', ru: 'На Сложн. $1 нач. радиус светлого круга всего $2 (скорость $3); каждый каст сжимает круг на 2.5% и даёт +5 скорости (8 кастов → ~$4 радиус, $5 скор.). Вне круга — $6 макс. HP/с$7!', es: 'En Dif. $1, el radio seguro inicial es solo $2 (vel. $3); cada uso reduce el radio 2.5% y suma +5 vel. (8 usos → ~$4 radio, vel. $5). Fuera del anillo: $6 HP máx/s$7!', th: 'ที่ระดับ $1 รัศมีวงปลอดภัยเริ่มต้นแค่ $2 (ความเร็ว $3) ทุกครั้งที่ใช้หดลงถาวร 2.5% และเร็วขึ้น +5 (8 ครั้ง → ~$4, ความเร็ว $5) ออกนอกวงโดนเผา $6 Max HP/วิ$7!' }[lang];
+    const bossWheelEsc = { en: 'Each cast permanently adds +8% total Wheels (BKB-piercing $1 Pure DMG / speed $2). $3', ru: 'Каждый каст навсегда даёт +8% к числу колёс ($1 чистого урона сквозь BKB / скор. $2). $3', es: 'Cada uso añade +8% ruedas permanentes ($1 daño puro atraviesa BKB / vel. $2). $3', th: 'ทุกครั้งที่ใช้เพิ่มจำนวนกงล้อถาวร +8% (ดาเมจแท้ $1 ทะลุ BKB / ความเร็ว $2) $3' }[lang];
+    const bossChestFormula = { en: 'Formula 30,000 + 2,000×Asc · $1 clowns per chest', ru: 'Формула 30,000 + 2,000×Asc · $1 клоуна из сундука', es: 'Fórmula 30,000 + 2,000×Asc · $1 payasos por cofre', th: 'สูตร 30,000 + 2,000×Asc · ตัวตลก $1 ตัวต่อกล่อง' }[lang];
+    const bossP2WheelNote = { en: 'Phase 2 True Form doubles total wheels (+100%) and spawn rate (+100%)! Burst him down before pure-damage wheels fill the arena!', ru: 'В фазе 2 истинной формы число колёс и скорость их спавна удваиваются (+100%)! Убивайте в окно бурста!', es: '¡La Fase 2 duplica (+100%) el total de ruedas y su frecuencia! ¡Usa tu ventana de burst para matarlo rápido!', th: 'เมื่อเข้าสู่ร่างจริงเฟส 2 จำนวนกงล้อและความถี่เพิ่มขึ้น 2 เท่า (+100%)! ต้องรีบเบิร์สต์ให้จบก่อนเต็มลาน!' }[lang];
+    const bossP2DaggerNote = { en: ', while throwing bleed daggers ($1/s)', ru: ', одновременно бросая кинжалы с кровотечением ($1/с)', es: ', lanzando dagas de sangrado ($1/s)', th: ' พร้อมปามีดเลือดไหล ($1/วิ)' }[lang];
+    const bossP2HealNote = { en: ', and Phase 2 True Form applies -50% healing reduction inside the ring', ru: ', а в фазе 2 внутри круга действует -50% лечения', es: ', y la Fase 2 aplica -50% de curación dentro del anillo', th: ' และในร่างจริงเฟส 2 ในวงยังลดฮีล -50%' }[lang];
+    const sockCycleTip = { en: ' — Click to cycle tier', ru: ' — Клик для смены редкости', es: ' — Clic para cambiar calidad', th: ' — คลิกเพื่อวนเปลี่ยนระดับ' }[lang];
 
     s = s.replace(/100K\s*局/g, '100K');
+    s = s.replace(/实证\s*4\s*人阵容与真实胜率/g, metaCompTitle);
+    s = s.replace(/7038\s*暗改加强：开启护身甲盾新增\s*1\/2\/3\/4\s*点基础护甲（原\s*0），护甲词条上调至\s*3\/5\/7\/9/g, marsBulwark7038);
+    s = s.replace(/科里奥克奇\s*·\s*(?:木偶王|Cogliacci)（一阶段）/g, bossOptCog1);
+    s = s.replace(/科里奥克奇\s*·\s*狂欢真身（二阶段）/g, bossOptCog2);
+    s = s.replace(/巅峰法师\s*·\s*阿哈利姆（隐藏终局）/g, bossOptAgh);
+    s = s.replace(/(帕格纳|噬魂鬼|巫妖|变体精灵)自动机/g, (_, h) => {
+      const m = { '帕格纳': 'Pugna', '噬魂鬼': 'Lifestealer', '巫妖': 'Lich', '变体精灵': 'Morphling' };
+      return bossOptAuto.replace('$1', m[h] || h);
+    });
+    s = s.replace(/暂未录到通关胜局；已录到最高参战（含蹭车）为难\s*(\d+)\s*败局/g, proPendingTip);
+    s = s.replace(/点击查看完整\s*4\s*人战报/g, clickFullReport);
+    s = s.replace(/按\s*难1[–\-]难(\d+)\s*录像精确分层\s*\+\s*真胜率统计/g, homeHeroSub);
+    s = s.replace(/严格按\s*Dota\s*2\s*官方录像精确难度（不设上限\s*·\s*实时已收录至\s*难(\d+)）分层统计真实胜率、出场率、核心出装与\s*4\s*人阵容，绝不混入其他难度；同时保留\s*[\d.]+\s*万局全服大盘走势/g, metaHeroSub);
+    s = s.replace(/全部来自「([^」]+)」真实录像胜负统计\s*·\s*一键载入「4\s*人配阵」自动检查\s*10\s*件高难保命\/光环装商店池覆盖/g, metaCompSub);
+    s = s.replace(/严格按录像精校定级分难度展示（不设难度上限）：默认直出录像实证胜局（([\d,]+)\s*局\s*·\s*另有\s*([\d,]+)\s*局败局用于大数据真胜率统计），实时收录全服最高世界纪录，支持一键复制录像\s*ID\s*进游戏观战与任意\s*4\s*名队友出装一键导入构筑台。/g, lbHeadSub);
+    s = s.replace(/榜单仅展示通关胜局；另有\s*([\d,]+)\s*局录像实证败局纳入大数据页真实胜率统计/g, lbLossTip);
+    s = s.replace(/覆盖\s*Liquipedia\s*职业选手\s*\+\s*OB\s*\/\s*斗鱼\s*\/\s*虎牙\s*\/\s*Twitch\s*等\s*([\d,]+)\s*位知名\s*Dota\s*2\s*选手与顶流主播（[^）]+），每\s*\d+\s*分钟雷达\s*\+\s*每\s*\d+\s*小时专场持续自动抓包官方\s*\.dem\s*核验。/g, proSubDesc);
+    s = s.replace(/🔒\s*Valve\s*官方接口确认该账号已关闭\s*Dota\s*2「公开比赛数据」，无法自动拉取最新个人对局；以下展示本站\s*D1\s*通过\s*\.dem\s*穿透收录的\s*(\d+)\s*局实证战绩。如需同步最新局，请开启公开战绩或去「榜单页」粘贴\s*10\s*位录像编号！/g, plPrivateHasD1);
+    s = s.replace(/🔒\s*Valve\s*官方接口确认该账号已关闭\s*Dota\s*2「公开比赛数据」，因此系统无法自动拉取其个人对局列表。请在游戏内开启「设置\s*→\s*社交\s*→\s*公开比赛数据」，或直接前往「榜单页」粘贴\s*10\s*位录像编号\s*20\s*秒穿透上榜！/g, plPrivateNoD1);
+    s = s.replace(/📈\s*木偶王随难度变化（难\s*1\s*→\s*难\s*(\d+)）&\s*进场「越打越难」软狂暴机制/g, bossEscTitle);
+    s = s.replace(/每释放\s*1\s*次长鞭，小\s*\/\s*中\s*\/\s*大裂地半径永久\s*\+2\s*\/\s*\+3\s*\/\s*\+4（最高可叠至\s*4\.0\s*倍上限）。拖到后期一鞭覆盖大半个场地，叠加难\s*(\d+)\s*引导仅\s*([\d.]+)s，容错急剧下降。/g, bossWhipEsc);
+    s = s.replace(/当前难\s*(\d+)\s*初始冲撞移速\s*(\d+)；每放\s*1\s*次永久\s*\+4%\s*移速与\s*\+4%\s*伤害（放\s*5\s*次提速至\s*(\d+)，放\s*10\s*次飙至\s*(\d+)\s*且伤害\s*\+40%），还会沿途甩出流血飞刀（([^）]+)）。/g, bossChargeEsc);
+    s = s.replace(/真身二阶段同难度仅\s*([\-+]?[\d.]+s)\s*(?:抢招)?/g, p2SameDiffWait);
+    s = s.replace(/，真身二阶段圈内还带\s*-50%\s*治疗削弱/g, bossP2HealNote);
+    s = s.replace(/难\s*(\d+)\s*初始安全光圈半径仅\s*(\d+)、移速\s*(\d+)；每放\s*1\s*次安全圈永久缩小\s*2\.5%\s*且移速\s*\+5（放\s*8\s*次半径缩至\s*~(\d+)、移速\s*(\d+)）。一脚踏出黑圈吃\s*([\d.%]+)\s*最大生命\/秒\s*灼烧([^！]*)！/g, bossSpotEsc);
+    s = s.replace(/进入真身二阶段后滚轮总数直接\s*\+100%（翻倍）且生成速率\s*\+100%（翻倍）！拖久了满屏纯伤滚轮封死站位，必须抓爆发窗口速杀！/g, bossP2WheelNote);
+    s = s.replace(/每放\s*1\s*次滚轮总数永久\s*\+8%（穿\s*BKB\s*纯粹伤害\s*(\d+)\s*\/\s*滚速\s*(\d+)）。(.+)/g, bossWheelEsc);
+    s = s.replace(/公式\s*30,000\s*\+\s*2,000×(?:升格|Asc)\s*·\s*每箱\s*(\d+)\s*只小丑/g, bossChestFormula);
+    s = s.replace(/\s*—\s*点击循环切换品质/g, sockCycleTip);
+    s = s.replace(/✨\s*官方英雄技能与奇境魔改(?:明细|详情)\s*\((\d+)\)/g, heroAbDetailsCnt);
+    s = s.replace(/基础血量\s*([\d,]+)\s*（每(?:升格|Ascension)\s*\+([\d,]+)）\s*·\s*护甲\s*(\d+)\s*\(\+(\d+)\/级\)\s*·\s*魔抗\s*(\d+)%\s*\(\+(\d+)%\/级\)/g, perAscHp);
+    s = s.replace(/当前模拟：难\s*(\d+)\s*[（(]技能(?:第\s*|等级\s*)(\d+)\s*\/\s*(\d+)\s*档\s*·\s*(?:升格|Asc)\s*(\d+)[）)]/g, simDiffWord);
+    s = s.replace(/\/\s*(\d[\d,]*)\s*页\s*·\s*共\s*(\d[\d,]*)\s*条匹配战报/g, pageSummaryWord);
+    s = s.replace(/[（(]全服库\s*(\d[\d,]*)\s*局\s*·\s*深度解析\s*(\d[\d,]*)\s*局[）)]/g, globalDbParsedWord);
+    s = s.replace(/[（(]共\s*(\d[\d,]*)\s*局\s*·\s*覆盖难\s*(\d+)\s*[–\-]\s*难\s*(\d+)\s*·\s*另有\s*(\d[\d,]*)\s*局未定级战绩可切换查看[）)]/g, lbScopeRangeWord);
+    s = s.replace(/[（(]共\s*(\d[\d,]*)\s*局\s*·\s*(\d[\d,]*)\s*胜\s*\/\s*(\d[\d,]*)\s*负[）)]/g, totalRunsWL);
+    s = s.replace(/当前统计口径：/g, curScopePrefix);
+    s = s.replace(/统计口径：/g, scopePrefix);
+    s = s.replace(/录像实证胜负数据/g, verifiedWlData);
+    s = s.replace(/录像实证胜负出装/g, verifiedWlBuild);
+    s = s.replace(/(\d[\d,]*)\s*局样本/g, sampleRunsWord);
+    s = s.replace(/显示\s*(\d+)\s*\/\s*(\d+)\s*位活跃迷乱职业选手/g, showingProsWord);
+    s = s.replace(/🏅\s*职业选手排名榜\s*\((\d+)\)/g, proTabRankCnt);
+    s = s.replace(/🎬\s*职业选手高难实证对局榜\s*\((\d+)\)/g, proTabRunsCnt);
+    s = s.replace(/🐟\s*斗鱼\/虎牙主播\s*\((\d+)\)/g, cnLiveFilterCnt);
+    s = s.replace(/🟣\s*Twitch\s*主播\s*\((\d+)\)/g, twitchFilterCnt);
+    s = s.replace(/🇨🇳\s*全部国区\s*\((\d+)\)/g, cnAllFilterCnt);
+    s = s.replace(/🌍\s*国际巨星\s*\((\d+)\)/g, intlFilterCnt);
+    s = s.replace(/难\s*(\d+)\s*战报\s*#(\d+)/g, diffReportWord);
+    s = s.replace(/战报\s*#(\d+)/g, reportWord);
+    s = s.replace(/暂未通关\s*\(参战难\s*(\d+)\)/g, pendingPlayDiff);
+    s = s.replace(/难\s*(\d+)\s*已深解析/g, parsedTagDiff);
+    s = s.replace(/已点亮\s*(\d+)\s*位共建者/g, honoredBuilders);
+    s = s.replace(/已实证\s*(\d+)\s*位职业选手/g, verifiedProsWord);
+    s = s.replace(/(\d+)\s*位实证上榜/g, verifiedCountLbl);
+    s = s.replace(/(\d+)\s*人实证/g, verifiedCountLbl);
+    s = s.replace(/D1\s*收录\s*(\d[\d,]*)\s*局/g, d1Recorded);
+    s = s.replace(/仅胜局\s*\((\d[\d,]*)\)/g, winsOnlyCnt);
+    s = s.replace(/仅败局\s*\((\d[\d,]*)\)/g, lossesOnlyCnt);
+    s = s.replace(/全部已玩英雄\s*\((\d+)\)/g, allPlayedHeroes);
+    s = s.replace(/仅深度解析\s*\((\d[\d,]*)\s*局\)/g, parsedOnlyCnt);
+    s = s.replace(/仅看已实证上榜\s*\((\d+)\)/g, verifiedOnlyCnt);
+    s = s.replace(/仅吃基础宝石\s*\((\d+)\)/g, baseGemOnlyCnt);
+    s = s.replace(/仅吃主动宝石\s*\((\d+)\)/g, activeGemOnlyCnt);
+    s = s.replace(/英雄技能强化词缀\s*\((\d+)\)/g, heroAugCnt);
+    s = s.replace(/纪念品强化词缀\s*\((\d+)\)/g, souvAugCnt);
+    s = s.replace(/最高已定级通关：难\s*(\d+)/g, maxClearedTitle);
+    s = s.replace(/实证最高冲层：难\s*(\d+)/g, maxAttemptTitle);
+    s = s.replace(/槽位\s*(\d+)：/g, socketNumPrefix);
+    s = s.replace(/(?:一键)?复制录像\s*(?:ID|编号)\s*(\d+)/g, copyMatchIdWord);
+    s = s.replace(/查看\s*(.+?)\s*的迷乱奇境战绩主页/g, viewProfileOf);
+    s = s.replace(/(\d+)\s*个迷乱奇境文件/g, m2FilesWord);
+    s = s.replace(/(\d[\d,]*)\s*位英雄商店池/g, shopPoolHeroes);
+    s = s.replace(/更新于\s*([0-9\-: ]+)/g, updatedAtWord);
+    s = s.replace(/网站更新\s*\(([^)]+)\)：/g, siteUpdateWord);
+    s = s.replace(/命中全服\s*(?:40\s*万|400K)局热门阵容榜\s*#(\d+)！?/g, hitPopularComp);
+    s = s.replace(/可换入：/g, swapInPrefix);
+    s = s.replace(/已插\s*(\d+)\/(\d+)\s*孔/g, socketedRatio);
+    s = s.replace(/邪异诅咒\s*(\d+)\s*件/g, wickedCurseCnt);
+    s = s.replace(/每\s*(\d+)\s*分钟/g, everyMinWord);
+    s = s.replace(/每\s*(\d+)\s*小时/g, everyHrWord);
+    s = s.replace(/含阿哈利姆\s*(\d[\d,]*)\s*次/g, inclAghWord);
+    s = s.replace(/占\s*([\d.]+)%/g, sharePctWord);
+    s = s.replace(/对\s*(\d+)\s*有效护甲/g, vsEffArmor);
+    s = s.replace(/4\s*人均配队参考\s*≈\s*/g, quadRefPrefix);
+    s = s.replace(/(\d+)\s*甲/g, armorUnit);
+    s = s.replace(/(\d+)\s*只/g, unitCntWord);
     s = s.replace(/实证通难\s*(\d+)/g, verifiedClearLbl);
     s = s.replace(/上下\s*±\s*(\d+)\s*层/g, flexFloorLbl);
     s = s.replace(/±\s*(\d+)\s*层/g, flexFloorLbl);
@@ -274,7 +454,7 @@
     s = s.replace(/(\d+)\s*天前同步/g, daySyncAgo);
     s = s.replace(/止步第\s*(\d+|\?)\s*关/g, stopStageWord);
     s = s.replace(/第\s*(\d+)\s*关/g, stageWord);
-    s = s.replace(/(\d+)\s*幕/g, actWord);
+    s = s.replace(/(?:第\s*)?(\d+)\s*幕/g, actWord);
     s = s.replace(/位次\s*(\d+)/g, slotWord);
     s = s.replace(/覆盖\s*(\d+)\s*个难度/g, coverDiffs);
     s = s.replace(/最高\s*(?:难|Diff|Сложн\.|Dif\.|ระดับ)\s*(\d+)/g, maxDiffLbl);
@@ -293,6 +473,8 @@
     s = s.replace(/(\d[\d,]*)\s*负/g, lossUnit);
     s = s.replace(/(\d[\d,]*)\s*击杀\s*\/\s*(\d[\d,]*)\s*死/g, killDeathWord);
     s = s.replace(/(\d[\d,]*)\s*刀\s*\/\s*(\d[\d,]*)\s*死/g, lhDeathWord);
+    s = s.replace(/(\d[\d,]*)\s*死/g, shortDeaths);
+    s = s.replace(/(\d[\d,]*)\s*刀/g, shortLH);
     s = s.replace(/阵亡\s*(\d+)\s*次/g, deathsWord);
     s = s.replace(/(\d+)\s*孔/g, sockWord);
     s = s.replace(/(\d+)\s*装/g, itemCntWord);
@@ -305,6 +487,10 @@
     s = s.replace(/(\d[\d,]*)\s*点/g, ptWord);
     s = s.replace(/对局\s*#(\d+)/g, matchTitleWord);
     s = s.replace(/打开\s*#(\d+)\s*战报/g, openReportWord);
+    s = s.replace(/(\d+(?:\.\d+)?)\s*亿/g, (_, num) => {
+      const n = parseFloat(num);
+      return `${(n * 100).toFixed(0)}M`;
+    });
     s = s.replace(/(\d+(?:\.\d+)?)\s*万/g, (_, num) => {
       const n = parseFloat(num);
       return n >= 100 ? `${(n / 100).toFixed(2)}M` : `${(n * 10).toFixed(0)}K`;
@@ -333,17 +519,14 @@
     let s = raw;
     const li = LANG_IDX[lang];
 
-    // 2. Inline high-priority phrases
-    for (let i = 0; i < INLINE_PHRASES.length; i++) {
-      const row = INLINE_PHRASES[i];
-      if (s.includes(row[0])) {
-        s = s.split(row[0]).join(row[li]);
-      }
+    // 2. Numeric, time, difficulty, W/L, sockets, stage & full-sentence regex rules FIRST (on untouched Chinese!)
+    if (/[\u4e00-\u9fff]/.test(s)) {
+      s = applyRegexPatterns(s, lang);
     }
 
-    // 3. Split on common UI separators (·, /, |, (, )) and check uiMap for each piece
+    // 3a. Split on structural separators (preserving parentheses!) so full phrases with (…) match uiMap intact
     if (/[\u4e00-\u9fff]/.test(s)) {
-      s = s.replace(/[^·|/\n()（）]+/g, (seg) => {
+      s = s.replace(/[^·|/\n•★⚡→]+/g, (seg) => {
         const st = seg.trim();
         if (!st || !/[\u4e00-\u9fff]/.test(st)) return seg;
         if (uiMap[st]) return seg.replace(st, uiMap[st]);
@@ -351,9 +534,34 @@
       });
     }
 
-    // 4. Numeric, time, difficulty, W/L, sockets, stage & match regex rules (BEFORE partial subRe!)
+    // 3b. Split on finer separators (parentheses, colons, quotes) for remaining nested fragments
     if (/[\u4e00-\u9fff]/.test(s)) {
-      s = applyRegexPatterns(s, lang);
+      s = s.replace(/[^·|/\n()（）:：•★⚡→「」]+/g, (seg) => {
+        const st = seg.trim();
+        if (!st || !/[\u4e00-\u9fff]/.test(st)) return seg;
+        if (uiMap[st]) return seg.replace(st, uiMap[st]);
+        return seg;
+      });
+    }
+
+    // 4. Inline high-priority phrases (longest-first)
+    if (/[\u4e00-\u9fff]/.test(s)) {
+      for (let i = 0; i < INLINE_PHRASES.length; i++) {
+        const row = INLINE_PHRASES[i];
+        if (s.includes(row[0])) {
+          s = s.split(row[0]).join(row[li]);
+        }
+      }
+    }
+
+    // 4b. Final delimiter pass for any segments revealed after inline normalization
+    if (/[\u4e00-\u9fff]/.test(s)) {
+      s = s.replace(/[^·|/\n()（）:：•★⚡→「」]+/g, (seg) => {
+        const st = seg.trim();
+        if (!st || !/[\u4e00-\u9fff]/.test(st)) return seg;
+        if (uiMap[st]) return seg.replace(st, uiMap[st]);
+        return seg;
+      });
     }
 
     // 5. Compiled longest-first dictionary phrase regex for any remaining embedded Chinese UI terms
@@ -560,6 +768,8 @@
       document.getElementById('mobile-drawer'),
       document.querySelector('footer'),
       document.getElementById('spotlight-modal'),
+      document.getElementById('match-modal'),
+      document.getElementById('recipe-modal'),
       document.getElementById('wechat-modal'),
       document.getElementById('sponsor-modal'),
     ].filter(Boolean);
@@ -568,15 +778,25 @@
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       let node;
       while ((node = walker.nextNode())) {
-        if (node.parentElement && node.parentElement.closest('#lang-select, #mobile-lang-select')) continue;
+        if (node.parentElement && node.parentElement.closest('#lang-select, #mobile-lang-select, [data-no-i18n]')) continue;
         if (node.nodeValue && /[\u4e00-\u9fff]/.test(node.nodeValue)) {
           staticTextSnapshots.push({ type: 'text', node, zh: node.nodeValue });
+          origTextMap.set(node, node.nodeValue);
         }
       }
       root.querySelectorAll('[placeholder]').forEach((el) => {
         const ph = el.getAttribute('placeholder') || '';
         if (/[\u4e00-\u9fff]/.test(ph)) {
           staticTextSnapshots.push({ type: 'attr', el, attr: 'placeholder', zh: ph });
+          if (!el.dataset.zhPlaceholder) el.dataset.zhPlaceholder = ph;
+        }
+      });
+      root.querySelectorAll('[title]').forEach((el) => {
+        if (el.closest('#lang-select, #mobile-lang-select, [data-no-i18n]')) return;
+        const ti = el.getAttribute('title') || '';
+        if (/[\u4e00-\u9fff]/.test(ti)) {
+          staticTextSnapshots.push({ type: 'attr', el, attr: 'title', zh: ti });
+          if (!el.dataset.zhTitle) el.dataset.zhTitle = ti;
         }
       });
     });
@@ -592,7 +812,7 @@
 
   function translateDom(root, lang) {
     const targetLang = lang || (window.DC && window.DC.state && window.DC.state.lang) || 'zh';
-    if (targetLang === 'zh' || !root) return;
+    if (!root) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
@@ -600,23 +820,35 @@
       if (!p) continue;
       const tag = p.tagName;
       if (tag === 'SCRIPT' || tag === 'STYLE' || p.closest('#lang-select, #mobile-lang-select, [data-no-i18n]')) continue;
-      const orig = node.nodeValue;
-      if (!orig || !/[\u4e00-\u9fff]/.test(orig)) continue;
-      const next = translateTextString(orig, targetLang);
-      if (next !== orig) node.nodeValue = next;
+      if (targetLang === 'zh') {
+        if (origTextMap.has(node)) {
+          const zhVal = origTextMap.get(node);
+          if (node.nodeValue !== zhVal) node.nodeValue = zhVal;
+        }
+        continue;
+      }
+      const cur = node.nodeValue;
+      const base = origTextMap.has(node) ? origTextMap.get(node) : cur;
+      if (!base || !/[\u4e00-\u9fff]/.test(base)) continue;
+      if (!origTextMap.has(node)) origTextMap.set(node, base);
+      const next = translateTextString(base, targetLang);
+      if (next !== cur) node.nodeValue = next;
     }
     if (root.querySelectorAll) {
       root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
-        if (!el.dataset.zhPlaceholder) el.dataset.zhPlaceholder = el.getAttribute('placeholder') || '';
-        const next = translateTextString(el.dataset.zhPlaceholder, targetLang);
-        if (next && el.getAttribute('placeholder') !== next) el.setAttribute('placeholder', next);
+        if (el.closest('[data-no-i18n]')) return;
+        const curPh = el.getAttribute('placeholder') || '';
+        if (!el.dataset.zhPlaceholder && /[\u4e00-\u9fff]/.test(curPh)) el.dataset.zhPlaceholder = curPh;
+        if (!el.dataset.zhPlaceholder) return;
+        const next = targetLang === 'zh' ? el.dataset.zhPlaceholder : translateTextString(el.dataset.zhPlaceholder, targetLang);
+        if (next && curPh !== next) el.setAttribute('placeholder', next);
       });
       root.querySelectorAll('[title]').forEach((el) => {
-        if (el.closest('#lang-select, #mobile-lang-select')) return;
+        if (el.closest('#lang-select, #mobile-lang-select, [data-no-i18n]')) return;
         const t = el.getAttribute('title') || '';
         if (!el.dataset.zhTitle && /[\u4e00-\u9fff]/.test(t)) el.dataset.zhTitle = t;
         if (el.dataset.zhTitle) {
-          const next = translateTextString(el.dataset.zhTitle, targetLang);
+          const next = targetLang === 'zh' ? el.dataset.zhTitle : translateTextString(el.dataset.zhTitle, targetLang);
           if (next && t !== next) el.setAttribute('title', next);
         }
       });
@@ -700,7 +932,9 @@
       if (typeof window.DC.rerenderCurrentView === 'function') window.DC.rerenderCurrentView();
     }
 
-    if (lang !== 'zh') {
+    if (lang === 'zh') {
+      translateDom(document.body, 'zh');
+    } else {
       ensureObserver();
       translateDom(document.body, lang);
       setTimeout(() => translateDom(document.body, lang), 150);
@@ -726,6 +960,7 @@
     LANG_META,
     setLang,
     translateDom,
+    apply: translateDom,
     translateText: (s) => translateTextString(s, (window.DC && window.DC.state && window.DC.state.lang) || 'zh'),
     init() {
       snapshotStaticChrome();
