@@ -4782,7 +4782,11 @@
     il: '以色列', jo: '约旦', lb: '黎巴嫩', tr: '土耳其', ir: '伊朗', sa: '沙特', ae: '阿联酋',
     kr: '韩国', jp: '日本', mn: '蒙古', my: '马来西亚', ph: '菲律宾', id: '印尼', sg: '新加坡', th: '泰国', vn: '越南', la: '老挝', kh: '柬埔寨', pk: '巴基斯坦', in: '印度',
     au: '澳大利亚', nz: '新西兰',
-    pe: '秘鲁', br: '巴西', ar: '阿根廷', bo: '玻利维亚', cl: '智利', co: '哥伦比亚', ve: '委内瑞拉', ec: '厄瓜多尔', uy: '乌拉圭',
+    pe: '秘鲁', br: '巴西', ar: '阿根廷', bo: '玻利维亚', cl: '智利', co: '哥伦比亚', ve: '委内瑞拉', ec: '厄瓜多尔', uy: '乌拉圭', py: '巴拉圭',
+    cr: '哥斯达黎加', pa: '巴拿马', do: '多米尼加', gt: '危地马拉', hn: '洪都拉斯', sv: '萨尔瓦多', pr: '波多黎各',
+    me: '黑山', al: '阿尔巴尼亚', az: '阿塞拜疆', cy: '塞浦路斯', mt: '马耳他', lu: '卢森堡',
+    za: '南非', eg: '埃及', dz: '阿尔及利亚', tn: '突尼斯', ma: '摩洛哥', iq: '伊拉克', sy: '叙利亚', kw: '科威特', qa: '卡塔尔', bh: '巴林', om: '阿曼',
+    mm: '缅甸', bd: '孟加拉国', lk: '斯里兰卡', np: '尼泊尔', bn: '文莱',
   };
 
   const _regionDisplayCache = {};
@@ -4800,7 +4804,9 @@
   }
 
   function getProCountryInfo(p) {
-    let cc = String((p && p.country) || '').trim().toLowerCase();
+    const localPro = p && p.account_id ? DC.getPro(p.account_id) : null;
+    const rawCc = (localPro && typeof localPro.country === 'string') ? localPro.country : (p && p.country);
+    let cc = String(rawCc || '').trim().toLowerCase();
     if ((!cc || cc.length !== 2) && isProCN(p)) cc = 'cn';
     if (cc === 'uk') cc = 'gb';
     if (!/^[a-z]{2}$/.test(cc)) {
@@ -4812,10 +4818,13 @@
 
   function isProCN(p) {
     if (!p) return false;
-    const reg = String(p.region || '').toUpperCase();
-    const cc = String(p.country || '').toLowerCase();
+    const localPro = p.account_id ? DC.getPro(p.account_id) : null;
+    const reg = String((localPro && localPro.region) || p.region || '').toUpperCase();
+    const cc = String((localPro && typeof localPro.country === 'string' ? localPro.country : p.country) || '').toLowerCase();
     const tag = String(p.team_tag || '').toUpperCase();
-    return reg === 'CN' || cc === 'cn' || tag === 'OB' || tag === 'XG' || tag === 'LGD' || tag === 'TT' || tag === 'IG' || tag === 'AR' || tag === 'YB' || tag === 'VG';
+    const team = String(p.team_name || '').toLowerCase();
+    if (cc && cc !== 'cn' && cc !== 'hk' && cc !== 'tw' && cc !== 'mo') return false;
+    return reg === 'CN' || cc === 'cn' || tag === 'OB' || tag === 'XG' || tag === 'LGD' || tag === 'TT' || tag === 'IG' || (tag === 'AR' && team.includes('azure')) || tag === 'YB' || tag === 'VG';
   }
 
   function formatProUpdatedAt(ts) {

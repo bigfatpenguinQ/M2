@@ -579,7 +579,7 @@
     OPENDOTA_BASE: IS_EDGEONE_PROD ? '/opendota' : OPENDOTA_FALLBACK,
     OPENDOTA_FALLBACK,
     CATALOG_URL: 'catalog.json?v=365',
-    PRO_PLAYERS_URL: 'data/pro_players.json?v=368',
+    PRO_PLAYERS_URL: 'data/pro_players.json?v=377',
     proList: [],
     proById: {},
     proMeta: null,
