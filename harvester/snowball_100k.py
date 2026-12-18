@@ -2019,7 +2019,7 @@ def main():
                 existing_ids=existing_ids,
                 min_start_time=pro_min_start,
                 max_players=max_valve_pros,
-                limit_per_player=35,
+                limit_per_player=100,
                 already_crawled_aids=already_crawled_aids,
                 max_workers=6,
             )

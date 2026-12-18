@@ -4771,6 +4771,30 @@
     q: '',
   };
 
+  const PRO_COUNTRY_CN = {
+    cn: '中国', tw: '中国台湾', hk: '中国香港', mo: '中国澳门',
+    ru: '俄罗斯', ua: '乌克兰', by: '白俄罗斯', kz: '哈萨克斯坦', kg: '吉尔吉斯斯坦', uz: '乌兹别克斯坦', ge: '格鲁吉亚', am: '亚美尼亚', md: '摩尔多瓦',
+    us: '美国', ca: '加拿大', mx: '墨西哥',
+    se: '瑞典', dk: '丹麦', fi: '芬兰', no: '挪威', is: '冰岛',
+    de: '德国', fr: '法国', gb: '英国', uk: '英国', nl: '荷兰', be: '比利时', ch: '瑞士', at: '奥地利', es: '西班牙', it: '意大利', pt: '葡萄牙', ie: '爱尔兰',
+    cz: '捷克', sk: '斯洛伐克', pl: '波兰', hu: '匈牙利', ro: '罗马尼亚', bg: '保加利亚', hr: '克罗地亚', rs: '塞尔维亚', ba: '波黑', si: '斯洛文尼亚', mk: '北马其顿', gr: '希腊', ee: '爱沙尼亚', lv: '拉脱维亚', lt: '立陶宛',
+    il: '以色列', jo: '约旦', lb: '黎巴嫩', tr: '土耳其', ir: '伊朗', sa: '沙特', ae: '阿联酋',
+    kr: '韩国', jp: '日本', mn: '蒙古', my: '马来西亚', ph: '菲律宾', id: '印尼', sg: '新加坡', th: '泰国', vn: '越南', la: '老挝', kh: '柬埔寨', pk: '巴基斯坦', in: '印度',
+    au: '澳大利亚', nz: '新西兰',
+    pe: '秘鲁', br: '巴西', ar: '阿根廷', bo: '玻利维亚', cl: '智利', co: '哥伦比亚', ve: '委内瑞拉', ec: '厄瓜多尔', uy: '乌拉圭',
+  };
+
+  function getProCountryInfo(p) {
+    let cc = String((p && p.country) || '').trim().toLowerCase();
+    if ((!cc || cc.length !== 2) && isProCN(p)) cc = 'cn';
+    if (cc === 'uk') cc = 'gb';
+    if (!/^[a-z]{2}$/.test(cc)) {
+      return { cc: '', flag: '🌍', cn: '' };
+    }
+    const flag = cc.toUpperCase().replace(/./g, (ch) => String.fromCodePoint(127397 + ch.charCodeAt(0)));
+    return { cc, flag, cn: PRO_COUNTRY_CN[cc] || cc.toUpperCase() };
+  }
+
   function isProCN(p) {
     if (!p) return false;
     const reg = String(p.region || '').toUpperCase();
@@ -4851,6 +4875,7 @@
         ${top3.map((p, idx) => {
           const rankCls = `is-rank-${idx + 1}`;
           const tag = p.team_tag ? `<span class="pro-team-tag">[${DC.esc(p.team_tag)}]</span>` : '';
+          const cInfo = getProCountryInfo(p);
           const wr = p.d1_matches > 0 ? `${p.d1_winrate}%` : '—';
           const clearStr = p.best_clear_sec > 0 ? DC.fmtTime(p.best_clear_sec) : '—';
           return `
@@ -4861,9 +4886,9 @@
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                 <div style="min-width:0">
-                  <div style="font-size:17px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tag}${DC.esc(p.name)} ${renderPlatformPill(p.platform)}</div>
+                  <div style="font-size:17px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span title="${DC.esc(cInfo.cn || '国际区')}" style="margin-right:4px">${cInfo.flag}</span>${tag}${DC.esc(p.name)} ${renderPlatformPill(p.platform)}</div>
                   <div class="text-dim tabular" style="font-size:11.5px;margin-top:2px">
-                    ${p.team_name ? `${DC.esc(p.team_name)} · ` : ''}D1 实证 <strong class="text-emerald">${p.d1_wins}胜</strong>/${p.d1_losses}负 (${wr})
+                    ${cInfo.cn ? `${DC.esc(cInfo.cn)} · ` : ''}${p.team_name ? `${DC.esc(p.team_name)} · ` : ''}D1 实证 <strong class="text-emerald">${p.d1_wins}胜</strong>/${p.d1_losses}负 (${wr})
                   </div>
                 </div>
                 ${p.liquipedia ? `<a href="${DC.esc(p.liquipedia)}" target="_blank" rel="noopener" class="pro-lp-link" title="打开 Liquipedia 词条">LP ↗</a>` : ''}
@@ -4941,7 +4966,8 @@
               const displayRank = proState.sort === 'diff' && proState.region === 'all' && !proState.q ? p.rank : (idx + 1);
               const rCls = displayRank === 1 ? ' r1' : displayRank === 2 ? ' r2' : displayRank === 3 ? ' r3' : '';
               const tag = p.team_tag ? `<span class="pro-team-tag">[${DC.esc(p.team_tag)}]</span>` : '';
-              const regFlag = isProCN(p) ? '🇨🇳' : '🌍';
+              const cInfo = getProCountryInfo(p);
+              const regFlag = cInfo.flag;
               const diffHtml = p.max_win_diff > 0
                 ? `<span class="pro-diff-pill${p.max_win_diff >= 15 ? ' is-high' : ''}">难 ${p.max_win_diff} ✓</span>`
                 : (p.max_any_diff > 0
@@ -4965,14 +4991,14 @@
                   <td><span class="pro-rank-badge${rCls}">#${displayRank}</span></td>
                   <td>
                     <div class="flex-row" style="gap:6px;flex-wrap:wrap">
-                      <span title="${isProCN(p) ? '中国区' : '国际区'}">${regFlag}</span>
+                      <span title="${DC.esc(cInfo.cn || '国际区')}" style="font-size:14px;line-height:1">${regFlag}</span>
                       ${tag}
                       <a href="#/player?id=${DC.esc(p.account_id)}" style="font-weight:800;color:var(--text);text-decoration:none">${DC.esc(p.name)}</a>
                       ${renderPlatformPill(p.platform)}
                       ${p.liquipedia ? `<a href="${DC.esc(p.liquipedia)}" target="_blank" rel="noopener" class="pro-lp-link">LP ↗</a>` : ''}
                     </div>
                     <div class="text-muted tabular" style="font-size:11px;margin-top:2px">
-                      ${p.team_name ? `${DC.esc(p.team_name)} · ` : ''}ID ${DC.esc(p.account_id)}
+                      ${cInfo.cn ? `${DC.esc(cInfo.cn)} · ` : ''}${p.team_name ? `${DC.esc(p.team_name)} · ` : ''}ID ${DC.esc(p.account_id)}
                     </div>
                   </td>
                   <td>${diffHtml}</td>
