@@ -10,7 +10,7 @@
   'use strict';
 
   const SUPPORTED = ['zh', 'en', 'ru', 'es', 'th'];
-  const PACK_VER = '375';
+  const PACK_VER = '376';
   const LANG_META = {
     zh: { code: 'zh', htmlLang: 'zh-CN', short: '中文', label: '🇨🇳 简体中文' },
     en: { code: 'en', htmlLang: 'en', short: 'EN', label: '🇬🇧 English' },
@@ -286,6 +286,7 @@
     const honoredBuilders = { en: '$1 Builders honored', ru: 'Отмечено $1 соавторов', es: '$1 Colaboradores destacados', th: 'ผู้ร่วมสร้าง $1 คน' }[lang];
     const verifiedProsWord = { en: '$1 verified pros', ru: '$1 подтв. про', es: '$1 pros verif.', th: 'โปรยืนยัน $1 คน' }[lang];
     const verifiedCountLbl = { en: '$1 Verified', ru: '$1 подтв.', es: '$1 verif.', th: 'ยืนยัน $1 คน' }[lang];
+    const proCountPill = { en: '$1 Pros', ru: '$1 про', es: '$1 pros', th: 'โปร $1 คน' }[lang];
     const d1Recorded = { en: 'D1: $1 runs', ru: 'D1: $1 игр', es: 'D1: $1 partidas', th: 'D1: $1 เกม' }[lang];
     const winsOnlyCnt = { en: 'Wins Only ($1)', ru: 'Только победы ($1)', es: 'Solo victorias ($1)', th: 'เฉพาะชนะ ($1)' }[lang];
     const lossesOnlyCnt = { en: 'Losses Only ($1)', ru: 'Только поражения ($1)', es: 'Solo derrotas ($1)', th: 'เฉพาะแพ้ ($1)' }[lang];
@@ -414,6 +415,7 @@
     s = s.replace(/已点亮\s*(\d+)\s*位共建者/g, honoredBuilders);
     s = s.replace(/已实证\s*(\d+)\s*位职业选手/g, verifiedProsWord);
     s = s.replace(/(\d+)\s*位实证上榜/g, verifiedCountLbl);
+    s = s.replace(/(\d+)\s*位职业/g, proCountPill);
     s = s.replace(/(\d+)\s*人实证/g, verifiedCountLbl);
     s = s.replace(/D1\s*收录\s*(\d[\d,]*)\s*局/g, d1Recorded);
     s = s.replace(/仅胜局\s*\((\d[\d,]*)\)/g, winsOnlyCnt);
@@ -480,11 +482,11 @@
     s = s.replace(/(\d+)\s*装/g, itemCntWord);
     s = s.replace(/(\d[\d,]*)\s*次/g, timesWord);
     s = s.replace(/命中\s*(\d[\d,]*)\s*局/g, hitWord);
-    s = s.replace(/(\d[\d,]*)\s*局/g, runWord);
-    s = s.replace(/(\d[\d,]*)\s*场/g, matchWord);
-    s = s.replace(/(\d[\d,]*)\s*条/g, rowWord);
-    s = s.replace(/(\d[\d,]*)\s*人/g, playerWord);
-    s = s.replace(/(\d[\d,]*)\s*点/g, ptWord);
+    s = s.replace(/(\d[\d,]*)\s*局/g, ' ' + runWord);
+    s = s.replace(/(\d[\d,]*)\s*场/g, ' ' + matchWord);
+    s = s.replace(/(\d[\d,]*)\s*条/g, ' ' + rowWord);
+    s = s.replace(/(\d[\d,]*)\s*人/g, ' ' + playerWord);
+    s = s.replace(/(\d[\d,]*)\s*点/g, ' ' + ptWord);
     s = s.replace(/对局\s*#(\d+)/g, matchTitleWord);
     s = s.replace(/打开\s*#(\d+)\s*战报/g, openReportWord);
     s = s.replace(/(\d+(?:\.\d+)?)\s*亿/g, (_, num) => {
@@ -498,20 +500,44 @@
     return s;
   }
 
+  function normalizeNonZhPunctuation(s) {
+    return s
+      .replace(/（/g, ' (')
+      .replace(/）/g, ')')
+      .replace(/：/g, ': ')
+      .replace(/，/g, ', ')
+      .replace(/；/g, '; ')
+      .replace(/、/g, ', ')
+      .replace(/[「」]/g, '"')
+      .replace(/Active Gem✅/g, 'Active Gem ✅')
+      .replace(/(\d+(?:\.\d+)?[KMB])(runs|partidas|игр|матчей|เกม)/g, '$1 $2')
+      .replace(/(Before|After|Scope|Rango de estadísticas):([^\s])/g, '$1: $2')
+      .replace(/\(\s+/g, '(')
+      .replace(/\s+\)/g, ')')
+      .replace(/\s+([,;:!?])/g, '$1')
+      .replace(/[ \t]{2,}/g, ' ');
+  }
+
   function translateTextString(raw, lang) {
     if (!raw || lang === 'zh') return raw;
-    if (!/[\u4e00-\u9fff]/.test(raw)) return raw;
+    const trimmed = raw.trim();
+    if (!/[\u4e00-\u9fff]/.test(raw)) {
+      // Allow exact CORE_DICT translations for ASCII chrome labels like 'Boss'
+      if (CORE_DICT[trimmed] && CORE_DICT[trimmed][lang]) {
+        return raw.replace(trimmed, CORE_DICT[trimmed][lang]);
+      }
+      return raw;
+    }
 
     let cache = strResultCache[lang];
     if (!cache) cache = strResultCache[lang] = new Map();
     if (cache.has(raw)) return cache.get(raw);
 
-    const trimmed = raw.trim();
     const { uiMap, subRe } = getCompiledPack(lang);
 
-    // 1. Exact O(1) match on full string (3,000+ strings!)
+    // 1. Exact O(1) match on full string (4,300+ strings!)
     if (uiMap[trimmed]) {
-      const res = raw.replace(trimmed, uiMap[trimmed]);
+      const res = normalizeNonZhPunctuation(raw.replace(trimmed, uiMap[trimmed]));
       cache.set(raw, res);
       return res;
     }
@@ -569,11 +595,12 @@
       s = s.replace(subRe, (m) => uiMap[m] || m);
     }
 
-    // 6. Final exact check after partial cleanups
+    // 6. Final exact check + Western punctuation/spacing cleanup
     const t2 = s.trim();
     if (uiMap[t2]) {
       s = s.replace(t2, uiMap[t2]);
     }
+    s = normalizeNonZhPunctuation(s);
 
     if (cache.size < 12000) cache.set(raw, s);
     return s;
@@ -829,7 +856,11 @@
       }
       const cur = node.nodeValue;
       const base = origTextMap.has(node) ? origTextMap.get(node) : cur;
-      if (!base || !/[\u4e00-\u9fff]/.test(base)) continue;
+      if (!base) continue;
+      const baseTrim = base.trim();
+      const hasCjk = /[\u4e00-\u9fff]/.test(base);
+      const isCoreAscii = !hasCjk && Boolean(CORE_DICT[baseTrim]);
+      if (!hasCjk && !isCoreAscii) continue;
       if (!origTextMap.has(node)) origTextMap.set(node, base);
       const next = translateTextString(base, targetLang);
       if (next !== cur) node.nodeValue = next;
@@ -906,6 +937,8 @@
   async function setLang(newLang, opts = {}) {
     const lang = SUPPORTED.includes(newLang) ? newLang : 'zh';
     snapshotStaticChrome();
+    // Preload locale pack BEFORE flipping DC.state.lang so MutationObserver never flashes half-translated text!
+    const pack = await loadPack(lang);
     if (window.DC && window.DC.state) {
       window.DC.state.lang = lang;
       if (lang !== 'zh') window.DC.state.showEN = false;
@@ -915,8 +948,6 @@
     } catch {}
 
     syncLangSelectors(lang);
-
-    const pack = await loadPack(lang);
     applyPackToCatalog(lang, pack);
 
     restoreStaticChromeZH();
