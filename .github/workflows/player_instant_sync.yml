@@ -12,10 +12,15 @@ on:
         required: false
         default: ""
         type: string
+      slot:
+        description: "Dedicated parallel GC lane slot (0-15, mapped 1-to-1 to gc1..gc16)"
+        required: false
+        default: "0"
+        type: string
 
 concurrency:
-  # Serialize on-demand Steam GC instant jobs repo-wide so two players never kick each other off gc1 (steam_error:6)
-  group: midway-gc-instant
+  # 16-lane parallel sharding: each slot 0..15 owns its dedicated Steam GC account (gc1..gc16) with zero collisions!
+  group: midway-gc-slot-${{ inputs.slot || '0' }}
   cancel-in-progress: false
 
 jobs:
@@ -69,6 +74,7 @@ jobs:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
           STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
+          GC_INSTANT_SLOT: ${{ inputs.slot || '0' }}
           WORKER_BASE: https://midway-leaderboard-api.cuteyouu.workers.dev
         run: |
           python3 -u harvester/instant_player_sync.py \

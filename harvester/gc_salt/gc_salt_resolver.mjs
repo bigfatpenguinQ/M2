@@ -158,13 +158,19 @@ function orderPoolForLane(pool, lane) {
     return [pool[0], pool[1]];
   }
   // N >= 3: HARD-RESERVE instantPrimary exclusively for `instant` lane so player self-service always has fresh GC quota!
-  // Scales smoothly with pool size: 3–4 -> 1, 5–9 -> 2, 10–29 -> 4, 30+ -> 8 dedicated instant accounts!
-  const instantCount = n >= 30 ? 8 : (n >= 10 ? 4 : (n >= 5 ? 2 : 1));
+  // Scales smoothly with pool size: 3–4 -> 1, 5–9 -> 2, 10–29 -> 4, 30–39 -> 8, 40+ -> 16 dedicated instant lanes!
+  const instantCount = n >= 40 ? 16 : (n >= 30 ? 8 : (n >= 10 ? 4 : (n >= 5 ? 2 : 1)));
   const instantPrimary = pool.slice(0, instantCount);
   const bgPool = pool.slice(instantCount);
   const slot = Math.floor(Date.now() / (30 * 60 * 1000)) % bgPool.length;
   const rotatedBg = [...bgPool.slice(slot), ...bgPool.slice(0, slot)];
   if (lane === "instant") {
+    // Hard-pin to dedicated slot K (from GC_INSTANT_SLOT) so 16 concurrent instant jobs NEVER collide on the same Steam account!
+    const envSlot = process.env.GC_INSTANT_SLOT;
+    if (envSlot !== undefined && envSlot !== "" && /^\d+$/.test(envSlot.trim())) {
+      const k = parseInt(envSlot.trim(), 10) % instantPrimary.length;
+      return [instantPrimary[k], ...rotatedBg.slice(-2)];
+    }
     const instSlot = Math.floor(Date.now() / (5 * 60 * 1000)) % instantPrimary.length;
     const rotatedInst = [...instantPrimary.slice(instSlot), ...instantPrimary.slice(0, instSlot)];
     return [...rotatedInst, ...rotatedBg];

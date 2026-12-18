@@ -3283,40 +3283,51 @@
       const profPromise = DC.fetchOpenDota(`/players/${numAid}`, 9000);
       const odFullPromise = DC.fetchOpenDota(fullMatchQuery, 9500);
       const d1Promise = DC.apiGet(`/api/player/${numAid}/runs`, 10000);
+      const steamProfPromise = DC.apiGet(`/api/steam-profile/${numAid}`, 4500).catch(() => null);
 
-      // Instant <1s D1-first progressive render! Never leave the player on a blank spinner waiting for OpenDota!
-      d1Promise.then((d1Val) => {
+      // Instant <300ms D1 + Valve Steam Profile progressive render! Never leave the player on a blank spinner!
+      Promise.all([d1Promise.catch(() => null), steamProfPromise]).then(([d1Val, spVal]) => {
         if (plState.accountId !== numAid || !plState.loading) return;
         const earlyRuns = d1Val && Array.isArray(d1Val.runs) ? d1Val.runs : [];
-        if (!earlyRuns.length) return;
-        plState.d1Runs = earlyRuns;
-        plState.d1Runs.forEach(cacheRun);
-        plState.d1ById = {};
-        plState.d1Runs.forEach((r) => {
-          if (r && r.match_id) plState.d1ById[String(r.match_id)] = r;
-        });
-        const earlyName = extractNameFromD1Runs(plState.d1Runs, numAid);
+        const hasSteam = Boolean(spVal && spVal.ok && spVal.personaname);
+        if (!earlyRuns.length && !hasSteam) return;
+        if (earlyRuns.length) {
+          plState.d1Runs = earlyRuns;
+          plState.d1Runs.forEach(cacheRun);
+          plState.d1ById = {};
+          plState.d1Runs.forEach((r) => {
+            if (r && r.match_id) plState.d1ById[String(r.match_id)] = r;
+          });
+          plState.matches = plState.d1Runs
+            .map((r) => convertD1RunToPlayerMatch(r, numAid))
+            .filter(Boolean)
+            .sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
+        }
+        const earlyName = (hasSteam && spVal.personaname) || extractNameFromD1Runs(plState.d1Runs, numAid);
         plState.profile = {
           profile: {
             account_id: numAid,
             personaname: earlyName || `玩家 #${numAid}`,
+            avatar: (hasSteam && spVal.avatar) || '',
+            avatarmedium: (hasSteam && spVal.avatarmedium) || '',
+            avatarfull: (hasSteam && spVal.avatarfull) || '',
+            profileurl: (hasSteam && spVal.profileurl) || '',
           },
         };
-        plState.matches = plState.d1Runs
-          .map((r) => convertD1RunToPlayerMatch(r, numAid))
-          .filter(Boolean)
-          .sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
-        plState.loading = false;
-        plState.notice = '⚡ 已秒加载本地 D1 实证战绩，正在后台核对 OpenDota 最新场次…';
-        plState.noticeKind = 'emerald';
-        earlyD1Painted = true;
-        renderPlayerDOM();
+        if (earlyRuns.length) {
+          plState.loading = false;
+          plState.notice = '⚡ 已秒加载官方头像与本地 D1 实证战绩，正在后台核对最新场次…';
+          plState.noticeKind = 'emerald';
+          earlyD1Painted = true;
+          renderPlayerDOM();
+        }
       }).catch(() => {});
 
-      const [profRes, odFullRes, d1PlayerRes] = await Promise.allSettled([
+      const [profRes, odFullRes, d1PlayerRes, steamProfRes] = await Promise.allSettled([
         profPromise,
         odFullPromise,
         d1Promise,
+        steamProfPromise,
       ]);
       if (plState.accountId !== numAid) return;
       if (earlyD1Painted) {
@@ -3335,13 +3346,25 @@
       });
 
       const d1RecoveredName = extractNameFromD1Runs(plState.d1Runs, numAid);
+      const spOk = steamProfRes.status === 'fulfilled' && steamProfRes.value && steamProfRes.value.ok ? steamProfRes.value : null;
       if (profRes.status === 'fulfilled' && profRes.value && profRes.value.profile) {
         plState.profile = profRes.value;
+        if (spOk) {
+          if (spOk.personaname) plState.profile.profile.personaname = spOk.personaname;
+          if (spOk.avatarfull) plState.profile.profile.avatarfull = spOk.avatarfull;
+          if (spOk.avatarmedium) plState.profile.profile.avatarmedium = spOk.avatarmedium;
+          if (spOk.avatar) plState.profile.profile.avatar = spOk.avatar;
+          if (spOk.profileurl) plState.profile.profile.profileurl = spOk.profileurl;
+        }
       } else {
         plState.profile = {
           profile: {
             account_id: numAid,
-            personaname: d1RecoveredName || `玩家 #${numAid}`,
+            personaname: (spOk && spOk.personaname) || d1RecoveredName || `玩家 #${numAid}`,
+            avatar: (spOk && spOk.avatar) || '',
+            avatarmedium: (spOk && spOk.avatarmedium) || '',
+            avatarfull: (spOk && spOk.avatarfull) || '',
+            profileurl: (spOk && spOk.profileurl) || '',
           },
         };
       }
@@ -4878,9 +4901,9 @@
               const tag = p.team_tag ? `<span class="pro-team-tag">[${DC.esc(p.team_tag)}]</span>` : '';
               const regFlag = isProCN(p) ? '🇨🇳' : '🌍';
               const diffHtml = p.max_win_diff > 0
-                ? `<span class="pro-diff-pill${p.max_win_diff >= 15 ? ' is-high' : ''}">难 ${p.max_win_diff} ✓</span>${p.max_any_diff > p.max_win_diff ? `<span class="tag-pill" style="margin-left:5px;font-size:10.5px;padding:1px 6px;color:#fda4af;border-color:rgba(244,63,94,0.45)">冲过难${p.max_any_diff}</span>` : ''}`
+                ? `<span class="pro-diff-pill${p.max_win_diff >= 15 ? ' is-high' : ''}">难 ${p.max_win_diff} ✓</span>`
                 : (p.max_any_diff > 0
-                  ? `<span class="pro-diff-pill is-pending">曾冲难 ${p.max_any_diff} (未通)</span>`
+                  ? `<span class="pro-diff-pill is-pending" title="暂未录到通关胜局；已录到最高参战（含蹭车）为难 ${p.max_any_diff} 败局">暂未通关 (参战难${p.max_any_diff})</span>`
                   : `<span class="pro-diff-pill is-pending">待 .dem 解析</span>`);
               const d1Stats = p.d1_matches > 0
                 ? `<span class="tabular"><strong class="text-emerald">${p.d1_wins}胜</strong> / ${p.d1_losses}负 <span class="text-muted">(${p.d1_winrate}%)</span></span>`
