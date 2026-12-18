@@ -5736,12 +5736,12 @@
         diffFmt: (d) => (d > 0 ? `🏆 难 ${d} ✓` : '🎮 迷乱冲层'),
         ctaDomainLbl: '📊 迷乱查战绩 / 全球榜',
         ctaDomainVal: 'dota2midway.site',
-        ctaSafeLbl: '📊 查战绩 / 全球榜 搜',
-        ctaSafeVal: 'dota2midway',
+        ctaSafeLbl: '📊 浏览器直输',
+        ctaSafeVal: 'dota2midway(点)site',
         modalTitle: '📺 直播间透明角标 & OBS 实时挂件',
         modalSub: '专为抖音直播伴侣 / OBS / 斗鱼 / 虎牙 / Twitch 设计：无二维码、大字高对比，缩小到手机直播间角落也能一眼看清，冲破新难度自动更新！',
-        modeDomain: '🌐 标准域名版 (dota2midway.site)',
-        modeSafe: '🎵 抖音防风控版 (搜 dota2midway)',
+        modeDomain: '🌐 推荐：完整域名版 (dota2midway.site)',
+        modeSafe: '🎵 抖音防扫域名版 (dota2midway(点)site)',
         obsTitle: '方式一：OBS / 抖音直播伴侣「浏览器源」（推荐 · 难度自动实时刷新）',
         obsTip: '建议浏览器源尺寸：宽 540 × 高 150，背景自带全透明，每 3 分钟自动同步最新最高通关难度。',
         copyUrl: '📋 复制 OBS 挂件链接',
@@ -5755,8 +5755,8 @@
         diffFmt: (d) => (d > 0 ? `🏆 Diff ${d} ✓` : '🎮 Midway'),
         ctaDomainLbl: '📊 Live Stats & Leaderboard',
         ctaDomainVal: 'dota2midway.site',
-        ctaSafeLbl: '📊 Stats & Builds · Search',
-        ctaSafeVal: 'dota2midway',
+        ctaSafeLbl: '📊 Visit in Browser',
+        ctaSafeVal: 'dota2midway (dot) site',
         modalTitle: '📺 Streamer OBS Transparent Overlay & Badge',
         modalSub: 'Built for OBS / Twitch / YouTube / Douyin Live: bold high-contrast text, zero QR clutter, auto-updates every 3 minutes when you clear a new difficulty!',
         modeDomain: '🌐 Domain Mode (dota2midway.site)',
@@ -5977,7 +5977,7 @@
     const bodyEl = document.getElementById('match-modal-body');
     if (!modal || !bodyEl) return;
 
-    let mode = lang === 'zh' ? 'safe' : 'domain';
+    let mode = 'domain';
     if (titleEl) titleEl.textContent = L.modalTitle;
 
     const buildUrl = (m) => {
