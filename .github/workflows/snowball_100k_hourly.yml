@@ -18,12 +18,17 @@ on:
       max_calls:
         description: 'Max OpenDota API calls for this run'
         required: false
-        default: '320'
+        default: '25'
         type: string
       max_gc_salts:
         description: 'Max unparsed high-diff matches to resolve in parallel via Valve GC (0 OD calls each!)'
         required: false
-        default: '80'
+        default: '360'
+        type: string
+      skip_global_refresh:
+        description: 'Skip hourly OpenDota 7d global meta SQL refresh on 15-min turbo runs'
+        required: false
+        default: 'false'
         type: string
 
 concurrency:
@@ -82,10 +87,14 @@ jobs:
           STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
         run: |
+          EXTRA_FLAGS=""
+          if [ "${{ inputs.skip_global_refresh }}" = "true" ]; then
+            EXTRA_FLAGS="--no-global-refresh"
+          fi
           python3 -u harvester/snowball_100k.py \
             --dem-diff harvester/dem_diff/dem_diff \
             --mode "${{ inputs.mode || 'mixed' }}" \
-            --max-calls "${{ inputs.max_calls || '320' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '80' }}" \
-            --workers 16 \
-            --flush-size 35
+            --max-calls "${{ inputs.max_calls || '25' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '360' }}" \
+            --workers 24 \
+            --flush-size 40 $EXTRA_FLAGS

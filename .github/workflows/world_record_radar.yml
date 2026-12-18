@@ -9,12 +9,12 @@ on:
       max_calls:
         description: 'Max OpenDota API calls for radar peer expansion & Explorer complement'
         required: false
-        default: '70'
+        default: '30'
         type: string
       max_gc_salts:
         description: 'Max unparsed Diff 20+ & global sweep wins to resolve in parallel via Valve GC'
         required: false
-        default: '36'
+        default: '120'
         type: string
 
 concurrency:
@@ -76,8 +76,8 @@ jobs:
           python3 -u harvester/snowball_100k.py \
             --dem-diff harvester/dem_diff/dem_diff \
             --mode radar \
-            --max-calls "${{ inputs.max_calls || '70' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '36' }}" \
-            --workers 16 \
-            --flush-size 20 \
+            --max-calls "${{ inputs.max_calls || '30' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '120' }}" \
+            --workers 24 \
+            --flush-size 30 \
             --no-global-refresh

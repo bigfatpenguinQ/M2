@@ -218,6 +218,13 @@ class WorkerClient:
             timeout=60,
         )
 
+    def get_snapshot(self, key: str):
+        try:
+            res = self._req("GET", f"/api/meta/get-snapshot?key={urllib.parse.quote(key)}", timeout=30)
+            return res.get("payload") if isinstance(res, dict) else None
+        except Exception:
+            return None
+
     def put_snapshot(self, key: str, payload: dict, sample_matches: int):
         return self._req(
             "POST",
@@ -385,7 +392,7 @@ def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: 
         cmd.extend(["--concurrency", str(int(concurrency))])
     cmd.extend(["--matches", ",".join(clean_ids)])
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=195)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=260)
         if p.stderr:
             for line in p.stderr.strip().splitlines():
                 print(f"  {line}", flush=True)
@@ -406,11 +413,13 @@ def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: 
                 continue
             if info.get("replay_expired"):
                 expired_cnt += 1
+                resolved[str(mid)] = {"replay_expired": True}
                 continue
             if info.get("ok") and info.get("replay_url"):
                 resolved[str(mid)] = info
+        ok_cnt = sum(1 for v in resolved.values() if v.get("replay_url"))
         print(
-            f"[GC Salt] Resolved {len(resolved)}/{len(clean_ids)} full Valve GC matches+replays "
+            f"[GC Salt] Resolved {ok_cnt}/{len(clean_ids)} full Valve GC matches+replays "
             f"(expired={expired_cnt}, lane={lane})",
             flush=True,
         )
@@ -771,7 +780,7 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
     valve = ValveSteamAPI()
     if valve.enabled:
         try:
-            v_wins = valve.sweep_latest_midway_wins(existing_ids, min_dur=min_dur, pages=10)
+            v_wins = valve.sweep_latest_midway_wins(existing_ids, min_dur=min_dur, pages=25)
             for m in v_wins:
                 mid = str(m.get("match_id") or "")
                 if not mid or mid in seen_local:
@@ -783,7 +792,7 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
                 unparsed_high_queue.append((pseudo_seed, 1, st_t, dur, mid))
                 added += 1
             print(
-                f"[Valve Global Seq Sweep] Scanned latest 1,000 global matches directly from Valve -> "
+                f"[Valve Global Seq Sweep] Scanned latest 2,500 global matches directly from Valve -> "
                 f"found {len(v_wins)} live {min_dur//60}m+ Midway wins (incl. 4-hidden squads!)",
                 flush=True,
             )
@@ -1870,6 +1879,15 @@ def main():
     t0 = time.time()
     existing_verified = worker.export_all_verified()
     existing_ids = set(existing_verified.keys())
+    gc_skip_ids = set()
+    try:
+        skip_snap = worker.get_snapshot("gc_skip_ids")
+        if isinstance(skip_snap, dict) and isinstance(skip_snap.get("ids"), list):
+            gc_skip_ids = {str(x) for x in skip_snap["ids"] if str(x).isdigit()}
+            existing_ids.update(gc_skip_ids)
+            print(f"[GC Skip Cache] Loaded {len(gc_skip_ids):,} permanently skipped non-Midway/short/expired match IDs", flush=True)
+    except Exception as e:
+        print(f"  [Warn] gc_skip_ids load skipped: {e}", flush=True)
     seed_resp = worker.get_high_diff_seeds(limit=250)
     seeds = seed_resp.get("seeds") or []
     unverified_parsed_d1 = seed_resp.get("unverified_parsed") or []
@@ -2007,9 +2025,9 @@ def main():
             # Scan ALL active pros/streamers + 80 round-robin roster pros directly via Valve WebAPI (0 OpenDota calls!)
             # Only fetch last 14 days so we don't waste GC calls on expired Valve CDN replays!
             pro_min_start = max(args.min_start_time, int(time.time()) - 14 * 86400)
-            max_valve_pros = min(len(pro_ordered), max(active_cnt + 80, 260))
+            max_valve_pros = len(pro_ordered)
             print(
-                f"[Pro Harvester: Valve WebAPI Direct] Scanning {max_valve_pros}/{len(pro_ordered)} pros/streamers "
+                f"[Pro Harvester: Valve WebAPI Direct] Scanning ALL {max_valve_pros}/{len(pro_ordered)} pros/streamers "
                 f"(unverified_active={unver_active_cnt}, total_active={active_cnt}, 0 OpenDota calls)...",
                 flush=True,
             )
@@ -2021,7 +2039,7 @@ def main():
                 max_players=max_valve_pros,
                 limit_per_player=100,
                 already_crawled_aids=already_crawled_aids,
-                max_workers=6,
+                max_workers=12,
             )
             unparsed_high_queue.extend(rr_q)
             crawled_updates_pending.extend(crawled_updates)
@@ -2377,12 +2395,19 @@ def main():
             gc_resolved = resolve_gc_replay_urls(gc_mids, lane=gc_lane, max_per_account=min(48, max(20, gc_budget)))
             gc_cands = []
             skipped_non_midway = 0
+            new_skip_ids = set()
             for seed_d, is_win, st_t, dur_s, mid in prioritized_gc:
                 info = gc_resolved.get(mid)
-                if not info or not info.get("replay_url"):
+                if not info:
+                    continue
+                if info.get("replay_expired"):
+                    new_skip_ids.add(mid)
+                    continue
+                if not info.get("replay_url"):
                     continue
                 if int(info.get("game_mode") or 0) != 19:
                     skipped_non_midway += 1
+                    new_skip_ids.add(mid)
                     continue
                 gc_match = info.get("match") if isinstance(info.get("match"), dict) else None
                 real_dur = int(info.get("duration") or dur_s or 0)
@@ -2390,9 +2415,11 @@ def main():
                 real_st = int(info.get("start_time") or st_t or 0)
                 if real_dur < 600 or real_dur > 14400:
                     skipped_non_midway += 1
+                    new_skip_ids.add(mid)
                     continue
                 if gc_match and len(gc_match.get("players") or []) != 4:
                     skipped_non_midway += 1
+                    new_skip_ids.add(mid)
                     continue
                 # In radar mode (non-pro), prioritize wins (or Diff 25+ attempts) to keep radar blazing fast
                 if args.mode == "radar" and not real_win and seed_d < 25:
@@ -2413,6 +2440,13 @@ def main():
                         "gc_match": gc_match,
                     }
                 )
+            if new_skip_ids:
+                try:
+                    merged_skips = sorted(gc_skip_ids | new_skip_ids, key=lambda x: int(x), reverse=True)[:25000]
+                    worker.put_snapshot("gc_skip_ids", {"ids": merged_skips, "updated_at": int(time.time())}, len(merged_skips))
+                    print(f"[GC Skip Cache] Saved +{len(new_skip_ids)} non-Midway/short/expired IDs (total cached={len(merged_skips):,}) — never re-queried again!", flush=True)
+                except Exception as e:
+                    print(f"  [Warn] Failed to persist gc_skip_ids: {e}", flush=True)
             if gc_cands:
                 # Prepend Steam-GC resolved full matches to front of queue!
                 queue = gc_cands + queue

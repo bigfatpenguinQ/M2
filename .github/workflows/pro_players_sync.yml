@@ -10,12 +10,12 @@ on:
       max_calls:
         description: 'Fallback OpenDota API call cap (0 OD calls used when STEAM_WEB_API_KEY + GC active)'
         required: false
-        default: '40'
+        default: '20'
         type: string
       max_gc_salts:
-        description: 'Max unverified pro/streamer matches to resolve in parallel via Valve GC (use 350-450 for backfill)'
+        description: 'Max unverified pro/streamer matches to resolve in parallel via Valve GC (12 parallel workers!)'
         required: false
-        default: '120'
+        default: '320'
         type: string
 
 concurrency:
@@ -77,8 +77,8 @@ jobs:
           python3 -u harvester/snowball_100k.py \
             --dem-diff harvester/dem_diff/dem_diff \
             --mode pro \
-            --max-calls "${{ inputs.max_calls || '40' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '120' }}" \
-            --workers 16 \
-            --flush-size 25 \
+            --max-calls "${{ inputs.max_calls || '20' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '320' }}" \
+            --workers 24 \
+            --flush-size 35 \
             --no-global-refresh

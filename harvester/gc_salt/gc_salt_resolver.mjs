@@ -123,7 +123,7 @@ function parseArgs(argv) {
     maxPerAccount: 45,
     concurrency: 0,
     out: "",
-    delayMs: 140,
+    delayMs: 90,
   };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
@@ -682,20 +682,20 @@ async function main() {
     if (args.out) fs.writeFileSync(args.out, payload);
     else process.stdout.write(payload + "\n");
     process.exit(0);
-  }, 185000);
+  }, 240000);
   watchdog.unref();
 
   const autoConc =
-    args.lane === "instant" || remaining.length <= 20
+    args.lane === "instant" || remaining.length <= 12
       ? 1
-      : Math.min(6, Math.max(1, Math.ceil(remaining.length / Math.max(15, args.maxPerAccount))), ordered.length);
+      : Math.min(12, Math.max(2, Math.ceil(remaining.length / 20)), ordered.length);
   const workerCount = args.concurrency > 0 ? Math.min(args.concurrency, ordered.length) : autoConc;
   log(`[GC Resolver] Launching ${workerCount} parallel GC worker(s) (maxPerAccount=${args.maxPerAccount}, delayMs=${args.delayMs})`);
 
   const retryCounts = {};
   let acctCursor = 0;
   async function runWorker(workerIdx) {
-    if (workerIdx > 0) await sleep(workerIdx * 350);
+    if (workerIdx > 0) await sleep(workerIdx * 180);
     while (remaining.length > 0 && acctCursor < ordered.length) {
       const acct = ordered[acctCursor++];
       if (!acct) break;
