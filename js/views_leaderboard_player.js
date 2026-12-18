@@ -5959,7 +5959,7 @@
     ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
     ctx.shadowBlur = 22;
     ctx.shadowOffsetY = 6;
-    drawRoundedRect(ctx, 12, 12, 736, 186, 26);
+    drawRoundRect(ctx, 12, 12, 736, 186, 26);
     const bgGrad = ctx.createLinearGradient(12, 12, 748, 198);
     bgGrad.addColorStop(0, 'rgba(24, 13, 38, 0.96)');
     bgGrad.addColorStop(1, 'rgba(10, 6, 20, 0.98)');
@@ -5967,7 +5967,7 @@
     ctx.fill();
     ctx.restore();
 
-    drawRoundedRect(ctx, 12, 12, 736, 186, 26);
+    drawRoundRect(ctx, 12, 12, 736, 186, 26);
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#f59e0b';
     ctx.stroke();
@@ -5976,12 +5976,12 @@
     const pic = avaImg || emblemImg;
     if (pic) {
       ctx.save();
-      drawRoundedRect(ctx, 36, 30, 78, 78, 16);
+      drawRoundRect(ctx, 36, 30, 78, 78, 16);
       ctx.clip();
       ctx.drawImage(pic, 36, 30, 78, 78);
       ctx.restore();
     }
-    drawRoundedRect(ctx, 36, 30, 78, 78, 16);
+    drawRoundRect(ctx, 36, 30, 78, 78, 16);
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = '#fbbf24';
     ctx.stroke();
@@ -6005,7 +6005,7 @@
     ctx.font = '900 40px "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
     const dw = Math.max(210, Math.ceil(ctx.measureText(diffText).width + 48));
     const dx = 724 - dw;
-    drawRoundedRect(ctx, dx, 32, dw, 74, 18);
+    drawRoundRect(ctx, dx, 32, dw, 74, 18);
     const pillGrad = ctx.createLinearGradient(dx, 32, dx + dw, 106);
     pillGrad.addColorStop(0, '#fde047');
     pillGrad.addColorStop(0.55, '#f59e0b');
@@ -6019,7 +6019,7 @@
 
     // Bottom CTA strip
     ctx.textAlign = 'left';
-    drawRoundedRect(ctx, 36, 124, 688, 56, 14);
+    drawRoundRect(ctx, 36, 124, 688, 56, 14);
     const botGrad = ctx.createLinearGradient(36, 124, 724, 124);
     botGrad.addColorStop(0, 'rgba(251, 191, 36, 0.20)');
     botGrad.addColorStop(1, 'rgba(124, 58, 237, 0.26)');
@@ -6108,7 +6108,8 @@
     };
 
     renderBody();
-    modal.classList.add('is-open');
+    if (DC.closeModals) DC.closeModals('match-modal');
+    modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
   }
 
