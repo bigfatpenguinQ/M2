@@ -12,9 +12,9 @@ on:
         default: '130'
         type: string
       max_gc_salts:
-        description: 'Max unparsed Diff 20+ wins to resolve via Steam GC (12/run * 48/day = 576 <= 800 bg GC quota across 8 bg accounts)'
+        description: 'Max unparsed Diff 20+ & global sweep wins to resolve via Steam GC (24/run * 48/day = 1,152 <= 5,200 bg GC quota across 52 bg accounts)'
         required: false
-        default: '12'
+        default: '24'
         type: string
 
 concurrency:
