@@ -1399,7 +1399,7 @@ def main():
         help="Cloudflare Worker base URL",
     )
     ap.add_argument("--secret-env", default="INGEST_SECRET", help="Environment variable holding INGEST_SECRET")
-    ap.add_argument("--mode", choices=("high_diff", "balanced", "mixed", "radar"), default="mixed")
+    ap.add_argument("--mode", choices=("high_diff", "balanced", "mixed", "radar", "pro"), default="mixed")
     ap.add_argument("--max-calls", type=int, default=800, help="Max total OpenDota API calls for this run")
     ap.add_argument("--workers", type=int, default=12, help="Concurrent dem_diff threads")
     ap.add_argument("--min-day-reserve", type=int, default=40, help="Stop when OpenDota rem_day <= reserve")
@@ -1509,6 +1509,69 @@ def main():
             flush=True,
         )
 
+    # Load Liquipedia × OpenDota verified Pro Players list if present
+    pro_players_path = HERE.parent / "data" / "pro_players.json"
+    pro_seeds = []
+    if pro_players_path.exists():
+        try:
+            pro_json = json.loads(pro_players_path.read_text(encoding="utf-8"))
+            for pp in pro_json.get("players", []):
+                aid_p = int(pp.get("account_id") or 0)
+                if aid_p > 0:
+                    pro_seeds.append({
+                        "account_id": aid_p,
+                        "max_difficulty": 15 if int(pp.get("midway_games") or 0) >= 10 else 10,
+                        "priority": 24 if int(pp.get("midway_games") or 0) > 0 else 16,
+                        "last_crawled_at": 0,
+                        "pro_name": pp.get("name", ""),
+                        "midway_games": int(pp.get("midway_games") or 0),
+                    })
+        except Exception as e:
+            print(f"  [Warn] Failed to load pro_players.json: {e}", flush=True)
+
+    if args.mode == "pro":
+        # Dedicated Liquipedia Pro Players Harvester:
+        # Prioritizes active Midway pros first, then scans remaining Liquipedia pros round-robin!
+        seed_crawl_ts = {int(s.get("account_id") or 0): int(s.get("last_crawled_at") or 0) for s in seeds}
+        for ps in pro_seeds:
+            ps["last_crawled_at"] = seed_crawl_ts.get(ps["account_id"], 0)
+        pro_ordered = sorted(
+            pro_seeds,
+            key=lambda s: (
+                0 if s.get("midway_games", 0) > 0 else 1,
+                int(s.get("last_crawled_at") or 0),
+                -int(s.get("midway_games") or 0),
+            ),
+        )
+        max_pro_seed_calls = max(20, min(len(pro_ordered), args.max_calls // 2))
+        print(
+            f"[Pro Harvester: Liquipedia Roster] Scanning {max_pro_seed_calls}/{len(pro_ordered)} pro players "
+            f"(active Midway pros={sum(1 for x in pro_ordered if x.get('midway_games', 0) > 0)})...",
+            flush=True,
+        )
+        high_candidates, crawled_updates, sc = discover_from_seeds(
+            od=od,
+            seeds=pro_ordered[:max_pro_seed_calls],
+            existing_ids=existing_ids,
+            min_start_time=args.min_start_time,
+            min_duration=max(600, args.min_duration),
+            max_seed_calls=max_pro_seed_calls,
+            already_crawled_aids=already_crawled_aids,
+            unparsed_high_queue=unparsed_high_queue,
+        )
+        crawled_updates_pending.extend(crawled_updates)
+        print(
+            f"  [Pro Harvester] Found {len(high_candidates)} parsed pro matches & "
+            f"{len(unparsed_high_queue)} unparsed pro matches for Steam GC (calls={sc}, rem_day={od.rem_day})",
+            flush=True,
+        )
+        if crawled_updates_pending:
+            try:
+                worker.ingest_batch([], [], [], crawled_updates_pending)
+                crawled_updates_pending = []
+            except Exception as e:
+                print(f"  [Warn] Pro seed flush deferred: {e}", flush=True)
+
     if args.mode == "radar":
         # 30-min World-Record + 难20+ VIP + Peer Friends + Watched Climber Radar:
         # Tier-0a: ALL 难25+ world-record climbers (ALWAYS scanned EVERY 30-min radar run, highest diff first!)
@@ -1556,10 +1619,17 @@ def main():
         watched_only = [s for s in lfg_watched_seeds if int(s.get("account_id") or 0) not in vip20_aids]
         watched_quota = min(len(watched_only), rem_slots2 // 2)
         wr_quota = min(len(wr_seeds), rem_slots2 - watched_quota)
+        # Rotate 4 active Liquipedia pro players into every 30-min radar run!
+        seed_ts_map = {int(s.get("account_id") or 0): int(s.get("last_crawled_at") or 0) for s in seeds}
+        active_pros_rot = sorted(
+            [p for p in pro_seeds if p.get("midway_games", 0) > 0 and p["account_id"] not in vip20_aids],
+            key=lambda p: (seed_ts_map.get(p["account_id"], 0), -p.get("midway_games", 0)),
+        )[:4]
         radar_seeds = []
         seen_r = set()
         for bucket in (
             vip20_seeds[:vip_quota],
+            active_pros_rot,
             peer_seeds_new[:peer_quota],
             wr_seeds[:wr_quota],
             watched_only[:watched_quota],
@@ -1682,7 +1752,7 @@ def main():
     # Merge queue according to mode ratios (65% high_diff / 35% balanced in mixed mode)
     ordered_high = sorted(high_candidates.values(), key=lambda x: (-x["score"], -x["start_time"]))
     queue = []
-    if args.mode == "radar":
+    if args.mode in ("radar", "pro"):
         queue = ordered_high
     elif args.mode == "high_diff":
         queue = ordered_high + balanced_candidates
@@ -1702,9 +1772,9 @@ def main():
     queued_ids = set(c["match_id"] for c in queue)
 
     # 2b. Direct Steam GC Salt Resolution for unparsed high-diff matches (bypasses OpenDota 400 block!)
-    backfill_cap = 16 if args.mode == "radar" else 40
+    backfill_cap = 16 if args.mode in ("radar", "pro") else 40
     has_gc_tokens = bool(os.environ.get("STEAM_GC_TOKENS", "").strip())
-    max_parse_reqs = 0 if has_gc_tokens else (12 if args.mode == "radar" else 10)
+    max_parse_reqs = 0 if has_gc_tokens else (12 if args.mode in ("radar", "pro") else 10)
     reserved_tail_calls = (backfill_cap + max_parse_reqs) if args.max_calls >= 60 else 0
     main_loop_call_cap = max(10, args.max_calls - reserved_tail_calls)
     hydrate_room = max(0, main_loop_call_cap - od.calls)
@@ -1713,8 +1783,8 @@ def main():
     if gc_budget < 0:
         gc_budget = 0  # Explicitly disabled (e.g., hourly 100k snowball preserves GC quota for instant & radar)
     elif gc_budget == 0:
-        # Default sustainable budgets: radar = 4/run (48*4=192/day <= 200 for 2 bg accounts); snowball = 0
-        gc_budget = 4 if args.mode == "radar" else 0
+        # Default sustainable budgets: radar = 4/run; pro = 30/run; snowball = 0
+        gc_budget = 30 if args.mode == "pro" else (4 if args.mode == "radar" else 0)
     gc_budget = min(gc_budget, hydrate_room)
     if unparsed_high_queue and gc_budget > 0 and has_gc_tokens:
         dedup_unparsed = {}
@@ -1723,6 +1793,7 @@ def main():
             if mid in existing_ids or mid in queued_ids:
                 continue
             # Strictly spend precious radar GC salts ONLY on fresh (<=48h) Diff 20+ WINS!
+            # (In --mode pro, allow ALL pro player wins & losses for both Leaderboard & Meta!)
             if args.mode == "radar" and (seed_d < 20 or is_win != 1 or st_t < now_gc - 48 * 3600):
                 continue
             prev = dedup_unparsed.get(mid)
@@ -1744,7 +1815,7 @@ def main():
             reverse=True,
         )[:gc_budget]
         if prioritized_gc:
-            gc_lane = "radar" if args.mode == "radar" else "snowball"
+            gc_lane = "radar" if args.mode in ("radar", "pro") else "snowball"
             gc_mids = [it[4] for it in prioritized_gc]
             print(
                 f"[GC Discovery] Resolving top {len(gc_mids)} unparsed high-diff matches directly via Valve GC "

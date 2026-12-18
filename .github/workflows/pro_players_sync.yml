@@ -1,0 +1,69 @@
+name: Liquipedia Pro Players Midway Sync
+
+on:
+  schedule:
+    # Every 6 hours: discover & .dem-verify Midway matches played by Liquipedia Dota 2 Pro Players
+    - cron: '22 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: 'Max OpenDota API calls for Pro Players sync'
+        required: false
+        default: '220'
+        type: string
+      max_gc_salts:
+        description: 'Max unparsed pro Midway matches to resolve via 10-account Steam GC pool'
+        required: false
+        default: '80'
+        type: string
+
+concurrency:
+  group: midway-pro-players-sync
+  cancel-in-progress: false
+
+jobs:
+  pro-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout M2 repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go 1.23
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: harvester/dem_diff/go.sum
+
+      - name: Install zstd
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd
+
+      - name: Build dem_diff binary
+        working-directory: harvester/dem_diff
+        run: go build -o dem_diff .
+
+      - name: Cache gc_salt node_modules
+        id: cache-gc-salt
+        uses: actions/cache@v4
+        with:
+          path: harvester/gc_salt/node_modules
+          key: gc-salt-node-${{ hashFiles('harvester/gc_salt/package-lock.json') }}
+
+      - name: Install gc_salt dependencies (on cache miss)
+        if: steps.cache-gc-salt.outputs.cache-hit != 'true'
+        working-directory: harvester/gc_salt
+        run: npm ci --no-audit --no-fund
+
+      - name: Run Liquipedia Pro Players Midway Harvester
+        env:
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+          STEAM_GC_TOKENS: ${{ secrets.STEAM_GC_TOKENS }}
+        run: |
+          python3 -u harvester/snowball_100k.py \
+            --dem-diff harvester/dem_diff/dem_diff \
+            --mode pro \
+            --max-calls "${{ inputs.max_calls || '220' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '80' }}" \
+            --workers 12 \
+            --flush-size 20 \
+            --no-global-refresh

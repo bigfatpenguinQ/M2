@@ -1850,6 +1850,9 @@
     importing: false,
     importStatus: '',
     showBenchmarks: true,
+    showProHall: true,
+    proRegion: 'all', // all | cn | intl
+    proExpanded: false,
   };
 
   let lbContainer = null;
@@ -2270,6 +2273,69 @@
     `;
   }
 
+  function renderProPlayersHall() {
+    const allPros = (DC.proList || []).filter((p) => Number(p.midway_games || 0) > 0);
+    const totalPros = (DC.proList || []).length;
+    if (!allPros.length) return '';
+    const isCN = (p) => String(p.region || '').toUpperCase() === 'CN' || String(p.country || '').toLowerCase() === 'cn';
+    const filtered = allPros.filter((p) => (
+      lbState.proRegion === 'cn' ? isCN(p)
+        : lbState.proRegion === 'intl' ? !isCN(p)
+          : true
+    ));
+    const shown = lbState.proExpanded ? filtered : filtered.slice(0, 12);
+    const cnCount = allPros.filter(isCN).length;
+    const intlCount = allPros.length - cnCount;
+    return `
+      <div class="theater-frame lb-bench-strip" style="margin-bottom:14px;border-color:rgba(250,204,21,0.45)">
+        <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+          <div class="flex-wrap" style="gap:8px">
+            <strong class="display-title text-gold-bright" style="font-size:15px">🏆 Liquipedia 职业选手迷乱战绩厅</strong>
+            <span class="tag-pill text-emerald">已入库 ${DC.fmtNum(totalPros)} 位职业 ID · ${allPros.length} 位近期实玩迷乱</span>
+            <span class="tag-pill text-cyan">10 号池持续自动 .dem 追踪入榜</span>
+          </div>
+          <div class="flex-wrap" style="gap:6px">
+            <button type="button" class="pill-tab${lbState.proRegion === 'all' ? ' is-active' : ''}" data-lb-pro-reg="all">全部 (${allPros.length})</button>
+            <button type="button" class="pill-tab${lbState.proRegion === 'cn' ? ' is-active' : ''}" data-lb-pro-reg="cn">🇨🇳 中国区/OB (${cnCount})</button>
+            <button type="button" class="pill-tab${lbState.proRegion === 'intl' ? ' is-active' : ''}" data-lb-pro-reg="intl">🌍 国际巨星 (${intlCount})</button>
+            <button type="button" class="btn-ghost btn-xs" data-lb-action="toggle-pro-hall">${lbState.showProHall ? '收起' : '展开'}</button>
+          </div>
+        </div>
+        ${lbState.showProHall ? `
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin-top:12px">
+            ${shown.map((p) => {
+              const wr = p.midway_games > 0 ? Math.round((p.midway_wins / p.midway_games) * 100) : 0;
+              const tagHtml = p.team_tag ? `<span style="color:#fde68a;font-size:11px;font-weight:800">[${DC.esc(p.team_tag)}]</span> ` : '';
+              return `
+                <div style="display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:rgba(16,10,30,0.72);border:1px solid rgba(250,204,21,0.28)">
+                  <div class="flex-between" style="gap:6px">
+                    <div style="font-weight:800;font-size:13.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tagHtml}${DC.esc(p.name)}</div>
+                    <a href="${DC.esc(p.liquipedia || '#')}" target="_blank" rel="noopener" style="font-size:10.5px;color:#7dd3fc;text-decoration:none;white-space:nowrap" title="打开 Liquipedia 百科">LP ↗</a>
+                  </div>
+                  <div class="flex-between tabular" style="font-size:11.5px;color:var(--text-dim)">
+                    <span>近50场 <strong class="text-gold-bright">${p.midway_games}${p.midway_games >= 50 ? '+' : ''}</strong> 局</span>
+                    <span><strong class="text-emerald">${p.midway_wins}胜</strong> / ${p.midway_losses}负 (${wr}%)</span>
+                  </div>
+                  <div class="flex-between" style="margin-top:2px;gap:6px">
+                    <span class="text-muted tabular" style="font-size:10.5px">#${DC.esc(p.account_id)}</span>
+                    <a href="#/player?id=${DC.esc(p.account_id)}" class="btn-gold btn-xs" style="padding:2px 8px;font-size:11px;text-decoration:none">查战绩 & 出装 →</a>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${filtered.length > 12 ? `
+            <div style="text-align:center;margin-top:10px">
+              <button type="button" class="btn-ghost btn-xs" data-lb-action="toggle-pro-more">
+                ${lbState.proExpanded ? '收起至前 12 位' : `展开全部 ${filtered.length} 位活跃职业选手 ↓`}
+              </button>
+            </div>
+          ` : ''}
+        ` : ''}
+      </div>
+    `;
+  }
+
   function renderBenchmarksStrip() {
     return `
       <div class="theater-frame lb-bench-strip">
@@ -2357,6 +2423,9 @@
 
       <!-- 6-Card Reigning Champions Hall Strip -->
       ${renderChampionsHall()}
+
+      <!-- Liquipedia Dota 2 Pro Players Midway Showcase -->
+      ${renderProPlayersHall()}
 
       <!-- Curated World Record Benchmarks (D25/24/23/22) -->
       ${renderBenchmarksStrip()}
@@ -2461,6 +2530,8 @@
                 else if (absRank === 3) rankHtml = '<span class="lb-rank-cell" style="color:#f59e0b"><img class="lb-flag-ico" src="art/ui/flag_bronze.png" alt="#3" style="width:18px;height:18px">#3</span>';
 
                 const authorClean = DC.cleanName(r.author) || '匿名车队';
+                const squadPros = (r.squad || []).map((sq) => DC.getPro(sq && sq.account_id)).filter(Boolean);
+                const proBadgesHtml = squadPros.slice(0, 2).map((pp) => DC.renderProBadge(pp, { compact: true })).join(' ');
                 const hasDmg = r.parsed && Number(r.totalDmgM) > 0;
                 const hasBoss = r.parsed && Number(r.totalBossDmg) > 0;
                 const dmgCell = hasDmg
@@ -2477,6 +2548,7 @@
                         <span class="tabular">#${DC.esc(r.match_id)}</span>
                         <button type="button" class="btn-ghost btn-xs" style="padding:1px 6px;font-size:11px" data-lb-copy="${DC.esc(r.match_id)}" title="一键复制录像编号 ${DC.esc(r.match_id)}">📋 复制</button>
                         ${r.has_build ? '<span class="tag-pill" style="font-size:10.5px;padding:0 6px;color:#e9d5ff;border-color:rgba(192,132,252,0.5);background:rgba(124,58,237,0.2)">💎 含宝石</span>' : ''}
+                        ${proBadgesHtml}
                         <span class="text-dim" style="font-weight:500">· ${DC.esc(authorClean)}</span>
                       </div>
                       <div style="font-size:11px;color:var(--text-muted)">${DC.timeAgo(r.startTime)} ${r.avgRankTier ? `· ${formatRankTier(r.avgRankTier)}` : ''}</div>
@@ -2630,12 +2702,27 @@
         return;
       }
 
+      const proRegBtn = target.closest('[data-lb-pro-reg]');
+      if (proRegBtn) {
+        lbState.proRegion = proRegBtn.getAttribute('data-lb-pro-reg') || 'all';
+        lbState.proExpanded = false;
+        lbState.showProHall = true;
+        renderLeaderboardDOM();
+        return;
+      }
+
       const actBtn = target.closest('[data-lb-action]');
       if (actBtn) {
         const act = actBtn.getAttribute('data-lb-action');
         if (act === 'retry') fetchLeaderboardRuns();
         else if (act === 'toggle-bench') {
           lbState.showBenchmarks = !lbState.showBenchmarks;
+          renderLeaderboardDOM();
+        } else if (act === 'toggle-pro-hall') {
+          lbState.showProHall = !lbState.showProHall;
+          renderLeaderboardDOM();
+        } else if (act === 'toggle-pro-more') {
+          lbState.proExpanded = !lbState.proExpanded;
           renderLeaderboardDOM();
         }
         return;
@@ -3339,6 +3426,21 @@
           <span class="text-muted" style="font-size:12px">⚡ 1 键体验真实活跃玩家：</span>
           ${DEMO_PLAYERS.map((d) => `<button type="button" class="pill-tab${plState.accountId === d.id ? ' is-active' : ''}" data-pl-demo="${d.id}">${DC.esc(d.label)}</button>`).join('')}
         </div>
+        <div class="flex-wrap" style="margin-top:8px">
+          <span class="text-gold" style="font-size:12px;font-weight:700">🏆 热门职业选手速查 (Liquipedia)：</span>
+          ${[
+            { id: 157475523, label: '[XG] XinQ' },
+            { id: 137129583, label: '[XG] Xm' },
+            { id: 207829314, label: 'BoBoKa' },
+            { id: 185908355, label: '[YB] Lou' },
+            { id: 90137663, label: '[OB] Zhou' },
+            { id: 90045009, label: '[OB] YYF' },
+            { id: 106863163, label: '[OB] Somnus' },
+            { id: 94054712, label: 'Topson' },
+            { id: 302214028, label: '[TSpirit] Collapse' },
+            { id: 321580662, label: '[TSpirit] Yatoro' },
+          ].map((d) => `<button type="button" class="pill-tab${plState.accountId === d.id ? ' is-active' : ''}" data-pl-demo="${d.id}">${DC.esc(d.label)}</button>`).join('')}
+        </div>
 
         ${plState.searchCandidates.length ? `
           <div style="margin-top:14px">
@@ -3396,6 +3498,7 @@
             <div>
               <div class="flex-wrap" style="gap:8px">
                 <h2 class="display-title text-gold-bright" style="font-size:22px">${DC.esc(pName)}</h2>
+                ${DC.renderProBadge(plState.accountId)}
                 ${DC.renderSponsorBadge(plState.accountId)}
                 <span class="tag-pill text-gold tabular">ID #${DC.esc(plState.accountId)}</span>
                 ${rankTier ? `<span class="tag-pill text-cyan">${DC.esc(formatRankTier(rankTier))}</span>` : ''}
@@ -3405,6 +3508,7 @@
               <div class="flex-wrap" style="margin-top:8px">
                 ${prof && prof.profileurl ? `<a href="${DC.esc(prof.profileurl)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">Steam 主页 ↗</a>` : ''}
                 <a href="https://www.opendota.com/players/${DC.esc(plState.accountId)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">OpenDota ↗</a>
+                ${DC.getPro(plState.accountId) ? `<a href="${DC.esc(DC.getPro(plState.accountId).liquipedia)}" target="_blank" rel="noopener" class="btn-ghost btn-xs" style="color:#7dd3fc">Liquipedia 百科 ↗</a>` : ''}
               </div>
             </div>
           </div>
@@ -4372,6 +4476,16 @@
 
   // Refresh Player Profile header badge when /api/sponsors arrives
   window.addEventListener('dc:sponsors-ready', () => {
+    if (plContainer && DC.state.route === 'player' && plState.accountId) {
+      renderPlayerDOM();
+    }
+  });
+
+  // Refresh Leaderboard Pro Hall & PRO badges when data/pro_players.json arrives
+  window.addEventListener('dc:pros-ready', () => {
+    if (lbContainer && DC.state.route === 'leaderboard') {
+      renderLeaderboardDOM();
+    }
     if (plContainer && DC.state.route === 'player' && plState.accountId) {
       renderPlayerDOM();
     }

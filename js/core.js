@@ -578,6 +578,10 @@
     OPENDOTA_BASE: IS_EDGEONE_PROD ? '/opendota' : OPENDOTA_FALLBACK,
     OPENDOTA_FALLBACK,
     CATALOG_URL: 'catalog.json?v=365',
+    PRO_PLAYERS_URL: 'data/pro_players.json?v=366',
+    proList: [],
+    proById: {},
+    proMeta: null,
 
     HERO_ID_TO_SLUG,
     SLUG_TO_HERO_ID,
@@ -2068,6 +2072,37 @@
       return `<span class="sponsor-badge ${meta.cls}${opts.compact ? ' is-compact' : ''}" title="${DC.esc(titleTip)}">${DC.esc(text)}</span>`;
     },
 
+    getPro(aid) {
+      if (aid === null || aid === undefined || aid === '') return null;
+      return DC.proById[String(aid)] || null;
+    },
+
+    renderProBadge(aid, opts = {}) {
+      const pro = typeof aid === 'object' && aid ? aid : DC.getPro(aid);
+      if (!pro) return '';
+      const tag = pro.team_tag ? `[${pro.team_tag}] ` : '';
+      const label = opts.compact ? `PRO · ${pro.name}` : `🏆 PRO · ${tag}${pro.name}`;
+      const tip = `${pro.name}${pro.team_name ? ` (${pro.team_name})` : ''} · Liquipedia 认证 Dota 2 职业选手`;
+      return `<span class="tag-pill" style="font-size:${opts.compact ? '10.5px' : '11.5px'};padding:${opts.compact ? '0 6px' : '2px 8px'};color:#fef08a;border-color:rgba(250,204,21,0.65);background:linear-gradient(135deg,rgba(180,83,9,0.38),rgba(14,116,144,0.34));font-weight:800" title="${DC.esc(tip)}">${DC.esc(label)}</span>`;
+    },
+
+    async loadProPlayers() {
+      try {
+        const res = await fetch(DC.PRO_PLAYERS_URL, { headers: { Accept: 'application/json' } });
+        if (!res.ok) return;
+        const json = await res.json();
+        DC.proMeta = json;
+        DC.proList = Array.isArray(json.players) ? json.players : [];
+        DC.proById = {};
+        DC.proList.forEach((p) => {
+          if (p && p.account_id) DC.proById[String(p.account_id)] = p;
+        });
+        window.dispatchEvent(new CustomEvent('dc:pros-ready', { detail: json }));
+      } catch (e) {
+        console.warn('[DC] pro_players.json load skipped:', e && e.message);
+      }
+    },
+
     async loadSponsors(force = false) {
       if (force) DC.invalidateApiCache('/api/sponsors');
       try {
@@ -2647,8 +2682,9 @@
         });
 
       const sponsorsPromise = DC.loadSponsors(false);
+      const prosPromise = DC.loadProPlayers();
 
-      await Promise.allSettled([metaPromise, updatesPromise, sponsorsPromise]);
+      await Promise.allSettled([metaPromise, updatesPromise, sponsorsPromise, prosPromise]);
     },
 
     async boot() {
