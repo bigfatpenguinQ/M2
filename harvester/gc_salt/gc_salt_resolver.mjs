@@ -204,25 +204,25 @@ function orderPoolForLane(pool, lane) {
     if (lane === "radar" || lane === "snowball") return [pool[1]];
     return [pool[0], pool[1]];
   }
-  // N >= 3: STRICT 3-LANE QUOTA ISOLATION across multi-batch Steam pools!
+  // N >= 3: STRICT 3-LANE QUOTA ISOLATION prioritizing Instant Player Sync & Pro/World-Record Radar!
   // For N=110 (Batch1=60 + Batch2=50):
-  //   instant  = 24 accounts (16 B1 + 8 fresh B2 = ~2,400/day)
-  //   proRadar = 26 accounts (14 fresh B2 + 12 B1 = ~2,600/day)
-  //   snowball = 60 accounts (28 fresh B2 + 32 B1 = ~6,000/day)
+  //   instant  = 42 accounts (24 B1 + 18 fresh B2 = ~4,200/day!)
+  //   proRadar = 42 accounts (22 fresh B2 + 20 B1 = ~4,200/day!)
+  //   snowball = 26 accounts (10 fresh B2 + 16 B1 = ~2,600/day steady background)
   let instantPrimary, proRadarPool, snowballPool;
   if (n >= 90) {
     const b1 = pool.slice(0, 60);
     const b2 = pool.slice(60);
-    const b2Inst = Math.min(8, Math.floor(b2.length * 0.16));
-    const b2Pro = Math.min(14, Math.floor(b2.length * 0.28));
-    instantPrimary = [...b1.slice(0, 16), ...b2.slice(0, b2Inst)];
-    proRadarPool = [...b2.slice(b2Inst, b2Inst + b2Pro), ...b1.slice(16, 28)];
-    snowballPool = [...b2.slice(b2Inst + b2Pro), ...b1.slice(28)];
+    const b2Inst = Math.min(18, Math.floor(b2.length * 0.36));
+    const b2Pro = Math.min(22, Math.floor(b2.length * 0.44));
+    instantPrimary = [...b1.slice(0, 24), ...b2.slice(0, b2Inst)];
+    proRadarPool = [...b2.slice(b2Inst, b2Inst + b2Pro), ...b1.slice(24, 44)];
+    snowballPool = [...b2.slice(b2Inst + b2Pro), ...b1.slice(44)];
   } else {
-    const instantCount = n >= 40 ? 16 : (n >= 30 ? 8 : (n >= 10 ? 4 : (n >= 5 ? 2 : 1)));
+    const instantCount = n >= 40 ? 22 : (n >= 30 ? 12 : (n >= 10 ? 4 : (n >= 5 ? 2 : 1)));
     instantPrimary = pool.slice(0, instantCount);
     const bgAll = pool.slice(instantCount);
-    const proRadarCount = bgAll.length >= 24 ? 12 : (bgAll.length >= 12 ? 4 : Math.max(1, Math.floor(bgAll.length / 3)));
+    const proRadarCount = bgAll.length >= 24 ? 22 : (bgAll.length >= 12 ? 6 : Math.max(1, Math.floor(bgAll.length / 2)));
     proRadarPool = bgAll.slice(0, proRadarCount);
     snowballPool = bgAll.length > proRadarCount ? bgAll.slice(proRadarCount) : bgAll;
   }
@@ -234,13 +234,13 @@ function orderPoolForLane(pool, lane) {
   };
 
   if (lane === "instant") {
-    // Hard-pin primary slot K, then fail over across fresh Batch 2 + other dedicated instant accounts!
+    // Hard-pin primary slot K across all 42 instant accounts, then fail over across fresh Batch 2 + 7 other instant accounts!
     const envSlot = process.env.GC_INSTANT_SLOT;
     if (envSlot !== undefined && envSlot !== "" && /^\d+$/.test(envSlot.trim())) {
       const k = parseInt(envSlot.trim(), 10) % instantPrimary.length;
-      const b2Fresh = instantPrimary.length > 16 ? rot(instantPrimary.slice(16), 5) : [];
+      const b2Fresh = instantPrimary.length > 24 ? rot(instantPrimary.slice(24), 5) : [];
       const rest = [...instantPrimary.slice(k), ...instantPrimary.slice(0, k)].filter((a) => !b2Fresh.includes(a));
-      const orderedInst = [instantPrimary[k], ...b2Fresh.slice(0, 3), ...rest.slice(1, 4)];
+      const orderedInst = [instantPrimary[k], ...b2Fresh.slice(0, 4), ...rest.slice(1, 5)];
       const uniq = [];
       const seenL = new Set();
       for (const a of [...orderedInst, ...rot(proRadarPool, 20).slice(0, 2)]) {
