@@ -229,6 +229,14 @@ class WorkerClient:
             timeout=60,
         )
 
+    def refresh_pro_leaderboard(self, players: list):
+        return self._req(
+            "POST",
+            "/api/meta/refresh-pro-leaderboard",
+            body={"players": players},
+            timeout=60,
+        )
+
 
 class PoliteODClient:
     def __init__(self, max_calls=800, min_day_reserve=40, min_interval=1.05):
@@ -1511,11 +1519,13 @@ def main():
 
     # Load Liquipedia × OpenDota verified Pro Players list if present
     pro_players_path = HERE.parent / "data" / "pro_players.json"
+    pro_raw_players = []
     pro_seeds = []
     if pro_players_path.exists():
         try:
             pro_json = json.loads(pro_players_path.read_text(encoding="utf-8"))
-            for pp in pro_json.get("players", []):
+            pro_raw_players = pro_json.get("players", [])
+            for pp in pro_raw_players:
                 aid_p = int(pp.get("account_id") or 0)
                 if aid_p > 0:
                     pro_seeds.append({
@@ -2201,6 +2211,18 @@ def main():
             flush=True,
         )
         print(f"  [Breakdown by diff] {json.dumps(progress['breakdown_by_diff'], ensure_ascii=False)}", flush=True)
+
+        # Auto-refresh Liquipedia Pro Players Leaderboard snapshot from live D1
+        if pro_raw_players:
+            try:
+                rp = worker.refresh_pro_leaderboard(pro_raw_players)
+                print(
+                    f"  [Pro Leaderboard OK] active={rp.get('active_pros')} verified={rp.get('verified_pros')} "
+                    f"matches={rp.get('unique_verified_matches')} max=难{rp.get('max_pro_diff')} ({rp.get('bytes', 0):,} bytes)",
+                    flush=True,
+                )
+            except Exception as e:
+                print(f"  [Warn] Pro leaderboard refresh skipped: {e}", flush=True)
 
         # Also refresh Global 7-day Explorer snapshots on clean IP (skip in fast 30-min radar mode)
         if not args.no_global_refresh and args.mode != "radar" and od.rem_day > args.min_day_reserve + 45:

@@ -524,6 +524,7 @@
     'heroes',
     'builder',
     'leaderboard',
+    'pro',
     'player',
     'comp',
     'lfg',
@@ -582,6 +583,8 @@
     proList: [],
     proById: {},
     proMeta: null,
+    proLb: null,
+    proLbStatus: 'idle',
 
     HERO_ID_TO_SLUG,
     SLUG_TO_HERO_ID,
@@ -2101,6 +2104,26 @@
       } catch (e) {
         console.warn('[DC] pro_players.json load skipped:', e && e.message);
       }
+    },
+
+    async loadProLeaderboard(force = false) {
+      if (force) DC.invalidateApiCache('/api/pro-leaderboard');
+      if (!force && DC.proLb && DC.proLbStatus === 'ready') return DC.proLb;
+      DC.proLbStatus = 'loading';
+      try {
+        const res = await DC.apiGet('/api/pro-leaderboard', 10000);
+        if (res && res.ok) {
+          DC.proLb = res;
+          DC.proLbStatus = 'ready';
+          window.dispatchEvent(new CustomEvent('dc:pro-lb-ready', { detail: res }));
+          return res;
+        }
+        DC.proLbStatus = 'error';
+      } catch (e) {
+        DC.proLbStatus = 'error';
+        console.warn('[DC] /api/pro-leaderboard unavailable:', e && e.message);
+      }
+      return DC.proLb;
     },
 
     async loadSponsors(force = false) {

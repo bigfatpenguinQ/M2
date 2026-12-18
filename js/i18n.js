@@ -34,6 +34,7 @@
     '英雄': { en: 'Heroes', ru: 'Герои', es: 'Héroes', th: 'ฮีโร่' },
     '构筑': { en: 'Build', ru: 'Билды', es: 'Builds', th: 'บิลด์' },
     '榜单': { en: 'Ranks', ru: 'Топ', es: 'Top', th: 'อันดับ' },
+    '职业榜': { en: 'Pros', ru: 'Про', es: 'Pros', th: 'โปร' },
     '查战绩': { en: 'Player', ru: 'Игрок', es: 'Jugador', th: 'ผู้เล่น' },
     '配阵': { en: 'Comp', ru: 'Драфт', es: 'Equipo', th: 'จัดทีม' },
     '开黑': { en: 'LFG', ru: 'Пати', es: 'LFG', th: 'หาตี้' },

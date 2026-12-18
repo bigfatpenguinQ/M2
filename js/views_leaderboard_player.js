@@ -996,6 +996,240 @@
       @media (max-width: 720px) {
         #match-modal .rr-dem-item-grid { grid-template-columns: 1fr; }
       }
+
+      /* Shared Global / Pro Leaderboard Mode Switcher */
+      .lb-mode-switcher {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+        padding: 6px;
+        border-radius: 14px;
+        background: rgba(16, 10, 30, 0.78);
+        border: 1px solid rgba(229, 193, 107, 0.25);
+        width: fit-content;
+        max-width: 100%;
+      }
+      .lb-mode-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--text-dim);
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+      }
+      .lb-mode-tab:hover {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .lb-mode-tab.is-active {
+        color: #1a1026;
+        background: linear-gradient(135deg, #f7dc94, #d4a347);
+        border-color: rgba(255, 244, 204, 0.75);
+        box-shadow: 0 4px 16px rgba(212, 163, 71, 0.32);
+      }
+      .lb-mode-tab.is-pro.is-active {
+        background: linear-gradient(135deg, #fde047, #f59e0b);
+      }
+      .lb-mode-pill {
+        font-size: 11px;
+        font-weight: 800;
+        padding: 1px 7px;
+        border-radius: 99px;
+        background: rgba(0, 0, 0, 0.22);
+        color: inherit;
+      }
+      .lb-mode-tab:not(.is-active) .lb-mode-pill {
+        background: rgba(250, 204, 21, 0.14);
+        color: #fde68a;
+        border: 1px solid rgba(250, 204, 21, 0.3);
+      }
+
+      /* Dedicated #/pro Liquipedia Pro Leaderboard Styles */
+      #view-pro .pro-sync-note {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 11px 15px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(56, 189, 248, 0.08));
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        margin-bottom: 16px;
+        font-size: 12.5px;
+        color: var(--text);
+        line-height: 1.5;
+      }
+      #view-pro .pro-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      #view-pro .pro-kpi-card {
+        padding: 13px 15px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(165deg, rgba(32, 21, 52, 0.92), rgba(16, 10, 28, 0.96));
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      #view-pro .pro-kpi-label {
+        font-size: 11.5px;
+        color: var(--text-dim);
+      }
+      #view-pro .pro-kpi-val {
+        font-size: 22px;
+        font-weight: 900;
+        color: var(--gold-bright);
+        line-height: 1.15;
+      }
+      #view-pro .pro-podium-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      #view-pro .pro-podium-card {
+        position: relative;
+        padding: 16px 18px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(160deg, rgba(46, 30, 68, 0.92), rgba(16, 10, 28, 0.97));
+        border: 1px solid rgba(250, 204, 21, 0.35);
+        box-shadow: var(--shadow-card);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #view-pro .pro-podium-card.is-rank-1 {
+        border-color: rgba(250, 204, 21, 0.78);
+        background: linear-gradient(155deg, rgba(96, 62, 18, 0.42), rgba(20, 12, 34, 0.97));
+        box-shadow: var(--shadow-card), 0 0 24px rgba(250, 204, 21, 0.16);
+      }
+      #view-pro .pro-podium-card.is-rank-2 {
+        border-color: rgba(203, 213, 225, 0.55);
+      }
+      #view-pro .pro-podium-card.is-rank-3 {
+        border-color: rgba(217, 119, 6, 0.55);
+      }
+      #view-pro .pro-rank-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 28px;
+        height: 24px;
+        padding: 0 7px;
+        border-radius: 99px;
+        font-size: 12px;
+        font-weight: 900;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+      }
+      #view-pro .pro-rank-badge.r1 { background: linear-gradient(135deg, #fde047, #d97706); color: #1c1205; }
+      #view-pro .pro-rank-badge.r2 { background: linear-gradient(135deg, #e2e8f0, #94a3b8); color: #0f172a; }
+      #view-pro .pro-rank-badge.r3 { background: linear-gradient(135deg, #fdba74, #c2410c); color: #1c0f05; }
+      #view-pro .pro-diff-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 9px;
+        border-radius: 99px;
+        font-size: 12px;
+        font-weight: 900;
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(234, 179, 8, 0.14));
+        border: 1px solid rgba(250, 204, 21, 0.58);
+        color: #fef08a;
+        white-space: nowrap;
+      }
+      #view-pro .pro-diff-pill.is-high {
+        background: linear-gradient(135deg, rgba(225, 29, 72, 0.34), rgba(245, 158, 11, 0.24));
+        border-color: rgba(251, 113, 133, 0.72);
+        color: #ffe4e6;
+      }
+      #view-pro .pro-diff-pill.is-pending {
+        background: rgba(148, 163, 184, 0.12);
+        border-color: rgba(148, 163, 184, 0.32);
+        color: var(--text-dim);
+        font-weight: 700;
+      }
+      #view-pro .pro-table-wrap {
+        overflow-x: auto;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border);
+        background: rgba(15, 10, 26, 0.88);
+      }
+      #view-pro .pro-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      #view-pro .pro-table th {
+        text-align: left;
+        padding: 11px 12px;
+        font-size: 11.5px;
+        font-weight: 800;
+        color: var(--text-dim);
+        background: rgba(28, 18, 46, 0.92);
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+      #view-pro .pro-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        vertical-align: middle;
+      }
+      #view-pro .pro-table tbody tr:hover {
+        background: rgba(250, 204, 21, 0.06);
+      }
+      #view-pro .pro-team-tag {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 800;
+        color: #fde68a;
+        background: rgba(250, 204, 21, 0.14);
+        border: 1px solid rgba(250, 204, 21, 0.32);
+        margin-right: 5px;
+      }
+      #view-pro .pro-lp-link {
+        font-size: 10.5px;
+        color: #7dd3fc;
+        text-decoration: none;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        white-space: nowrap;
+      }
+      #view-pro .pro-lp-link:hover {
+        background: rgba(56, 189, 248, 0.24);
+      }
+      #view-pro .lb-squad-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      #view-pro .lb-hero-ava {
+        width: 34px;
+        height: 20px;
+        border-radius: 4px;
+        object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.32);
+      }
+      @media (max-width: 960px) {
+        #view-pro .pro-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #view-pro .pro-podium-grid { grid-template-columns: 1fr; }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -2273,65 +2507,54 @@
     `;
   }
 
-  function renderProPlayersHall() {
-    const allPros = (DC.proList || []).filter((p) => Number(p.midway_games || 0) > 0);
-    const totalPros = (DC.proList || []).length;
-    if (!allPros.length) return '';
-    const isCN = (p) => String(p.region || '').toUpperCase() === 'CN' || String(p.country || '').toLowerCase() === 'cn';
-    const filtered = allPros.filter((p) => (
-      lbState.proRegion === 'cn' ? isCN(p)
-        : lbState.proRegion === 'intl' ? !isCN(p)
-          : true
-    ));
-    const shown = lbState.proExpanded ? filtered : filtered.slice(0, 12);
-    const cnCount = allPros.filter(isCN).length;
-    const intlCount = allPros.length - cnCount;
+  function renderLeaderboardModeSwitcher(activeMode) {
+    const proLb = DC.proLb;
+    const verifiedPros = proLb ? Number(proLb.verified_pros || 0) : 0;
+    const maxProDiff = proLb ? Number(proLb.max_pro_diff || 0) : 0;
+    const totalPros = (proLb && proLb.total_pros) || (DC.proList && DC.proList.length) || 506;
+    const proBadgeTxt = verifiedPros > 0
+      ? `${verifiedPros}人实证 · 最高难${maxProDiff}`
+      : `${totalPros}位职业`;
     return `
-      <div class="theater-frame lb-bench-strip" style="margin-bottom:14px;border-color:rgba(250,204,21,0.45)">
-        <div class="flex-between" style="flex-wrap:wrap;gap:8px">
-          <div class="flex-wrap" style="gap:8px">
-            <strong class="display-title text-gold-bright" style="font-size:15px">🏆 Liquipedia 职业选手迷乱战绩厅</strong>
-            <span class="tag-pill text-emerald">已入库 ${DC.fmtNum(totalPros)} 位职业 ID · ${allPros.length} 位近期实玩迷乱</span>
-            <span class="tag-pill text-cyan">10 号池持续自动 .dem 追踪入榜</span>
+      <div class="lb-mode-switcher" role="tablist" aria-label="排行榜切换">
+        <a href="#/leaderboard" class="lb-mode-tab${activeMode === 'global' ? ' is-active' : ''}" role="tab" aria-selected="${activeMode === 'global' ? 'true' : 'false'}">
+          <span>🏆 全球难度总榜</span>
+          <span class="lb-mode-pill">全服含职业</span>
+        </a>
+        <a href="#/pro" class="lb-mode-tab is-pro${activeMode === 'pro' ? ' is-active' : ''}" role="tab" aria-selected="${activeMode === 'pro' ? 'true' : 'false'}">
+          <span>🌟 Liquipedia 职业选手榜</span>
+          <span class="lb-mode-pill">${DC.esc(proBadgeTxt)}</span>
+        </a>
+      </div>
+    `;
+  }
+
+  function renderProPlayersHall() {
+    const proLb = DC.proLb;
+    const topPlayers = (proLb && Array.isArray(proLb.players)) ? proLb.players.filter((p) => p.max_win_diff > 0).slice(0, 4) : [];
+    const totalPros = (proLb && proLb.total_pros) || (DC.proList || []).length;
+    const verifiedPros = (proLb && proLb.verified_pros) || 0;
+    const activePros = (proLb && proLb.active_pros) || (DC.proList || []).filter((p) => Number(p.midway_games || 0) > 0).length;
+    if (!totalPros && !topPlayers.length) return '';
+
+    const topPills = topPlayers.length
+      ? topPlayers.map((p, idx) => {
+          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+          const tag = p.team_tag ? `[${p.team_tag}] ` : '';
+          return `<a href="#/player?id=${DC.esc(p.account_id)}" class="tag-pill" style="text-decoration:none;color:#fef08a;border-color:rgba(250,204,21,0.48);background:rgba(180,83,9,0.24)">${medal} ${DC.esc(tag + p.name)} · <strong>难${p.max_win_diff} ✓</strong></a>`;
+        }).join('')
+      : `<span class="tag-pill text-emerald">已收录 ${DC.fmtNum(totalPros)} 位 Liquipedia 职业 ID · ${activePros} 位近期实玩迷乱</span>`;
+
+    return `
+      <div class="theater-frame lb-bench-strip" style="margin-bottom:14px;border-color:rgba(250,204,21,0.48);background:linear-gradient(135deg,rgba(64,42,16,0.34),rgba(18,12,32,0.92))">
+        <div class="flex-between" style="flex-wrap:wrap;gap:10px">
+          <div class="flex-wrap" style="gap:8px;align-items:center">
+            <strong class="display-title text-gold-bright" style="font-size:15px">🌟 Liquipedia 职业选手榜</strong>
+            ${topPills}
+            ${verifiedPros > 0 ? `<span class="text-dim" style="font-size:12px">已实证 ${verifiedPros} 位职业选手（同步计入全球榜与大数据）</span>` : ''}
           </div>
-          <div class="flex-wrap" style="gap:6px">
-            <button type="button" class="pill-tab${lbState.proRegion === 'all' ? ' is-active' : ''}" data-lb-pro-reg="all">全部 (${allPros.length})</button>
-            <button type="button" class="pill-tab${lbState.proRegion === 'cn' ? ' is-active' : ''}" data-lb-pro-reg="cn">🇨🇳 中国区/OB (${cnCount})</button>
-            <button type="button" class="pill-tab${lbState.proRegion === 'intl' ? ' is-active' : ''}" data-lb-pro-reg="intl">🌍 国际巨星 (${intlCount})</button>
-            <button type="button" class="btn-ghost btn-xs" data-lb-action="toggle-pro-hall">${lbState.showProHall ? '收起' : '展开'}</button>
-          </div>
+          <a href="#/pro" class="btn-gold btn-sm" style="text-decoration:none;white-space:nowrap">🌟 查看完整职业排名榜 →</a>
         </div>
-        ${lbState.showProHall ? `
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin-top:12px">
-            ${shown.map((p) => {
-              const wr = p.midway_games > 0 ? Math.round((p.midway_wins / p.midway_games) * 100) : 0;
-              const tagHtml = p.team_tag ? `<span style="color:#fde68a;font-size:11px;font-weight:800">[${DC.esc(p.team_tag)}]</span> ` : '';
-              return `
-                <div style="display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:rgba(16,10,30,0.72);border:1px solid rgba(250,204,21,0.28)">
-                  <div class="flex-between" style="gap:6px">
-                    <div style="font-weight:800;font-size:13.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tagHtml}${DC.esc(p.name)}</div>
-                    <a href="${DC.esc(p.liquipedia || '#')}" target="_blank" rel="noopener" style="font-size:10.5px;color:#7dd3fc;text-decoration:none;white-space:nowrap" title="打开 Liquipedia 百科">LP ↗</a>
-                  </div>
-                  <div class="flex-between tabular" style="font-size:11.5px;color:var(--text-dim)">
-                    <span>近50场 <strong class="text-gold-bright">${p.midway_games}${p.midway_games >= 50 ? '+' : ''}</strong> 局</span>
-                    <span><strong class="text-emerald">${p.midway_wins}胜</strong> / ${p.midway_losses}负 (${wr}%)</span>
-                  </div>
-                  <div class="flex-between" style="margin-top:2px;gap:6px">
-                    <span class="text-muted tabular" style="font-size:10.5px">#${DC.esc(p.account_id)}</span>
-                    <a href="#/player?id=${DC.esc(p.account_id)}" class="btn-gold btn-xs" style="padding:2px 8px;font-size:11px;text-decoration:none">查战绩 & 出装 →</a>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-          ${filtered.length > 12 ? `
-            <div style="text-align:center;margin-top:10px">
-              <button type="button" class="btn-ghost btn-xs" data-lb-action="toggle-pro-more">
-                ${lbState.proExpanded ? '收起至前 12 位' : `展开全部 ${filtered.length} 位活跃职业选手 ↓`}
-              </button>
-            </div>
-          ` : ''}
-        ` : ''}
       </div>
     `;
   }
@@ -2408,6 +2631,7 @@
     const heroesSorted = Object.values(DC.heroBySlug).sort((a, b) => String(a.cn).localeCompare(String(b.cn), 'zh-CN'));
 
     lbContainer.innerHTML = `
+      ${renderLeaderboardModeSwitcher('global')}
       <div class="section-head">
         <div>
           <div class="section-kicker">GLOBAL MADNESS HALL · CLOUDFLARE D1 实时战绩库</div>
@@ -2746,6 +2970,9 @@
   function renderLeaderboardView(container, params) {
     injectStyles();
     lbContainer = container;
+    if (!DC.proLb && DC.proLbStatus === 'idle') {
+      DC.loadProLeaderboard();
+    }
 
     let filterChanged = false;
     let autoAnalyzeMid = '';
@@ -4467,6 +4694,460 @@
     renderPlayerDOM();
   }
 
+  // ==========================================================================
+  // VIEW 3: #/pro — Liquipedia Pro Players Verified Leaderboard
+  // ==========================================================================
+  let proContainer = null;
+  const proState = {
+    tab: 'players',       // 'players' | 'runs'
+    region: 'all',        // 'all' | 'cn' | 'intl'
+    sort: 'diff',         // 'diff' | 'wins' | 'games' | 'speed'
+    verifiedOnly: false,
+    q: '',
+  };
+
+  function isProCN(p) {
+    if (!p) return false;
+    const reg = String(p.region || '').toUpperCase();
+    const cc = String(p.country || '').toLowerCase();
+    const tag = String(p.team_tag || '').toUpperCase();
+    return reg === 'CN' || cc === 'cn' || tag === 'OB' || tag === 'XG' || tag === 'LGD' || tag === 'TT' || tag === 'IG' || tag === 'AR' || tag === 'YB' || tag === 'VG';
+  }
+
+  function formatProUpdatedAt(ts) {
+    const n = Number(ts || 0);
+    if (!n) return '实时同步';
+    const d = new Date(n * 1000);
+    const pad = (v) => String(v).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function formatBossShort(boss) {
+    const s = String(boss || '');
+    if (!s) return '🎭 木偶王';
+    if (s.includes('阿哈利姆') || s.toLowerCase().includes('aghanim')) return '🔮 阿哈利姆';
+    return '🎭 木偶王';
+  }
+
+  function getFilteredProPlayers(players) {
+    const q = String(proState.q || '').trim().toLowerCase();
+    let list = players.filter((p) => {
+      if (proState.region === 'cn' && !isProCN(p)) return false;
+      if (proState.region === 'intl' && isProCN(p)) return false;
+      if (proState.verifiedOnly && !(p.max_win_diff > 0)) return false;
+      if (q) {
+        const hay = `${p.name || ''} ${p.team_tag || ''} ${p.team_name || ''} ${p.account_id || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    list = list.slice();
+    if (proState.sort === 'wins') {
+      list.sort((a, b) => (b.d1_wins - a.d1_wins) || (b.max_win_diff - a.max_win_diff) || (b.midway_games - a.midway_games));
+    } else if (proState.sort === 'games') {
+      list.sort((a, b) => (Math.max(b.d1_matches, b.midway_games) - Math.max(a.d1_matches, a.midway_games)) || (b.max_win_diff - a.max_win_diff));
+    } else if (proState.sort === 'speed') {
+      list.sort((a, b) => {
+        const sa = a.best_clear_sec > 0 ? a.best_clear_sec : 999999;
+        const sb = b.best_clear_sec > 0 ? b.best_clear_sec : 999999;
+        if (sa !== sb) return sa - sb;
+        return b.max_win_diff - a.max_win_diff;
+      });
+    } else {
+      list.sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
+    }
+    return list;
+  }
+
+  function renderProPodium(players) {
+    const top3 = players.filter((p) => p.max_win_diff > 0).slice(0, 3);
+    if (!top3.length) return '';
+    const medals = ['🥇 #1 职业第一', '🥈 #2 职业第二', '🥉 #3 职业第三'];
+    return `
+      <div class="pro-podium-grid">
+        ${top3.map((p, idx) => {
+          const rankCls = `is-rank-${idx + 1}`;
+          const tag = p.team_tag ? `<span class="pro-team-tag">[${DC.esc(p.team_tag)}]</span>` : '';
+          const wr = p.d1_matches > 0 ? `${p.d1_winrate}%` : '—';
+          const clearStr = p.best_clear_sec > 0 ? DC.fmtTime(p.best_clear_sec) : '—';
+          return `
+            <div class="pro-podium-card ${rankCls}">
+              <div class="flex-between" style="gap:8px">
+                <span class="pro-rank-badge r${idx + 1}">${medals[idx]}</span>
+                <span class="pro-diff-pill${p.max_win_diff >= 15 ? ' is-high' : ''}">难 ${p.max_win_diff} ✓</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div style="min-width:0">
+                  <div style="font-size:17px;font-weight:900;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tag}${DC.esc(p.name)}</div>
+                  <div class="text-dim tabular" style="font-size:11.5px;margin-top:2px">
+                    ${p.team_name ? `${DC.esc(p.team_name)} · ` : ''}D1 实证 <strong class="text-emerald">${p.d1_wins}胜</strong>/${p.d1_losses}负 (${wr})
+                  </div>
+                </div>
+                ${p.liquipedia ? `<a href="${DC.esc(p.liquipedia)}" target="_blank" rel="noopener" class="pro-lp-link" title="打开 Liquipedia 词条">LP ↗</a>` : ''}
+              </div>
+              <div class="flex-between" style="gap:8px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.06)">
+                <div>
+                  <div class="text-muted" style="font-size:10.5px">常用英雄</div>
+                  <div style="margin-top:3px">${renderHeroMiniAvatars(p.top_heroes)}</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="text-muted" style="font-size:10.5px">最高难耗时</div>
+                  <div class="text-gold-bright tabular" style="font-size:14px;font-weight:800;margin-top:2px">⏱ ${DC.esc(clearStr)}</div>
+                </div>
+              </div>
+              <div class="flex-between" style="gap:8px;margin-top:auto">
+                ${p.best_match_id ? `<button type="button" class="btn-ghost btn-xs" data-pro-open-run="${DC.esc(p.best_match_id)}" data-pro-aid="${DC.esc(p.account_id)}">🔬 难${p.max_win_diff}战报 #${DC.esc(p.best_match_id)}</button>` : '<span></span>'}
+                <a href="#/player?id=${DC.esc(p.account_id)}" class="btn-gold btn-xs" style="text-decoration:none;white-space:nowrap">查战绩 →</a>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderProPlayersTable(players, totalActive) {
+    const filtered = getFilteredProPlayers(players);
+    const cnCount = players.filter(isProCN).length;
+    const intlCount = players.length - cnCount;
+    const verifiedCount = players.filter((p) => p.max_win_diff > 0).length;
+
+    return `
+      <div class="filter-bar" style="margin-bottom:12px">
+        <div class="flex-wrap" style="gap:6px">
+          <button type="button" class="pill-tab${proState.region === 'all' ? ' is-active' : ''}" data-pro-reg="all">全部 (${players.length})</button>
+          <button type="button" class="pill-tab${proState.region === 'cn' ? ' is-active' : ''}" data-pro-reg="cn">🇨🇳 中国区 & OB (${cnCount})</button>
+          <button type="button" class="pill-tab${proState.region === 'intl' ? ' is-active' : ''}" data-pro-reg="intl">🌍 国际巨星 (${intlCount})</button>
+        </div>
+
+        <select id="pro-sort-sel" class="dc-select" style="min-width:168px">
+          <option value="diff"${proState.sort === 'diff' ? ' selected' : ''}>🏔️ 按最高实证难度排序</option>
+          <option value="wins"${proState.sort === 'wins' ? ' selected' : ''}>🏆 按实证胜场最多排序</option>
+          <option value="games"${proState.sort === 'games' ? ' selected' : ''}>📊 按迷乱场次最多排序</option>
+          <option value="speed"${proState.sort === 'speed' ? ' selected' : ''}>⚡ 按最快通关耗时排序</option>
+        </select>
+
+        <label class="flex-row" style="gap:6px;font-size:12.5px;cursor:pointer;padding:0 6px;user-select:none">
+          <input type="checkbox" id="pro-verified-chk"${proState.verifiedOnly ? ' checked' : ''} style="accent-color:var(--gold)">
+          <span>仅看已实证上榜 (${verifiedCount})</span>
+        </label>
+
+        <input type="search" id="pro-search-inp" class="dc-input" value="${DC.esc(proState.q)}" placeholder="搜索选手名 / 战队 / Steam ID…" style="flex:1;min-width:190px">
+      </div>
+
+      <div class="pro-table-wrap">
+        <table class="pro-table">
+          <thead>
+            <tr>
+              <th style="width:62px">排名</th>
+              <th>职业选手 & 战队</th>
+              <th>最高实证难度</th>
+              <th>实证战绩 (D1)</th>
+              <th>近期迷乱 (OD)</th>
+              <th>常用英雄</th>
+              <th>最高难通关局</th>
+              <th style="text-align:right">战绩</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.length ? filtered.map((p, idx) => {
+              const displayRank = proState.sort === 'diff' && proState.region === 'all' && !proState.q ? p.rank : (idx + 1);
+              const rCls = displayRank === 1 ? ' r1' : displayRank === 2 ? ' r2' : displayRank === 3 ? ' r3' : '';
+              const tag = p.team_tag ? `<span class="pro-team-tag">[${DC.esc(p.team_tag)}]</span>` : '';
+              const regFlag = isProCN(p) ? '🇨🇳' : '🌍';
+              const diffHtml = p.max_win_diff > 0
+                ? `<span class="pro-diff-pill${p.max_win_diff >= 15 ? ' is-high' : ''}">难 ${p.max_win_diff} ✓</span>${p.max_any_diff > p.max_win_diff ? `<span class="tag-pill" style="margin-left:5px;font-size:10.5px;padding:1px 6px;color:#fda4af;border-color:rgba(244,63,94,0.45)">冲过难${p.max_any_diff}</span>` : ''}`
+                : (p.max_any_diff > 0
+                  ? `<span class="pro-diff-pill is-pending">曾冲难 ${p.max_any_diff} (未通)</span>`
+                  : `<span class="pro-diff-pill is-pending">待 .dem 解析</span>`);
+              const d1Stats = p.d1_matches > 0
+                ? `<span class="tabular"><strong class="text-emerald">${p.d1_wins}胜</strong> / ${p.d1_losses}负 <span class="text-muted">(${p.d1_winrate}%)</span></span>`
+                : `<span class="text-muted">—</span>`;
+              const odStats = p.midway_games > 0
+                ? `<span class="tabular"><strong>${p.midway_games}${p.midway_games >= 50 ? '+' : ''}</strong> 局 <span class="text-dim">(${p.midway_wins}胜)</span></span>`
+                : `<span class="text-muted">—</span>`;
+              const bestCell = p.best_match_id
+                ? `<div class="flex-row" style="gap:6px;flex-wrap:wrap">
+                    <span class="text-gold-bright tabular" style="font-weight:800">⏱ ${p.best_clear_sec > 0 ? DC.fmtTime(p.best_clear_sec) : '—'}</span>
+                    <button type="button" class="btn-ghost btn-xs tabular" data-pro-open-run="${DC.esc(p.best_match_id)}" data-pro-aid="${DC.esc(p.account_id)}" title="查看 .dem 深度战报与出装">#${DC.esc(p.best_match_id)}</button>
+                    <button type="button" class="btn-ghost btn-xs" data-pro-copy="${DC.esc(p.best_match_id)}" title="复制录像编号">📋</button>
+                  </div>`
+                : `<span class="text-muted" style="font-size:12px">自动追踪队列中</span>`;
+              return `
+                <tr>
+                  <td><span class="pro-rank-badge${rCls}">#${displayRank}</span></td>
+                  <td>
+                    <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+                      <span title="${isProCN(p) ? '中国区' : '国际区'}">${regFlag}</span>
+                      ${tag}
+                      <a href="#/player?id=${DC.esc(p.account_id)}" style="font-weight:800;color:var(--text);text-decoration:none">${DC.esc(p.name)}</a>
+                      ${p.liquipedia ? `<a href="${DC.esc(p.liquipedia)}" target="_blank" rel="noopener" class="pro-lp-link">LP ↗</a>` : ''}
+                    </div>
+                    <div class="text-muted tabular" style="font-size:11px;margin-top:2px">
+                      ${p.team_name ? `${DC.esc(p.team_name)} · ` : ''}ID ${DC.esc(p.account_id)}
+                    </div>
+                  </td>
+                  <td>${diffHtml}</td>
+                  <td>${d1Stats}</td>
+                  <td>${odStats}</td>
+                  <td>${p.top_heroes && p.top_heroes.length ? renderHeroMiniAvatars(p.top_heroes) : '<span class="text-muted">—</span>'}</td>
+                  <td>${bestCell}</td>
+                  <td style="text-align:right;white-space:nowrap">
+                    <a href="#/player?id=${DC.esc(p.account_id)}" class="btn-gold btn-xs" style="text-decoration:none">查战绩 →</a>
+                  </td>
+                </tr>
+              `;
+            }).join('') : `
+              <tr>
+                <td colspan="8" style="text-align:center;padding:30px;color:var(--text-dim)">
+                  没有匹配筛选条件的职业选手，请调整搜索词或地区筛选。
+                </td>
+              </tr>
+            `}
+          </tbody>
+        </table>
+      </div>
+      <div class="text-dim tabular" style="font-size:12px;margin-top:10px">
+        显示 ${filtered.length} / ${totalActive} 位活跃迷乱职业选手 · 排序默认规则：最高 .dem 实证通关难度 → 该难度最快耗时 → D1 实证胜场
+      </div>
+    `;
+  }
+
+  function renderProTopRunsTable(runs) {
+    if (!runs.length) {
+      return `<div class="theater-frame" style="text-align:center;padding:30px;color:var(--text-dim)">暂无职业选手 .dem 实证通关对局记录。</div>`;
+    }
+    return `
+      <div class="pro-table-wrap">
+        <table class="pro-table">
+          <thead>
+            <tr>
+              <th style="width:56px">#</th>
+              <th>实证难度</th>
+              <th>参赛职业选手</th>
+              <th>4 人阵容</th>
+              <th>通关耗时</th>
+              <th>Boss</th>
+              <th>总伤害</th>
+              <th style="text-align:right">录像战报</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${runs.map((r, idx) => {
+              const rCls = idx === 0 ? ' r1' : idx === 1 ? ' r2' : idx === 2 ? ' r3' : '';
+              const proTags = (r.pros || []).map((pr) => {
+                const tag = pr.team_tag ? `[${pr.team_tag}] ` : '';
+                return `<a href="#/player?id=${DC.esc(pr.account_id)}" class="tag-pill" style="text-decoration:none;font-size:11px;padding:1px 7px;color:#fef08a;border-color:rgba(250,204,21,0.5);background:rgba(180,83,9,0.28)">🏆 ${DC.esc(tag + pr.name)}</a>`;
+              }).join(' ');
+              const dmgStr = r.total_dmg_m > 0 ? `${r.total_dmg_m}M` : '—';
+              return `
+                <tr>
+                  <td><span class="pro-rank-badge${rCls}">#${idx + 1}</span></td>
+                  <td><span class="pro-diff-pill${r.difficulty >= 15 ? ' is-high' : ''}">难 ${r.difficulty} ✓</span></td>
+                  <td><div class="flex-wrap" style="gap:5px">${proTags}</div></td>
+                  <td>${renderHeroMiniAvatars(r.hero_ids)}</td>
+                  <td class="tabular text-gold-bright" style="font-weight:800">${r.duration > 0 ? DC.fmtTime(r.duration) : '—'}</td>
+                  <td style="white-space:nowrap">${formatBossShort(r.boss)}</td>
+                  <td class="tabular text-dim">${dmgStr}</td>
+                  <td style="text-align:right;white-space:nowrap">
+                    <button type="button" class="btn-ghost btn-xs" data-pro-copy="${DC.esc(r.match_id)}" title="复制录像编号">📋</button>
+                    <button type="button" class="btn-gold btn-xs" data-pro-open-run="${DC.esc(r.match_id)}">🔬 战报详情 →</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderProLeaderboardDOM() {
+    if (!proContainer) return;
+    const data = DC.proLb;
+    const loading = DC.proLbStatus === 'loading' && !data;
+
+    if (loading) {
+      proContainer.innerHTML = `
+        ${renderLeaderboardModeSwitcher('pro')}
+        <div class="theater-frame" style="padding:36px;text-align:center">
+          <div class="display-title text-gold-bright" style="font-size:18px">🌟 正在载入 Liquipedia 职业选手实时排名榜…</div>
+          <p class="text-dim" style="margin-top:8px">正在从 Cloudflare D1 读取职业选手 .dem 实证通关数据</p>
+        </div>
+      `;
+      return;
+    }
+
+    const players = (data && Array.isArray(data.players)) ? data.players : [];
+    const topRuns = (data && Array.isArray(data.top_runs)) ? data.top_runs : [];
+    const totalPros = Number((data && data.total_pros) || (DC.proList && DC.proList.length) || 506);
+    const activePros = Number((data && data.active_pros) || players.length);
+    const verifiedPros = Number((data && data.verified_pros) || players.filter((p) => p.max_win_diff > 0).length);
+    const uniqueMatches = Number((data && data.unique_verified_matches) || 0);
+    const maxProDiff = Number((data && data.max_pro_diff) || 0);
+    const updatedStr = formatProUpdatedAt(data && data.updated_at);
+
+    proContainer.innerHTML = `
+      ${renderLeaderboardModeSwitcher('pro')}
+
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">LIQUIPEDIA PRO LEADERBOARD · DOTA 2 职业选手迷乱实证榜</div>
+          <h1 class="section-title">🌟 职业选手迷乱排行榜 · ${DC.fmtNum(verifiedPros)} 位实证上榜</h1>
+          <p class="section-sub">覆盖 Liquipedia × Valve 认证的 ${DC.fmtNum(totalPros)} 位 Dota 2 职业选手与 OB 传奇主播，10 号池每 30 分钟雷达 + 每 6 小时专场持续自动抓包官方 .dem 核验难度与出装。</p>
+        </div>
+        <div class="flex-wrap">
+          <span class="stat-chip text-gold">🕒 更新于 ${DC.esc(updatedStr)}</span>
+          <a href="#/leaderboard" class="btn-ghost btn-sm">🏆 返回全球难度总榜</a>
+          <a href="#/meta" class="btn-ghost btn-sm">📊 查看全服大数据</a>
+        </div>
+      </div>
+
+      <div class="pro-sync-note">
+        <div>
+          <strong class="text-emerald">✅ 数据完全互通：</strong>所有职业选手的 .dem 实证胜局与败局均直接写入全服统一数据库（<code>verified_matches</code> / <code>runs</code> / <code>player_items</code>），<strong>同时计入「全球难度总榜」与「大数据胜率/出装」</strong>，本页仅额外按职业选手视角单独排行。
+        </div>
+        <button type="button" class="btn-ghost btn-xs" id="pro-refresh-btn">🔄 刷新最新排名</button>
+      </div>
+
+      <div class="pro-kpi-grid">
+        <div class="pro-kpi-card">
+          <span class="pro-kpi-label">已收录职业 ID</span>
+          <span class="pro-kpi-val tabular">${DC.fmtNum(totalPros)}</span>
+          <span class="text-muted" style="font-size:11px">Liquipedia + Valve 职业库</span>
+        </div>
+        <div class="pro-kpi-card">
+          <span class="pro-kpi-label">近期实玩迷乱职业</span>
+          <span class="pro-kpi-val tabular">${DC.fmtNum(activePros)}</span>
+          <span class="text-muted" style="font-size:11px">持续雷达自动追踪</span>
+        </div>
+        <div class="pro-kpi-card">
+          <span class="pro-kpi-label">.dem 实证上榜职业</span>
+          <span class="pro-kpi-val tabular text-emerald">${DC.fmtNum(verifiedPros)}</span>
+          <span class="text-muted" style="font-size:11px">已有官方录像通关定级</span>
+        </div>
+        <div class="pro-kpi-card">
+          <span class="pro-kpi-label">职业 .dem 实证对局</span>
+          <span class="pro-kpi-val tabular">${DC.fmtNum(uniqueMatches)}</span>
+          <span class="text-muted" style="font-size:11px">已全部并入总榜 & 大数据</span>
+        </div>
+        <div class="pro-kpi-card">
+          <span class="pro-kpi-label">职业最高实证难度</span>
+          <span class="pro-kpi-val tabular" style="color:#fda4af">${maxProDiff > 0 ? `难 ${maxProDiff} ✓` : '—'}</span>
+          <span class="text-muted" style="font-size:11px">官方录像精校核验</span>
+        </div>
+      </div>
+
+      ${renderProPodium(players)}
+
+      <div class="sub-tabs" style="margin-bottom:14px">
+        <button type="button" class="sub-tab${proState.tab === 'players' ? ' is-active' : ''}" data-pro-tab="players">🏅 职业选手排名榜 (${activePros})</button>
+        <button type="button" class="sub-tab${proState.tab === 'runs' ? ' is-active' : ''}" data-pro-tab="runs">🎬 职业选手高难实证对局榜 (${topRuns.length})</button>
+      </div>
+
+      ${proState.tab === 'players'
+        ? renderProPlayersTable(players, activePros)
+        : renderProTopRunsTable(topRuns)}
+    `;
+
+    bindProEvents();
+  }
+
+  function bindProEvents() {
+    if (!proContainer) return;
+
+    const sortSel = proContainer.querySelector('#pro-sort-sel');
+    if (sortSel) {
+      sortSel.addEventListener('change', () => {
+        proState.sort = sortSel.value;
+        renderProLeaderboardDOM();
+      });
+    }
+    const verChk = proContainer.querySelector('#pro-verified-chk');
+    if (verChk) {
+      verChk.addEventListener('change', () => {
+        proState.verifiedOnly = verChk.checked;
+        renderProLeaderboardDOM();
+      });
+    }
+    const qInp = proContainer.querySelector('#pro-search-inp');
+    if (qInp) {
+      qInp.addEventListener('input', () => {
+        proState.q = qInp.value;
+        renderProLeaderboardDOM();
+        const nextInp = proContainer.querySelector('#pro-search-inp');
+        if (nextInp) {
+          nextInp.focus();
+          nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length);
+        }
+      });
+    }
+    const refBtn = proContainer.querySelector('#pro-refresh-btn');
+    if (refBtn) {
+      refBtn.addEventListener('click', () => {
+        refBtn.disabled = true;
+        refBtn.textContent = '⏳ 刷新中…';
+        DC.loadProLeaderboard(true).then(() => renderProLeaderboardDOM());
+      });
+    }
+
+    proContainer.onclick = (e) => {
+      const target = e.target;
+      if (!target || !target.closest) return;
+
+      const tabBtn = target.closest('[data-pro-tab]');
+      if (tabBtn) {
+        proState.tab = tabBtn.getAttribute('data-pro-tab') || 'players';
+        renderProLeaderboardDOM();
+        return;
+      }
+
+      const regBtn = target.closest('[data-pro-reg]');
+      if (regBtn) {
+        proState.region = regBtn.getAttribute('data-pro-reg') || 'all';
+        renderProLeaderboardDOM();
+        return;
+      }
+
+      const copyBtn = target.closest('[data-pro-copy]');
+      if (copyBtn) {
+        e.stopPropagation();
+        const mid = copyBtn.getAttribute('data-pro-copy') || '';
+        if (mid) {
+          DC.copyText(mid).then((ok) => {
+            DC.toast(ok ? `📋 已复制完整录像编号：${mid}` : `录像编号：${mid}`, ok ? 'success' : 'info');
+          });
+        }
+        return;
+      }
+
+      const runBtn = target.closest('[data-pro-open-run]');
+      if (runBtn) {
+        const mid = runBtn.getAttribute('data-pro-open-run') || '';
+        const aid = runBtn.getAttribute('data-pro-aid') || null;
+        if (mid) openRunReportById(mid, aid ? Number(aid) : null);
+      }
+    };
+  }
+
+  function renderProLeaderboardView(container, params) {
+    injectStyles();
+    proContainer = container;
+    if (params && params.tab && (params.tab === 'players' || params.tab === 'runs')) {
+      proState.tab = params.tab;
+    }
+    if (params && params.region && ['all', 'cn', 'intl'].includes(params.region)) {
+      proState.region = params.region;
+    }
+    renderProLeaderboardDOM();
+    if (!DC.proLb || DC.proLbStatus === 'idle' || DC.proLbStatus === 'error') {
+      DC.loadProLeaderboard(false).then(() => {
+        if (DC.state.route === 'pro') renderProLeaderboardDOM();
+      });
+    }
+  }
+
   // Refresh Champions Hall speedrun card when /api/meta arrives
   window.addEventListener('dc:meta-ready', () => {
     if (lbContainer && DC.state.route === 'leaderboard') {
@@ -4486,8 +5167,21 @@
     if (lbContainer && DC.state.route === 'leaderboard') {
       renderLeaderboardDOM();
     }
+    if (proContainer && DC.state.route === 'pro') {
+      renderProLeaderboardDOM();
+    }
     if (plContainer && DC.state.route === 'player' && plState.accountId) {
       renderPlayerDOM();
+    }
+  });
+
+  // Refresh Pro Leaderboard & Global Leaderboard switcher/teaser when /api/pro-leaderboard arrives
+  window.addEventListener('dc:pro-lb-ready', () => {
+    if (lbContainer && DC.state.route === 'leaderboard') {
+      renderLeaderboardDOM();
+    }
+    if (proContainer && DC.state.route === 'pro') {
+      renderProLeaderboardDOM();
     }
   });
 
@@ -4501,6 +5195,7 @@
     DC.openReplayBuildModal = openReplayBuildModal;
     DC.openPlayerShareCardModal = openPlayerShareCardModal;
     DC.registerView('leaderboard', renderLeaderboardView);
+    DC.registerView('pro', renderProLeaderboardView);
     DC.registerView('player', renderPlayerView);
   }
 })();
