@@ -197,35 +197,41 @@ function orderPoolForLane(pool, lane) {
     if (lane === "radar" || lane === "snowball") return [pool[1]];
     return [pool[0], pool[1]];
   }
-  // N >= 3: HARD-RESERVE instantPrimary exclusively for `instant` lane so player self-service always has fresh GC quota!
-  // Scales smoothly with pool size: 3–4 -> 1, 5–9 -> 2, 10–29 -> 4, 30–39 -> 8, 40+ -> 16 dedicated instant lanes!
+  // N >= 3: STRICT 3-LANE QUOTA ISOLATION so Snowball can NEVER starve Pro/Radar or Instant Player Sync!
+  // For N=60: instant=16 (1,600/day), pro+radar=12 (1,200/day), snowball=32 (3,200/day).
   const instantCount = n >= 40 ? 16 : (n >= 30 ? 8 : (n >= 10 ? 4 : (n >= 5 ? 2 : 1)));
   const instantPrimary = pool.slice(0, instantCount);
-  const bgPool = pool.slice(instantCount);
-  const slot = Math.floor(Date.now() / (30 * 60 * 1000)) % bgPool.length;
-  const rotatedBg = [...bgPool.slice(slot), ...bgPool.slice(0, slot)];
+  const bgAll = pool.slice(instantCount);
+  const proRadarCount = bgAll.length >= 24 ? 12 : (bgAll.length >= 12 ? 4 : Math.max(1, Math.floor(bgAll.length / 3)));
+  const proRadarPool = bgAll.slice(0, proRadarCount);
+  const snowballPool = bgAll.length > proRadarCount ? bgAll.slice(proRadarCount) : bgAll;
+
+  const rot = (arr, periodMin) => {
+    if (!arr.length) return [];
+    const s = Math.floor(Date.now() / (periodMin * 60 * 1000)) % arr.length;
+    return [...arr.slice(s), ...arr.slice(0, s)];
+  };
+
   if (lane === "instant") {
-    // Hard-pin to dedicated slot K (from GC_INSTANT_SLOT) so 16 concurrent instant jobs NEVER collide on the same Steam account!
+    // Hard-pin primary slot K, then fail over across 4 OTHER dedicated instant accounts (NOT exhausted snowball accounts!)
     const envSlot = process.env.GC_INSTANT_SLOT;
     if (envSlot !== undefined && envSlot !== "" && /^\d+$/.test(envSlot.trim())) {
       const k = parseInt(envSlot.trim(), 10) % instantPrimary.length;
-      return [instantPrimary[k], ...rotatedBg.slice(-2)];
+      const orderedInst = [...instantPrimary.slice(k), ...instantPrimary.slice(0, k)].slice(0, 5);
+      return [...orderedInst, ...rot(proRadarPool, 30).slice(-2)];
     }
-    const instSlot = Math.floor(Date.now() / (5 * 60 * 1000)) % instantPrimary.length;
-    const rotatedInst = [...instantPrimary.slice(instSlot), ...instantPrimary.slice(0, instSlot)];
-    return [...rotatedInst, ...rotatedBg];
-  }
-  if (lane === "snowball") {
-    return rotatedBg.slice().reverse();
+    return [...rot(instantPrimary, 5), ...rot(proRadarPool, 30)];
   }
   if (lane === "pro") {
-    const mid = Math.floor(rotatedBg.length / 2);
-    return [...rotatedBg.slice(mid), ...rotatedBg.slice(0, mid)];
+    return rot(proRadarPool, 20);
   }
   if (lane === "radar") {
-    return rotatedBg;
+    return rot(proRadarPool, 20).slice().reverse();
   }
-  return [...rotatedBg, ...instantPrimary];
+  if (lane === "snowball") {
+    return rot(snowballPool, 30);
+  }
+  return [...rot(snowballPool, 30), ...rot(proRadarPool, 20), ...instantPrimary];
 }
 
 function sleep(ms) {
