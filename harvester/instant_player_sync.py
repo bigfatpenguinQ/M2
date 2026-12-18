@@ -237,7 +237,7 @@ def main():
     )
     if verified_rows:
         try:
-            pro_path = HERE.parent / "data" / "pro_players.json"
+            pro_path = Path(__file__).resolve().parent.parent / "data" / "pro_players.json"
             if pro_path.exists():
                 pro_list = json.loads(pro_path.read_text(encoding="utf-8")).get("players") or []
                 pro_aids = {int(x.get("account_id") or 0) for x in pro_list}
