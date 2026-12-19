@@ -14,7 +14,7 @@ on:
       max_gc_salts:
         description: 'Max unparsed Diff 20+ & global sweep wins to resolve in parallel via Valve GC'
         required: false
-        default: '120'
+        default: '80'
         type: string
 
 concurrency:
@@ -78,7 +78,7 @@ jobs:
             --dem-diff harvester/dem_diff/dem_diff \
             --mode radar \
             --max-calls "${{ inputs.max_calls || '30' }}" \
-            --max-gc-salts "${{ inputs.max_gc_salts || '120' }}" \
+            --max-gc-salts "${{ inputs.max_gc_salts || '80' }}" \
             --workers 24 \
             --flush-size 30 \
             --no-global-refresh
