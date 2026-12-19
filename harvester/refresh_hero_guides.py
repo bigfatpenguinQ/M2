@@ -283,6 +283,21 @@ def aggregate_guides(all_rows: list, total_verified_in_db: int):
         scored.sort(key=lambda x: (-x[0], -x[1]["n"]))
         return [e for _, e in scored[:limit]]
 
+    def full_map(n_counter, w_counter, total_n, stacks_counter=None):
+        if total_n <= 0:
+            return {}
+        out = {}
+        for k, cnt in n_counter.items():
+            if cnt < 1:
+                continue
+            p = round((cnt / total_n) * 100.0, 1)
+            w = round((w_counter[k] / cnt) * 100.0, 1)
+            if stacks_counter is not None:
+                out[k] = [p, w, cnt, round(stacks_counter[k] / cnt, 1)]
+            else:
+                out[k] = [p, w, cnt]
+        return out
+
     heroes_out = {}
     for slug in sorted(acc.keys()):
         tiers_out = {}
@@ -296,6 +311,8 @@ def aggregate_guides(all_rows: list, total_verified_in_db: int):
                 "gems": top_list(a["gem_n"], a["gem_w"], tn, 6, a["gem_stacks"]),
                 "egems": top_list(a["egem_n"], a["egem_w"], tn, 4, a["egem_stacks"]),
                 "items": top_list(a["item_n"], a["item_w"], tn, 6),
+                "rmap": full_map(a["relic_n"], a["relic_w"], tn),
+                "gmap": full_map(a["gem_n"], a["gem_w"], tn, a["gem_stacks"]),
             }
 
         # Pick Top 3 highest-difficulty winning runs (distinct matches, prefer highest diff then newest)

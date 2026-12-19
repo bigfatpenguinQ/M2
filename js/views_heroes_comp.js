@@ -1295,6 +1295,87 @@
           grid-template-columns: 1fr;
         }
       }
+      /* Inline 4-Tier Augments inside Ability & Souvenir Cards */
+      .hc-inline-affixes {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed rgba(229, 193, 107, 0.22);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .hc-ia-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--gold-bright);
+      }
+      .hc-ia-item {
+        padding: 5px 7px;
+        border-radius: 7px;
+        background: rgba(10, 6, 20, 0.58);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .hc-ia-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+        font-size: 11.5px;
+      }
+      .hc-stat-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: rgba(229, 193, 107, 0.11);
+        border: 1px solid rgba(229, 193, 107, 0.30);
+        font-size: 10.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .hc-relic-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+      .hc-sort-pills {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .hc-sort-btn {
+        padding: 4px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text-dim);
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .hc-sort-btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+      .hc-sort-btn.is-active {
+        color: #160e22;
+        background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+        border-color: var(--gold-bright);
+      }
     `;
     document.head.appendChild(style);
   }
@@ -1309,7 +1390,89 @@
     itemDiffTab: '6-9', // '6-9' | '1-5' | 'mixed'
     shopTab: 'all',  // all | core | antique | lto | stat_gem | active_gem
     relicTab: 'exclusive', // exclusive | shared | skill_affix | relic_affix
+    relicSort: 'pick', // 'pick' | 'win' | 'default'
   };
+
+  function getActiveHeroGuideTier(slug) {
+    const hData = DC.heroGuides && DC.heroGuides.heroes ? DC.heroGuides.heroes[slug] : null;
+    if (!hData || !hData.tiers) return null;
+    const t = heroViewState.guideTier || 'all';
+    return hData.tiers[t] || hData.tiers.all || null;
+  }
+
+  function lookupRelicStat(slug, relicId) {
+    const td = getActiveHeroGuideTier(slug);
+    if (!td) return null;
+    const shortId = String(relicId || '').replace(/^item_dark_carnival_relic_/, '');
+    if (td.rmap && td.rmap[shortId]) {
+      const [p, w, n] = td.rmap[shortId];
+      return { p: Number(p), w: Number(w), n: Number(n) };
+    }
+    const hit = (td.relics || []).find((r) => r.id === shortId);
+    return hit ? { p: Number(hit.p), w: Number(hit.w), n: Number(hit.n) } : null;
+  }
+
+  function lookupGemStat(slug, affixId) {
+    const td = getActiveHeroGuideTier(slug);
+    if (!td) return null;
+    const shortId = String(affixId || '').replace(/^item_dark_carnival_affix_/, '');
+    if (td.gmap && td.gmap[shortId]) {
+      const [p, w, n, s] = td.gmap[shortId];
+      return { p: Number(p), w: Number(w), n: Number(n), s: Number(s || 0) };
+    }
+    const hit = (td.gems || []).find((g) => g.id === shortId);
+    return hit ? { p: Number(hit.p), w: Number(hit.w), n: Number(hit.n), s: Number(hit.s || 0) } : null;
+  }
+
+  function renderStatPillHtml(st, isGem) {
+    if (!st || !st.n) return '';
+    return `<span class="hc-stat-badge"><strong class="${isGem ? 'text-cyan' : 'text-gold-bright'}">${st.p}% 选</strong><span style="color:${diffWrColor(st.w)}">${st.w}% 胜</span><span class="text-muted">· ${st.n} 局</span></span>`;
+  }
+
+  function renderInlineAffixesBox(affixes, heroSlug, headingText) {
+    if (!affixes || !affixes.length) return '';
+    const sorted = affixes.slice().sort((a, b) => {
+      const sa = lookupGemStat(heroSlug, a.id);
+      const sb = lookupGemStat(heroSlug, b.id);
+      return (sb ? sb.p : -1) - (sa ? sa.p : -1);
+    });
+    return `
+      <div class="hc-inline-affixes">
+        <div class="hc-ia-head">
+          <span>💎 ${DC.esc(headingText)} (${sorted.length})</span>
+          <span class="text-muted" style="font-size:10px;font-weight:600">普通 / 罕见 / 稀有 / 传说</span>
+        </div>
+        ${sorted.map((af) => {
+          const rows = Array.isArray(af.rows) ? af.rows : [];
+          const st = lookupGemStat(heroSlug, af.id);
+          const rawTitle = DC.cleanName(af.cn || af.title || af.en || af.id);
+          const shortTitle = rawTitle.includes('·') ? rawTitle.split('·').slice(1).join('·').trim() : rawTitle;
+          return `
+            <div class="hc-ia-item" ${DC.tipAttrs('entry', af.id)}>
+              <div class="hc-ia-top">
+                <strong style="color:var(--text)">${DC.esc(shortTitle)}</strong>
+                ${renderStatPillHtml(st, true)}
+              </div>
+              ${rows.map((row) => {
+                const tiers = Array.isArray(row.tiers) && row.tiers.length ? row.tiers : [row.raw || '—'];
+                return `
+                  <div class="hc-tier-row">
+                    <span class="text-dim" style="font-size:11px">${DC.esc(DC.localizeStatKey(row.label || row.key))}</span>
+                    <div class="hc-tier-pills">
+                      ${tiers.slice(0, 4).map((val, idx) => {
+                        const rMeta = RARITY_TIERS[idx] || RARITY_TIERS[3];
+                        return `<span class="hc-tier-pill ${rMeta.cls}" title="${rMeta.label}">${DC.esc(DC.fmtCleanVal(val))}</span>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
 
   const UNIVERSAL_GEM_FALLBACK_CN = {
     item_active_bonus: '物品主动强化',
@@ -1441,7 +1604,7 @@
             <div class="hc-cs-col">
               <div class="hc-cs-col-title">
                 <span>🏺 必拿纪念品推荐</span>
-                <span class="text-muted" style="font-size:11px;font-weight:600">Top ${relics.length}</span>
+                <button type="button" class="text-cyan" data-scroll-relics style="background:none;border:none;padding:0;font-size:11px;font-weight:700;cursor:pointer">全部选率/胜率 ↓</button>
               </div>
               <div class="hc-cs-list">
                 ${relics.length ? relics.map((r, idx) => {
@@ -2162,20 +2325,41 @@
             </div>
           </section>
 
-          <!-- 4. Official Hero Abilities Grid -->
+          <!-- 4. Official Hero Abilities Grid (with Inline 4-Tier Augments!) -->
+          ${(() => {
+            const abIds = new Set((hero.abilities || []).map((a) => a.id).filter(Boolean));
+            const affixesByAbility = {};
+            const unmatchedSkillAffixes = [];
+            skillAffixes.forEach((af) => {
+              const tgt = af.target || '';
+              if (tgt && abIds.has(tgt)) {
+                if (!affixesByAbility[tgt]) affixesByAbility[tgt] = [];
+                affixesByAbility[tgt].push(af);
+              } else {
+                const short = String(af.id || '').replace(/^item_dark_carnival_affix_/, '');
+                const hitAb = (hero.abilities || []).find((a) => a.id && (short === a.id || short.startsWith(`${a.id}_`)));
+                if (hitAb) {
+                  if (!affixesByAbility[hitAb.id]) affixesByAbility[hitAb.id] = [];
+                  affixesByAbility[hitAb.id].push(af);
+                } else {
+                  unmatchedSkillAffixes.push(af);
+                }
+              }
+            });
+            return `
           <section class="velvet-card card-pad">
             <div class="flex-between" style="margin-bottom:14px;flex-wrap:wrap">
               <div>
-                <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">✨ 官方英雄技能与奇境魔改详情 (${(hero.abilities || []).length})</h2>
-                <p class="text-dim" style="margin:3px 0 0;font-size:12px">青色高亮为「迷乱奇境专属魔改参数」，金色标签为「受英雄技能强化词缀放大数值」</p>
+                <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">✨ 官方英雄技能、奇境魔改与 4 档强化数值 (${(hero.abilities || []).length})</h2>
+                <p class="text-dim" style="margin:3px 0 0;font-size:12px">青色高亮为「迷乱奇境魔改」，每个技能下方直接内联该技能可能刷出的全部强化词缀、4 档数值与 .dem 实证选率/胜率</p>
               </div>
             </div>
             <div class="hc-abilities-grid">
               ${(hero.abilities || []).map((ab) => {
                 const mc = Array.isArray(ab.midway_changes) ? ab.midway_changes : [];
-                const scales = Array.isArray(ab.scales_with_affixes) ? ab.scales_with_affixes : [];
                 const vals = Array.isArray(ab.values) ? ab.values.slice(0, 6) : [];
                 const desc = cleanAbilityDesc(ab.desc);
+                const abAffixes = affixesByAbility[ab.id] || [];
                 return `
                   <article class="hc-ab-card" ${DC.tipAttrs('ability', ab.id)}>
                     <div class="hc-ab-head">
@@ -2211,17 +2395,20 @@
                       </div>
                     ` : ''}
 
-                    ${scales.length ? `
-                      <div class="flex-wrap" style="gap:5px">
-                        <span class="text-muted" style="font-size:11px">可词缀强化：</span>
-                        ${scales.map((s) => `<span class="augment-gold" style="font-size:11px">★ ${DC.esc(DC.localizeStatKey(s))}</span>`).join('')}
-                      </div>
-                    ` : ''}
+                    ${renderInlineAffixesBox(abAffixes, hero.slug, '本技能强化词缀 · 4 档数值')}
                   </article>
                 `;
               }).join('')}
+              ${unmatchedSkillAffixes.length ? `
+                <article class="hc-ab-card">
+                  <div class="hc-ab-title" style="margin-bottom:4px">🌟 先天 / 副姿态专属强化词缀</div>
+                  <div class="text-dim" style="font-size:11.5px;margin-bottom:4px">该英雄先天技能或切换姿态技能对应的强化词缀与 4 档数值</div>
+                  ${renderInlineAffixesBox(unmatchedSkillAffixes, hero.slug, '相关技能强化词缀 · 4 档数值')}
+                </article>
+              ` : ''}
             </div>
-          </section>
+          </section>`;
+          })()}
 
           <!-- 5. Hero Shop Pool & Key High-Difficulty Item Radar -->
           <section class="velvet-card card-pad">
@@ -2273,20 +2460,28 @@
             </div>
           </section>
 
-          <!-- 6. Exclusive & Shared Souvenirs + 4-Tier Hero Skill Augments -->
-          <section class="velvet-card card-pad">
-            <div class="flex-between" style="margin-bottom:8px;flex-wrap:wrap">
-              <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">🏺 纪念品与 4 档技能强化词缀</h2>
+          <!-- 6. Exclusive & Shared Souvenirs (with Inline 4-Tier Augments + .dem Pick/Win Stats & Sorting!) -->
+          <section class="velvet-card card-pad" id="hc-relics-section">
+            <div class="flex-between" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
+              <div>
+                <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">🏺 全量纪念品选率/胜率 &amp; 4 档专属强化词缀</h2>
+                <p class="text-dim" style="margin:3px 0 0;font-size:12px">每件纪念品卡片直接内联其专属 4 档强化数值与 .dem 实证选率/胜率，无需翻找对照（随上方难度档位联动）</p>
+              </div>
+              <div class="hc-sort-pills" id="hc-relic-sort">
+                <button type="button" class="hc-sort-btn${heroViewState.relicSort === 'pick' ? ' is-active' : ''}" data-rsort="pick">按选取率↓</button>
+                <button type="button" class="hc-sort-btn${heroViewState.relicSort === 'win' ? ' is-active' : ''}" data-rsort="win">按胜率↓</button>
+                <button type="button" class="hc-sort-btn${heroViewState.relicSort === 'default' ? ' is-active' : ''}" data-rsort="default">默认排序</button>
+              </div>
             </div>
 
             <div class="sub-tabs" id="hc-relic-tabs">
               <button type="button" class="sub-tab${heroViewState.relicTab === 'exclusive' ? ' is-active' : ''}" data-rtab="exclusive">专属纪念品 (${exclRelics.length})</button>
               <button type="button" class="sub-tab${heroViewState.relicTab === 'shared' ? ' is-active' : ''}" data-rtab="shared">通用纪念品 (${sharedRelics.length})</button>
-              <button type="button" class="sub-tab${heroViewState.relicTab === 'skill_affix' ? ' is-active' : ''}" data-rtab="skill_affix">英雄技能强化词缀 (${skillAffixes.length})</button>
-              <button type="button" class="sub-tab${heroViewState.relicTab === 'relic_affix' ? ' is-active' : ''}" data-rtab="relic_affix">纪念品强化词缀 (${souvenirAffixes.length})</button>
+              <button type="button" class="sub-tab${heroViewState.relicTab === 'skill_affix' ? ' is-active' : ''}" data-rtab="skill_affix">全部技能强化 (${skillAffixes.length})</button>
+              <button type="button" class="sub-tab${heroViewState.relicTab === 'relic_affix' ? ' is-active' : ''}" data-rtab="relic_affix">全部纪念品强化 (${souvenirAffixes.length})</button>
             </div>
 
-            ${renderRelicTabBody(heroViewState.relicTab, { exclRelics, sharedRelics, skillAffixes, souvenirAffixes })}
+            ${renderRelicTabBody(heroViewState.relicTab, { exclRelics, sharedRelics, skillAffixes, souvenirAffixes }, hero.slug)}
           </section>
         </div>
       </div>
@@ -2392,48 +2587,98 @@
         renderHeroes(container, { slug: hero.slug });
       });
     }
+
+    const relicSort = container.querySelector('#hc-relic-sort');
+    if (relicSort) {
+      relicSort.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-rsort]');
+        if (!btn) return;
+        heroViewState.relicSort = btn.getAttribute('data-rsort') || 'pick';
+        renderHeroes(container, { slug: hero.slug });
+      });
+    }
+
+    const scrollRelicsBtn = container.querySelector('[data-scroll-relics]');
+    if (scrollRelicsBtn) {
+      scrollRelicsBtn.addEventListener('click', () => {
+        const sec = container.querySelector('#hc-relics-section');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
   }
 
-  function renderRelicTabBody(tab, lists) {
+  function renderRelicTabBody(tab, lists, heroSlug) {
+    const sortMode = heroViewState.relicSort || 'pick';
+    const sortByStat = (arr, isGem) => {
+      if (sortMode === 'default') return arr;
+      return arr.slice().sort((a, b) => {
+        const sa = isGem ? lookupGemStat(heroSlug, a.id) : lookupRelicStat(heroSlug, a.id);
+        const sb = isGem ? lookupGemStat(heroSlug, b.id) : lookupRelicStat(heroSlug, b.id);
+        if (sortMode === 'win') {
+          const wa = sa && sa.n >= 3 ? sa.w : -1;
+          const wb = sb && sb.n >= 3 ? sb.w : -1;
+          if (wb !== wa) return wb - wa;
+          return (sb ? sb.p : -1) - (sa ? sa.p : -1);
+        }
+        return (sb ? sb.p : -1) - (sa ? sa.p : -1);
+      });
+    };
+
     if (tab === 'exclusive' || tab === 'shared') {
-      const items = tab === 'exclusive' ? lists.exclRelics : lists.sharedRelics;
-      if (!items.length) return `<div class="empty-state">该分类下暂无纪念品。</div>`;
+      const rawItems = tab === 'exclusive' ? lists.exclRelics : lists.sharedRelics;
+      if (!rawItems.length) return `<div class="empty-state">该分类下暂无纪念品。</div>`;
+      const items = sortByStat(rawItems, false);
+      const allSouvAfs = (DC.entriesByCategory && DC.entriesByCategory.souvenir) || lists.souvenirAffixes || [];
       return `
         <div class="hc-relic-grid">
-          ${items.map((r) => `
+          ${items.map((r) => {
+            const st = lookupRelicStat(heroSlug, r.id);
+            const rShort = String(r.id || '').replace(/^item_dark_carnival_relic_/, '');
+            const matchedAfs = allSouvAfs.filter((af) => {
+              if (af.target && (af.target === r.id || af.target === rShort)) return true;
+              const afShort = String(af.id || '').replace(/^item_dark_carnival_affix_relic_/, '');
+              return afShort === rShort || afShort.startsWith(`${rShort}_`);
+            });
+            return `
             <article class="hc-relic-card" ${DC.tipAttrs('entry', r.id)}>
               <div class="hc-relic-head">
                 ${r.icon ? `<img class="hc-relic-icon" src="${DC.esc(r.icon)}" alt="${DC.esc(r.title)}" loading="lazy">` : ''}
                 <div style="flex:1;min-width:0">
                   <div style="font-weight:700;font-size:13.5px;color:var(--gold-bright)">${DC.nameHtml(r)}</div>
-                  <div class="flex-wrap" style="gap:4px;margin-top:3px">
+                  <div class="flex-wrap" style="gap:4px;margin-top:4px">
                     ${r.exclusive ? '<span class="gem-badge-active" style="padding:1px 6px;font-size:10px">英雄专属</span>' : '<span class="tag-pill" style="font-size:10px">通用纪念品</span>'}
+                    ${renderStatPillHtml(st, false)}
                     ${r.patch === 'NEW' ? '<span class="patch-badge-new">NEW</span>' : ''}
                     ${r.patch === 'CHANGED' ? '<span class="patch-badge-changed">改动</span>' : ''}
                   </div>
                 </div>
               </div>
               <div style="font-size:12.5px;color:var(--text-dim);line-height:1.55;white-space:pre-line">${DC.esc(r.desc || '—')}</div>
+              ${renderInlineAffixesBox(matchedAfs, heroSlug, '该纪念品强化词缀 · 4 档数值')}
             </article>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       `;
     }
 
-    const affixes = tab === 'skill_affix' ? lists.skillAffixes : lists.souvenirAffixes;
-    if (!affixes.length) return `<div class="empty-state">暂无对应强化词缀数据。</div>`;
+    const rawAffixes = tab === 'skill_affix' ? lists.skillAffixes : lists.souvenirAffixes;
+    if (!rawAffixes.length) return `<div class="empty-state">暂无对应强化词缀数据。</div>`;
+    const affixes = sortByStat(rawAffixes, true);
 
     return `
       <div class="hc-relic-grid">
         ${affixes.map((af) => {
           const rows = Array.isArray(af.rows) ? af.rows : [];
+          const st = lookupGemStat(heroSlug, af.id);
           return `
             <article class="hc-relic-card" ${DC.tipAttrs('entry', af.id)}>
               <div class="hc-relic-head">
                 ${af.icon ? `<img class="hc-relic-icon" src="${DC.esc(af.icon)}" alt="${DC.esc(af.title)}" loading="lazy">` : ''}
                 <div style="flex:1;min-width:0">
                   <div style="font-weight:700;font-size:13px;color:var(--text)">${DC.nameHtml(af)}</div>
-                  <div class="flex-wrap" style="gap:4px;margin-top:3px">
+                  <div class="flex-wrap" style="gap:4px;margin-top:4px">
+                    ${renderStatPillHtml(st, true)}
                     ${af.patch === 'NEW' ? '<span class="patch-badge-new">NEW</span>' : ''}
                     ${af.patch === 'CHANGED' ? '<span class="patch-badge-changed">改动</span>' : ''}
                     <span class="text-muted" style="font-size:10.5px">普通 / 罕见 / 稀有 / 传说</span>

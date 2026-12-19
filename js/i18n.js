@@ -76,6 +76,21 @@
 
   // High-priority multi-character inline phrases (always applied before regexes)
   const INLINE_PHRASES = [
+    ['✨ 官方英雄技能、奇境魔改与 4 档强化数值', '✨ Hero Abilities, Midway Overrides & 4-Tier Augments', '✨ Способности, правки и 4 тира усилений', '✨ Habilidades, Cambios Midway y Mejoras de 4 Niveles', '✨ สกิลฮีโร่ การปรับแต่ง และอัปเกรด 4 ระดับ'],
+    ['青色高亮为「迷乱奇境魔改」，每个技能下方直接内联该技能可能刷出的全部强化词缀、4 档数值与 .dem 实证选率/胜率', 'Cyan highlights Midway changes; each ability lists all its 4-tier augments with live .dem pick & win rates inline.', 'Голубым выделены правки режима; под каждой способностью указаны все усиления (4 тира) и статистика из реплеев.', 'En cian los cambios de Midway; cada habilidad muestra sus mejoras de 4 niveles y tasas reales de replays .dem.', 'สีฟ้าคือค่าที่ปรับในโหมดนี้ ใต้แต่ละสกิลแสดงอัปเกรดครบ 4 ระดับพร้อมอัตราเลือก/ชนะจริง'],
+    ['🏺 全量纪念品选率/胜率 & 4 档专属强化词缀', '🏺 All Souvenirs Pick/Win Rates & Inline 4-Tier Augments', '🏺 Все сувениры: пикрейт, винрейт и 4 тира усилений', '🏺 Todos los Souvenirs: Uso, Victoria y Mejoras de 4 Niveles', '🏺 ของที่ระลึกทั้งหมด: อัตราเลือก/ชนะ และอัปเกรด 4 ระดับ'],
+    ['每件纪念品卡片直接内联其专属 4 档强化数值与 .dem 实证选率/胜率，无需翻找对照（随上方难度档位联动）', 'Every souvenir card shows its own 4-tier augment values & live .dem pick/win rates inline (synced with tier tabs above).', 'На каждой карточке сувенира сразу показаны его 4 тира усилений и статистика из реплеев (синхронизировано с тирами выше).', 'Cada tarjeta muestra sus mejoras de 4 niveles y tasas reales de .dem directamente (sincronizado arriba).', 'ทุกการ์ดของที่ระลึกแสดงค่าอัปเกรด 4 ระดับและอัตราเลือก/ชนะจริงทันที'],
+    ['本技能强化词缀 · 4 档数值', 'Ability Augments · 4 Tiers', 'Усиления навыка · 4 тира', 'Mejoras de habilidad · 4 niveles', 'อัปเกรดสกิลนี้ · 4 ระดับ'],
+    ['该纪念品强化词缀 · 4 档数值', 'Souvenir Augments · 4 Tiers', 'Усиления сувенира · 4 тира', 'Mejoras del souvenir · 4 niveles', 'อัปเกรดของที่ระลึกนี้ · 4 ระดับ'],
+    ['相关技能强化词缀 · 4 档数值', 'Related Augments · 4 Tiers', 'Связанные усиления · 4 тира', 'Mejoras relacionadas · 4 niveles', 'อัปเกรดที่เกี่ยวข้อง · 4 ระดับ'],
+    ['🌟 先天 / 副姿态专属强化词缀', '🌟 Innate / Secondary Stance Augments', '🌟 Усиления врождённых / доп. навыков', '🌟 Mejoras Innatas / Postura Secundaria', '🌟 อัปเกรดสกิลติดตัว / สลับท่า'],
+    ['该英雄先天技能或切换姿态技能对应的强化词缀与 4 档数值', '4-tier augments for this hero’s innate or alternate-stance abilities', 'Усиления 4 тиров для врождённых или доп. способностей героя', 'Mejoras de 4 niveles para habilidades innatas o de postura', 'อัปเกรด 4 ระดับสำหรับสกิลติดตัวหรือสกิลสลับท่า'],
+    ['全部选率/胜率 ↓', 'All Pick/Win ↓', 'Все пик/вин ↓', 'Ver todos ↓', 'ดูทั้งหมด ↓'],
+    ['按选取率↓', 'Sort: Pick %↓', 'По пикрейту↓', 'Por uso↓', 'เรียงตามเลือก↓'],
+    ['按胜率↓', 'Sort: Win %↓', 'По винрейту↓', 'Por victoria↓', 'เรียงตามชนะ↓'],
+    ['默认排序', 'Default', 'По умолчанию', 'Por defecto', 'ค่าเริ่มต้น'],
+    ['全部技能强化', 'All Skill Augments', 'Все усил. навыков', 'Todas mejoras hab.', 'อัปเกรดสกิลทั้งหมด'],
+    ['全部纪念品强化', 'All Souvenir Augments', 'Все усил. сувениров', 'Todas mejoras souv.', 'อัปเกรดของที่ระลึกทั้งหมด'],
     ['🎯 一键抄作业 · 推荐纪念品 / 天赋强化 / 毕业出装', '🎯 Build Cheat Sheet · Top Souvenirs, Augments & Items', '🎯 Готовый билд · Сувениры, таланты-усиления и предметы', '🎯 Guía Rápida · Souvenirs, Talentos/Mejoras e Ítems', '🎯 บิลด์แนะนำสำเร็จรูป · ของที่ระลึก อัปเกรดสกิล และไอเทม'],
     ['🌱 新手 / 进阶一键抄作业 · 选英雄直看推荐构筑', '🌱 Beginner & Push Build Guides · Pick a Hero for Top Builds', '🌱 Гайды и билды для новичков · Выберите героя', '🌱 Guías Rápidas · Elige un Héroe para Ver su Mejor Build', '🌱 ไกด์บิลด์มือใหม่ & ไต่ระดับ · เลือกฮีโร่เพื่อดูบิลด์แนะนำ'],
     ['点击下方任意英雄，直达「必拿纪念品 + 天赋技能强化 + 毕业出装 + 难50高难实证范例」，新手稳过与冲层一键切换。', 'Click any hero below for data-driven Top Souvenirs, Skill Augments, Endgame Items & Diff 50 verified examples.', 'Нажмите на любого героя: лучшие сувениры, усиления навыков, предметы и примеры побед до 50 сложн.', 'Elige cualquier héroe para ver los mejores souvenirs, mejoras de habilidad, ítems y partidas hasta Dif. 50.', 'คลิกฮีโร่ด้านล่างเพื่อดูของที่ระลึก อัปเกรดสกิล ไอเทมท้ายเกม และตัวอย่างผ่านด่านถึงระดับ 50'],
