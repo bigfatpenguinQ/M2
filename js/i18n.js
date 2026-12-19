@@ -720,6 +720,7 @@
         if (s) {
           if (s.title !== undefined) e.title = s.title;
           if (s.cn !== undefined) e.cn = s.cn;
+          else delete e.cn;
           e.desc = s.desc;
         }
       });
