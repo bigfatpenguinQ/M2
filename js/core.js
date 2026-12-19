@@ -2697,6 +2697,24 @@
       // Fetch /api/meta and /api/updates in parallel without blocking initial catalog render
       DC.metaStatus = 'loading';
       DC.updatesStatus = 'loading';
+      DC.heroGuidesStatus = 'loading';
+
+      const heroGuidesPromise = DC.apiGet('/api/hero-guides', 10000)
+        .then((res) => {
+          if (!res || !res.heroes) {
+            DC.heroGuidesStatus = 'error';
+            window.dispatchEvent(new CustomEvent('dc:hero-guides-ready', { detail: null }));
+            return;
+          }
+          DC.heroGuides = res;
+          DC.heroGuidesStatus = 'ready';
+          window.dispatchEvent(new CustomEvent('dc:hero-guides-ready', { detail: res }));
+        })
+        .catch((err) => {
+          DC.heroGuidesStatus = 'error';
+          console.warn('[DC] /api/hero-guides unavailable:', err && err.message);
+          window.dispatchEvent(new CustomEvent('dc:hero-guides-ready', { detail: null }));
+        });
 
       const metaPromise = DC.apiGet('/api/meta', 10000)
         .then((res) => {
@@ -2740,7 +2758,7 @@
       const sponsorsPromise = DC.loadSponsors(false);
       const prosPromise = DC.loadProPlayers();
 
-      await Promise.allSettled([metaPromise, updatesPromise, sponsorsPromise, prosPromise]);
+      await Promise.allSettled([metaPromise, heroGuidesPromise, updatesPromise, sponsorsPromise, prosPromise]);
     },
 
     async boot() {

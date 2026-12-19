@@ -1067,6 +1067,234 @@
         .cp-matrix-row { flex-direction: column; align-items: flex-start; }
         .cp-cov-carriers { justify-content: flex-start; }
       }
+      /* ===== DATA-DRIVEN HERO CHEAT SHEET (SOUVENIRS + TALENTS/AUGMENTS + ITEMS) ===== */
+      .hc-cheatsheet {
+        border: 1px solid rgba(229, 193, 107, 0.44);
+        background: linear-gradient(160deg, rgba(36, 20, 48, 0.94), rgba(16, 10, 28, 0.97));
+        box-shadow: 0 10px 30px rgba(4, 2, 12, 0.45), inset 0 1px 0 rgba(247, 220, 148, 0.16);
+      }
+      .hc-cs-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .hc-cs-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 10px;
+        background: rgba(10, 6, 20, 0.72);
+        border: 1px solid rgba(229, 193, 107, 0.22);
+      }
+      .hc-cs-tab {
+        padding: 6px 12px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-dim);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .hc-cs-tab:hover {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .hc-cs-tab.is-active {
+        color: #160e22;
+        background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+        border-color: var(--gold-bright);
+        box-shadow: 0 2px 10px rgba(229, 193, 107, 0.32);
+      }
+      .hc-cs-tab .hc-cs-cnt {
+        font-size: 10.5px;
+        opacity: 0.8;
+        font-variant-numeric: tabular-nums;
+      }
+      .hc-cs-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .hc-cs-col {
+        background: rgba(12, 8, 22, 0.68);
+        border: 1px solid rgba(229, 193, 107, 0.18);
+        border-radius: var(--radius-md);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .hc-cs-col-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--gold-bright);
+        padding-bottom: 6px;
+        border-bottom: 1px solid rgba(229, 193, 107, 0.14);
+      }
+      .hc-cs-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .hc-cs-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        transition: border-color 0.15s ease, background 0.15s ease;
+        text-align: left;
+        width: 100%;
+        color: var(--text);
+      }
+      .hc-cs-row:hover {
+        border-color: rgba(229, 193, 107, 0.45);
+        background: rgba(229, 193, 107, 0.08);
+      }
+      .hc-cs-rank {
+        width: 18px;
+        font-size: 11px;
+        font-weight: 900;
+        color: var(--text-muted);
+        text-align: center;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .hc-cs-row.is-top1 .hc-cs-rank {
+        color: var(--gold-bright);
+      }
+      .hc-cs-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.35);
+        flex-shrink: 0;
+        background: rgba(0, 0, 0, 0.35);
+      }
+      .hc-cs-icon.is-item {
+        width: 38px;
+        height: 28px;
+      }
+      .hc-cs-main {
+        min-width: 0;
+        flex: 1;
+      }
+      .hc-cs-name {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .hc-cs-sub {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .hc-cs-egems {
+        margin-top: 4px;
+        padding-top: 8px;
+        border-top: 1px dashed rgba(229, 193, 107, 0.16);
+      }
+      .hc-cs-egem-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 5px;
+      }
+      .hc-cs-egem-pill {
+        font-size: 11px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: rgba(168, 85, 247, 0.14);
+        border: 1px solid rgba(192, 132, 252, 0.32);
+        color: #e9d5ff;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .hc-cs-examples {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(229, 193, 107, 0.16);
+      }
+      .hc-cs-ex-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .hc-cs-ex-card {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(12, 8, 22, 0.78);
+        border: 1px solid rgba(229, 193, 107, 0.24);
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        transition: border-color 0.15s ease, transform 0.15s ease;
+        cursor: pointer;
+      }
+      .hc-cs-ex-card:hover {
+        border-color: var(--gold-bright);
+        transform: translateY(-1px);
+      }
+      .hc-cs-ex-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 12px;
+      }
+      .hc-cs-ex-icons {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .hc-cs-ex-icons img {
+        width: 26px;
+        height: 20px;
+        border-radius: 4px;
+        object-fit: cover;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      .hc-cs-ex-icons img.is-relic {
+        width: 22px;
+        height: 22px;
+        border-color: rgba(229, 193, 107, 0.55);
+      }
+      @media (max-width: 980px) {
+        .hc-cs-grid,
+        .hc-cs-ex-grid {
+          grid-template-columns: 1fr;
+        }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -1077,10 +1305,269 @@
   const heroViewState = {
     railAttr: 'all', // all | str | agi | int | universal
     railQuery: '',
+    guideTier: 'all', // 'all' | 'd10' | 'd20'
     itemDiffTab: '6-9', // '6-9' | '1-5' | 'mixed'
     shopTab: 'all',  // all | core | antique | lto | stat_gem | active_gem
     relicTab: 'exclusive', // exclusive | shared | skill_affix | relic_affix
   };
+
+  const UNIVERSAL_GEM_FALLBACK_CN = {
+    item_active_bonus: '物品主动强化',
+    item_extra_charge: '物品额外充能 (+1)',
+    item_cooldown_reduction: '物品冷却缩减',
+    support_all: '全体队友辅助增幅',
+    support_adjacent: '相邻格子辅助增幅',
+    eldritch_max_health: '邪异·最大生命值',
+    eldritch_max_mana: '邪异·最大魔法值',
+    eldritch_spell_amplification: '邪异·技能增强',
+    eldritch_attack_speed: '邪异·攻击速度',
+    eldritch_attack_damage: '邪异·攻击力',
+    eldritch_all_stats: '邪异·全属性',
+    eldritch_strength: '邪异·力量',
+    eldritch_agility: '邪异·敏捷',
+    eldritch_intellect: '邪异·智力',
+    eldritch_armor: '邪异·护甲',
+    eldritch_magic_resistance: '邪异·魔法抗性',
+    eldritch_movement_speed: '邪异·移动速度',
+    eldritch_lifesteal: '邪异·物理吸血',
+    eldritch_spell_lifesteal: '邪异·技能吸血',
+    eldritch_cooldown_reduction: '邪异·冷却缩减',
+    eldritch_cast_range: '邪异·施法距离',
+    event_npc_tiny_grow: '奇遇·小小长大',
+  };
+
+  function resolveGuideGem(gid) {
+    const fullId = gid.startsWith('item_') ? gid : `item_dark_carnival_affix_${gid}`;
+    const ent = DC.entryById[fullId] || null;
+    if (ent) {
+      return { ent, titleHtml: DC.nameHtml(ent), icon: ent.icon || '', tip: DC.tipAttrs('entry', ent.id) };
+    }
+    const clean = UNIVERSAL_GEM_FALLBACK_CN[gid] || gid.replace(/^eldritch_/, '邪异·').replace(/^event_npc_/, '奇遇·').replace(/_/g, ' ');
+    return { ent: null, titleHtml: DC.esc(clean), icon: '', tip: '' };
+  }
+
+  function renderHeroCheatSheet(hero) {
+    const guidesRoot = DC.heroGuides;
+    const hData = guidesRoot && guidesRoot.heroes ? guidesRoot.heroes[hero.slug] : null;
+    const loading = !guidesRoot && DC.heroGuidesStatus === 'loading';
+    const totalAnalyzed = guidesRoot ? Number(guidesRoot.analyzed_matches || 0) : 0;
+
+    if (loading) {
+      return `
+        <section class="velvet-card card-pad hc-cheatsheet" id="hc-cheatsheet">
+          <div class="hc-cs-head">
+            <div>
+              <h2 class="display-title" style="font-size:18px;color:var(--gold-bright)">🎯 一键抄作业 · 推荐纪念品 / 天赋强化 / 毕业出装</h2>
+              <p class="text-dim" style="margin:3px 0 0;font-size:12px">正在同步全服官方 .dem 录像实证推荐构筑…</p>
+            </div>
+          </div>
+          <div class="hc-cs-grid">
+            <div class="skeleton-pulse" style="height:220px;border-radius:10px"></div>
+            <div class="skeleton-pulse" style="height:220px;border-radius:10px"></div>
+            <div class="skeleton-pulse" style="height:220px;border-radius:10px"></div>
+          </div>
+        </section>
+      `;
+    }
+
+    if (!hData || !hData.tiers) return '';
+
+    const tiers = hData.tiers;
+    let activeTier = heroViewState.guideTier || 'all';
+    if (!tiers[activeTier]) activeTier = 'all';
+    const td = tiers[activeTier] || tiers.all;
+    const relics = Array.isArray(td.relics) ? td.relics : [];
+    const gems = Array.isArray(td.gems) ? td.gems : [];
+    const egems = Array.isArray(td.egems) ? td.egems : [];
+    const items = Array.isArray(td.items) ? td.items : [];
+    const examples = Array.isArray(hData.examples) ? hData.examples : [];
+
+    const fmtDur = (sec) => {
+      const s = Math.max(0, Number(sec || 0));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    };
+    const fmtDmg = (d) => {
+      const n = Number(d || 0);
+      if (n >= 1000000) return `${(n / 10000).toFixed(0)}万伤`;
+      if (n >= 10000) return `${(n / 10000).toFixed(1)}万伤`;
+      return `${n}`;
+    };
+
+    const tierEmpty = Number(td.n || 0) < 3 && !relics.length && !gems.length;
+
+    return `
+      <section class="velvet-card card-pad hc-cheatsheet" id="hc-cheatsheet" aria-label="英雄一键抄作业实证推荐构筑">
+        <div class="hc-cs-head">
+          <div>
+            <h2 class="display-title" style="font-size:18px;color:var(--gold-bright)">🎯 一键抄作业 · 推荐纪念品 / 天赋强化 / 毕业出装</h2>
+            <p class="text-dim" style="margin:4px 0 0;font-size:12px">
+              基于近 ${DC.fmtNum(totalAnalyzed)} 局官方 .dem 录像实证自动统计（本档位 <strong class="text-gold-bright">${DC.fmtNum(td.n || 0)}</strong> 局 · 实证胜率 <strong style="color:${diffWrColor(td.wr)}">${Number(td.wr || 0).toFixed(1)}%</strong>）· 悬停图标看完整数值
+            </p>
+          </div>
+          <div class="hc-cs-tabs" id="hc-cs-tabs">
+            <button type="button" class="hc-cs-tab${activeTier === 'all' ? ' is-active' : ''}" data-gtier="all">
+              🌱 新手稳过推荐 <span class="hc-cs-cnt">(${DC.fmtNum(tiers.all ? tiers.all.n : 0)})</span>
+            </button>
+            <button type="button" class="hc-cs-tab${activeTier === 'd10' ? ' is-active' : ''}" data-gtier="d10">
+              🔥 难10+ 高难推荐 <span class="hc-cs-cnt">(${DC.fmtNum(tiers.d10 ? tiers.d10.n : 0)})</span>
+            </button>
+            <button type="button" class="hc-cs-tab${activeTier === 'd20' ? ' is-active' : ''}" data-gtier="d20">
+              👑 难20+ 冲层推荐 <span class="hc-cs-cnt">(${DC.fmtNum(tiers.d20 ? tiers.d20.n : 0)})</span>
+            </button>
+          </div>
+        </div>
+
+        ${tierEmpty ? `
+          <div class="empty-state" style="padding:20px 14px">
+            该英雄在当前高难档位样本较少（${td.n || 0} 局），建议先切换「新手稳过推荐」或「难10+ 高难推荐」抄作业。
+          </div>
+        ` : `
+          <div class="hc-cs-grid">
+            <!-- Col 1: Top 6 Recommended Souvenirs / Relics -->
+            <div class="hc-cs-col">
+              <div class="hc-cs-col-title">
+                <span>🏺 必拿纪念品推荐</span>
+                <span class="text-muted" style="font-size:11px;font-weight:600">Top ${relics.length}</span>
+              </div>
+              <div class="hc-cs-list">
+                ${relics.length ? relics.map((r, idx) => {
+                  const fullId = r.id.startsWith('item_') ? r.id : `item_dark_carnival_relic_${r.id}`;
+                  const ent = DC.entryById[fullId] || null;
+                  const nameHtml = ent ? DC.nameHtml(ent) : DC.esc(r.id.replace(/_/g, ' '));
+                  const icon = ent && ent.icon ? ent.icon : '';
+                  const tip = ent ? DC.tipAttrs('entry', ent.id) : '';
+                  return `
+                    <div class="hc-cs-row${idx === 0 ? ' is-top1' : ''}" ${tip}>
+                      <span class="hc-cs-rank">#${idx + 1}</span>
+                      ${icon ? `<img class="hc-cs-icon" src="${DC.esc(icon)}" alt="" loading="lazy">` : ''}
+                      <div class="hc-cs-main">
+                        <div class="hc-cs-name">
+                          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${nameHtml}</span>
+                          ${ent && ent.exclusive ? '<span class="gem-badge-active" style="padding:0 5px;font-size:9.5px;flex-shrink:0">专属</span>' : ''}
+                        </div>
+                        <div class="hc-cs-sub">
+                          <strong class="text-gold-bright">${r.p}% 选</strong>
+                          <span style="color:${diffWrColor(r.w)};font-weight:700">${r.w}% 胜</span>
+                          <span>· ${r.n} 局</span>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('') : '<div class="text-muted" style="font-size:12px;padding:8px 0">暂无足够样本</div>'}
+              </div>
+            </div>
+
+            <!-- Col 2: Top 6 Recommended Skill Augments / Talents + Universal Gems -->
+            <div class="hc-cs-col">
+              <div class="hc-cs-col-title">
+                <span>✨ 天赋 / 技能强化推荐</span>
+                <span class="text-muted" style="font-size:11px;font-weight:600">优先刷词缀</span>
+              </div>
+              <div class="hc-cs-list">
+                ${gems.length ? gems.map((g, idx) => {
+                  const info = resolveGuideGem(g.id);
+                  return `
+                    <div class="hc-cs-row${idx === 0 ? ' is-top1' : ''}" ${info.tip}>
+                      <span class="hc-cs-rank">#${idx + 1}</span>
+                      ${info.icon ? `<img class="hc-cs-icon" src="${DC.esc(info.icon)}" alt="" loading="lazy">` : ''}
+                      <div class="hc-cs-main">
+                        <div class="hc-cs-name">${info.titleHtml}</div>
+                        <div class="hc-cs-sub">
+                          <strong class="text-cyan">${g.p}% 选</strong>
+                          <span style="color:${diffWrColor(g.w)};font-weight:700">${g.w}% 胜</span>
+                          ${g.s ? `<span>· 均带 ${g.s} 颗</span>` : ''}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('') : '<div class="text-muted" style="font-size:12px;padding:8px 0">暂无足够样本</div>'}
+              </div>
+              ${egems.length ? `
+                <div class="hc-cs-egems">
+                  <div style="font-size:11px;font-weight:700;color:#d8b4fe">🔮 推荐邪异 / 通用宝石</div>
+                  <div class="hc-cs-egem-pills">
+                    ${egems.slice(0, 4).map((eg) => {
+                      const info = resolveGuideGem(eg.id);
+                      return `<span class="hc-cs-egem-pill" ${info.tip}>${info.titleHtml} <strong>${eg.p}%</strong></span>`;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Col 3: Top 6 Recommended Core Items -->
+            <div class="hc-cs-col">
+              <div class="hc-cs-col-title">
+                <span>⚔️ 毕业出装推荐</span>
+                <span class="text-muted" style="font-size:11px;font-weight:600">点击看合成树</span>
+              </div>
+              <div class="hc-cs-list">
+                ${items.length ? items.map((it, idx) => {
+                  const fullId = it.id.startsWith('item_') ? it.id : `item_${it.id}`;
+                  const itemObj = DC.itemById[fullId] || null;
+                  const entObj = !itemObj ? (DC.entryById[fullId] || null) : null;
+                  const icon = (itemObj && itemObj.icon) || (entObj && entObj.icon) || '';
+                  const nameHtml = itemObj ? DC.nameHtml(itemObj) : (entObj ? DC.nameHtml(entObj) : DC.esc(it.id.replace(/_/g, ' ')));
+                  const tip = itemObj ? DC.tipAttrs(itemObj.kind === 'antique' ? 'antique' : 'item', itemObj.id) : (entObj ? DC.tipAttrs('entry', entObj.id) : '');
+                  return `
+                    <button type="button" class="hc-cs-row${idx === 0 ? ' is-top1' : ''}" ${itemObj ? `data-open-recipe="${DC.esc(itemObj.id)}"` : ''} ${tip} style="cursor:${itemObj ? 'pointer' : 'default'}">
+                      <span class="hc-cs-rank">#${idx + 1}</span>
+                      ${icon ? `<img class="hc-cs-icon is-item" src="${DC.esc(icon)}" alt="" loading="lazy">` : ''}
+                      <div class="hc-cs-main">
+                        <div class="hc-cs-name">
+                          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${nameHtml}</span>
+                          ${itemObj && itemObj.kind === 'antique' ? '<span class="tag-pill text-gold" style="padding:0 5px;font-size:9.5px;flex-shrink:0">古董</span>' : ''}
+                        </div>
+                        <div class="hc-cs-sub">
+                          <strong class="text-gold-bright">${it.p}% 选</strong>
+                          <span style="color:${diffWrColor(it.w)};font-weight:700">${it.w}% 胜</span>
+                          <span>· ${it.n} 局</span>
+                        </div>
+                      </div>
+                    </button>
+                  `;
+                }).join('') : '<div class="text-muted" style="font-size:12px;padding:8px 0">暂无足够样本</div>'}
+              </div>
+            </div>
+          </div>
+        `}
+
+        ${examples.length ? `
+          <div class="hc-cs-examples">
+            <div class="flex-between" style="flex-wrap:wrap;gap:6px">
+              <div style="font-size:13px;font-weight:800;color:var(--gold-bright)">🎬 最新高难实证范例（点击直接看整局出装、宝石与录像号）</div>
+              <a href="#/leaderboard" class="text-cyan" style="font-size:11.5px;font-weight:700">更多高难战报 →</a>
+            </div>
+            <div class="hc-cs-ex-grid">
+              ${examples.map((ex) => `
+                <div class="hc-cs-ex-card" data-cs-open-run="${DC.esc(ex.mid)}">
+                  <div class="hc-cs-ex-top">
+                    <span class="tag-pill text-gold" style="font-size:11px;padding:1px 7px;font-weight:800">🏆 难 ${ex.diff} ✓</span>
+                    <span class="text-dim tabular" style="font-size:11px">${fmtDur(ex.dur)}${ex.dmg ? ` · ${fmtDmg(ex.dmg)}` : ''}</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                    <span data-no-i18n>${DC.esc(ex.nm || `#${ex.mid}`)}</span>
+                    <span class="text-muted tabular" style="font-size:11px;margin-left:4px">#${DC.esc(ex.mid)}</span>
+                  </div>
+                  <div class="hc-cs-ex-icons">
+                    ${(ex.r || []).slice(0, 3).map((rid) => {
+                      const ent = DC.entryById[rid.startsWith('item_') ? rid : `item_dark_carnival_relic_${rid}`];
+                      return ent && ent.icon ? `<img class="is-relic" src="${DC.esc(ent.icon)}" alt="" title="${DC.esc(ent.title || rid)}" loading="lazy">` : '';
+                    }).join('')}
+                    ${(ex.i || []).slice(0, 5).map((iid) => {
+                      const it = DC.itemById[iid.startsWith('item_') ? iid : `item_${iid}`];
+                      return it && it.icon ? `<img src="${DC.esc(it.icon)}" alt="" title="${DC.esc(it.cn || iid)}" loading="lazy">` : '';
+                    }).join('')}
+                  </div>
+                  <div class="text-cyan" style="font-size:11.5px;font-weight:700">🔬 抄这套完整构筑 →</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </section>
+    `;
+  }
 
   const compState = {
     squad: ['lina', 'sniper', 'troll_warlord', 'legion_commander'],
@@ -1569,6 +2056,9 @@
             </div>
           </section>
 
+          <!-- 1.5. Data-Driven One-Click Build Cheat Sheet (Souvenirs + Skill Augments/Talents + Core Items) -->
+          ${renderHeroCheatSheet(hero)}
+
           <!-- 2. "选前必看" Curated Guidance Card -->
           ${guide ? `
             <section class="velvet-card card-pad">
@@ -1839,6 +2329,25 @@
     if (addCompBtn) {
       addCompBtn.addEventListener('click', () => addHeroToCompAndGo(hero.slug));
     }
+
+    const csTabs = container.querySelector('#hc-cs-tabs');
+    if (csTabs) {
+      csTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-gtier]');
+        if (!btn) return;
+        heroViewState.guideTier = btn.getAttribute('data-gtier') || 'all';
+        renderHeroes(container, { slug: hero.slug });
+      });
+    }
+
+    container.querySelectorAll('[data-cs-open-run]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const mid = card.getAttribute('data-cs-open-run');
+        if (mid && typeof DC.openRunReportById === 'function') {
+          DC.openRunReportById(mid);
+        }
+      });
+    });
 
     const itemDiffTabs = container.querySelector('#hc-item-diff-tabs');
     if (itemDiffTabs) {
@@ -2505,6 +3014,12 @@
 
     window.addEventListener('dc:meta-ready', () => {
       if (DC.state.route === 'heroes' || DC.state.route === 'comp') {
+        DC.rerenderCurrentView();
+      }
+    });
+
+    window.addEventListener('dc:hero-guides-ready', () => {
+      if (DC.state.route === 'heroes') {
         DC.rerenderCurrentView();
       }
     });

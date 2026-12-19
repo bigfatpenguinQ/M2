@@ -1377,6 +1377,57 @@
         gap: 6px;
         flex-wrap: wrap;
       }
+      /* Beginner One-Click Build Cheat-Sheet Quick Bar on Home */
+      .hm-guide-strip {
+        padding: 14px 18px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(135deg, rgba(40, 22, 54, 0.94), rgba(16, 10, 28, 0.96));
+        border: 1px solid rgba(229, 193, 107, 0.44);
+        box-shadow: 0 8px 26px rgba(4, 2, 12, 0.42), inset 0 1px 0 rgba(247, 220, 148, 0.14);
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+      .hm-guide-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .hm-guide-heroes {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .hm-guide-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 11px 5px 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(229, 193, 107, 0.25);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.14s ease;
+      }
+      .hm-guide-chip:hover {
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.14);
+        color: var(--gold-bright);
+        transform: translateY(-1px);
+      }
+      .hm-guide-chip img {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.5);
+      }
     `;
     document.head.appendChild(style);
   }
@@ -2024,6 +2075,31 @@
               <button type="button" class="btn-ghost" id="hm-open-search">搜全站 <kbd style="margin-left:3px;padding:1px 5px;border-radius:4px;border:1px solid var(--border);color:var(--gold);font-family:var(--font-mono);font-size:11px">/</kbd></button>
             </div>
           </form>
+        </div>
+      </section>
+
+      <!-- 1.2. Beginner & High-Diff One-Click Build Guide Entry -->
+      <section class="hm-guide-strip" aria-label="新手一键抄作业：推荐纪念品、天赋强化与毕业出装">
+        <div class="hm-guide-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong class="display-title text-gold-bright" style="font-size:15.5px">🌱 新手 / 进阶一键抄作业 · 选英雄直看推荐构筑</strong>
+              <span class="patch-badge-new">官方 .dem 实证</span>
+            </div>
+            <div class="text-dim" style="font-size:12px;margin-top:3px">点击下方任意英雄，直达「必拿纪念品 + 天赋技能强化 + 毕业出装 + 难50高难实证范例」，新手稳过与冲层一键切换。</div>
+          </div>
+          <a href="#/heroes" class="btn-gold btn-sm" style="height:34px;white-space:nowrap">查看全 31 位英雄抄作业指南 →</a>
+        </div>
+        <div class="hm-guide-heroes">
+          ${['kez', 'snapfire', 'legion_commander', 'kunkka', 'sniper', 'lina', 'gyrocopter', 'crystal_maiden', 'mars', 'bex']
+            .map((slug) => DC.heroBySlug[slug])
+            .filter(Boolean)
+            .map((h) => `
+              <a href="#/hero/${DC.esc(h.slug)}" class="hm-guide-chip">
+                <img src="${DC.esc(h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">
+                <span>${DC.esc(h.cn)}</span>
+              </a>
+            `).join('')}
         </div>
       </section>
 

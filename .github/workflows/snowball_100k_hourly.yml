@@ -99,3 +99,11 @@ jobs:
             --max-gc-salts "${{ inputs.max_gc_salts || '360' }}" \
             --workers 24 \
             --flush-size 40 $EXTRA_FLAGS
+
+      - name: Refresh Data-Driven Hero Build Guides (.dem Souvenirs + Skill Augments + Items)
+        if: inputs.skip_global_refresh != 'true'
+        continue-on-error: true
+        env:
+          INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
+        run: |
+          python3 -u harvester/refresh_hero_guides.py --recent-low-diff 5000 --max-high-diff 8000
