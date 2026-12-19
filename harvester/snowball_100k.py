@@ -1905,15 +1905,21 @@ def main():
             print(f"[GC Skip Cache] Loaded {len(gc_skip_ids):,} permanently skipped non-Midway/short/expired match IDs", flush=True)
     except Exception as e:
         print(f"  [Warn] gc_skip_ids load skipped: {e}", flush=True)
-    seed_resp = worker.get_high_diff_seeds(limit=250)
-    seeds = seed_resp.get("seeds") or []
-    unverified_parsed_d1 = seed_resp.get("unverified_parsed") or []
+    seeds = []
+    unverified_parsed_d1 = []
     lfg_watched_seeds = []
-    try:
-        wl_resp = worker.get_lfg_watchlist()
-        lfg_watched_seeds = wl_resp.get("accounts") or []
-    except Exception as e:
-        print(f"  [Warn] LFG watchlist fetch skipped: {e}", flush=True)
+    if args.mode != "pro":
+        try:
+            seed_resp = worker.get_high_diff_seeds(limit=250)
+            seeds = seed_resp.get("seeds") or []
+            unverified_parsed_d1 = seed_resp.get("unverified_parsed") or []
+        except Exception as e:
+            print(f"  [Warn] high_diff_seeds fetch skipped: {e}", flush=True)
+        try:
+            wl_resp = worker.get_lfg_watchlist()
+            lfg_watched_seeds = wl_resp.get("accounts") or []
+        except Exception as e:
+            print(f"  [Warn] LFG watchlist fetch skipped: {e}", flush=True)
     if lfg_watched_seeds:
         # Merge LFG/watched climbers WITHOUT overwriting VIP max_difficulty or priority!
         seed_by_aid = {}
