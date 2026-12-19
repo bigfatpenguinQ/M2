@@ -1340,7 +1340,21 @@
     const fullId = gid.startsWith('item_') ? gid : `item_dark_carnival_affix_${gid}`;
     const ent = DC.entryById[fullId] || null;
     if (ent) {
-      return { ent, titleHtml: DC.nameHtml(ent), icon: ent.icon || '', tip: DC.tipAttrs('entry', ent.id) };
+      const baseTitle = DC.cleanName(ent.cn || ent.title || ent.name || ent.en || ent.id || '');
+      let extraStat = '';
+      if (!baseTitle.includes('·') && Array.isArray(ent.rows) && ent.rows.length) {
+        const rawLbl = ent.rows[0].label || ent.rows[0].key || '';
+        const locLbl = typeof DC.localizeStatKey === 'function' ? DC.localizeStatKey(rawLbl) : rawLbl;
+        if (locLbl && !baseTitle.toLowerCase().includes(String(locLbl).toLowerCase())) {
+          extraStat = ` · ${locLbl}`;
+        }
+      }
+      return {
+        ent,
+        titleHtml: extraStat ? `${DC.esc(baseTitle)}<span class="text-dim" style="font-weight:600">${DC.esc(extraStat)}</span>` : DC.nameHtml(ent),
+        icon: ent.icon || '',
+        tip: DC.tipAttrs('entry', ent.id),
+      };
     }
     const clean = UNIVERSAL_GEM_FALLBACK_CN[gid] || gid.replace(/^eldritch_/, '邪异·').replace(/^event_npc_/, '奇遇·').replace(/_/g, ' ');
     return { ent: null, titleHtml: DC.esc(clean), icon: '', tip: '' };
@@ -1388,20 +1402,20 @@
     };
     const fmtDmg = (d) => {
       const n = Number(d || 0);
-      if (n >= 1000000) return `${(n / 10000).toFixed(0)}万伤`;
-      if (n >= 10000) return `${(n / 10000).toFixed(1)}万伤`;
+      if (n >= 1000000) return `${(n / 10000).toFixed(0)}万 伤害`;
+      if (n >= 10000) return `${(n / 10000).toFixed(1)}万 伤害`;
       return `${n}`;
     };
 
     const tierEmpty = Number(td.n || 0) < 3 && !relics.length && !gems.length;
 
     return `
-      <section class="velvet-card card-pad hc-cheatsheet" id="hc-cheatsheet" aria-label="英雄一键抄作业实证推荐构筑">
+      <section class="velvet-card card-pad hc-cheatsheet" id="hc-cheatsheet">
         <div class="hc-cs-head">
           <div>
             <h2 class="display-title" style="font-size:18px;color:var(--gold-bright)">🎯 一键抄作业 · 推荐纪念品 / 天赋强化 / 毕业出装</h2>
             <p class="text-dim" style="margin:4px 0 0;font-size:12px">
-              基于近 ${DC.fmtNum(totalAnalyzed)} 局官方 .dem 录像实证自动统计（本档位 <strong class="text-gold-bright">${DC.fmtNum(td.n || 0)}</strong> 局 · 实证胜率 <strong style="color:${diffWrColor(td.wr)}">${Number(td.wr || 0).toFixed(1)}%</strong>）· 悬停图标看完整数值
+              <strong class="text-gold-bright">${DC.fmtNum(totalAnalyzed)}</strong> 场录像实证（当前档位 <strong class="text-gold-bright">${DC.fmtNum(td.n || 0)}</strong> 局 · 胜率 <strong style="color:${diffWrColor(td.wr)}">${Number(td.wr || 0).toFixed(1)}%</strong>）· 悬停图标看数值
             </p>
           </div>
           <div class="hc-cs-tabs" id="hc-cs-tabs">

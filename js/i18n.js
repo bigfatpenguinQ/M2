@@ -82,11 +82,13 @@
     ['查看全 31 位英雄抄作业指南 →', 'All 31 Hero Build Guides →', 'Все 31 гайд по героям →', 'Ver los 31 Héroes →', 'ดูไกด์ครบ 31 ฮีโร่ →'],
     ['官方 .dem 实证', '.dem Verified', 'Реплеи .dem', 'Verif. .dem', 'ยืนยัน .dem'],
     ['正在同步全服官方 .dem 录像实证推荐构筑…', 'Syncing verified .dem build recommendations…', 'Загрузка рекомендаций из реплеев .dem…', 'Cargando builds verificadas de replays .dem…', 'กำลังโหลดบิลด์แนะนำจากรีเพลย์ .dem…'],
-    ['局官方 .dem 录像实证自动统计（本档位', ' verified .dem replays (tier:', ' реплеях .dem (тир:', ' replays .dem verificados (nivel:', ' รีเพลย์ .dem (ระดับ'],
-    ['官方 .dem 录像实证自动统计（本档位', 'verified .dem replays (tier:', 'реплеях .dem (тир:', 'replays .dem verificados (nivel:', 'รีเพลย์ .dem (ระดับ'],
-    ['基于近', 'Based on', 'На основе', 'Basado en', 'อ้างอิงจาก'],
-    ['局 · 实证胜率', ' games · Win Rate', ' игр · Винрейт', ' partidas · Victoria', ' เกม · อัตราชนะ'],
-    ['· 悬停图标看完整数值', '· Hover icons for full stats', '· Наведите на иконку для деталей', '· Pasa el ratón para ver detalles', '· ชี้ที่ไอคอนเพื่อดูค่าสถานะ'],
+    ['场录像实证（当前档位', ' verified replays (tier:', ' проверенных реплеев (тир:', ' replays verificados (nivel:', ' รีเพลย์ที่ยืนยัน (ระดับ'],
+    ['· 悬停图标看数值', '· Hover icons for details', '· Наведите на иконку для деталей', '· Pasa el ratón para ver detalles', '· ชี้ไอคอนเพื่อดูรายละเอียด'],
+    ['当前档位', 'this tier:', 'тир:', 'nivel:', 'ระดับนี้'],
+    [' 自动统计', ' auto-synced', ' авто-сбор', ' auto-est.', ' อัปเดตอัตโนมัติ'],
+    ['自动统计', 'auto-synced', 'авто-сбор', 'auto-est.', 'อัปเดตอัตโนมัติ'],
+    ['万 伤害', '0k DMG', '0к ур.', '0k daño', '0k DMG'],
+    ['伤害', 'DMG', 'урон', 'daño', 'ดาเมจ'],
     ['% 选', '% Pick', '% пик', '% uso', '% เลือก'],
     ['% 胜', '% Win', '% поб.', '% vic.', '% ชนะ'],
     ['万伤', '0k DMG', '0k ур.', '0k daño', '0k DMG'],
@@ -984,11 +986,15 @@
     }
   }
 
+  let langSeq = 0;
+
   async function setLang(newLang, opts = {}) {
+    const mySeq = ++langSeq;
     const lang = SUPPORTED.includes(newLang) ? newLang : 'zh';
     snapshotStaticChrome();
     // Preload locale pack BEFORE flipping DC.state.lang so MutationObserver never flashes half-translated text!
     const pack = await loadPack(lang);
+    if (mySeq !== langSeq) return;
     if (window.DC && window.DC.state) {
       window.DC.state.lang = lang;
       if (lang !== 'zh') window.DC.state.showEN = false;
