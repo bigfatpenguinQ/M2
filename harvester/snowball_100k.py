@@ -846,7 +846,7 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
     return added
 
 
-def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str, full_build: bool = True):
+def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str, full_build: bool = True, fast_mode: bool = False):
     """
     Extract exact official Valve difficulty (1..50+) AND full 4-player endgame Relics + Item-by-Item
     Socketed Augments + Eldritch Curses via `dem_diff -full` (streamed curl | zstd -dc | dem_diff -full).
@@ -868,14 +868,16 @@ def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str
     if not replay_url:
         return {"ok": False, "error": "no_replay_url"}
 
+    full_curl_sec = 20 if fast_mode else 35
+    full_proc_sec = 23 if fast_mode else 42
     if full_build:
         cmd_full = (
-            f'curl -sS -f -m 35 "{replay_url}" '
+            f'curl -sS -f --connect-timeout 6 -m {full_curl_sec} "{replay_url}" '
             f'| zstd -dc 2>/dev/null '
             f'| "{dem_diff_bin}" -full'
         )
         try:
-            p = subprocess.run(cmd_full, shell=True, capture_output=True, text=True, timeout=42)
+            p = subprocess.run(cmd_full, shell=True, capture_output=True, text=True, timeout=full_proc_sec)
             out = (p.stdout or "").strip()
             if out:
                 d = json.loads(out)
@@ -886,14 +888,17 @@ def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str
         except Exception:
             pass
 
-    for rng in ("0-650000", "0-2000000"):
+    ranges = ("0-1200000",) if fast_mode else ("0-650000", "0-2000000")
+    rng_curl_sec = 10 if fast_mode else 18
+    rng_proc_sec = 13 if fast_mode else 25
+    for rng in ranges:
         cmd = (
-            f'curl -sS -f -m 18 --range {rng} "{replay_url}" '
+            f'curl -sS -f --connect-timeout 5 -m {rng_curl_sec} --range {rng} "{replay_url}" '
             f'| zstd -dc 2>/dev/null '
             f'| "{dem_diff_bin}"'
         )
         try:
-            p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=25)
+            p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=rng_proc_sec)
             out = (p.stdout or "").strip()
             if out:
                 d = json.loads(out)

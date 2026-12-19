@@ -170,7 +170,7 @@ def main():
 
     def unpack_dem(mid: str, od_m: dict):
         rurl = od_m.get("replay_url") or ""
-        dem = extract_replay_difficulty(dem_diff_bin, mid, rurl, full_build=True)
+        dem = extract_replay_difficulty(dem_diff_bin, mid, rurl, full_build=True, fast_mode=True)
         rdiff = int(dem.get("difficulty") or 0) if dem.get("ok") else 0
         if rdiff < 1:
             return None
@@ -218,6 +218,8 @@ def main():
                 fetched.append((mid, od_m))
 
         extra_req = []
+        unpack_t0 = time.time()
+        early_flushed = False
         with ThreadPoolExecutor(max_workers=8) as ex:
             futs = []
             for mid, od_m in fetched:
@@ -226,7 +228,10 @@ def main():
                         extra_req.append(mid)
                     continue
                 futs.append(ex.submit(unpack_dem, mid, od_m))
+            total_futs = len(futs)
+            done_futs = 0
             for f in as_completed(futs):
+                done_futs += 1
                 try:
                     res = f.result()
                 except Exception as e:
@@ -245,6 +250,34 @@ def main():
                 if res["diff"] > max_diff_found:
                     max_diff_found = res["diff"]
                 print(f"  [Unpacked OK] #{res['mid']} -> 难{res['diff']} (win={p_res['verified_match']['radiant_win']}, build={len(res.get('b_json') or '')}B)", flush=True)
+
+                # Progressive first-wave flush: push fast replays immediately so users see live updates in ~18-25s even if 1 slow tail replay lags!
+                rem_futs = total_futs - done_futs
+                if not early_flushed and rem_futs >= 1 and (len(verified_rows) >= 3 or (len(verified_rows) >= 1 and time.time() - unpack_t0 >= 10)):
+                    early_flushed = True
+                    try:
+                        worker._req(
+                            "POST",
+                            "/api/ingest/verified-batch",
+                            body={
+                                "verified_matches": list(verified_rows),
+                                "runs": list(run_rows),
+                                "player_items": list(player_items_rows),
+                                "crawler_accounts": list(crawler_accounts),
+                                "match_builds": list(match_builds_rows),
+                                "sync_job": {
+                                    "account_id": aid,
+                                    "status": "running",
+                                    "newly_verified": len(verified_rows),
+                                    "max_diff": max_diff_found,
+                                    "note": f"⚡ 已先行入库 {len(verified_rows)} 场（最高难 {max_diff_found}），正在补全剩余 {rem_futs} 场…",
+                                },
+                            },
+                            timeout=25,
+                        )
+                        print(f"  [Progressive Flush] Pushed {len(verified_rows)} fast replays early (remaining={rem_futs})", flush=True)
+                    except Exception as fe:
+                        print(f"  [Progressive Flush Warn] {fe}", flush=True)
         return extra_req
 
     # 4. Unpack all candidates in parallel (using Valve GC directly whenever OpenDota has no replay_url)

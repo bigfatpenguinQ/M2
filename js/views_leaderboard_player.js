@@ -3261,7 +3261,8 @@
 
   async function refreshPlayerD1Overlay(numAid) {
     try {
-      const d1Resp = await DC.apiGet(`/api/player/${numAid}/runs`, 12000);
+      if (DC.invalidateApiCache) DC.invalidateApiCache(`/api/player/${numAid}/runs`);
+      const d1Resp = await DC.apiGet(`/api/player/${numAid}/runs?refresh=1`, 12000);
       if (plState.accountId !== numAid) return false;
       const prevCount = plState.d1Runs.length;
       const d1Combined = absorbD1Payload(d1Resp, numAid);
@@ -3292,13 +3293,15 @@
   function startPlayerSyncPoll(numAid, baselineVerifiedCount, baselineMaxDiff) {
     stopPlayerSyncPoll();
     plState.syncPolls = 0;
+    let lastSeenCnt = baselineVerifiedCount;
+    let lastSeenMax = baselineMaxDiff;
     plState.syncPollTimer = setInterval(async () => {
       if (plState.accountId !== numAid || DC.state.route !== 'player') {
         stopPlayerSyncPoll();
         return;
       }
       plState.syncPolls += 1;
-      if (plState.syncPolls > 15) {
+      if (plState.syncPolls > 25) {
         stopPlayerSyncPoll();
         plState.syncStatus = 'done';
         plState.syncNote = '云端仍在后台排队解析最新录像，稍后点击刷新即可查看更新。';
@@ -3310,7 +3313,7 @@
         if (!st || !st.ok || plState.accountId !== numAid) return;
         const curCnt = Number(st.d1_verified_count || 0);
         const curMax = Number(st.d1_max_diff || 0);
-        if (st.status === 'done' || curCnt > baselineVerifiedCount || curMax > baselineMaxDiff) {
+        if (st.status === 'done') {
           stopPlayerSyncPoll();
           await refreshPlayerD1Overlay(numAid);
           plState.syncStatus = 'done';
@@ -3318,12 +3321,19 @@
             ? `已实时更新最高实证难度至 难 ${curMax}！`
             : '云端实时解包已完成，已刷新最新战绩与宝石数据！');
           if (plContainer && DC.state.route === 'player') renderPlayerDOM();
-          if (curMax > baselineMaxDiff || Number(st.newly_verified || 0) > 0) {
+          if (curMax > baselineMaxDiff || Number(st.newly_verified || 0) > 0 || curCnt > baselineVerifiedCount) {
             DC.toast(`✅ ${plState.syncNote}`, 'success', 4500);
           }
+        } else if (curCnt > lastSeenCnt || curMax > lastSeenMax) {
+          // Mid-flight progressive update: show newly unpacked matches right away while tail replays finish!
+          lastSeenCnt = Math.max(lastSeenCnt, curCnt);
+          lastSeenMax = Math.max(lastSeenMax, curMax);
+          await refreshPlayerD1Overlay(numAid);
+          if (st.note) plState.syncNote = st.note;
+          if (plContainer && DC.state.route === 'player') renderPlayerDOM();
         }
       } catch { /* non-fatal */ }
-    }, 8000);
+    }, 4000);
   }
 
   async function triggerInstantPlayerSync(numAid, matchIds = [], isManual = false) {
