@@ -5465,7 +5465,7 @@
                 ? `<span class="pro-diff-pill${p.max_win_diff >= 15 ? ' is-high' : ''}">难 ${p.max_win_diff} ✓</span>`
                 : (p.max_any_diff > 0
                   ? `<span class="pro-diff-pill is-pending" title="暂未录到通关胜局；已录到最高参战（含蹭车）为难 ${p.max_any_diff} 败局">暂未通关 (参战难${p.max_any_diff})</span>`
-                  : `<span class="pro-diff-pill is-pending">待 .dem 解析</span>`);
+                  : `<span class="pro-diff-pill is-pending" title="该选手上次游玩迷乱奇境已超 7 天（V社官方已清理旧 .dem 录像）或关闭了公开比赛数据；开新局后将自动追踪实证">无近7天录像</span>`);
               const d1Stats = p.d1_matches > 0
                 ? `<span class="tabular"><strong class="text-emerald">${p.d1_wins}胜</strong> / ${p.d1_losses}负 <span class="text-muted">(${p.d1_winrate}%)</span></span>`
                 : `<span class="text-muted">—</span>`;
@@ -5478,7 +5478,9 @@
                     <button type="button" class="btn-ghost btn-xs tabular" data-pro-open-run="${DC.esc(p.best_match_id)}" data-pro-aid="${DC.esc(p.account_id)}" title="点击查看该局 .dem 深度战报与出装">战报 #${DC.esc(p.best_match_id)}</button>
                     <button type="button" class="btn-ghost btn-xs" data-pro-copy="${DC.esc(p.best_match_id)}" title="复制录像编号">📋</button>
                   </div>`
-                : `<span class="text-muted" style="font-size:12px">自动追踪队列中</span>`;
+                : (p.max_any_diff > 0
+                  ? `<span class="text-muted" style="font-size:12px">已有实证败局 · 待首胜</span>`
+                  : `<span class="text-muted" style="font-size:12px" title="V社官方仅保留近7天 .dem 录像，若选手后续开新局将自动追踪实证">旧录像已过期 / 隐私（开新局自动追踪）</span>`);
               return `
                 <tr>
                   <td><span class="pro-rank-badge${rCls}">#${displayRank}</span></td>

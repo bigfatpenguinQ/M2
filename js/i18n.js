@@ -76,6 +76,9 @@
 
   // High-priority multi-character inline phrases (always applied before regexes)
   const INLINE_PHRASES = [
+    ['无近7天录像', 'No 7d Replay', 'Нет реплея 7д', 'Sin replay (7d)', 'ไม่มีรีเพลย์ 7 วัน'],
+    ['旧录像已过期 / 隐私（开新局自动追踪）', 'Old replay expired / private (auto-tracks new runs)', 'Старый реплей истёк / скрыт (авто-трек новых игр)', 'Replay expirado / privado (rastrea nuevas partidas)', 'รีเพลย์เก่าหมดอายุ / ส่วนตัว (ติดตามเกมใหม่อัตโนมัติ)'],
+    ['已有实证败局 · 待首胜', 'Verified loss · awaiting clear', 'Есть поражение · ждёт победы', 'Derrota verif. · sin victoria', 'มีเกมแพ้ยืนยัน · รอชนะครั้งแรก'],
     ['✨ 官方英雄技能、奇境魔改与 4 档强化数值', '✨ Hero Abilities, Midway Overrides & 4-Tier Augments', '✨ Способности, правки и 4 тира усилений', '✨ Habilidades, Cambios Midway y Mejoras de 4 Niveles', '✨ สกิลฮีโร่ การปรับแต่ง และอัปเกรด 4 ระดับ'],
     ['青色高亮为「迷乱奇境魔改」，每个技能下方直接内联该技能可能刷出的全部强化词缀、4 档数值与 .dem 实证选率/胜率', 'Cyan highlights Midway changes; each ability lists all its 4-tier augments with live .dem pick & win rates inline.', 'Голубым выделены правки режима; под каждой способностью указаны все усиления (4 тира) и статистика из реплеев.', 'En cian los cambios de Midway; cada habilidad muestra sus mejoras de 4 niveles y tasas reales de replays .dem.', 'สีฟ้าคือค่าที่ปรับในโหมดนี้ ใต้แต่ละสกิลแสดงอัปเกรดครบ 4 ระดับพร้อมอัตราเลือก/ชนะจริง'],
     ['🏺 全量纪念品选率/胜率 & 4 档专属强化词缀', '🏺 All Souvenirs Pick/Win Rates & Inline 4-Tier Augments', '🏺 Все сувениры: пикрейт, винрейт и 4 тира усилений', '🏺 Todos los Souvenirs: Uso, Victoria y Mejoras de 4 Niveles', '🏺 ของที่ระลึกทั้งหมด: อัตราเลือก/ชนะ และอัปเกรด 4 ระดับ'],
