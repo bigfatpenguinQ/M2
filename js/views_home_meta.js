@@ -2096,7 +2096,7 @@
             .filter(Boolean)
             .map((h) => `
               <a href="#/hero/${DC.esc(h.slug)}" class="hm-guide-chip">
-                <img src="${DC.esc(h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">
+                <img src="${DC.esc(h.vert_icon || h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">
                 <span>${DC.esc(h.cn)}</span>
               </a>
             `).join('')}
@@ -3329,7 +3329,7 @@
                   if (!h) return '';
                   return `
                     <span class="mt-compare-hero-chip" ${DC.tipAttrs('hero', slug)}>
-                      <img src="${DC.esc(h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">
+                      <img src="${DC.esc(h.vert_icon || h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">
                       <span>${Number(dh.pick_rate_pct || 0).toFixed(0)}%</span>
                     </span>
                   `;
