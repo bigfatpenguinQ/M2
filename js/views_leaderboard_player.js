@@ -3290,12 +3290,13 @@
     }
   }
 
-  function startPlayerSyncPoll(numAid, baselineVerifiedCount, baselineMaxDiff) {
+  function startPlayerSyncPoll(numAid, baselineVerifiedCount, baselineMaxDiff, immediateCheck = false) {
     stopPlayerSyncPoll();
     plState.syncPolls = 0;
     let lastSeenCnt = baselineVerifiedCount;
     let lastSeenMax = baselineMaxDiff;
-    plState.syncPollTimer = setInterval(async () => {
+
+    const runOnePoll = async () => {
       if (plState.accountId !== numAid || DC.state.route !== 'player') {
         stopPlayerSyncPoll();
         return;
@@ -3309,14 +3310,14 @@
         return;
       }
       try {
-        const st = await DC.apiGet(`/api/player/${numAid}/sync-status`, 10000);
+        const st = await DC.apiGet(`/api/player/${numAid}/sync-status?t=${Date.now()}`, 10000);
         if (!st || !st.ok || plState.accountId !== numAid) return;
         const curCnt = Number(st.d1_verified_count || 0);
         const curMax = Number(st.d1_max_diff || 0);
-        if (st.status === 'done') {
+        if (st.status === 'done' || st.status === 'idle' || st.status === 'error') {
           stopPlayerSyncPoll();
           await refreshPlayerD1Overlay(numAid);
-          plState.syncStatus = 'done';
+          plState.syncStatus = st.status === 'error' ? 'error' : 'done';
           plState.syncNote = st.note || (curMax > baselineMaxDiff
             ? `已实时更新最高实证难度至 难 ${curMax}！`
             : '云端实时解包已完成，已刷新最新战绩与宝石数据！');
@@ -3333,7 +3334,10 @@
           if (plContainer && DC.state.route === 'player') renderPlayerDOM();
         }
       } catch { /* non-fatal */ }
-    }, 4000);
+    };
+
+    plState.syncPollTimer = setInterval(runOnePoll, 4000);
+    if (immediateCheck) runOnePoll();
   }
 
   async function triggerInstantPlayerSync(numAid, matchIds = [], isManual = false) {
@@ -3548,6 +3552,11 @@
     if (!numAid || Number.isNaN(numAid)) return;
     if (!forceRefresh && plState.accountId === numAid && plState.profile && !plState.loading) {
       renderPlayerDOM();
+      // If user navigated away while a sync job was running and came back, immediately resume sync-status polling!
+      if (plState.syncStatus === 'running' && plState.syncAid === numAid && !plState.syncPollTimer) {
+        const stNow = computePlayerStats();
+        startPlayerSyncPoll(numAid, plState.d1Runs.length, stNow.maxVerifiedDiff || 0, true);
+      }
       return;
     }
 
@@ -3584,6 +3593,7 @@
     const lightMatchQuery = `/players/${numAid}/matches?significant=0&game_mode=19&limit=100`;
 
     let earlyD1Painted = false;
+    let mainSettled = false;
     try {
       const profPromise = DC.fetchOpenDota(`/players/${numAid}`, 7000);
       const odFullPromise = DC.fetchOpenDota(fullMatchQuery, 9000);
@@ -3592,7 +3602,7 @@
 
       // Instant <300ms D1 (full win+loss history from player_items + runs) + Valve Steam Profile progressive render!
       Promise.all([d1Promise.catch(() => null), steamProfPromise]).then(([d1Val, spVal]) => {
-        if (plState.accountId !== numAid || !plState.loading) return;
+        if (mainSettled || plState.accountId !== numAid || !plState.loading) return;
         const earlyCombined = absorbD1Payload(d1Val, numAid);
         const hasSteam = Boolean(spVal && spVal.ok && spVal.personaname);
         if (!earlyCombined.length && !hasSteam) return;
@@ -3629,8 +3639,9 @@
         d1Promise,
         steamProfPromise,
       ]);
+      mainSettled = true;
       if (plState.accountId !== numAid) return;
-      if (earlyD1Painted) {
+      if (earlyD1Painted || (plState.notice && plState.notice.startsWith('⚡ 已秒加载'))) {
         plState.notice = '';
         plState.noticeKind = 'amber';
       }
@@ -3796,7 +3807,14 @@
       if (numAid > 0) {
         DC.apiGet(`/api/lfg/detect?id=${encodeURIComponent(String(numAid))}`, 10000).catch(() => {});
         const valveFreshMids = (spOk && Array.isArray(spOk.recent_valve_midway_ids) ? spOk.recent_valve_midway_ids : [])
-          .filter((mid) => mid && (!plState.d1ById[mid] || !Number(plState.d1ById[mid].difficulty || 0)));
+          .filter((mid) => {
+            if (!mid) return false;
+            if (plState.d1ById[mid] && Number(plState.d1ById[mid].difficulty || 0) >= 1) return false;
+            // Skip known short (<10m) remakes/early wipes already in OpenDota/D1 history — instant_player_sync skips <600s!
+            const known = byMatchId.get(String(mid));
+            if (known && Number(known.duration || 0) > 0 && Number(known.duration) < 600) return false;
+            return true;
+          });
         const odUnverifiedMids = odMidwayMatches
           .filter((m) => m.duration >= 600 && (!plState.d1ById[m.match_id] || !Number(plState.d1ById[m.match_id].difficulty || 0)))
           .sort((a, b) => ((b.win ? 1 : 0) - (a.win ? 1 : 0)) || ((b.start_time || 0) - (a.start_time || 0)))
@@ -5059,6 +5077,10 @@
       }
     }
     renderPlayerDOM();
+    if (plState.accountId && plState.syncStatus === 'running' && plState.syncAid === plState.accountId && !plState.syncPollTimer) {
+      const stNow = computePlayerStats();
+      startPlayerSyncPoll(plState.accountId, plState.d1Runs.length, stNow.maxVerifiedDiff || 0, true);
+    }
   }
 
   // ==========================================================================
