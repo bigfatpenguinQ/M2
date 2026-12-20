@@ -4356,7 +4356,7 @@
     DC.toast('🎨 正在生成 1200×630 高清战绩名片图…', 'info', 2000);
 
     const [qrImg, qrHighImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
-      loadCardImage('art/wechat_group_qr.jpg?v=354', false),
+      loadCardImage('art/wechat_group_qr.jpg?v=395', false),
       loadCardImage('art/wechat_highdiff_qr.jpg?v=354', false),
       loadCardImage('art/brand/emblem_act2.webp', false),
       prof && prof.avatarfull ? loadCardImage(prof.avatarfull, true) : Promise.resolve(null),
@@ -4384,7 +4384,7 @@
         top3Title: '⭐ 招牌迷乱冲层英雄（Top 3）',
         wrFmt: (w) => `${w}% 胜率`,
         gwFmt: (g, w) => `${g} 局 · ${w} 胜`,
-        qr1: '💬 综合 2 群', qr2: '🔥 高难冲层群',
+        qr1: '💬 加站长进2群', qr2: '🔥 高难冲层群',
         commTitle: '扫码进双微信群', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 Discord 永久服',
         foot1: '🎪 迷乱奇境 5 语全百科 & .dem 战绩站 · dota2midway.site',
         foot2: '官方 .dem 实证定级 · 难34+录像复盘 · 31英雄构筑 · 全球 Discord: discord.gg/HhKQ9VsnXX',

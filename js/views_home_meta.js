@@ -2107,9 +2107,9 @@
       <section class="theater-frame hm-comm-banner" aria-label="M2 迷乱双微信开黑群与冲层名片大厅">
         <div class="hm-comm-left">
           <div class="hm-comm-qr-pair">
-            <button type="button" class="hm-comm-qr-btn" data-open-wechat aria-label="点击放大扫码加入迷乱奇境综合交流2群">
-              <img src="art/wechat_group_qr.jpg?v=334" alt="迷乱奇境综合交流2群二维码" width="54" height="54" loading="lazy">
-              <span class="hm-comm-qr-cap">💬 综合 2 群</span>
+            <button type="button" class="hm-comm-qr-btn" data-open-wechat aria-label="点击放大扫码加站长好友邀请进综合2群">
+              <img src="art/wechat_group_qr.jpg?v=395" alt="加站长好友邀请进综合2群二维码" width="54" height="54" loading="lazy">
+              <span class="hm-comm-qr-cap">💬 加站长进2群</span>
             </button>
             <button type="button" class="hm-comm-qr-btn is-highdiff" data-open-wechat aria-label="点击放大扫码加入迷乱奇境高难冲层群">
               <img src="art/wechat_highdiff_qr.jpg" alt="迷乱奇境高难冲层群二维码" width="54" height="54" loading="lazy">
@@ -2119,9 +2119,9 @@
           <div class="hm-comm-text">
             <div class="hm-comm-title">
               <span>M2 迷乱双微信群（综合 2 群 + 高难冲层群）& 开黑大厅</span>
-              <span class="patch-badge-new">1群已满·2群开放</span>
+              <span class="patch-badge-new">2群满200人·加站长拉群</span>
             </div>
-            <p class="hm-comm-sub">1 群已满 200 人！新手日常交流扫<strong>综合 2 群</strong>，难 10+ / 难 15–30+ 冲层进<strong>高难冲层专群</strong>，也可去开黑大厅自由选难度区间挂名片，搭配 KOOK 25 个 4 人语音房秒组稳车。</p>
+            <p class="hm-comm-sub">综合 2 群也已满 200 人啦！新手日常交流请<strong>扫码加站长好友，由站长邀请进 2 群</strong>；难 10+ / 难 15–50+ 冲层可直接扫<strong>高难冲层专群</strong>，也可去开黑大厅挂名片，搭配 KOOK 25 个 4 人语音房秒组稳车。</p>
           </div>
         </div>
         <div class="hm-comm-actions">

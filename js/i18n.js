@@ -76,6 +76,11 @@
 
   // High-priority multi-character inline phrases (always applied before regexes)
   const INLINE_PHRASES = [
+    ['2群满200人·加站长拉群', 'Group 2 Full (200) · Add Host to Join', 'Чат 2 (200+) · добавьте админа', 'Grupo 2 lleno (200) · Agrega al admin', 'กลุ่ม 2 เต็ม 200 · แอดแอดมินเข้ากลุ่ม'],
+    ['💬 综合 2 群（已满200人·加站长拉群）', '💬 General 2 (200 Full · Add Host)', '💬 Общий 2 (200+ · через админа)', '💬 General 2 (Lleno · Agregar admin)', '💬 กลุ่ม 2 เต็ม 200 (แอดแอดมินดึงเข้า)'],
+    ['综合 2 群已满 200 人，扫码加站长好友邀请进 2 群', 'Group 2 reached 200 members — scan to add host for invite', 'В чате 2 уже 200 человек — добавьте админа для инвайта', 'El Grupo 2 llegó a 200 — escanea para agregar al admin', 'กลุ่ม 2 ครบ 200 คนแล้ว สแกนแอดแอดมินเพื่อดึงเข้ากลุ่ม'],
+    ['💬 加站长进2群', '💬 Add Host (G2)', '💬 Админ (Чат 2)', '💬 Admin (G2)', '💬 แอดมิน (G2)'],
+    ['2 群已满 200 人 · 扫码加站长好友拉进 2 群 / 直扫高难群', 'Group 2 Full (200) · Add Host for Invite / High-Diff Direct', 'Чат 2 полон (200) · инвайт через админа / Высокая сложн.', 'Grupo 2 lleno · Pide invitación al admin / Grupo Dif. Alta', 'กลุ่ม 2 เต็ม 200 · แอดแอดมินเข้ากลุ่ม / กลุ่มระดับสูง'],
     ['无近7天录像', 'No 7d Replay', 'Нет реплея 7д', 'Sin replay (7d)', 'ไม่มีรีเพลย์ 7 วัน'],
     ['旧录像已过期 / 隐私（开新局自动追踪）', 'Old replay expired / private (auto-tracks new runs)', 'Старый реплей истёк / скрыт (авто-трек новых игр)', 'Replay expirado / privado (rastrea nuevas partidas)', 'รีเพลย์เก่าหมดอายุ / ส่วนตัว (ติดตามเกมใหม่อัตโนมัติ)'],
     ['已有实证败局 · 待首胜', 'Verified loss · awaiting clear', 'Есть поражение · ждёт победы', 'Derrota verif. · sin victoria', 'มีเกมแพ้ยืนยัน · รอชนะครั้งแรก'],
