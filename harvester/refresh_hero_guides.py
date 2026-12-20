@@ -81,13 +81,23 @@ def fetch_rows_via_api(api_url: str, secret: str, min_diff: int, max_diff: int, 
         if before_id:
             params["before_id"] = before_id
         qs = urllib.parse.urlencode(params)
-        req = urllib.request.Request(
-            f"{api_url.rstrip('/')}/api/meta/export-builds?{qs}",
-            headers={"X-Ingest-Secret": secret, "User-Agent": "MidwayHeroGuides/1.0"},
-        )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        batch = data.get("rows") or []
+        data = None
+        for attempt in range(5):
+            try:
+                req = urllib.request.Request(
+                    f"{api_url.rstrip('/')}/api/meta/export-builds?{qs}",
+                    headers={"X-Ingest-Secret": secret, "User-Agent": "MidwayHeroGuides/1.0"},
+                )
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                break
+            except Exception as e:
+                if attempt == 4:
+                    raise
+                wait_s = [3, 6, 11, 16][attempt]
+                print(f"    [retry {attempt+1}/4] API transient error ({e}), sleeping {wait_s}s...", flush=True)
+                time.sleep(wait_s)
+        batch = (data or {}).get("rows") or []
         if not batch:
             break
         rows.extend(batch)
@@ -95,6 +105,7 @@ def fetch_rows_via_api(api_url: str, secret: str, min_diff: int, max_diff: int, 
         if len(batch) < limit or not last_id or last_id == before_id:
             break
         before_id = last_id
+        time.sleep(0.9)
     return rows
 
 
@@ -103,14 +114,21 @@ def wrangler_query(wrangler_dir: Path, sql: str):
         "npx", "wrangler", "d1", "execute", "midway_leaderboard",
         "--remote", "--json", "--command", sql,
     ]
-    res = subprocess.run(cmd, cwd=str(wrangler_dir), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    if res.returncode != 0:
-        raise RuntimeError(f"wrangler query failed:\n{res.stderr[-1200:]}")
-    parsed = json.loads(res.stdout)
-    return parsed[0].get("results", [])
+    for attempt in range(5):
+        res = subprocess.run(cmd, cwd=str(wrangler_dir), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if res.returncode == 0:
+            parsed = json.loads(res.stdout)
+            return parsed[0].get("results", [])
+        err_msg = (res.stdout + "\n" + res.stderr)[-600:]
+        if attempt == 4 or ("7429" not in err_msg and "overloaded" not in err_msg.lower() and "429" not in err_msg):
+            raise RuntimeError(f"wrangler query failed:\n{err_msg}")
+        wait_s = [4, 8, 12, 16][attempt]
+        print(f"    [retry {attempt+1}/4] D1 7429 rate-window hit, sleeping {wait_s}s...", flush=True)
+        time.sleep(wait_s)
+    return []
 
 
-def fetch_rows_via_wrangler(wrangler_dir: Path, min_diff: int, max_diff: int, max_rows: int, page_size: int = 400):
+def fetch_rows_via_wrangler(wrangler_dir: Path, min_diff: int, max_diff: int, max_rows: int, page_size: int = 250):
     rows = []
     before_id = ""
     while len(rows) < max_rows:
@@ -144,6 +162,7 @@ def fetch_rows_via_wrangler(wrangler_dir: Path, min_diff: int, max_diff: int, ma
             break
         before_id = last_id
         print(f"    fetched diff {min_diff}-{max_diff}: {len(rows)} rows...", flush=True)
+        time.sleep(1.2)
     return rows
 
 

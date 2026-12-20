@@ -106,4 +106,4 @@ jobs:
         env:
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
         run: |
-          python3 -u harvester/refresh_hero_guides.py --recent-low-diff 5000 --max-high-diff 8000
+          python3 -u harvester/refresh_hero_guides.py --recent-low-diff 3000 --max-high-diff 5000
