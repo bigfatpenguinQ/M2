@@ -272,14 +272,15 @@
       if (saved && SUPPORTED.includes(saved)) return saved;
     } catch {}
     try {
-      const nav = (navigator.language || 'zh').toLowerCase();
+      const nav = (navigator.language || '').toLowerCase();
       if (nav.startsWith('zh')) return 'zh';
       if (nav.startsWith('ru') || nav.startsWith('uk') || nav.startsWith('be')) return 'ru';
       if (nav.startsWith('es')) return 'es';
       if (nav.startsWith('th')) return 'th';
       if (nav.startsWith('en')) return 'en';
+      return nav ? 'en' : 'zh';
     } catch {}
-    return 'zh';
+    return 'en';
   }
 
   function getCompiledPack(lang) {
