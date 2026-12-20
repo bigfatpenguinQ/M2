@@ -122,7 +122,7 @@
     const text = String(voiceStr || '').trim();
     if (!text) return '<span class="lfg-meta-pill">🔇 队内打字</span>';
     if (text.includes(KOOK_ID) || /kook\.vip/i.test(text)) {
-      return `<a href="${KOOK_URL}" target="_blank" rel="noopener" class="lfg-meta-pill is-kook" title="点击直达 M2 KOOK 语音频道">🎧 ${DC.esc(text)} ↗</a>`;
+      return `<a href="${KOOK_URL}" target="_blank" rel="noopener" class="lfg-meta-pill is-kook" title="点击直达大肥鹅Q KOOK 语音频道">🎧 ${DC.esc(text)} ↗</a>`;
     }
     return `<span class="lfg-meta-pill" data-no-i18n>🎙️ ${DC.esc(text)}</span>`;
   }

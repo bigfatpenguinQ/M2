@@ -2104,7 +2104,7 @@
       </section>
 
       <!-- 1.5. Community & Same-Floor LFG Velvet-Gold Banner -->
-      <section class="theater-frame hm-comm-banner" aria-label="M2 迷乱双微信开黑群与冲层名片大厅">
+      <section class="theater-frame hm-comm-banner" aria-label="大肥鹅Q 迷乱双微信开黑群与冲层名片大厅">
         <div class="hm-comm-left">
           <div class="hm-comm-qr-pair">
             <button type="button" class="hm-comm-qr-btn" data-open-wechat aria-label="点击放大扫码加站长好友邀请进综合2群">
@@ -2118,7 +2118,7 @@
           </div>
           <div class="hm-comm-text">
             <div class="hm-comm-title">
-              <span>M2 迷乱双微信群（综合 2 群 + 高难冲层群）& 开黑大厅</span>
+              <span>大肥鹅Q 迷乱双微信群（综合 2 群 + 高难冲层群）& 开黑大厅</span>
               <span class="patch-badge-new">2群满200人·加站长拉群</span>
             </div>
             <p class="hm-comm-sub">综合 2 群也已满 200 人啦！新手日常交流请<strong>扫码加站长好友，由站长邀请进 2 群</strong>；难 10+ / 难 15–50+ 冲层可直接扫<strong>高难冲层专群</strong>，也可去开黑大厅挂名片，搭配 KOOK 25 个 4 人语音房秒组稳车。</p>

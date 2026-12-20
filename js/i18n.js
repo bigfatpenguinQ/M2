@@ -10,7 +10,7 @@
   'use strict';
 
   const SUPPORTED = ['zh', 'en', 'ru', 'es', 'th'];
-  const PACK_VER = '379';
+  const PACK_VER = '396';
   const LANG_META = {
     zh: { code: 'zh', htmlLang: 'zh-CN', short: '中文', label: '🇨🇳 简体中文' },
     en: { code: 'en', htmlLang: 'en', short: 'EN', label: '🇬🇧 English' },
@@ -217,7 +217,13 @@
     ['站长 Steam 好友码', 'Admin Steam Friend ID', 'Steam ID админа', 'Steam ID del Admin', 'Steam ID แอดมิน'],
     ['一键复制', 'Copy', 'Копировать', 'Copiar', 'คัดลอก'],
     ['查战绩', 'Player', 'Игрок', 'Jugador', 'ดูสถิติ'],
-    ['M2 KOOK 语音', 'M2 KOOK Voice', 'Голос KOOK M2', 'Voz KOOK M2', 'เสียง KOOK M2'],
+    ['大肥鹅Q 全球 Discord 服务器', 'bigfatpenguinQ Global Discord Server', 'Глобальный Discord bigfatpenguinQ', 'Servidor Discord bigfatpenguinQ', 'เซิร์ฟเวอร์ Discord bigfatpenguinQ'],
+    ['大肥鹅Q KOOK 语音', 'bigfatpenguinQ KOOK Voice', 'Голос KOOK bigfatpenguinQ', 'Voz KOOK bigfatpenguinQ', 'เสียง KOOK bigfatpenguinQ'],
+    ['大肥鹅Q 迷乱双微信群（综合 2 群 + 高难冲层群）& 开黑大厅', 'bigfatpenguinQ WeChat Groups & LFG Hall', 'WeChat-чаты bigfatpenguinQ и Лобби LFG', 'Grupos WeChat bigfatpenguinQ y Sala LFG', 'กลุ่ม WeChat bigfatpenguinQ และล็อบบี้หาตี้'],
+    ['💬 加入大肥鹅Q 迷乱奇境双微信开黑群', '💬 Join bigfatpenguinQ WeChat Groups', '💬 Чаты WeChat bigfatpenguinQ', '💬 Grupos WeChat bigfatpenguinQ', '💬 เข้ากลุ่ม WeChat bigfatpenguinQ'],
+    ['🌐 加入大肥鹅Q 全球 Discord 社区（10 个开黑语音房 · 永久有效）', '🌐 Join bigfatpenguinQ Global Discord (10 Voice Rooms · Permanent)', '🌐 Discord bigfatpenguinQ (10 голосовых комнат)', '🌐 Discord Global bigfatpenguinQ (10 salas de voz)', '🌐 เข้า Discord bigfatpenguinQ (10 ห้องเสียงถาวร)'],
+    ['🎧 直达大肥鹅Q KOOK 语音 (ID: 43627612 · 25个开黑房)', '🎧 bigfatpenguinQ KOOK Voice (ID: 43627612 · 25 Rooms)', '🎧 KOOK bigfatpenguinQ (ID: 43627612 · 25 комнат)', '🎧 KOOK bigfatpenguinQ (ID: 43627612 · 25 salas)', '🎧 KOOK bigfatpenguinQ (ID: 43627612 · 25 ห้อง)'],
+    ['大肥鹅Q', 'bigfatpenguinQ', 'bigfatpenguinQ', 'bigfatpenguinQ', 'bigfatpenguinQ'],
     ['另有', 'plus', 'и ещё', 'más', 'และอีก'],
     ['更新：', 'Updated: ', 'Обновлено: ', 'Actualizado: ', 'อัปเดต: '],
     ['最近巡检：', 'Last check: ', 'Проверка: ', 'Últ. revisión: ', 'ตรวจล่าสุด: '],

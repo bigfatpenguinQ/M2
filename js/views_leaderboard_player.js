@@ -3379,7 +3379,7 @@
 
   const DEMO_PLAYERS = [
     { id: 855979945, label: '终止 #855979945' },
-    { id: 359749304, label: 'M2 #359749304 (31局D1深度收录)' },
+    { id: 359749304, label: '大肥鹅Q #359749304 (站长·31局D1收录)' },
     { id: 177166623, label: '寻找仅存的人类 #177166623' },
   ];
 
@@ -4407,7 +4407,7 @@
         wrFmt: (w) => `${w}% WR`,
         gwFmt: (g, w) => `${g}G · ${w}W`,
         qr1: 'WeChat Group 2', qr2: 'High-Diff Group',
-        commTitle: 'Join Global Hub', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        commTitle: 'bigfatpenguinQ Hub', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Midway of Madness 5-Language Wiki & Live .dem Hub · dota2midway.site',
         foot2: 'Official .dem Verified Ranks · N34+ Replay Analyzer · 31-Hero Builder · LFG Hall',
         footR: `Lookup #${plState.accountId} →`,
@@ -4429,7 +4429,7 @@
         wrFmt: (w) => `${w}% WR`,
         gwFmt: (g, w) => `${g} игр · ${w}П`,
         qr1: 'WeChat Чат 2', qr2: 'Топ-сложность',
-        commTitle: 'Сообщество M2', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        commTitle: 'Чат bigfatpenguinQ', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Midway of Madness · База знаний и реплеи .dem · dota2midway.site',
         foot2: 'Официальная проверка .dem · Топ-34 реплеи · Конструктор · Поиск пати',
         footR: `Профиль #${plState.accountId} →`,
@@ -4451,7 +4451,7 @@
         wrFmt: (w) => `${w}% Vic.`,
         gwFmt: (g, w) => `${g}P · ${w}V`,
         qr1: 'WeChat Grupo 2', qr2: 'Alta Dificultad',
-        commTitle: 'Comunidad M2', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        commTitle: 'bigfatpenguinQ', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Midway of Madness · Wiki 5 Idiomas y Replays .dem · dota2midway.site',
         foot2: 'Ranking verificado .dem · Replays Dif. 34+ · Builder · Sala LFG',
         footR: `Ver perfil #${plState.accountId} →`,
@@ -4473,7 +4473,7 @@
         wrFmt: (w) => `ชนะ ${w}%`,
         gwFmt: (g, w) => `${g} เกม · ชนะ ${w}`,
         qr1: 'WeChat กลุ่ม 2', qr2: 'กลุ่มระดับสูง',
-        commTitle: 'ชุมชน M2', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        commTitle: 'ชุมชน bigfatpenguinQ', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Midway of Madness · วิกิ 5 ภาษาและรีเพลย์ .dem · dota2midway.site',
         foot2: 'ยืนยันระดับจาก .dem · รีเพลย์ระดับ 34+ · ตัวจัดบิลด์ · ห้องหาตี้ LFG',
         footR: `ดูโปรไฟล์ #${plState.accountId} →`,
