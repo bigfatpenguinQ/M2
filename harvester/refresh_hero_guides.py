@@ -110,16 +110,17 @@ def wrangler_query(wrangler_dir: Path, sql: str):
     return parsed[0].get("results", [])
 
 
-def fetch_rows_via_wrangler(wrangler_dir: Path, min_diff: int, max_diff: int, max_rows: int, page_size: int = 600):
+def fetch_rows_via_wrangler(wrangler_dir: Path, min_diff: int, max_diff: int, max_rows: int, page_size: int = 400):
     rows = []
-    offset = 0
+    before_id = ""
     while len(rows) < max_rows:
         limit = min(page_size, max_rows - len(rows))
+        cursor_clause = f"AND b.match_id < '{before_id}' " if before_id else ""
         sql = (
             "SELECT b.match_id, v.difficulty, v.radiant_win, v.duration_sec, v.start_time, v.boss_name, b.builds_json "
             "FROM match_builds b JOIN verified_matches v ON v.match_id = b.match_id "
-            f"WHERE v.difficulty >= {int(min_diff)} AND v.difficulty <= {int(max_diff)} "
-            f"ORDER BY v.start_time DESC, b.match_id DESC LIMIT {int(limit)} OFFSET {int(offset)};"
+            f"WHERE v.difficulty >= {int(min_diff)} AND v.difficulty <= {int(max_diff)} {cursor_clause}"
+            f"ORDER BY b.match_id DESC LIMIT {int(limit)};"
         )
         batch_raw = wrangler_query(wrangler_dir, sql)
         if not batch_raw:
@@ -138,9 +139,10 @@ def fetch_rows_via_wrangler(wrangler_dir: Path, min_diff: int, max_diff: int, ma
                 "boss_name": str(r.get("boss_name") or ""),
                 "build": build,
             })
-        if len(batch_raw) < limit:
+        last_id = str(batch_raw[-1].get("match_id") or "")
+        if len(batch_raw) < limit or not last_id or last_id == before_id:
             break
-        offset += len(batch_raw)
+        before_id = last_id
         print(f"    fetched diff {min_diff}-{max_diff}: {len(rows)} rows...", flush=True)
     return rows
 
