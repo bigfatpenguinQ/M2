@@ -68,17 +68,19 @@ def is_universal_gem(gid: str) -> bool:
     )
 
 
-def fetch_rows_via_api(api_url: str, secret: str, min_diff: int, max_diff: int, max_rows: int, page_size: int = 350):
+def fetch_rows_via_api(api_url: str, secret: str, min_diff: int, max_diff: int, max_rows: int, page_size: int = 200):
     rows = []
-    offset = 0
+    before_id = ""
     while len(rows) < max_rows:
         limit = min(page_size, max_rows - len(rows))
-        qs = urllib.parse.urlencode({
+        params = {
             "min_diff": min_diff,
             "max_diff": max_diff,
             "limit": limit,
-            "offset": offset,
-        })
+        }
+        if before_id:
+            params["before_id"] = before_id
+        qs = urllib.parse.urlencode(params)
         req = urllib.request.Request(
             f"{api_url.rstrip('/')}/api/meta/export-builds?{qs}",
             headers={"X-Ingest-Secret": secret, "User-Agent": "MidwayHeroGuides/1.0"},
@@ -89,9 +91,10 @@ def fetch_rows_via_api(api_url: str, secret: str, min_diff: int, max_diff: int, 
         if not batch:
             break
         rows.extend(batch)
-        if len(batch) < limit:
+        last_id = str(batch[-1].get("match_id") or "")
+        if len(batch) < limit or not last_id or last_id == before_id:
             break
-        offset += len(batch)
+        before_id = last_id
     return rows
 
 
