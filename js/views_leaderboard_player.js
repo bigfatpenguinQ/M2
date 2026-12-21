@@ -4349,15 +4349,21 @@
     if (!plState.accountId) return;
     const st = computePlayerStats();
     const prof = (plState.profile && plState.profile.profile) || null;
-    const pName = prof ? (DC.cleanName(prof.personaname) || `玩家 #${plState.accountId}`) : `玩家 #${plState.accountId}`;
-    const rankStr = plState.profile && plState.profile.rank_tier ? formatRankTier(plState.profile.rank_tier) : '';
+    const curLang = (DC.state && DC.state.lang) || 'zh';
+    const isIntl = curLang !== 'zh';
+    const tUi = (s) => (isIntl && window.DC_I18N && typeof window.DC_I18N.translateText === 'function')
+      ? window.DC_I18N.translateText(s) : s;
+    const defaultNamePrefix = { zh: '玩家', en: 'Player', ru: 'Игрок', es: 'Jugador', th: 'ผู้เล่น' }[curLang] || 'Player';
+    const pName = prof ? (DC.cleanName(prof.personaname) || `${defaultNamePrefix} #${plState.accountId}`) : `${defaultNamePrefix} #${plState.accountId}`;
+    const rawRankStr = plState.profile && plState.profile.rank_tier ? formatRankTier(plState.profile.rank_tier) : '';
+    const rankStr = rawRankStr ? tUi(rawRankStr) : '';
     const top3 = (st.favHeroes || []).slice(0, 3);
 
-    DC.toast('🎨 正在生成 1200×630 高清战绩名片图…', 'info', 2000);
+    DC.toast(isIntl ? '🎨 Rendering 1200×630 Player Card PNG…' : '🎨 正在生成 1200×630 高清战绩名片图…', 'info', 2000);
 
     const [qrImg, qrHighImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
-      loadCardImage('art/wechat_group_qr.jpg?v=395', false),
-      loadCardImage('art/wechat_highdiff_qr.jpg?v=354', false),
+      isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_group_qr.jpg?v=395', false),
+      isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_highdiff_qr.jpg?v=354', false),
       loadCardImage('art/brand/emblem_act2.webp', false),
       prof && prof.avatarfull ? loadCardImage(prof.avatarfull, true) : Promise.resolve(null),
       ...top3.map((fh) => {
@@ -4366,7 +4372,6 @@
       }),
     ]);
 
-    const curLang = (DC.state && DC.state.lang) || 'zh';
     const L = {
       zh: {
         kicker: 'DOTA 2 · 迷乱奇境 (MIDWAY OF MADNESS) 实证个人名片',
@@ -4387,8 +4392,14 @@
         qr1: '💬 加站长进2群', qr2: '🔥 高难冲层群',
         commTitle: '扫码进双微信群', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 Discord 永久服',
         foot1: '🎪 迷乱奇境 5 语全百科 & .dem 战绩站 · dota2midway.site',
-        foot2: '官方 .dem 实证定级 · 难34+录像复盘 · 31英雄构筑 · 全球 Discord: discord.gg/HhKQ9VsnXX',
+        foot2: '58,000+ 官方 .dem 实证定级 · 难60+冲层复盘 · 31英雄构筑 · Discord: discord.gg/HhKQ9VsnXX',
         footR: `输入好友码 ${plState.accountId} 查完整战绩 →`,
+        mTitle: '📸 我的迷乱奇境战绩名片图 (1200×630)',
+        mSub: '桌面端点击下载高清 PNG，手机端直接长按下方图片保存到相册，发群里/贴吧/B站晒战绩！',
+        mClose: '✕ 关闭', mGoldOn: '暗金流光专属名片框已点亮', mBadgeOn: '专属赞助徽章已点亮',
+        mNote: '已自动附带你的好友码、最高实证通关、招牌 3 英雄与双微信群码（综合群 + 高难冲层群）',
+        mSponsorBtn: '✨ 赞助解锁暗金名片框', mCopyUrl: '🔗 复制我的战绩页链接', mDownload: '⬇️ 下载高清 PNG 名片',
+        mCopied: (u) => `🔗 已复制战绩页链接：${u}`,
       },
       en: {
         kicker: 'DOTA 2 · MIDWAY OF MADNESS VERIFIED PLAYER CARD',
@@ -4406,21 +4417,29 @@
         top3Title: '⭐ Top 3 Signature Midway Heroes',
         wrFmt: (w) => `${w}% WR`,
         gwFmt: (g, w) => `${g}G · ${w}W`,
-        qr1: 'WeChat Group 2', qr2: 'High-Diff Group',
-        commTitle: 'bigfatpenguinQ Hub', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        intlBadge: 'LIVE GLOBAL .DEM HUB',
+        intlLine1: '58,000+ Official .dem Replays',
+        intlLine2: 'Hero Build Guides · Diff 1–60+ Ranks',
+        intlLine3: 'Discord: discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Midway of Madness 5-Language Wiki & Live .dem Hub · dota2midway.site',
-        foot2: 'Official .dem Verified Ranks · N34+ Replay Analyzer · 31-Hero Builder · LFG Hall',
+        foot2: 'Official .dem Verified Ranks · Diff 60+ Replay Analyzer · 31-Hero Build Guides · Boss Calculator',
         footR: `Lookup #${plState.accountId} →`,
+        mTitle: '📸 Your Midway of Madness Player Card (1200×630)',
+        mSub: 'Download crisp PNG (or long-press on mobile) to share on Reddit, Discord, or with your stack!',
+        mClose: '✕ Close', mGoldOn: 'Dark Gold Shimmer Frame Active', mBadgeOn: 'Supporter Badge Active',
+        mNote: 'Includes your Steam32 ID, verified highest clear, top 3 heroes & dota2midway.site lookup.',
+        mSponsorBtn: '☕ Unlock Gold Frame', mCopyUrl: '🔗 Copy Profile Link', mDownload: '⬇️ Download PNG Card',
+        mCopied: (u) => `🔗 Copied profile link: ${u}`,
       },
       ru: {
-        kicker: 'DOTA 2 · MIDWAY OF MADNESS КАРТОЧКА ИГРОКА',
+        kicker: 'DOTA 2 · БАЛАГАН БЕЗУМИЯ · КАРТОЧКА ИГРОКА (.DEM)',
         fid: `ID друга #${plState.accountId}`,
         peakWin: '🏆 Макс. сложность (.dem)',
         peakAny: '🔥 Макс. попытка (.dem)',
         peakFallback: '🎮 Активный игрок Midway',
         diffFmt: (d) => `Сложн. ${d} ✓`,
         runsFmt: (n) => `${n} игр`,
-        pushedFmt: (d) => `Дошёл до Сложн. ${d}`,
+        pushedFmt: (d) => `Дошёл до ${d}`,
         k1: 'Всего матчей', k1v: `${DC.fmtNum(st.total)}`, k1s: `${st.winCount}П / ${st.losses}Пор`,
         k2: 'Винрейт', k2s: 'OpenDota + D1',
         k3: 'Спидран', k3none: 'Нет побед',
@@ -4428,11 +4447,19 @@
         top3Title: '⭐ Топ-3 коронных героя',
         wrFmt: (w) => `${w}% WR`,
         gwFmt: (g, w) => `${g} игр · ${w}П`,
-        qr1: 'WeChat Чат 2', qr2: 'Топ-сложность',
-        commTitle: 'Чат bigfatpenguinQ', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
-        foot1: '🎪 Midway of Madness · База знаний и реплеи .dem · dota2midway.site',
-        foot2: 'Официальная проверка .dem · Топ-34 реплеи · Конструктор · Поиск пати',
+        intlBadge: 'ГЛОБАЛЬНЫЙ .DEM ХАБ',
+        intlLine1: '58 000+ проверенных реплеев',
+        intlLine2: 'Гайды 31 героя · Топ сложностей 1–60+',
+        intlLine3: 'Discord: discord.gg/HhKQ9VsnXX',
+        foot1: '🎪 Балаган безумия · База знаний и реплеи .dem · dota2midway.site',
+        foot2: 'Официальная проверка .dem · Топ-60 реплеи · Билды героев · Калькулятор боссов',
         footR: `Профиль #${plState.accountId} →`,
+        mTitle: '📸 Карточка игрока — Балаган безумия (1200×630)',
+        mSub: 'Скачайте PNG (или зажмите картинку на телефоне), чтобы поделиться в Telegram / Discord!',
+        mClose: '✕ Закрыть', mGoldOn: 'Золотая рамка активирована', mBadgeOn: 'Значок спонсора активен',
+        mNote: 'Содержит ваш Steam32 ID, подтверждённый рекорд, топ-3 героев и ссылку dota2midway.site.',
+        mSponsorBtn: '☕ Открыть золотую рамку', mCopyUrl: '🔗 Копировать ссылку', mDownload: '⬇️ Скачать PNG',
+        mCopied: (u) => `🔗 Ссылка скопирована: ${u}`,
       },
       es: {
         kicker: 'DOTA 2 · MIDWAY OF MADNESS TARJETA DE JUGADOR',
@@ -4450,11 +4477,19 @@
         top3Title: '⭐ Top 3 Héroes Principales',
         wrFmt: (w) => `${w}% Vic.`,
         gwFmt: (g, w) => `${g}P · ${w}V`,
-        qr1: 'WeChat Grupo 2', qr2: 'Alta Dificultad',
-        commTitle: 'bigfatpenguinQ', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        intlBadge: 'HUB GLOBAL .DEM',
+        intlLine1: '58,000+ Replays .dem Oficiales',
+        intlLine2: 'Guías de 31 Héroes · Ranking Dif. 1–60+',
+        intlLine3: 'Discord: discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Midway of Madness · Wiki 5 Idiomas y Replays .dem · dota2midway.site',
-        foot2: 'Ranking verificado .dem · Replays Dif. 34+ · Builder · Sala LFG',
+        foot2: 'Ranking verificado .dem · Replays Dif. 60+ · Guías de héroes · Calculadora de jefes',
         footR: `Ver perfil #${plState.accountId} →`,
+        mTitle: '📸 Tu Tarjeta de Midway of Madness (1200×630)',
+        mSub: 'Descarga el PNG HD para compartirlo en Discord, Reddit o con tu equipo.',
+        mClose: '✕ Cerrar', mGoldOn: 'Marco Dorado Activado', mBadgeOn: 'Insignia de Apoyo Activa',
+        mNote: 'Incluye tu ID Steam32, récord verificado, top 3 héroes y enlace dota2midway.site.',
+        mSponsorBtn: '☕ Desbloquear Marco Dorado', mCopyUrl: '🔗 Copiar Enlace', mDownload: '⬇️ Descargar PNG',
+        mCopied: (u) => `🔗 Enlace copiado: ${u}`,
       },
       th: {
         kicker: 'DOTA 2 · MIDWAY OF MADNESS การ์ดโปรไฟล์ผู้เล่น',
@@ -4472,14 +4507,28 @@
         top3Title: '⭐ 3 ฮีโร่ตัวเก่งประจำตัว',
         wrFmt: (w) => `ชนะ ${w}%`,
         gwFmt: (g, w) => `${g} เกม · ชนะ ${w}`,
-        qr1: 'WeChat กลุ่ม 2', qr2: 'กลุ่มระดับสูง',
-        commTitle: 'ชุมชน bigfatpenguinQ', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 discord.gg/HhKQ9VsnXX',
+        intlBadge: 'ศูนย์รวมรีเพลย์ .DEM ทั่วโลก',
+        intlLine1: 'รีเพลย์ .dem ทางการกว่า 58,000+ เกม',
+        intlLine2: 'ไกด์ 31 ฮีโร่ · อันดับระดับ 1–60+',
+        intlLine3: 'Discord: discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Midway of Madness · วิกิ 5 ภาษาและรีเพลย์ .dem · dota2midway.site',
-        foot2: 'ยืนยันระดับจาก .dem · รีเพลย์ระดับ 34+ · ตัวจัดบิลด์ · ห้องหาตี้ LFG',
+        foot2: 'ยืนยันระดับจาก .dem · รีเพลย์ระดับ 60+ · ไกด์ฮีโร่ · คำนวณบอส',
         footR: `ดูโปรไฟล์ #${plState.accountId} →`,
+        mTitle: '📸 การ์ดสถิติ Midway of Madness (1200×630)',
+        mSub: 'ดาวน์โหลดไฟล์ PNG คมชัดเพื่อแชร์ลง Discord, Reddit หรือกลุ่มเพื่อนได้เลย!',
+        mClose: '✕ ปิด', mGoldOn: 'ปลดล็อกกรอบทองเรียบร้อย', mBadgeOn: 'เปิดใช้ตราผู้สนับสนุนแล้ว',
+        mNote: 'แสดง Steam32 ID, สถิติสูงสุด, 3 ฮีโร่หลัก และลิงก์ dota2midway.site',
+        mSponsorBtn: '☕ ปลดล็อกกรอบทอง', mCopyUrl: '🔗 คัดลอกลิงก์โปรไฟล์', mDownload: '⬇️ ดาวน์โหลด PNG',
+        mCopied: (u) => `🔗 คัดลอกลิงก์แล้ว: ${u}`,
       },
     }[curLang] || null;
     const T = L;
+    const heroDispName = (slug) => {
+      const h = DC.heroBySlug[slug];
+      if (!h) return String(slug || '');
+      if (isIntl) return String(h.en || h.cn || slug);
+      return String(h.cn || h.en || slug);
+    };
 
     const W = 1200;
     const H = 630;
@@ -4718,7 +4767,7 @@
     const kpis = [
       { label: T.k1, val: T.k1v, sub: T.k1s, col: '#f3d98b' },
       { label: T.k2, val: wrCardVal, sub: wrCardSub, col: !st.winRateIncomplete && st.wr >= 55 ? '#34d399' : '#f3d98b' },
-      { label: T.k3, val: st.fastestWin ? DC.fmtTime(st.fastestWin.duration) : '—', sub: st.fastestWin && DC.heroBySlug[st.fastestWin.slug] ? DC.heroBySlug[st.fastestWin.slug].cn : T.k3none, col: '#7dd3fc' },
+      { label: T.k3, val: st.fastestWin ? DC.fmtTime(st.fastestWin.duration) : '—', sub: st.fastestWin && DC.heroBySlug[st.fastestWin.slug] ? heroDispName(st.fastestWin.slug) : T.k3none, col: '#7dd3fc' },
       { label: T.k4, val: st.d1Count > 0 ? `${st.d1Count} ✓` : (st.maxHeal > 0 ? DC.fmtCompact(st.maxHeal) : '—'), sub: T.k4s(st.maxHeal), col: '#34d399' },
     ];
     const kY = 208;
@@ -4776,9 +4825,12 @@
         ctx.restore();
       }
       const hwr = fh.games > 0 ? ((fh.wins / fh.games) * 100).toFixed(0) : '0';
+      const hName = heroDispName(fh.slug);
       ctx.fillStyle = '#fff8e1';
-      ctx.font = '800 18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText((h ? h.cn : fh.slug).slice(0, 7), hx + 92, hCardY + 42);
+      ctx.font = hName.length > 11
+        ? '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+        : '800 18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(hName, hx + 92, hCardY + 42, hCardW - 102);
 
       ctx.fillStyle = st.winRateIncomplete ? '#f3d98b' : (Number(hwr) >= 60 ? '#34d399' : '#f3d98b');
       ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
@@ -4789,64 +4841,116 @@
       ctx.fillText(st.winRateIncomplete ? (curLang === 'zh' ? '仅含 D1 胜局' : 'D1 wins only') : T.gwFmt(fh.games, fh.wins), hx + 92, hCardY + 98);
     });
 
-    // 6. Bottom Right: Viral Community Hook (Dual WeChat QRs: General + High-Diff + KOOK 43627612)
+    // 6. Bottom Right: Community Hook (CN: Dual WeChat QRs + KOOK | Intl: Clean Global Brand + Discord Card)
     const commX = 786;
     const commY = 336;
     const commW = W - 52 - commX;
     const commH = 142;
     drawRoundRect(ctx, commX, commY, commW, commH, 14);
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(229, 193, 107, 0.48)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    const qrBox = 94;
-    const qr1X = commX + 12;
-    const qr2X = commX + 114;
-    const qrY = commY + 12;
-
-    if (qrImg) {
-      drawRoundRect(ctx, qr1X, qrY, qrBox, qrBox, 9);
-      ctx.fillStyle = '#ffffff';
+    if (isIntl) {
+      const iGrad = ctx.createLinearGradient(commX, commY, commX + commW, commY + commH);
+      iGrad.addColorStop(0, 'rgba(14, 165, 233, 0.16)');
+      iGrad.addColorStop(1, 'rgba(229, 193, 107, 0.12)');
+      ctx.fillStyle = iGrad;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
       ctx.lineWidth = 1.6;
       ctx.stroke();
-      ctx.drawImage(qrImg, qr1X + 4, qrY + 4, qrBox - 8, qrBox - 8);
-    }
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#6ee7b7';
-    ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.qr1, qr1X + qrBox / 2, qrY + qrBox + 18);
 
-    if (qrHighImg) {
-      drawRoundRect(ctx, qr2X, qrY, qrBox, qrBox, 9);
-      ctx.fillStyle = '#ffffff';
+      // Left emblem badge
+      const emSize = 68;
+      const emX = commX + 18;
+      const emY = commY + 20;
+      if (emblemImg) {
+        ctx.save();
+        drawRoundRect(ctx, emX, emY, emSize, emSize, 14);
+        ctx.clip();
+        ctx.drawImage(emblemImg, emX, emY, emSize, emSize);
+        ctx.restore();
+        drawRoundRect(ctx, emX, emY, emSize, emSize, 14);
+        ctx.strokeStyle = 'rgba(243, 217, 139, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
+      const txX = commX + 102;
+      const maxTxW = commW - 116;
+      // Top mini pill
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '800 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(T.intlBadge || 'LIVE GLOBAL .DEM HUB', txX, commY + 30, maxTxW);
+
+      // Bold glowing URL
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '900 24px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText('dota2midway.site', txX, commY + 60, maxTxW);
+
+      // Feature lines
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(T.intlLine1 || '58,000+ Official .dem Replays', txX, commY + 86, maxTxW);
+
+      ctx.fillStyle = '#a5b4fc';
+      ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(T.intlLine2 || 'Hero Build Guides · Diff 1–60+ Ranks', commX + 18, commY + 114, commW - 36);
+
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(T.intlLine3 || 'Discord: discord.gg/HhKQ9VsnXX', commX + 18, commY + 132, commW - 36);
+    } else {
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.92)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(229, 193, 107, 0.48)';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.drawImage(qrHighImg, qr2X + 4, qrY + 4, qrBox - 8, qrBox - 8);
-    }
-    ctx.fillStyle = '#fde68a';
-    ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.qr2, qr2X + qrBox / 2, qrY + qrBox + 18);
-    ctx.textAlign = 'left';
 
-    const infoX = commX + 218;
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.commTitle, infoX, commY + 32);
-    ctx.fillStyle = '#6ee7b7';
-    ctx.font = '700 12.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
-    ctx.fillText(T.kookLbl, infoX, commY + 60);
-    ctx.fillStyle = '#a5b4fc';
-    ctx.font = '700 11.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
-    ctx.fillText(T.discLbl, infoX, commY + 86);
-    ctx.fillStyle = '#f3d98b';
-    ctx.font = '700 12px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText('dota2midway.site', infoX, commY + 114);
+      const qrBox = 94;
+      const qr1X = commX + 12;
+      const qr2X = commX + 114;
+      const qrY = commY + 12;
+
+      if (qrImg) {
+        drawRoundRect(ctx, qr1X, qrY, qrBox, qrBox, 9);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.drawImage(qrImg, qr1X + 4, qrY + 4, qrBox - 8, qrBox - 8);
+      }
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.qr1, qr1X + qrBox / 2, qrY + qrBox + 18);
+
+      if (qrHighImg) {
+        drawRoundRect(ctx, qr2X, qrY, qrBox, qrBox, 9);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.92)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.drawImage(qrHighImg, qr2X + 4, qrY + 4, qrBox - 8, qrBox - 8);
+      }
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.qr2, qr2X + qrBox / 2, qrY + qrBox + 18);
+      ctx.textAlign = 'left';
+
+      const infoX = commX + 218;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.commTitle, infoX, commY + 32);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '700 12.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
+      ctx.fillText(T.kookLbl, infoX, commY + 60);
+      ctx.fillStyle = '#a5b4fc';
+      ctx.font = '700 11.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
+      ctx.fillText(T.discLbl, infoX, commY + 86);
+      ctx.fillStyle = '#f3d98b';
+      ctx.font = '700 12px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillText('dota2midway.site', infoX, commY + 114);
+    }
 
     // 7. Clean Footer Bar
     ctx.strokeStyle = 'rgba(229, 193, 107, 0.22)';
@@ -4892,26 +4996,26 @@
       <div class="modal-panel" style="max-width:880px;width:94vw;padding:20px;background:linear-gradient(180deg,rgba(28,19,44,0.98),rgba(14,9,24,0.99));border:1px solid rgba(229,193,107,0.45);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,0.75)">
         <div class="flex-between" style="margin-bottom:12px;gap:8px;flex-wrap:wrap">
           <div>
-            <h3 class="display-title text-gold-bright" style="font-size:18px;margin:0">📸 我的迷乱奇境战绩名片图 (1200×630)</h3>
-            <p class="text-dim" style="margin:3px 0 0;font-size:12.5px">桌面端点击下载高清 PNG，手机端直接长按下方图片保存到相册，发群里/贴吧/B站晒战绩！</p>
+            <h3 class="display-title text-gold-bright" style="font-size:18px;margin:0">${DC.esc(T.mTitle)}</h3>
+            <p class="text-dim" style="margin:3px 0 0;font-size:12.5px">${DC.esc(T.mSub)}</p>
           </div>
-          <button type="button" class="btn-ghost btn-xs" id="pl-share-close">✕ 关闭</button>
+          <button type="button" class="btn-ghost btn-xs" id="pl-share-close">${DC.esc(T.mClose)}</button>
         </div>
         <div style="border-radius:12px;overflow:hidden;border:1px solid rgba(229,193,107,0.35);background:#0c0716">
-          <img src="${dataUrl}" alt="${DC.esc(pName)} 迷乱奇境战绩名片" style="display:block;width:100%;height:auto">
+          <img src="${dataUrl}" alt="${DC.esc(pName)} Midway of Madness Card" style="display:block;width:100%;height:auto">
         </div>
         <div class="flex-between" style="margin-top:14px;gap:10px;flex-wrap:wrap">
           <span class="text-muted" style="font-size:12px">
             ${hasGoldFrame
-              ? `${DC.renderSponsorBadge(sponsor, { compact: true })} <span style="margin-left:6px">暗金流光专属名片框已点亮</span>`
+              ? `${DC.renderSponsorBadge(sponsor, { compact: true })} <span style="margin-left:6px">${DC.esc(T.mGoldOn)}</span>`
               : sponsor
-                ? `${DC.renderSponsorBadge(sponsor, { compact: true })} <span style="margin-left:6px">专属赞助徽章已点亮</span>`
-                : '已自动附带你的好友码、最高实证通关、招牌 3 英雄与双微信群码（综合群 + 高难冲层群）'}
+                ? `${DC.renderSponsorBadge(sponsor, { compact: true })} <span style="margin-left:6px">${DC.esc(T.mBadgeOn)}</span>`
+                : DC.esc(T.mNote)}
           </span>
           <div class="flex-wrap" style="gap:8px">
-            ${!hasGoldFrame ? '<button type="button" class="btn-ghost btn-sm" id="pl-share-sponsor-btn" style="border-color:rgba(243,217,139,0.5);color:#fde68a">✨ 赞助解锁暗金名片框</button>' : ''}
-            <button type="button" class="btn-ghost btn-sm" id="pl-share-copy-url">🔗 复制我的战绩页链接</button>
-            <a href="${dataUrl}" download="${DC.esc(filename)}" class="btn-gold btn-sm">⬇️ 下载高清 PNG 名片</a>
+            ${!hasGoldFrame ? `<button type="button" class="btn-ghost btn-sm" id="pl-share-sponsor-btn" style="border-color:rgba(243,217,139,0.5);color:#fde68a">${DC.esc(T.mSponsorBtn)}</button>` : ''}
+            <button type="button" class="btn-ghost btn-sm" id="pl-share-copy-url">${DC.esc(T.mCopyUrl)}</button>
+            <a href="${dataUrl}" download="${DC.esc(filename)}" class="btn-gold btn-sm">${DC.esc(T.mDownload)}</a>
           </div>
         </div>
       </div>
@@ -4931,8 +5035,10 @@
     const copyUrlBtn = modal.querySelector('#pl-share-copy-url');
     if (copyUrlBtn) {
       copyUrlBtn.onclick = () => {
-        const url = `https://dota2midway.site/#/player/${plState.accountId}`;
-        DC.copyText(url).then((ok) => DC.toast(ok ? `🔗 已复制战绩页链接：${url}` : url, ok ? 'success' : 'info'));
+        const url = isIntl
+          ? `https://dota2midway.site/?lang=${encodeURIComponent(curLang)}#/player/${plState.accountId}`
+          : `https://dota2midway.site/#/player/${plState.accountId}`;
+        DC.copyText(url).then((ok) => DC.toast(ok ? T.mCopied(url) : url, ok ? 'success' : 'info'));
       };
     }
     const sponsorUnlockBtn = modal.querySelector('#pl-share-sponsor-btn');
