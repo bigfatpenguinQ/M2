@@ -10,7 +10,7 @@
   'use strict';
 
   const SUPPORTED = ['zh', 'en', 'ru', 'es', 'th'];
-  const PACK_VER = '399';
+  const PACK_VER = '402';
   const LANG_META = {
     zh: { code: 'zh', htmlLang: 'zh-CN', short: '中文', label: '🇨🇳 简体中文' },
     en: { code: 'en', htmlLang: 'en', short: 'EN', label: '🇬🇧 English' },
