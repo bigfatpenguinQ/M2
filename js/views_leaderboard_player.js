@@ -4363,7 +4363,7 @@
 
     const [qrImg, qrHighImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
       isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_group_qr.jpg?v=395', false),
-      isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_highdiff_qr.jpg?v=354', false),
+      isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_highdiff_qr.jpg?v=406', false),
       loadCardImage('art/brand/emblem_act2.webp', false),
       prof && prof.avatarfull ? loadCardImage(prof.avatarfull, true) : Promise.resolve(null),
       ...top3.map((fh) => {
