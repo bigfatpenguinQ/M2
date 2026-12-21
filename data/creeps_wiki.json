@@ -165,7 +165,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": false,
-      "icon": "art/elites/hazard_enrage_2.png",
+      "icon": "art/creeps/clown_giga.png",
       "abilities": [
         {
           "id": "giga_clown_melee_smash",
@@ -256,7 +256,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": false,
-      "icon": "art/heroes/largo.png",
+      "icon": "art/creeps/frog_giga.png",
       "abilities": [
         {
           "id": "giga_frog_melee_smash",
@@ -347,7 +347,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": true,
-      "icon": "art/heroes/void_spirit.png",
+      "icon": "art/creeps/faceless_void.png",
       "abilities": [
         {
           "id": "dark_carnival_faceless_void_time_walk",
@@ -438,7 +438,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": false,
-      "icon": "art/elites/hazard_vampiric.png",
+      "icon": "art/creeps/undying.png",
       "abilities": [
         {
           "id": "dark_carnival_undying_clown_decay",
@@ -553,7 +553,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": false,
-      "icon": "art/elites/hazard_enrage_2.png",
+      "icon": "art/creeps/primal_beast.png",
       "abilities": [
         {
           "id": "dark_carnival_primal_beast_boss_onslaught",
@@ -692,7 +692,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": false,
-      "icon": "art/elites/hazard_magicimmune.png",
+      "icon": "art/creeps/gaoler.png",
       "abilities": [
         {
           "id": "dark_carnival_gaoler_melee_smash",
@@ -783,7 +783,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": true,
-      "icon": "art/elites/hazard_chillingtouch.png",
+      "icon": "art/creeps/tusk.png",
       "abilities": [
         {
           "id": "dark_carnival_undead_tusk_bone_ball",
@@ -879,7 +879,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_bubble.png",
+      "icon": "art/creeps/frog_mystic.png",
       "abilities": [
         {
           "id": "dark_carnival_frog_mystic_bubble_lob",
@@ -970,7 +970,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": true,
-      "icon": "art/npcs/npc_pointer_icon_tubby.png",
+      "icon": "art/creeps/ogre_seal_undead.png",
       "abilities": [
         {
           "id": "dark_carnival_undead_ogre_seal_flop",
@@ -1037,7 +1037,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_attack.png",
+      "icon": "art/creeps/clinkz.png",
       "abilities": [
         {
           "id": "jester_summon_jack_in_the_box",
@@ -1128,7 +1128,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": false,
-      "icon": "art/elites/hazard_net.png",
+      "icon": "art/creeps/broodmother.png",
       "abilities": [
         {
           "id": "dark_carnival_broodmother_spin_web",
@@ -1269,7 +1269,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": false,
-      "icon": "art/elites/hazard_firefly.png",
+      "icon": "art/creeps/clown_flame.png",
       "abilities": [
         {
           "id": "dark_carnival_flamethrower",
@@ -1341,7 +1341,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": false,
-      "icon": "art/ui/obj_clown.png",
+      "icon": "art/creeps/frog_murklurk.png",
       "abilities": [
         {
           "id": "frog_submerge",
@@ -1432,7 +1432,7 @@
       "trash_ratio": 0.0,
       "cc_immune": true,
       "considered_hero": false,
-      "icon": "art/elites/hazard_meteor.png",
+      "icon": "art/creeps/pie_catapult.png",
       "abilities": [
         {
           "id": "pie_catapult_pie_launch",
@@ -1499,7 +1499,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_teleport.png",
+      "icon": "art/creeps/monkey_king.png",
       "abilities": [
         {
           "id": "dark_carnival_monkey_king_boundless_strike",
@@ -1614,7 +1614,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_net.png",
+      "icon": "art/creeps/naga_siren.png",
       "abilities": [
         {
           "id": "dark_carnival_naga_siren_ensnare",
@@ -1681,7 +1681,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": true,
-      "icon": "art/elites/hazard_embiggen.png",
+      "icon": "art/creeps/cosmic_blob.png",
       "abilities": [
         {
           "id": "dark_carnival_splitting_horror_split_large",
@@ -1775,7 +1775,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_embiggen.png",
+      "icon": "art/creeps/clown_giga.png",
       "abilities": [
         {
           "id": "giant_clown_melee_smash",
@@ -1847,7 +1847,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_silence.png",
+      "icon": "art/creeps/frog_mystic.png",
       "abilities": [
         {
           "id": "dark_carnival_frog_shaman_swing",
@@ -1938,7 +1938,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": true,
-      "icon": "art/elites/hazard_armorshred.png",
+      "icon": "art/creeps/nyx_assassin.png",
       "abilities": [
         {
           "id": "dark_carnival_nyx_assassin_impale",
@@ -2029,7 +2029,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": true,
-      "icon": "art/heroes/bex.png",
+      "icon": "art/creeps/tendril_of_beyond.png",
       "abilities": [
         {
           "id": "dark_carnival_tendril_of_beyond_strike",
@@ -2099,7 +2099,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_deathexplode.png",
+      "icon": "art/creeps/clown_flame.png",
       "abilities": [
         {
           "id": "dark_carnival_whoopie_blast",
@@ -2169,7 +2169,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": true,
-      "icon": "art/elites/hazard_vampiric.png",
+      "icon": "art/creeps/death_prophet.png",
       "abilities": [
         {
           "id": "dark_carnival_death_prophet_spirit_siphon",
@@ -2241,7 +2241,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_armorshred.png",
+      "icon": "art/creeps/frog_hoplite.png",
       "abilities": [
         {
           "id": "dark_carnival_frogmen_tendrils_of_the_deep",
@@ -2318,7 +2318,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": true,
-      "icon": "art/elites/hazard_deathexplode.png",
+      "icon": "art/creeps/cosmic_blob.png",
       "abilities": [
         {
           "id": "dark_carnival_cosmic_jelly_acid_burst",
@@ -2390,7 +2390,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_attack.png",
+      "icon": "art/creeps/clown_flame.png",
       "abilities": [
         {
           "id": "ranged_clown_attack",
@@ -2457,7 +2457,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_healsupress.png",
+      "icon": "art/creeps/cosmic_blob.png",
       "abilities": [
         {
           "id": "dark_carnival_splitting_horror_split_medium",
@@ -2534,7 +2534,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_bubble.png",
+      "icon": "art/creeps/frog_mystic.png",
       "abilities": [
         {
           "id": "dark_carnival_bubble_cannon",
@@ -2601,7 +2601,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": true,
-      "icon": "art/elites/hazard_armor.png",
+      "icon": "art/creeps/frog_giga.png",
       "abilities": []
     },
     {
@@ -2651,7 +2651,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": true,
-      "icon": "art/elites/hazard_drunk.png",
+      "icon": "art/creeps/clown_melee.png",
       "abilities": []
     },
     {
@@ -2713,7 +2713,7 @@
       "trash_ratio": 0.5,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_glimmer.png",
+      "icon": "art/creeps/cosmic_blob.png",
       "abilities": []
     },
     {
@@ -2775,7 +2775,7 @@
       "trash_ratio": 0.75,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_frontreduction.png",
+      "icon": "art/creeps/frog_hoplite.png",
       "abilities": []
     },
     {
@@ -2837,7 +2837,7 @@
       "trash_ratio": 1.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/ui/obj_clown.png",
+      "icon": "art/creeps/clown_melee.png",
       "abilities": []
     },
     {
@@ -2922,7 +2922,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_speed.png",
+      "icon": "art/creeps/nyx_assassin.png",
       "abilities": []
     },
     {
@@ -2964,7 +2964,7 @@
       "trash_ratio": 0.0,
       "cc_immune": false,
       "considered_hero": false,
-      "icon": "art/elites/hazard_speed.png",
+      "icon": "art/creeps/broodmother.png",
       "abilities": []
     }
   ]

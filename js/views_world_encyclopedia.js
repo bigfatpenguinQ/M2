@@ -2228,7 +2228,7 @@
     if (_creepsWikiCache) return _creepsWikiCache;
     if (!_creepsWikiLoading) {
       _creepsWikiLoading = true;
-      fetch('data/creeps_wiki.json?v=403')
+      fetch('data/creeps_wiki.json?v=405')
         .then((r) => (r.ok ? r.json() : null))
         .then((json) => {
           _creepsWikiCache = json || { creeps: [], scaling: {}, stages: {} };
