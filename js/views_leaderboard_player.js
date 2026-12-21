@@ -4684,8 +4684,8 @@
       const custom = String(sponsor.custom_title || '').trim();
       const tFn = (s) => (window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') ? window.DC_I18N.translateText(s) : s;
       let badgeTxt = `${spMeta.icon} ${tFn(spMeta.label)}`;
-      if (sponsor.tier === 'founder' && custom) badgeTxt = `${spMeta.icon} ${tFn('站长')} · ${custom}`;
-      else if (sponsor.tier === 'patron' && custom) badgeTxt = `${spMeta.icon} ${tFn(spMeta.label)} · ${custom}`;
+      if (sponsor.tier === 'founder' && custom) badgeTxt = `${spMeta.icon} ${tFn('站长')} · ${tFn(custom)}`;
+      else if (sponsor.tier === 'patron' && custom) badgeTxt = `${spMeta.icon} ${tFn(spMeta.label)} · ${tFn(custom)}`;
       ctx.font = '800 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       const pillPadX = 13;
       const pillW = Math.min(340, ctx.measureText(badgeTxt).width + pillPadX * 2);
@@ -4748,14 +4748,18 @@
     ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.fillText(peakLabel, badgeX + 20, badgeY + 32);
 
+    const hasPushedSub = st.maxAnyVerifiedDiff > st.maxVerifiedDiff && st.maxVerifiedDiff > 0;
+    const peakMainText = peakDiff > 0 ? T.diffFmt(peakDiff) : T.runsFmt(st.total);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 40px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(peakDiff > 0 ? T.diffFmt(peakDiff) : T.runsFmt(st.total), badgeX + 20, badgeY + 78);
-    if (st.maxAnyVerifiedDiff > st.maxVerifiedDiff && st.maxVerifiedDiff > 0) {
+    ctx.font = (hasPushedSub && peakMainText.length > 8)
+      ? '900 32px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+      : '900 40px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText(peakMainText, badgeX + 20, badgeY + 78, hasPushedSub ? badgeW - 150 : badgeW - 40);
+    if (hasPushedSub) {
       ctx.fillStyle = '#7dd3fc';
-      ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText(T.pushedFmt(st.maxAnyVerifiedDiff), badgeX + badgeW - 18, badgeY + 74);
+      ctx.fillText(T.pushedFmt(st.maxAnyVerifiedDiff), badgeX + badgeW - 16, badgeY + 74, 118);
       ctx.textAlign = 'left';
     }
 
