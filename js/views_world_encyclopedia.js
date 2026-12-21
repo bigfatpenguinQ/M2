@@ -1507,7 +1507,7 @@
       .creep-search:focus { border-color: var(--gold); }
       .creep-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
         gap: 9px;
         margin-bottom: 18px;
       }
@@ -1558,6 +1558,8 @@
         display: flex;
         align-items: center;
         gap: 6px;
+        white-space: nowrap;
+        overflow: hidden;
         font-variant-numeric: tabular-nums;
       }
       .creep-fac-clown { color: #fbbf24; }
@@ -2243,7 +2245,11 @@
   }
 
   function getCreepLangKey() {
-    const raw = (window.DC_I18N && window.DC_I18N.getLang && window.DC_I18N.getLang()) || 'zh-CN';
+    const raw = String(
+      (window.DC && window.DC.state && window.DC.state.lang)
+      || (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang)
+      || 'zh'
+    ).toLowerCase();
     if (raw.startsWith('zh')) return 'zh';
     if (raw.startsWith('ru')) return 'ru';
     if (raw.startsWith('es')) return 'es';
@@ -2381,7 +2387,8 @@
     const diffJumps = [1, 5, 6, 10, 20, 30, 50, 60];
     const diffName = isZh ? `难 ${bossState.diff}` : `Diff ${bossState.diff}`;
     const cName = active.names[lk] || active.names.en || active.names.zh;
-    const cSubName = isZh ? active.names.en : active.names.zh;
+    const cSubName = isZh ? active.names.en : (lk === 'en' ? '' : active.names.en);
+    const fmtCompact = (n) => (n >= 100000 ? `${(n / 1000).toFixed(0)}k` : (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : DC.fmtNum(n)));
 
     const filterHtml = `
       <div class="creep-filter-bar">
@@ -2429,8 +2436,8 @@
                 <div class="creep-pick-name">${DC.esc(nm)}</div>
                 <div class="creep-pick-sub">
                   <span class="${facCls}">${DC.esc(stgBadge)}</span>
-                  <span>❤️ ${DC.fmtNum(ps.hp)}</span>
-                  <span>⚔️ ${DC.fmtNum(ps.atkMax)}</span>
+                  <span>❤️ ${DC.esc(fmtCompact(ps.hp))}</span>
+                  <span>⚔️ ${DC.esc(fmtCompact(ps.atkMax))}</span>
                 </div>
               </div>
             </button>
@@ -2508,7 +2515,7 @@
                 ${active.is_ranged ? `<span class="tag-pill">${isZh ? '🏹 远程单位' : '🏹 Ranged'}</span>` : `<span class="tag-pill">${isZh ? '🗡️ 近战单位' : '🗡️ Melee'}</span>`}
               </div>
               <h2 class="display-title" style="margin:0;font-size:22px;color:var(--gold-bright)">
-                ${DC.esc(cName)} <span style="font-size:13px;font-weight:500;color:var(--text-dim)">${DC.esc(cSubName)}</span>
+                ${DC.esc(cName)}${cSubName && cSubName !== cName ? ` <span style="font-size:13px;font-weight:500;color:var(--text-dim)">${DC.esc(cSubName)}</span>` : ''}
               </h2>
               <div class="text-muted" style="font-size:12px;margin-top:3px">
                 ${isZh
