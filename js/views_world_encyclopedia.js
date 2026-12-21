@@ -1450,9 +1450,218 @@
           padding-bottom: 6px;
         }
       }
+      /* --- CREEPS & ELITES WIKI --- */
+      .creep-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        background: rgba(24, 16, 38, 0.86);
+        border: 1px solid var(--border);
+      }
+      .creep-filter-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .creep-pill {
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-dim);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        transition: all 0.16s ease;
+      }
+      .creep-pill:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+      .creep-pill.is-active {
+        color: #160d1f;
+        background: linear-gradient(135deg, var(--gold-bright), #e5b34f);
+        border-color: var(--gold-bright);
+      }
+      .creep-pill.is-elite-on {
+        color: #fff;
+        background: linear-gradient(135deg, #be123c, #e11d48);
+        border-color: #fb7185;
+        box-shadow: 0 0 14px rgba(225, 29, 72, 0.35);
+      }
+      .creep-search {
+        min-width: 190px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(12, 8, 22, 0.85);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-size: 12.5px;
+        outline: none;
+      }
+      .creep-search:focus { border-color: var(--gold); }
+      .creep-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+        gap: 9px;
+        margin-bottom: 18px;
+      }
+      .creep-pick {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 10px;
+        border-radius: var(--radius-sm);
+        background: rgba(24, 16, 38, 0.88);
+        border: 1px solid var(--border);
+        text-align: left;
+        transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        min-width: 0;
+      }
+      .creep-pick:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+        background: rgba(36, 24, 56, 0.95);
+      }
+      .creep-pick.is-active {
+        border-color: var(--gold-bright);
+        background: linear-gradient(135deg, rgba(64, 42, 22, 0.72), rgba(28, 19, 44, 0.96));
+        box-shadow: 0 0 0 1px rgba(247, 220, 148, 0.5), var(--shadow-gold-glow);
+      }
+      .creep-pick img {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 1px solid rgba(229, 193, 107, 0.32);
+        background: var(--bg-elev);
+      }
+      .creep-pick-body { min-width: 0; flex: 1; }
+      .creep-pick-name {
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .creep-pick-sub {
+        font-size: 11px;
+        color: var(--text-dim);
+        margin-top: 2px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-variant-numeric: tabular-nums;
+      }
+      .creep-fac-clown { color: #fbbf24; }
+      .creep-fac-frog { color: #34d399; }
+      .creep-fac-cosmic { color: #c084fc; }
+      .creep-stage-card {
+        padding: 20px 22px;
+        margin-bottom: 16px;
+        position: relative;
+        overflow: hidden;
+      }
+      .creep-stage-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .creep-stage-id {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .creep-stage-ico {
+        width: 64px;
+        height: 64px;
+        border-radius: 12px;
+        object-fit: cover;
+        border: 2px solid rgba(247, 220, 148, 0.45);
+        background: var(--bg-elev);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      }
+      .creep-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        margin: 14px 0 12px;
+      }
+      .creep-skill-card {
+        padding: 14px 16px;
+        border-radius: var(--radius-md);
+        background: rgba(20, 14, 33, 0.9);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .creep-skill-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .creep-skill-title {
+        font-size: 14.5px;
+        font-weight: 800;
+        color: var(--gold-bright);
+      }
+      .creep-skill-dmg {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        color: #fde68a;
+        font-size: 12.5px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .creep-skill-guide {
+        font-size: 13px;
+        color: var(--text-dim);
+        line-height: 1.65;
+      }
+      .creep-stagger-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+        background: rgba(56, 189, 248, 0.16);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #7dd3fc;
+      }
+      .creep-cc-immune {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+        background: rgba(225, 29, 72, 0.16);
+        border: 1px solid rgba(251, 113, 133, 0.45);
+        color: #fda4af;
+      }
       @media (max-width: 520px) {
         .cog-list-nodes { grid-template-columns: minmax(0, 1fr); }
         .boss-stage { padding: 16px; }
+        .creep-grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
       }
     `;
     document.head.appendChild(style);
@@ -2001,7 +2210,387 @@
     simTomes: 1,
     npcFilter: 'all',
     npcQuery: '',
+    creepId: 'npc_dota_giga_melee_clown',
+    creepFaction: 'all',
+    creepAct: 0,
+    creepRole: 'all',
+    creepQuery: '',
+    creepStage: 0,
+    creepElite: false,
   };
+
+  let _creepsWikiCache = null;
+  let _creepsWikiLoading = false;
+
+  function ensureCreepsWikiData(container) {
+    if (_creepsWikiCache) return _creepsWikiCache;
+    if (!_creepsWikiLoading) {
+      _creepsWikiLoading = true;
+      fetch('data/creeps_wiki.json?v=403')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          _creepsWikiCache = json || { creeps: [], scaling: {}, stages: {} };
+          _creepsWikiLoading = false;
+          if (container && bossState.subtab === 'creeps') {
+            renderBossView(container, {});
+          }
+        })
+        .catch(() => {
+          _creepsWikiLoading = false;
+        });
+    }
+    return null;
+  }
+
+  function getCreepLangKey() {
+    const raw = (window.DC_I18N && window.DC_I18N.getLang && window.DC_I18N.getLang()) || 'zh-CN';
+    if (raw.startsWith('zh')) return 'zh';
+    if (raw.startsWith('ru')) return 'ru';
+    if (raw.startsWith('es')) return 'es';
+    if (raw.startsWith('th')) return 'th';
+    return 'en';
+  }
+
+  function calcCreepStats(creep, stageNum, diffN, isElite, scaling) {
+    const sc = scaling || {};
+    const d = Math.max(1, Number(diffN || 1));
+    const asc = d - 1;
+    const redStart = Number(sc.reduced_start_asc != null ? sc.reduced_start_asc : 4);
+    const redFac = Number(sc.reduced_factor || (1 / 3));
+    const hpPct = Number(sc.asc_hp_pct || 9);
+    const dmgPct = Number(sc.asc_dmg_pct || 6);
+
+    const effAsc = asc <= redStart ? asc : redStart + (asc - redStart) * redFac;
+    const hpMult = 1 + (hpPct / 100) * effAsc;
+    const dmgMult = 1 + (dmgPct / 100) * effAsc;
+
+    const stg = Math.max(1, Number(stageNum || creep.default_stage || 1));
+    const baseLv = Math.max(1, Number(creep.base_level || 1));
+    const stageDelta = Math.max(0, stg - baseLv);
+    const isTrash = Number(creep.trash_ratio || 0) > 0;
+
+    const eliteBonusLv = isElite
+      ? (isTrash ? (Number(sc.elite_bonus_lv || 4) + Number(sc.elite_trash_bonus_lv || 10)) : Number(sc.elite_bonus_lv || 4))
+      : 0;
+    const extraLv = stageDelta + eliteBonusLv;
+    const curLv = baseLv + extraLv;
+
+    let rawHp = Number(creep.hp || 0) + Number(creep.hp_gain || 0) * extraLv;
+    if (isElite) {
+      if (isTrash) {
+        const floors = sc.elite_trash_health_floor || {};
+        const fl = Number(floors[String(stg)] || floors['12'] || 2450);
+        rawHp = Math.max(rawHp, fl);
+      } else {
+        rawHp += Number(sc.elite_bonus_hp || 500) + Number(sc.elite_bonus_hp_per_round || 400) * stg;
+      }
+    }
+
+    const hp = Math.round(rawHp * hpMult);
+    const atkMin = Math.round((Number(creep.atk_min || 0) + Number(creep.dmg_gain || 0) * extraLv) * dmgMult);
+    const atkMax = Math.round((Number(creep.atk_max || 0) + Number(creep.dmg_gain || 0) * extraLv) * dmgMult);
+    const armor = Number(creep.armor || 0) + Number(creep.armor_gain || 0) * extraLv;
+    const physRed = ((0.06 * armor) / (1 + 0.06 * Math.abs(armor))) * 100;
+    const mr = Math.min(95, Number(creep.mr || 0) + Number(creep.mr_gain || 0) * extraLv);
+    const ms = Number(creep.ms || 0) + Number(creep.ms_gain || 0) * extraLv;
+    const bat = Number(creep.attack_rate || 1.7);
+    const dps = bat > 0 ? Math.round(((atkMin + atkMax) / 2) / bat) : 0;
+
+    return { d, asc, effAsc, hpMult, dmgMult, stg, curLv, extraLv, hp, atkMin, atkMax, armor, physRed, mr, ms, bat, dps, isTrash };
+  }
+
+  function renderCreepsWikiTab(container) {
+    const lk = getCreepLangKey();
+    const isZh = lk === 'zh';
+    const T = {
+      loading: isZh ? '正在从官方 VPK 加载 36 种小怪与技能机制数据…' : 'Loading 36 Midway creeps & VPK mechanics…',
+      all: { zh: '全部', en: 'All', ru: 'Все', es: 'Todos', th: 'ทั้งหมด' }[lk],
+      clown: { zh: '🤡 小丑阵营', en: '🤡 Clown', ru: '🤡 Клоуны', es: '🤡 Payasos', th: '🤡 ตัวตลก' }[lk],
+      frog: { zh: '🐸 沼泽蛙族', en: '🐸 Frog', ru: '🐸 Лягушки', es: '🐸 Sapos', th: '🐸 กบ' }[lk],
+      cosmic: { zh: '🌌 虚空深渊', en: '🌌 Cosmic', ru: '🌌 Космос', es: '🌌 Cósmico', th: '🌌 คอสมิก' }[lk],
+      act1: { zh: '第1幕', en: 'Act 1', ru: 'Акт 1', es: 'Acto 1', th: 'องก์ 1' }[lk],
+      act2: { zh: '第2幕', en: 'Act 2', ru: 'Акт 2', es: 'Acto 2', th: 'องก์ 2' }[lk],
+      act3: { zh: '第3幕', en: 'Act 3', ru: 'Акт 3', es: 'Acto 3', th: 'องก์ 3' }[lk],
+      heavy: { zh: '🔥 高危精英', en: '🔥 Heavy', ru: '🔥 Элита', es: '🔥 Pesados', th: '🔥 ตัวโหด' }[lk],
+      caster: { zh: '⚡ 技能怪', en: '⚡ Casters', ru: '⚡ Маги', es: '⚡ Habilidad', th: '⚡ ใช้สกิล' }[lk],
+      trash: { zh: '🗡️ 常规杂兵', en: '🗡️ Trash', ru: '🗡️ Крипы', es: '🗡️ Básicos', th: '🗡️ ลูกน้อง' }[lk],
+      searchPh: { zh: '搜索小怪中英文名或关卡 (如 投挞 / 狱卒 / 3-2)…', en: 'Search creep name or stage (e.g. Gaoler, Tartillery, 3-2)…', ru: 'Поиск моба или стадии (Надзиратель, 3-2)…', es: 'Buscar enemigo o fase (3-2)…', th: 'ค้นหาชื่อมอนสเตอร์หรือด่าน (3-2)…' }[lk],
+      eliteOff: { zh: '普通形态', en: 'Normal Form', ru: 'Обычный', es: 'Normal', th: 'ร่างปกติ' }[lk],
+      eliteOn: { zh: '🔥 精英形态 (+4/+14级)', en: '🔥 Elite Form (+4/+14 Lv)', ru: '🔥 Элита (+4/+14 ур.)', es: '🔥 Élite (+4/+14 Nv)', th: '🔥 ร่างอีลิท (+4/+14 Lv)' }[lk],
+      ccImm: { zh: '🛡️ 绝对霸体 · 免疫控制', en: '🛡️ CC Immune', ru: '🛡️ Иммунитет к контролю', es: '🛡️ Inmune a CC', th: '🛡️ กันสถานะควบคุม' }[lk],
+      ccOk: { zh: '✅ 可被眩晕/控制', en: '✅ Stunnable', ru: '✅ Уязвим к контролю', es: '✅ Aturdible', th: '✅ สตั๊นได้' }[lk],
+      hpLbl: { zh: '生命值 (HP)', en: 'Health (HP)', ru: 'Здоровье (HP)', es: 'Vida (HP)', th: 'พลังชีวิต (HP)' }[lk],
+      atkLbl: { zh: '攻击力 (ATK)', en: 'Attack Damage', ru: 'Урон атаки', es: 'Daño de Ataque', th: 'พลังโจมตี (ATK)' }[lk],
+      armLbl: { zh: '护甲 / 物理减伤', en: 'Armor / Phys Red.', ru: 'Броня / Физ. рез.', es: 'Armadura / Red. Fís.', th: 'เกราะ / ลดกายภาพ' }[lk],
+      mrLbl: { zh: '魔法抗性', en: 'Magic Resist', ru: 'Сопр. магии', es: 'Res. Mágica', th: 'ต้านทานเวท' }[lk],
+      msLbl: { zh: '移动速度 / 射程', en: 'Move Speed / Range', ru: 'Скорость / Дальн.', es: 'Vel. Mov / Rango', th: 'ความเร็ว / ระยะตี' }[lk],
+      lvLbl: { zh: '出生等级 / 攻速', en: 'Spawn Lv / BAT', ru: 'Уровень / BAT', es: 'Nivel / BAT', th: 'เลเวล / BAT' }[lk],
+      stageLbl: { zh: '出没关卡', en: 'Spawns In', ru: 'Стадии', es: 'Aparece en', th: 'ด่านที่พบ' }[lk],
+      skillsTitle: { zh: '技能机制与释放方式（实时按当前难度换算伤害）', en: 'Abilities & Cast Mechanics (Live Scaled Damage)', ru: 'Способности и механики каста (урон на текущ. сложн.)', es: 'Habilidades y Mecánicas (Daño escalado en vivo)', th: 'สกิลและวิธีร่าย (คำนวณดาเมจตามความยากสด)' }[lk],
+      noSkills: { zh: '该单位为纯普攻近战兵（无主动技能），主要依靠数量堆叠或随机获得精英词缀制造威胁。', en: 'Pure melee auto-attacker with no active spells; threatens via pack density or rolled Elite affixes.', ru: 'Боец ближнего боя без активных скиллов; опасен числом или элитными аффиксами.', es: 'Unidad cuerpo a cuerpo sin habilidades activas; amenaza por cantidad o afijos Élite.', th: 'มอนสเตอร์ตีธรรมดาไม่มีสกิลกดใช้ อันตรายจากจำนวนหรือออปชันอีลิท' }[lk],
+      bkbYes: { zh: '🔴 穿 BKB（无视减益免疫）', en: '🔴 Pierces BKB', ru: '🔴 Пробивает BKB', es: '🔴 Atraviesa BKB', th: '🔴 ทะลุ BKB' }[lk],
+      bkbNo: { zh: '🟢 可被 BKB 阻挡', en: '🟢 Blocked by BKB', ru: '🟢 Блокируется BKB', es: '🟢 Bloqueado por BKB', th: '🟢 กันด้วย BKB ได้' }[lk],
+      phys: { zh: '物理伤害', en: 'Physical', ru: 'Физический', es: 'Físico', th: 'กายภาพ' }[lk],
+      mag: { zh: '魔法伤害', en: 'Magical', ru: 'Магический', es: 'Mágico', th: 'เวทมนตร์' }[lk],
+      pure: { zh: '纯粹伤害', en: 'Pure', ru: 'Чистый', es: 'Puro', th: 'แท้จริง' }[lk],
+      mech: { zh: '机制/控制', en: 'Mechanic', ru: 'Механика', es: 'Mecánica', th: 'กลไก' }[lk],
+    };
+
+    const data = ensureCreepsWikiData(container);
+    if (!data || !Array.isArray(data.creeps) || !data.creeps.length) {
+      return `<div class="theater-frame card-pad" style="text-align:center;padding:38px;color:var(--text-dim)">${DC.esc(T.loading)}</div>`;
+    }
+
+    const allCreeps = data.creeps;
+    const q = String(bossState.creepQuery || '').trim().toLowerCase();
+    const filtered = allCreeps.filter((c) => {
+      if (bossState.creepFaction !== 'all' && c.faction !== bossState.creepFaction) return false;
+      if (bossState.creepAct > 0 && !(c.acts || []).includes(bossState.creepAct)) return false;
+      if (bossState.creepRole !== 'all') {
+        if (bossState.creepRole === 'trash') {
+          if (c.role !== 'trash' && c.role !== 'summon') return false;
+        } else if (c.role !== bossState.creepRole) {
+          return false;
+        }
+      }
+      if (q) {
+        const hay = [
+          c.id,
+          c.names.zh,
+          c.names.en,
+          c.names.ru,
+          c.names.es,
+          c.names.th,
+          ...(c.stage_codes || []),
+          ...(c.abilities || []).map((a) => `${a.names.zh} ${a.names.en}`),
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    let active = filtered.find((c) => c.id === bossState.creepId) || filtered[0] || allCreeps[0];
+    if (active) bossState.creepId = active.id;
+
+    // Resolve stage for active creep
+    const validStages = (active && active.stages && active.stages.length) ? active.stages : [active ? active.default_stage : 1];
+    let curStage = validStages.includes(bossState.creepStage) ? bossState.creepStage : validStages[0];
+    bossState.creepStage = curStage;
+
+    const st = calcCreepStats(active, curStage, bossState.diff, bossState.creepElite, data.scaling);
+    const diffJumps = [1, 5, 6, 10, 20, 30, 50, 60];
+    const diffName = isZh ? `难 ${bossState.diff}` : `Diff ${bossState.diff}`;
+    const cName = active.names[lk] || active.names.en || active.names.zh;
+    const cSubName = isZh ? active.names.en : active.names.zh;
+
+    const filterHtml = `
+      <div class="creep-filter-bar">
+        <div class="creep-filter-group">
+          ${[
+            { k: 'all', l: `${T.all} (${allCreeps.length})` },
+            { k: 'clown', l: T.clown },
+            { k: 'frog', l: T.frog },
+            { k: 'cosmic', l: T.cosmic },
+          ].map((f) => `<button type="button" class="creep-pill${bossState.creepFaction === f.k ? ' is-active' : ''}" data-creep-faction="${f.k}">${f.l}</button>`).join('')}
+        </div>
+        <div class="creep-filter-group">
+          ${[
+            { a: 0, l: T.all },
+            { a: 1, l: T.act1 },
+            { a: 2, l: T.act2 },
+            { a: 3, l: T.act3 },
+          ].map((x) => `<button type="button" class="creep-pill${bossState.creepAct === x.a ? ' is-active' : ''}" data-creep-act="${x.a}">${x.l}</button>`).join('')}
+        </div>
+        <div class="creep-filter-group">
+          ${[
+            { r: 'all', l: T.all },
+            { r: 'heavy', l: T.heavy },
+            { r: 'caster', l: T.caster },
+            { r: 'trash', l: T.trash },
+          ].map((x) => `<button type="button" class="creep-pill${bossState.creepRole === x.r ? ' is-active' : ''}" data-creep-role="${x.r}">${x.l}</button>`).join('')}
+          <input type="search" id="creep-search-input" class="creep-search" value="${DC.esc(bossState.creepQuery || '')}" placeholder="${DC.esc(T.searchPh)}" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+    `;
+
+    const gridHtml = `
+      <div class="creep-grid" role="listbox" aria-label="Select Creep">
+        ${filtered.length ? filtered.map((c) => {
+          const isAct = c.id === active.id;
+          const previewStage = (c.stages && c.stages[0]) || c.default_stage || 1;
+          const ps = calcCreepStats(c, previewStage, bossState.diff, bossState.creepElite, data.scaling);
+          const nm = c.names[lk] || c.names.en;
+          const facCls = `creep-fac-${c.faction}`;
+          const stgBadge = (c.stage_codes && c.stage_codes.length) ? (c.stage_codes.length > 2 ? `${c.stage_codes[0]}~${c.stage_codes[c.stage_codes.length - 1]}` : c.stage_codes.join('/')) : '';
+          return `
+            <button type="button" class="creep-pick${isAct ? ' is-active' : ''}" data-pick-creep="${DC.esc(c.id)}">
+              <img src="${DC.esc(c.icon)}" alt="${DC.esc(nm)}" loading="lazy">
+              <div class="creep-pick-body">
+                <div class="creep-pick-name">${DC.esc(nm)}</div>
+                <div class="creep-pick-sub">
+                  <span class="${facCls}">${DC.esc(stgBadge)}</span>
+                  <span>❤️ ${DC.fmtNum(ps.hp)}</span>
+                  <span>⚔️ ${DC.fmtNum(ps.atkMax)}</span>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('') : `<div class="text-dim" style="grid-column:1/-1;padding:18px;text-align:center">${isZh ? '没有匹配的小怪，试试清空搜索词' : 'No matching creeps found.'}</div>`}
+      </div>
+    `;
+
+    const stagePillsHtml = validStages.map((sNum) => {
+      const meta = (data.stages && data.stages[String(sNum)]) || { code: `S${sNum}` };
+      return `<button type="button" class="creep-pill${curStage === sNum ? ' is-active' : ''}" data-creep-stage="${sNum}">${DC.esc(meta.code)}</button>`;
+    }).join('');
+
+    const dtBadge = (dt) => {
+      if (dt === 'physical') return `<span class="boss-role-tag dmg-phys">${T.phys}</span>`;
+      if (dt === 'magical') return `<span class="boss-role-tag dmg-mag">${T.mag}</span>`;
+      if (dt === 'pure') return `<span class="boss-role-tag dmg-pure">${T.pure}</span>`;
+      return `<span class="boss-role-tag dmg-mech">${T.mech}</span>`;
+    };
+
+    const skillsListHtml = (active.abilities && active.abilities.length)
+      ? `<div class="card-grid-2">
+          ${active.abilities.map((ab) => {
+            const abName = (ab.names && (ab.names[lk] || ab.names.en || ab.names.zh)) || ab.id;
+            const guide = isZh ? (ab.guide_zh || ab.guide_en) : (ab.guide_en || ab.guide_zh);
+            let scaledDmgStr = '';
+            if (ab.dmg_pct > 0) {
+              const d1 = Math.round((st.atkMin * ab.dmg_pct) / 100);
+              const d2 = Math.round((st.atkMax * ab.dmg_pct) / 100);
+              scaledDmgStr = d1 === d2
+                ? `${DC.fmtNum(d1)} (${ab.dmg_pct}% ATK)`
+                : `${DC.fmtNum(d1)}–${DC.fmtNum(d2)} (${ab.dmg_pct}% ATK)`;
+            } else if (ab.dps_pct > 0) {
+              const d1 = Math.round((st.atkMin * ab.dps_pct) / 100);
+              const d2 = Math.round((st.atkMax * ab.dps_pct) / 100);
+              scaledDmgStr = d1 === d2
+                ? `${DC.fmtNum(d1)}/s (${ab.dps_pct}% ATK/s)`
+                : `${DC.fmtNum(d1)}–${DC.fmtNum(d2)}/s (${ab.dps_pct}% ATK/s)`;
+            } else if (ab.dmg_flat > 0) {
+              scaledDmgStr = `${DC.fmtNum(Math.round(ab.dmg_flat * st.dmgMult))}`;
+            }
+
+            return `
+              <div class="creep-skill-card">
+                <div class="creep-skill-head">
+                  <div class="creep-skill-title">${DC.esc(abName)}</div>
+                  ${scaledDmgStr ? `<span class="creep-skill-dmg">⚔️ ${DC.esc(scaledDmgStr)}</span>` : ''}
+                </div>
+                <div class="flex-wrap" style="gap:5px">
+                  ${ab.cd > 0 ? `<span class="stat-chip">⏱ CD ${ab.cd}s</span>` : ''}
+                  ${ab.cast_point > 0 ? `<span class="stat-chip">⏳ ${isZh ? '前摇' : 'Windup'} ${ab.cast_point}s</span>` : ''}
+                  ${ab.range > 0 ? `<span class="stat-chip">🎯 ${isZh ? '距离' : 'Range'} ${ab.range}</span>` : ''}
+                  ${ab.radius > 0 ? `<span class="stat-chip">⭕ ${isZh ? '半径' : 'Radius'} ${ab.radius}</span>` : ''}
+                  ${ab.stun > 0 ? `<span class="stat-chip text-crimson">💫 ${isZh ? '控' : 'CC'} ${ab.stun}s</span>` : ''}
+                  ${dtBadge(ab.damage_type)}
+                  ${ab.pierces_bkb === 'yes' ? `<span class="boss-role-tag dmg-pure">${T.bkbYes}</span>` : (ab.pierces_bkb === 'no' ? `<span class="tag-pill">${T.bkbNo}</span>` : '')}
+                  ${ab.stagger_pct > 0 ? `<span class="creep-stagger-pill">⚡ ${isZh ? `打掉 ${ab.stagger_pct}% 血可打断` : `Stagger at ${ab.stagger_pct}% HP`}</span>` : ''}
+                </div>
+                <div class="creep-skill-guide">${DC.esc(guide)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>`
+      : `<div class="velvet-card card-pad text-dim" style="font-size:13.5px">${DC.esc(T.noSkills)}</div>`;
+
+    const detailHtml = `
+      <div class="theater-frame creep-stage-card">
+        <div class="creep-stage-top">
+          <div class="creep-stage-id">
+            <img class="creep-stage-ico" src="${DC.esc(active.icon)}" alt="${DC.esc(cName)}">
+            <div>
+              <div class="flex-wrap" style="gap:6px;margin-bottom:4px">
+                <span class="tag-pill">${active.faction === 'clown' ? T.clown : (active.faction === 'frog' ? T.frog : T.cosmic)}</span>
+                ${active.cc_immune ? `<span class="creep-cc-immune">${T.ccImm}</span>` : `<span class="tag-pill">${T.ccOk}</span>`}
+                ${active.is_ranged ? `<span class="tag-pill">${isZh ? '🏹 远程单位' : '🏹 Ranged'}</span>` : `<span class="tag-pill">${isZh ? '🗡️ 近战单位' : '🗡️ Melee'}</span>`}
+              </div>
+              <h2 class="display-title" style="margin:0;font-size:22px;color:var(--gold-bright)">
+                ${DC.esc(cName)} <span style="font-size:13px;font-weight:500;color:var(--text-dim)">${DC.esc(cSubName)}</span>
+              </h2>
+              <div class="text-muted" style="font-size:12px;margin-top:3px">
+                ${isZh
+                  ? `基础血量 ${DC.fmtNum(active.hp)}（每级 +${DC.fmtNum(active.hp_gain)}）· 基础攻击 ${DC.fmtNum(active.atk_min)}–${DC.fmtNum(active.atk_max)}（每级 +${DC.fmtNum(active.dmg_gain)}）· 基准等级 Lv.${active.base_level}`
+                  : `Base HP ${DC.fmtNum(active.hp)} (+${DC.fmtNum(active.hp_gain)}/lv) · Base ATK ${DC.fmtNum(active.atk_min)}–${DC.fmtNum(active.atk_max)} (+${DC.fmtNum(active.dmg_gain)}/lv) · Base Lv.${active.base_level}`}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex-wrap" style="gap:8px;align-items:center">
+            <span class="text-muted" style="font-size:12px;font-weight:700">${T.stageLbl}:</span>
+            ${stagePillsHtml}
+            <button type="button" class="creep-pill${bossState.creepElite ? ' is-elite-on' : ''}" data-creep-elite="1">
+              ${bossState.creepElite ? T.eliteOn : T.eliteOff}
+            </button>
+          </div>
+        </div>
+
+        <div class="diff-bar">
+          <div class="diff-stepper">
+            <button type="button" class="diff-btn" data-boss-diff-step="-1" aria-label="Decrease Difficulty">−</button>
+            <span class="diff-readout${bossState.diff <= 5 ? ' is-normal' : ''}">${DC.esc(diffName)} · ${isZh ? `升格 ${st.asc}` : `Asc ${st.asc}`}</span>
+            <button type="button" class="diff-btn" data-boss-diff-step="1" aria-label="Increase Difficulty">+</button>
+          </div>
+          <div class="diff-jumps">
+            ${diffJumps.map((n) => `
+              <button type="button" class="diff-jump${bossState.diff === n ? ' is-active' : ''}" data-boss-diff="${n}">${isZh ? `难 ${n}` : `D${n}`}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="creep-stat-grid">
+          <div class="boss-stat-card">
+            <div class="boss-stat-k">${T.hpLbl}</div>
+            <div class="boss-stat-v">${DC.fmtNum(st.hp)}</div>
+            <div class="boss-stat-sub">${isZh ? `难度倍率 ×${st.hpMult.toFixed(2)}` : `Diff mult ×${st.hpMult.toFixed(2)}`}</div>
+          </div>
+          <div class="boss-stat-card">
+            <div class="boss-stat-k">${T.atkLbl}</div>
+            <div class="boss-stat-v" style="font-size:18px">${st.atkMin === st.atkMax ? DC.fmtNum(st.atkMin) : `${DC.fmtNum(st.atkMin)}–${DC.fmtNum(st.atkMax)}`}</div>
+            <div class="boss-stat-sub">${isZh ? `伤害倍率 ×${st.dmgMult.toFixed(2)} · 普攻DPS ${DC.fmtNum(st.dps)}` : `DMG ×${st.dmgMult.toFixed(2)} · DPS ${DC.fmtNum(st.dps)}`}</div>
+          </div>
+          <div class="boss-stat-card">
+            <div class="boss-stat-k">${T.armLbl}</div>
+            <div class="boss-stat-v">${st.armor} <span style="font-size:13px;color:var(--amber)">(${st.physRed.toFixed(1)}%)</span></div>
+            <div class="boss-stat-sub">${isZh ? '物理减伤比' : 'Phys reduction'}</div>
+          </div>
+          <div class="boss-stat-card${st.mr >= 40 ? ' is-warn' : ''}">
+            <div class="boss-stat-k">${T.mrLbl}</div>
+            <div class="boss-stat-v" style="color:${st.mr >= 40 ? 'var(--crimson-bright)' : 'var(--cyan)'}">${st.mr}%</div>
+            <div class="boss-stat-sub">${st.mr >= 40 ? (isZh ? '⚠ 较高魔抗' : '⚠ High MR') : (isZh ? '常规魔抗' : 'Base MR')}</div>
+          </div>
+          <div class="boss-stat-card">
+            <div class="boss-stat-k">${T.msLbl}</div>
+            <div class="boss-stat-v">${st.ms} <span style="font-size:12px;color:var(--text-dim)">/ ${active.attack_range}</span></div>
+            <div class="boss-stat-sub">${st.ms === 0 ? (isZh ? '固定站桩' : 'Immobile') : (isZh ? '移速 / 攻击距离' : 'MS / Attack Range')}</div>
+          </div>
+          <div class="boss-stat-card">
+            <div class="boss-stat-k">${T.lvLbl}</div>
+            <div class="boss-stat-v">Lv.${st.curLv} <span style="font-size:12px;color:var(--text-dim)">/ ${st.bat}s</span></div>
+            <div class="boss-stat-sub">${bossState.creepElite ? (st.isTrash ? (isZh ? '杂兵精英 +14级 + 保底血' : 'Trash Elite +14 Lv + Floor') : (isZh ? '队长精英 +4级 + 额外血' : 'Elite +4 Lv + Bonus HP')) : (isZh ? `关卡成长 +${st.extraLv} 级` : `Stage scale +${st.extraLv} Lv`)}</div>
+          </div>
+        </div>
+
+        <div class="text-muted" style="font-size:11.5px;line-height:1.55">
+          ${isZh
+            ? `📐 录像实测公式（已用难 1 / 难 50 官方 .dem 校验 ±1 血精度）：难 2–5 每级 +9% 血 / +6% 攻，难 6+ 进入 1/3 衰减（每级 +3% 血 / +2% 攻）；当前 <strong>难 ${st.d}</strong> 倍率 <strong>×${st.hpMult.toFixed(2)} 血 / ×${st.dmgMult.toFixed(2)} 攻</strong>。跨关卡刷出按关卡数自动升级（CreatureLevelUp），精英形态额外 +4 级（杂兵精英 +14 级且触发关卡保底血量）。`
+            : `📐 Verified against official Diff 1 & Diff 50 .dem replays (±1 HP): Diff 2–5 adds +9% HP / +6% DMG per level, Diff 6+ scales at 1/3 (+3% HP / +2% DMG); current <strong>Diff ${st.d}</strong> = <strong>×${st.hpMult.toFixed(2)} HP / ×${st.dmgMult.toFixed(2)} DMG</strong>. Multi-stage creeps level up by stage; Elites gain +4 Lv (+14 Lv + stage HP floor for trash elites).`}
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top:8px">
+        <div>
+          <div class="section-kicker">CREEP ABILITIES &amp; CAST BEHAVIOR</div>
+          <h3 class="section-title">${T.skillsTitle}（${(active.abilities || []).length}）</h3>
+        </div>
+      </div>
+      ${skillsListHtml}
+    `;
+
+    return filterHtml + detailHtml + gridHtml;
+  }
 
   function getBossRoleMeta(boss) {
     if (boss.tier === 'final') return { label: '终极Boss', cls: 'boss-role-final' };
@@ -2190,6 +2779,7 @@
       { n: 15, label: '难 15' },
       { n: 25, label: '难 25' },
       { n: 50, label: '难 50' },
+      { n: 60, label: '难 60' },
     ];
 
     const selectorHtml = `
@@ -3346,7 +3936,7 @@
   }
 
   function renderBossView(container, params = {}) {
-    if (params.subtab && ['bestiary', 'stages', 'npcs', 'aghanim'].includes(params.subtab)) {
+    if (params.subtab && ['bestiary', 'creeps', 'stages', 'npcs', 'aghanim'].includes(params.subtab)) {
       bossState.subtab = params.subtab;
     }
     if (params.id && DC.bossById[params.id]) {
@@ -3355,18 +3945,21 @@
     }
 
     const bossesCount = ((DC.data && DC.data.bestiary) || []).length;
+    const creepsCount = (_creepsWikiCache && Array.isArray(_creepsWikiCache.creeps) && _creepsWikiCache.creeps.length) || 36;
     const npcsCount = ((DC.data && DC.data.npc_directory) || []).length;
     const toolsCount = ((DC.data && DC.data.tool_directory) || []).length;
 
     const tabs = [
       { id: 'bestiary', label: `👹 Boss 图鉴与技能 (${bossesCount})` },
+      { id: 'creeps', label: `👾 小怪图鉴与机制 (${creepsCount})` },
       { id: 'stages', label: '💰 16关经济与底层机制' },
       { id: 'npcs', label: `🎪 ${npcsCount}位事件NPC & ${toolsCount}大工具` },
       { id: 'aghanim', label: '✨ 阿哈利姆隐藏关攻略' },
     ];
 
     let bodyHtml = '';
-    if (bossState.subtab === 'stages') bodyHtml = renderStagesEconomyTab();
+    if (bossState.subtab === 'creeps') bodyHtml = renderCreepsWikiTab(container);
+    else if (bossState.subtab === 'stages') bodyHtml = renderStagesEconomyTab();
     else if (bossState.subtab === 'npcs') bodyHtml = renderNpcsToolsTab();
     else if (bossState.subtab === 'aghanim') bodyHtml = renderAghanimGuideTab();
     else bodyHtml = renderBossBestiaryTab();
@@ -3374,8 +3967,8 @@
     container.innerHTML = `
       <div class="we-head-bar">
         <div>
-          <div class="section-kicker">DARK CARNIVAL BESTIARY & STAGE MECHANICS</div>
-          <h1 class="section-title">Boss 机制图鉴、16关经济与隐藏阿哈利姆</h1>
+          <div class="section-kicker">DARK CARNIVAL BESTIARY, CREEPS &amp; STAGE MECHANICS</div>
+          <h1 class="section-title">Boss 与小怪图鉴、16关经济与隐藏阿哈利姆</h1>
         </div>
         <a href="#/builder" class="btn-ghost btn-sm">去构筑台模拟配装 →</a>
       </div>
@@ -3416,13 +4009,50 @@
         const stepBtn = e.target.closest('[data-boss-diff-step]');
         if (stepBtn) {
           const delta = Number(stepBtn.getAttribute('data-boss-diff-step'));
-          bossState.diff = Math.max(1, Math.min(50, bossState.diff + delta));
+          bossState.diff = Math.max(1, Math.min(60, bossState.diff + delta));
           renderBossView(container, {});
           return;
         }
         const jumpDiff = e.target.closest('[data-boss-diff]');
         if (jumpDiff) {
-          bossState.diff = Math.max(1, Math.min(50, Number(jumpDiff.getAttribute('data-boss-diff'))));
+          bossState.diff = Math.max(1, Math.min(60, Number(jumpDiff.getAttribute('data-boss-diff'))));
+          renderBossView(container, {});
+          return;
+        }
+        const pickCreep = e.target.closest('[data-pick-creep]');
+        if (pickCreep) {
+          bossState.creepId = pickCreep.getAttribute('data-pick-creep');
+          bossState.creepStage = 0;
+          renderBossView(container, {});
+          return;
+        }
+        const facBtn = e.target.closest('[data-creep-faction]');
+        if (facBtn) {
+          bossState.creepFaction = facBtn.getAttribute('data-creep-faction') || 'all';
+          renderBossView(container, {});
+          return;
+        }
+        const actBtn = e.target.closest('[data-creep-act]');
+        if (actBtn) {
+          bossState.creepAct = Number(actBtn.getAttribute('data-creep-act') || 0);
+          renderBossView(container, {});
+          return;
+        }
+        const roleBtn = e.target.closest('[data-creep-role]');
+        if (roleBtn) {
+          bossState.creepRole = roleBtn.getAttribute('data-creep-role') || 'all';
+          renderBossView(container, {});
+          return;
+        }
+        const stgBtn = e.target.closest('[data-creep-stage]');
+        if (stgBtn) {
+          bossState.creepStage = Number(stgBtn.getAttribute('data-creep-stage') || 1);
+          renderBossView(container, {});
+          return;
+        }
+        const eliteBtn = e.target.closest('[data-creep-elite]');
+        if (eliteBtn) {
+          bossState.creepElite = !bossState.creepElite;
           renderBossView(container, {});
           return;
         }
@@ -3474,6 +4104,16 @@
           const caret = e.target.selectionStart;
           renderBossView(container, {});
           const inp = container.querySelector('#npc-search-input');
+          if (inp) {
+            inp.focus();
+            try { inp.setSelectionRange(caret, caret); } catch {}
+          }
+        }
+        if (e.target && e.target.id === 'creep-search-input') {
+          bossState.creepQuery = e.target.value;
+          const caret = e.target.selectionStart;
+          renderBossView(container, {});
+          const inp = container.querySelector('#creep-search-input');
           if (inp) {
             inp.focus();
             try { inp.setSelectionRange(caret, caret); } catch {}

@@ -1383,6 +1383,7 @@
       // Route Aliases
       if (head === 'tier') return { route: 'meta', params: { ...params, subtab: 'tier' } };
       if (head === 'stages') return { route: 'boss', params: { ...params, subtab: 'stages' } };
+      if (head === 'creeps' || head === 'enemies' || head === 'mobs') return { route: 'boss', params: { ...params, subtab: 'creeps' } };
       if (head === 'shop') return { route: 'catalog', params: { ...params, subtab: 'shop' } };
       if (head === 'patch') return { route: 'catalog', params: { ...params, subtab: 'patch' } };
       if (head === 'lfg' || head === 'team' || head === 'group' || head === 'party') {

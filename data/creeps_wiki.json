@@ -1,0 +1,2971 @@
+{
+  "schema_version": 1,
+  "source": "Valve dark_carnival VPK (npc_units_custom + npc_abilities_custom + encounters.vdata + game_mode.vdata)",
+  "scaling": {
+    "asc_hp_pct": 9.0,
+    "asc_dmg_pct": 6.0,
+    "reduced_start_asc": 4,
+    "reduced_factor": 0.3333333333333333,
+    "elite_bonus_lv": 4,
+    "elite_trash_bonus_lv": 10,
+    "elite_bonus_hp": 500,
+    "elite_bonus_hp_per_round": 400,
+    "elite_trash_health_floor": {
+      "2": 2450,
+      "3": 3900,
+      "6": 6925,
+      "7": 9175,
+      "8": 10725,
+      "11": 21450,
+      "12": 30750,
+      "13": 30750
+    }
+  },
+  "stages": {
+    "0": {
+      "stage": 0,
+      "act": 0,
+      "code": "S0",
+      "label": "起始大厅 (准备室)"
+    },
+    "1": {
+      "stage": 1,
+      "act": 1,
+      "code": "1-1",
+      "label": "第 1 幕 · 1-1 常规战"
+    },
+    "2": {
+      "stage": 2,
+      "act": 1,
+      "code": "1-2",
+      "label": "第 1 幕 · 1-2 常规战"
+    },
+    "3": {
+      "stage": 3,
+      "act": 1,
+      "code": "1-3",
+      "label": "第 1 幕 · 1-3 常规战"
+    },
+    "4": {
+      "stage": 4,
+      "act": 1,
+      "code": "1-4",
+      "label": "第 1 幕 · 1-4 幕间 Boss"
+    },
+    "5": {
+      "stage": 5,
+      "act": 1,
+      "code": "1-5",
+      "label": "第 1 幕 · 1-5 杂耍/奖励关"
+    },
+    "6": {
+      "stage": 6,
+      "act": 2,
+      "code": "2-1",
+      "label": "第 2 幕 · 2-1 常规战"
+    },
+    "7": {
+      "stage": 7,
+      "act": 2,
+      "code": "2-2",
+      "label": "第 2 幕 · 2-2 常规战"
+    },
+    "8": {
+      "stage": 8,
+      "act": 2,
+      "code": "2-3",
+      "label": "第 2 幕 · 2-3 常规战"
+    },
+    "9": {
+      "stage": 9,
+      "act": 2,
+      "code": "2-4",
+      "label": "第 2 幕 · 2-4 幕间 Boss"
+    },
+    "10": {
+      "stage": 10,
+      "act": 2,
+      "code": "2-5",
+      "label": "第 2 幕 · 2-5 杂耍/奖励关"
+    },
+    "11": {
+      "stage": 11,
+      "act": 3,
+      "code": "3-1",
+      "label": "第 3 幕 · 3-1 常规战"
+    },
+    "12": {
+      "stage": 12,
+      "act": 3,
+      "code": "3-2",
+      "label": "第 3 幕 · 3-2 常规战"
+    },
+    "13": {
+      "stage": 13,
+      "act": 3,
+      "code": "3-3",
+      "label": "第 3 幕 · 3-3 竞技场坚守战 (拉比克回访)"
+    },
+    "14": {
+      "stage": 14,
+      "act": 3,
+      "code": "3-4",
+      "label": "第 3 幕 · 3-4 终局 Boss（科里奥克奇一阶段）"
+    },
+    "15": {
+      "stage": 15,
+      "act": 3,
+      "code": "3-4",
+      "label": "第 3 幕 · 3-4 科里奥克奇真身（二形态 / 难4+）"
+    },
+    "16": {
+      "stage": 16,
+      "act": 3,
+      "code": "S16",
+      "label": "隐藏终局 · 巅峰法师阿哈利姆（难6+ 拉比克）"
+    }
+  },
+  "creeps": [
+    {
+      "id": "npc_dota_giga_melee_clown",
+      "names": {
+        "zh": "爆笑小丑",
+        "en": "Gutbuster",
+        "ru": "Надрыватель животиков",
+        "es": "Partetripas",
+        "th": "ตัวตลกฮาท้องแตก"
+      },
+      "faction": "clown",
+      "role": "heavy",
+      "acts": [
+        3
+      ],
+      "stages": [
+        12
+      ],
+      "stage_codes": [
+        "3-2"
+      ],
+      "default_stage": 12,
+      "base_level": 12,
+      "hp": 33000,
+      "hp_gain": 2000,
+      "atk_min": 3350,
+      "atk_max": 3800,
+      "dmg_gain": 525,
+      "armor": 12.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 300,
+      "ms_gain": 2,
+      "attack_range": 1,
+      "attack_rate": 2.8,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_enrage_2.png",
+      "abilities": [
+        {
+          "id": "giga_clown_melee_smash",
+          "names": {
+            "zh": "巨型重锤",
+            "en": "Giga Smash",
+            "ru": "Giga Smash",
+            "es": "Giga Smash",
+            "th": "Giga Smash"
+          },
+          "cd": 2.4,
+          "cast_point": 0.0,
+          "range": 500,
+          "radius": 250,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 1.2,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "yes",
+          "guide_zh": "每 2.4s 在 500 码内挥出超大重锤（250 半径，穿 BKB 物理伤害 + 1.2s 眩晕），且自身绝对霸体免疫控制，近战绝不能硬吃。",
+          "guide_en": "Every 2.4s within 500 range, slams a 250-radius area for BKB-piercing physical DMG + 1.2s stun. CC-immune—never facetank."
+        },
+        {
+          "id": "giga_clown_jump_smash",
+          "names": {
+            "zh": "泰山压顶",
+            "en": "Jump Smash",
+            "ru": "Jump Smash",
+            "es": "Jump Smash",
+            "th": "Jump Smash"
+          },
+          "cd": 3.75,
+          "cast_point": 0.0,
+          "range": 0,
+          "radius": 375,
+          "dmg_pct": 175.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 1.25,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "yes",
+          "guide_zh": "高危秒杀技！每 3.75s 蓄力 1.0s 高高跃起砸向目标区域（375 超大半径，造成 175% 攻击力穿 BKB 物理伤害 + 1.25s 眩晕）。高难一屁股可砸出上万物理伤害，看见起跳务必交位移/风杖/躲开红圈！",
+          "guide_en": "Lethal slam! Every 3.75s, winds up 1.0s and leaps into a 375-radius impact dealing 175% ATK BKB-piercing physical DMG + 1.25s stun. High-diff one-shot threat—blink or dodge out!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_giga_melee_frog",
+      "names": {
+        "zh": "牛蛙",
+        "en": "Bullfrog",
+        "ru": "Лягушка-бык",
+        "es": "Rana Toro",
+        "th": "กบบูลฟร็อก"
+      },
+      "faction": "frog",
+      "role": "heavy",
+      "acts": [
+        3
+      ],
+      "stages": [
+        11
+      ],
+      "stage_codes": [
+        "3-1"
+      ],
+      "default_stage": 11,
+      "base_level": 12,
+      "hp": 26500,
+      "hp_gain": 1525,
+      "atk_min": 2750,
+      "atk_max": 3000,
+      "dmg_gain": 425,
+      "armor": 12.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 300,
+      "ms_gain": 2,
+      "attack_range": 1,
+      "attack_rate": 2.8,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": false,
+      "icon": "art/heroes/largo.png",
+      "abilities": [
+        {
+          "id": "giga_frog_melee_smash",
+          "names": {
+            "zh": "牛蛙重击",
+            "en": "Bullfrog Smash",
+            "ru": "Bullfrog Smash",
+            "es": "Bullfrog Smash",
+            "th": "Bullfrog Smash"
+          },
+          "cd": 2.4,
+          "cast_point": 0.0,
+          "range": 400,
+          "radius": 230,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.9,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "yes",
+          "guide_zh": "每 2.4s 在 400 码内砸击 230 半径区域，造成穿 BKB 物理伤害并眩晕 0.9s，霸体不可打断。",
+          "guide_en": "Every 2.4s within 400 range, slams a 230-radius area for BKB-piercing physical DMG + 0.9s stun. CC-immune."
+        },
+        {
+          "id": "giga_frog_rock_throw",
+          "names": {
+            "zh": "巨石投掷",
+            "en": "Rock Throw",
+            "ru": "Rock Throw",
+            "es": "Rock Throw",
+            "th": "Rock Throw"
+          },
+          "cd": 8.0,
+          "cast_point": 0.5,
+          "range": 1250,
+          "radius": 225,
+          "dmg_pct": 100.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 1.4,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "no",
+          "guide_zh": "当目标处于 550–1250 码中远距离时触发（CD 8s，前摇 0.5s），抛掷巨石在 0.65–1.75s 后砸中 225 半径造成 100% 攻击力物理伤害与 1.4s 眩晕（BKB 可挡）。",
+          "guide_en": "Triggered when target is 550–1250 range away (8s CD, 0.5s windup); hurls a boulder (225 radius, 100% ATK physical DMG + 1.4s stun; blocked by BKB)."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_faceless_void",
+      "names": {
+        "zh": "虚空假面",
+        "en": "Faceless Void",
+        "ru": "Faceless Void",
+        "es": "Faceless Void",
+        "th": "Faceless Void"
+      },
+      "faction": "cosmic",
+      "role": "heavy",
+      "acts": [
+        3
+      ],
+      "stages": [
+        12
+      ],
+      "stage_codes": [
+        "3-2"
+      ],
+      "default_stage": 12,
+      "base_level": 12,
+      "hp": 18500,
+      "hp_gain": 1250,
+      "atk_min": 925,
+      "atk_max": 1025,
+      "dmg_gain": 200,
+      "armor": 8.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 300,
+      "ms_gain": 2,
+      "attack_range": 165,
+      "attack_rate": 1.4,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": true,
+      "icon": "art/heroes/void_spirit.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_faceless_void_time_walk",
+          "names": {
+            "zh": "时间漫游",
+            "en": "Time Walk",
+            "ru": "Time Walk",
+            "es": "Salto Temporal",
+            "th": "Time Walk"
+          },
+          "cd": 8.0,
+          "cast_point": 0.3,
+          "range": 900,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "none",
+          "guide_zh": "每 8s 在距离目标 400–900 码时以 3000 极速瞬间突进贴脸（停在 100 码处），紧接着释放时间结界弹。",
+          "guide_en": "Every 8s when 400–900 units away, dashes straight onto a hero at 3000 speed to set up Time Zone Bolt."
+        },
+        {
+          "id": "dark_carnival_faceless_void_time_zone_bolt",
+          "names": {
+            "zh": "逆转时空",
+            "en": "Time Zone",
+            "ru": "Time Zone",
+            "es": "Zona Temporal",
+            "th": "Time Zone"
+          },
+          "cd": 6.0,
+          "cast_point": 0.4,
+          "range": 1000,
+          "radius": 375,
+          "dmg_pct": 0.0,
+          "dps_pct": 65.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 5.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "yes",
+          "guide_zh": "第 3 幕极度致命！每 6s 前摇 0.4s 发射 1000 码穿透弹道，生成 375 半径时间结界持续 5s：**完全无视 BKB**，结界内移速/施法/转身 -50%、攻速 -60%，每 0.5s 跳 32.5%（每秒 65%）攻击力伤害，且敌方小怪移速 +30%！必须立刻离开结界！",
+          "guide_en": "Act 3 killer! Every 6s (0.4s windup), fires a 1000-range bolt creating a 375-radius Time Zone for 5s: **Pierces BKB**, slows MS/Cast/Turn by 50% & AS by 60%, deals 65% ATK/s, and buffs enemy MS +30%. Exit immediately!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_undying_clown",
+      "names": {
+        "zh": "腐烂小丑",
+        "en": "Festering Jester",
+        "ru": "Гнилой юморист",
+        "es": "Bufón Purulento",
+        "th": "ตัวตลกเน่าเฟะ"
+      },
+      "faction": "cosmic",
+      "role": "heavy",
+      "acts": [
+        3
+      ],
+      "stages": [
+        11
+      ],
+      "stage_codes": [
+        "3-1"
+      ],
+      "default_stage": 11,
+      "base_level": 11,
+      "hp": 18000,
+      "hp_gain": 1100,
+      "atk_min": 475,
+      "atk_max": 500,
+      "dmg_gain": 100,
+      "armor": 4.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 200,
+      "ms_gain": 2,
+      "attack_range": 165,
+      "attack_rate": 1.7,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_vampiric.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_undying_clown_decay",
+          "names": {
+            "zh": "腐朽偷力量",
+            "en": "Decay",
+            "ru": "Decay",
+            "es": "Decay",
+            "th": "Decay"
+          },
+          "cd": 4.0,
+          "cast_point": 0.3,
+          "range": 650,
+          "radius": 345,
+          "dmg_pct": 100.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 4s 在 650 码内落点延迟 1.2s 爆发 345 半径腐朽：造成 100% 攻击力魔法伤害、偷取 15 点力量持续 20s（自身变大增血！），并附带 1.0s 100% 极速减速。看到绿圈立刻走出！",
+          "guide_en": "Every 4s within 650 range (1.2s delay), hits a 345 radius for 100% ATK magic DMG, steals 15 STR for 20s, and applies a 100% slow for 1.0s. Step out of the green ring!"
+        },
+        {
+          "id": "dark_carnival_undying_clown_tombstone",
+          "names": {
+            "zh": "召唤墓碑",
+            "en": "Tombstone",
+            "ru": "Tombstone",
+            "es": "Tombstone",
+            "th": "Tombstone"
+          },
+          "cd": 20.0,
+          "cast_point": 0.6,
+          "range": 500,
+          "radius": 1100,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 15.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "yes",
+          "guide_zh": "每 20s 竖起一座 12 次攻击可拆的墓碑持续 15s（范围 1100 码），每 4s 为每个英雄刷出 3 只小僵尸（血量低于 40% 触发嗜血加速）。全队必须第一时间点掉墓碑！",
+          "guide_en": "Every 20s, plants a 12-hit Tombstone for 15s (1100 radius), spawning 3 zombies per hero every 4s (frenzies under 40% HP). Focus-fire the tombstone immediately!"
+        },
+        {
+          "id": "dark_carnival_undying_clown_zombie_bite",
+          "names": {
+            "zh": "僵尸撕咬",
+            "en": "Zombie Bite",
+            "ru": "Zombie Bite",
+            "es": "Mordedura de Zombi",
+            "th": "Zombie Bite"
+          },
+          "cd": 12.0,
+          "cast_point": 1.0,
+          "range": 250,
+          "radius": 165,
+          "dmg_pct": 250.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 12s 近身 250 码前摇 1.0s 啃咬 165 半径，造成 250% 攻击力魔法伤害并按 100% 伤害回血，同时让你 3s 内减速 25% 且输出降低 40%！",
+          "guide_en": "Every 12s within 250 range (1.0s windup), bites for 250% ATK magic DMG, heals for 100% of damage dealt, and inflicts -25% MS & -40% hero damage for 3s!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_creature_primal_beast",
+      "names": {
+        "zh": "压轴大毛兽",
+        "en": "Mane Attraction",
+        "ru": "Гордый хищник",
+        "es": "Atracción Crincipal",
+        "th": "Mane Attraction"
+      },
+      "faction": "clown",
+      "role": "heavy",
+      "acts": [
+        3
+      ],
+      "stages": [
+        11
+      ],
+      "stage_codes": [
+        "3-1"
+      ],
+      "default_stage": 11,
+      "base_level": 11,
+      "hp": 15000,
+      "hp_gain": 1500,
+      "atk_min": 400,
+      "atk_max": 425,
+      "dmg_gain": 65,
+      "armor": 8.0,
+      "armor_gain": 0.0,
+      "mr": 25,
+      "mr_gain": 0,
+      "ms": 330,
+      "ms_gain": 2,
+      "attack_range": 175,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_enrage_2.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_primal_beast_boss_onslaught",
+          "names": {
+            "zh": "突袭冲锋（连冲 2 次）",
+            "en": "Onslaught",
+            "ru": "Onslaught",
+            "es": "Onslaught",
+            "th": "Onslaught"
+          },
+          "cd": 10.0,
+          "cast_point": 0.05,
+          "range": 1500,
+          "radius": 0,
+          "dmg_pct": 138.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "yes",
+          "guide_zh": "每 10s 原地蓄力 2.5s 后以 1700 极速穿 BKB 冲锋 1.3s（220 半径击退 500 码并造成 138% 攻击力伤害），且连续释放 2 次！如果冲锋撞到英雄会立刻衔接「锤击」抓人。",
+          "guide_en": "Every 10s, channels 2.5s then charges at 1700 speed for 1.3s (BKB-piercing, 138% ATK + 500 knockback), casting twice in a row! Hitting a hero chains straight into Pulverize."
+        },
+        {
+          "id": "dark_carnival_primal_beast_pulverize",
+          "names": {
+            "zh": "狂暴锤击（可集火打断）",
+            "en": "Pulverize",
+            "ru": "Pulverize",
+            "es": "Pulverize",
+            "th": "Pulverize"
+          },
+          "cd": 5.0,
+          "cast_point": 0.0,
+          "range": 400,
+          "radius": 600,
+          "dmg_pct": 50.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 35,
+          "damage_type": "magical",
+          "pierces_bkb": "yes",
+          "guide_zh": "CD 5s，近身 200 码直接抓起一名英雄持续狂砸 4.0s（穿 BKB，每 0.75s 震荡 600 半径造成 50% 攻击力魔法伤害，每砸一次额外 +14% 伤害！）。**队友集火打掉其 35% 血量（或叠加控制）可直接触发失衡打断救人！**",
+          "guide_en": "5s CD; grabs a hero within 200 range and slams for 4.0s (BKB-piercing, 600-radius 50% ATK magic DMG every 0.75s, +14% per hit). **Deal 35% HP damage (or stack CC) to Stagger-interrupt and save your teammate!**"
+        },
+        {
+          "id": "dark_carnival_primal_beast_trample",
+          "names": {
+            "zh": "踏地践踏",
+            "en": "Trample",
+            "ru": "Trample",
+            "es": "Trample",
+            "th": "Trample"
+          },
+          "cd": 15.0,
+          "cast_point": 0.25,
+          "range": 0,
+          "radius": 300,
+          "dmg_pct": 120.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 5.5,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 15s 开启 5.5s 践踏状态，每移动 140 码对周围 300 半径造成 120% 攻击力魔法伤害（BKB 可挡）。拉开距离风筝即可。",
+          "guide_en": "Every 15s, stomps for 5.5s dealing 120% ATK magic DMG in a 300 radius every 140 units moved (blocked by BKB)."
+        },
+        {
+          "id": "dark_carnival_primal_beast_uproar",
+          "names": {
+            "zh": "震怒咆哮",
+            "en": "Uproar",
+            "ru": "Uproar",
+            "es": "Uproar",
+            "th": "Uproar"
+          },
+          "cd": 15.0,
+          "cast_point": 0.0,
+          "range": 0,
+          "radius": 900,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "none",
+          "guide_zh": "每 15s 强驱散自身负面效果，获得 7s 狂暴增益（**+20 护甲、+50% 魔抗、+100 攻速**），同时震慑 900 码内所有英雄减速 40% 持续 8s。",
+          "guide_en": "Every 15s, dispels itself and gains **+20 Armor, +50% Magic Resist, +100 AS** for 7s while slowing heroes within 900 range by 40% for 8s."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_gaoler",
+      "names": {
+        "zh": "狱卒",
+        "en": "Gaoler",
+        "ru": "Надзиратель",
+        "es": "Carcelero",
+        "th": "ผู้คุม"
+      },
+      "faction": "frog",
+      "role": "heavy",
+      "acts": [
+        3
+      ],
+      "stages": [
+        12
+      ],
+      "stage_codes": [
+        "3-2"
+      ],
+      "default_stage": 12,
+      "base_level": 12,
+      "hp": 13250,
+      "hp_gain": 762,
+      "atk_min": 2625,
+      "atk_max": 2875,
+      "dmg_gain": 212,
+      "armor": 12.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 225,
+      "ms_gain": 2,
+      "attack_range": 250,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_magicimmune.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_gaoler_melee_smash",
+          "names": {
+            "zh": "狱卒铁锤重击",
+            "en": "Gaoler Smash",
+            "ru": "Gaoler Smash",
+            "es": "Gaoler Smash",
+            "th": "Gaoler Smash"
+          },
+          "cd": 2.4,
+          "cast_point": 0.0,
+          "range": 310,
+          "radius": 250,
+          "dmg_pct": 100.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.5,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "yes",
+          "guide_zh": "每 2.4s 在 310 码内蓄力 1.0s 挥锤砸地（250 半径，100% 攻击力穿 BKB 物理伤害 + 0.5s 眩晕），基础攻高极高，难 20+ 一锤就能秒脆皮。",
+          "guide_en": "Every 2.4s (1.0s windup) within 310 range, slams a 250 radius for 100% ATK BKB-piercing physical DMG + 0.5s stun. Huge base ATK—lethal at Diff 20+!"
+        },
+        {
+          "id": "dark_carnival_gaoler_shock",
+          "names": {
+            "zh": "扩散震荡雷环",
+            "en": "Shockwave Rings",
+            "ru": "Shockwave Rings",
+            "es": "Shockwave Rings",
+            "th": "Shockwave Rings"
+          },
+          "cd": 20.0,
+          "cast_point": 1.5,
+          "range": 0,
+          "radius": 0,
+          "dmg_pct": 75.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "第 3 幕著名团灭技！每 20s 蓄力 1.5s 后每隔 0.7s 从脚下向外扩散一圈圈雷环（起始半径 300，每环 +80 半径），每环造成 75% 攻击力魔法伤害（BKB 可挡）。跟着节奏「跨环进出」或直接开 BKB 硬顶！",
+          "guide_en": "Infamous Act 3 wiper! Every 20s (1.5s windup), pulses expanding shock rings every 0.7s (300 start radius, +80 per ring) for 75% ATK magic DMG each (blocked by BKB). Step between rings or pop BKB!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_undead_tusk",
+      "names": {
+        "zh": "亡灵海民",
+        "en": "Undead Tusk",
+        "ru": "Нежить Таск",
+        "es": "Tusk No-Muerto",
+        "th": "Undead Tusk"
+      },
+      "faction": "cosmic",
+      "role": "heavy",
+      "acts": [
+        2
+      ],
+      "stages": [
+        8
+      ],
+      "stage_codes": [
+        "2-3"
+      ],
+      "default_stage": 8,
+      "base_level": 8,
+      "hp": 7871,
+      "hp_gain": 1000,
+      "atk_min": 400,
+      "atk_max": 425,
+      "dmg_gain": 75,
+      "armor": 6.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 275,
+      "ms_gain": 2,
+      "attack_range": 165,
+      "attack_rate": 1.25,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": true,
+      "icon": "art/elites/hazard_chillingtouch.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_undead_tusk_bone_ball",
+          "names": {
+            "zh": "骨球",
+            "en": "Bone Ball",
+            "ru": "Bone Ball",
+            "es": "Bola de Huesos",
+            "th": "Bone Ball"
+          },
+          "cd": 21.0,
+          "cast_point": 0.1,
+          "range": 1250,
+          "radius": 220,
+          "dmg_pct": 150.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.5,
+          "duration": 4.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 21s 原地蓄力 1.5s（期间吸附 330 码内小怪一起滚）后朝 1250 码内滚去（移速 350、持续 4s 且越滚越大），撞击造成 150% 攻击力魔法伤害 + 0.5s 眩晕（BKB 可挡）。",
+          "guide_en": "Every 21s, charges for 1.5s (scooping nearby allies within 330 radius) then rolls up to 1250 range for 4s growing larger, dealing 150% ATK magic DMG + 0.5s stun."
+        },
+        {
+          "id": "dark_carnival_undead_tusk_walrus_kick",
+          "names": {
+            "zh": "海象飞踢",
+            "en": "Walrus Kick",
+            "ru": "Walrus Kick",
+            "es": "Patada de Morsa",
+            "th": "Walrus Kick"
+          },
+          "cd": 10.0,
+          "cast_point": 1.0,
+          "range": 250,
+          "radius": 150,
+          "dmg_pct": 400.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "yes",
+          "guide_zh": "超高爆发警告！近身 250 码内每 10s 蓄力 1.0s 猛踢一脚，造成恐怖的 400% 攻击力穿 BKB 魔法伤害并将你击飞 600 码（滞空 1.0s + 落地减速 40% 持续 2s）！千万别贴脸硬吃！",
+          "guide_en": "Massive burst warning! Within 250 range every 10s (1.0s windup), kicks for a huge 400% ATK BKB-piercing magic DMG + 600-unit knockback (1.0s airborne, -40% slow for 2s)!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_frog_mystic",
+      "names": {
+        "zh": "蛙灵术士",
+        "en": "Amphibimancer",
+        "ru": "Амфибимант",
+        "es": "Anfibiomante",
+        "th": "กบจอมขมังเวท"
+      },
+      "faction": "frog",
+      "role": "heavy",
+      "acts": [
+        2,
+        3
+      ],
+      "stages": [
+        8,
+        11,
+        12
+      ],
+      "stage_codes": [
+        "2-3",
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 8,
+      "base_level": 8,
+      "hp": 5275,
+      "hp_gain": 1100,
+      "atk_min": 350,
+      "atk_max": 425,
+      "dmg_gain": 75,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 25,
+      "mr_gain": 0,
+      "ms": 200,
+      "ms_gain": 2,
+      "attack_range": 10,
+      "attack_rate": 1.7,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_bubble.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_frog_mystic_bubble_lob",
+          "names": {
+            "zh": "奥术气泡炮",
+            "en": "Bubble Lob",
+            "ru": "Bubble Lob",
+            "es": "Bubble Lob",
+            "th": "Bubble Lob"
+          },
+          "cd": 5.0,
+          "cast_point": 0.45,
+          "range": 900,
+          "radius": 275,
+          "dmg_pct": 300.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 1.2,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 5s 前摇 0.45s 朝 350–900 码抛射高空魔力气泡（滞空 1.5s），落地 275 半径造成高达 **300% 攻击力魔法伤害 + 1.2s 眩晕**（BKB 可挡）。看到地面水泡预警立刻走开！",
+          "guide_en": "Every 5s (0.45s windup) at 350–900 range, lobs a 1.5s-airtime bubble (275 radius) for **300% ATK magic DMG + 1.2s stun** (blocked by BKB)."
+        },
+        {
+          "id": "dark_carnival_frog_mystic_bloodlust",
+          "names": {
+            "zh": "群体嗜血护盾",
+            "en": "Mystic Bloodlust",
+            "ru": "Mystic Bloodlust",
+            "es": "Mystic Bloodlust",
+            "th": "Mystic Bloodlust"
+          },
+          "cd": 7.0,
+          "cast_point": 0.35,
+          "range": 900,
+          "radius": 550,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 8.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "none",
+          "guide_zh": "每 7s 检测 900 码内：**只要周围 550 半径内有 ≥3 只友军小怪**，就给全员套上 8s 狂暴（**+120 攻速、+35% 移速 + 护盾**，自身效果额外 +40%）。第 2/3 幕必须优先秒掉蛙灵术士！",
+          "guide_en": "Every 7s within 900 range: **whenever ≥3 allies are inside 550 radius**, buffs the whole pack for 8s (**+120 AS, +35% MS + barrier**; +40% stronger on self). Kill first!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_undead_ogre_seal",
+      "names": {
+        "zh": "腐烂怪",
+        "en": "Putriped",
+        "ru": "Трупошлёп",
+        "es": "Putrípedo",
+        "th": "แมวน้ำเน่า"
+      },
+      "faction": "cosmic",
+      "role": "heavy",
+      "acts": [
+        2
+      ],
+      "stages": [
+        7
+      ],
+      "stage_codes": [
+        "2-2"
+      ],
+      "default_stage": 7,
+      "base_level": 7,
+      "hp": 5250,
+      "hp_gain": 725,
+      "atk_min": 525,
+      "atk_max": 550,
+      "dmg_gain": 60,
+      "armor": 6.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 285,
+      "ms_gain": 2,
+      "attack_range": 180,
+      "attack_rate": 1.7,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": true,
+      "icon": "art/npcs/npc_pointer_icon_tubby.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_undead_ogre_seal_flop",
+          "names": {
+            "zh": "腹部扑打",
+            "en": "Belly Flop",
+            "ru": "Belly Flop",
+            "es": "Panzazo",
+            "th": "Belly Flop"
+          },
+          "cd": 10.0,
+          "cast_point": 0.4,
+          "range": 1000,
+          "radius": 360,
+          "dmg_pct": 117.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 1.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 10s 前摇 0.4s 朝 1000 码内连续扑跳砸地（每跳 400 码、360 大半径造成 117% 攻击力物理伤害 + 1.0s 眩晕；BKB 可挡）。自身霸体免疫控制，看到起跳垂直闪避路线。",
+          "guide_en": "Every 10s (0.4s windup), hops forward repeatedly smashing a 360 radius for 117% ATK physical DMG + 1.0s stun (blocked by BKB). CC-immune—sidestep perpendicular to its path."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_jester_archer",
+      "names": {
+        "zh": "弓击人",
+        "en": "Bow-zo",
+        "ru": "Приколист",
+        "es": "Don Flechazo",
+        "th": "ตัวตลกยิงมุก"
+      },
+      "faction": "clown",
+      "role": "heavy",
+      "acts": [
+        2
+      ],
+      "stages": [
+        8
+      ],
+      "stage_codes": [
+        "2-3"
+      ],
+      "default_stage": 8,
+      "base_level": 8,
+      "hp": 5000,
+      "hp_gain": 700,
+      "atk_min": 180,
+      "atk_max": 220,
+      "dmg_gain": 40,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 300,
+      "ms_gain": 2,
+      "attack_range": 600,
+      "attack_rate": 1.6,
+      "is_ranged": true,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_attack.png",
+      "abilities": [
+        {
+          "id": "jester_summon_jack_in_the_box",
+          "names": {
+            "zh": "召唤惊吓盒",
+            "en": "Jack-in-the-Box",
+            "ru": "Jack-in-the-Box",
+            "es": "Jack-in-the-Box",
+            "th": "Jack-in-the-Box"
+          },
+          "cd": 10.0,
+          "cast_point": 0.0,
+          "range": 600,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "none",
+          "guide_zh": "每 10s 朝 600 码内丢出惊吓盒（落地 330 半径减速 25% 持续 1.5s），并在场地生成远程骷髅弓手助战（攻击力 56%，1 血一碰就碎）。",
+          "guide_en": "Every 10s within 600 range, tosses a box (330-radius -25% slow for 1.5s) spawning 1-HP turret archers (56% ATK)."
+        },
+        {
+          "id": "jester_arrow_barrage",
+          "names": {
+            "zh": "连珠箭雨",
+            "en": "Arrow Barrage",
+            "ru": "Arrow Barrage",
+            "es": "Arrow Barrage",
+            "th": "Arrow Barrage"
+          },
+          "cd": 4.0,
+          "cast_point": 1.0,
+          "range": 1250,
+          "radius": 0,
+          "dmg_pct": 128.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "yes",
+          "guide_zh": "每 4s 蓄力 1.0s 朝 1250 码内连射 3 波穿透箭雨（射程 1400、宽度 140），每箭造成 128% 攻击力穿 BKB 物理伤害！贴脸或绕后可打断其射击角度。",
+          "guide_en": "Every 4s, winds up 1.0s and fires 3 piercing arrow volleys (1400 range, 140 width) for 128% ATK BKB-piercing physical DMG each!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_broodmother",
+      "names": {
+        "zh": "织丝者",
+        "en": "Silk Spinner",
+        "ru": "Шелкопрядица",
+        "es": "Hilandera de Seda",
+        "th": "แมงมุมชักใย"
+      },
+      "faction": "frog",
+      "role": "heavy",
+      "acts": [
+        2
+      ],
+      "stages": [
+        7
+      ],
+      "stage_codes": [
+        "2-2"
+      ],
+      "default_stage": 7,
+      "base_level": 7,
+      "hp": 3850,
+      "hp_gain": 1000,
+      "atk_min": 425,
+      "atk_max": 475,
+      "dmg_gain": 100,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 25,
+      "mr_gain": 0,
+      "ms": 330,
+      "ms_gain": 2,
+      "attack_range": 175,
+      "attack_rate": 1.6,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_net.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_broodmother_spin_web",
+          "names": {
+            "zh": "织网领域",
+            "en": "Spin Web",
+            "ru": "Spin Web",
+            "es": "Spin Web",
+            "th": "Spin Web"
+          },
+          "cd": 45.0,
+          "cast_point": 0.4,
+          "range": 0,
+          "radius": 770,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "no",
+          "guide_zh": "每 45s 一次性铺开 6 张 770 超大半径蛛网，蛛网内自身移速 +45%、转身加快。",
+          "guide_en": "Every 45s, deploys 6 huge 770-radius webs granting itself +45% MS and faster turn rate."
+        },
+        {
+          "id": "dark_carnival_broodmother_lay_eggs",
+          "names": {
+            "zh": "产下蛛卵",
+            "en": "Lay Eggs",
+            "ru": "Lay Eggs",
+            "es": "Lay Eggs",
+            "th": "Lay Eggs"
+          },
+          "cd": 16.0,
+          "cast_point": 0.3,
+          "range": 0,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "no",
+          "guide_zh": "每 16s 在 400 码内产下 3 颗蛛卵（每颗 1200 血），6s 内没打掉就会每颗孵化 2 只丝织幼蛛！",
+          "guide_en": "Every 16s, lays 3 spider eggs (1200 HP each); any egg surviving 6s hatches 2 Silk Spawns!"
+        },
+        {
+          "id": "dark_carnival_broodmother_incapacitating_bite",
+          "names": {
+            "zh": "麻痹之咬（被动）",
+            "en": "Incapacitating Bite",
+            "ru": "Incapacitating Bite",
+            "es": "Incapacitating Bite",
+            "th": "Incapacitating Bite"
+          },
+          "cd": 0.0,
+          "cast_point": 0.0,
+          "range": 0,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 3.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "no",
+          "guide_zh": "普攻被动附带 3s 减速 30% 与 **40% 物理攻击落空（致盲）**！物理核心没金箍棒/BKB 时非常难受。",
+          "guide_en": "Passive on-hit debuff for 3s: -30% MS and **40% miss chance**! Brutal for physical carries without MKB/BKB."
+        },
+        {
+          "id": "dark_carnival_broodmother_kidnap",
+          "names": {
+            "zh": "蛛丝绑架（穿 BKB · 可打断）",
+            "en": "Kidnap",
+            "ru": "Kidnap",
+            "es": "Kidnap",
+            "th": "Kidnap"
+          },
+          "cd": 18.0,
+          "cast_point": 0.1,
+          "range": 250,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 44.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 3.0,
+          "stagger_pct": 65,
+          "damage_type": "physical",
+          "pierces_bkb": "yes",
+          "guide_zh": "极高危控制！每 18s 近身 250 码瞬发（前摇 0.1s）**穿 BKB** 绑住一名英雄强行拖走 3.0s（每秒造成 44% 攻击力物理伤害）。**队友打掉其 65% 血量或用位移拉断 425 码即可救人！**",
+          "guide_en": "Lethal kidnap! Every 18s within 250 range (0.1s cast), **pierces BKB** and drags a hero for 3.0s (44% ATK/s physical DMG). **Break at 425+ distance or deal 65% HP to stagger-save!**"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_ranged_clown_flamethrower",
+      "names": {
+        "zh": "吐槽大师",
+        "en": "Roastmaster",
+        "ru": "Прожарщик",
+        "es": "Comediante Incendiario",
+        "th": "ตัวตลกแซะแสบร้อน"
+      },
+      "faction": "clown",
+      "role": "heavy",
+      "acts": [
+        3
+      ],
+      "stages": [
+        11,
+        12
+      ],
+      "stage_codes": [
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 11,
+      "base_level": 11,
+      "hp": 3400,
+      "hp_gain": 375,
+      "atk_min": 175,
+      "atk_max": 175,
+      "dmg_gain": 40,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 25,
+      "mr_gain": 0,
+      "ms": 200,
+      "ms_gain": 2,
+      "attack_range": 600,
+      "attack_rate": 1.35,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_firefly.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_flamethrower",
+          "names": {
+            "zh": "扇形喷火器",
+            "en": "Flamethrower",
+            "ru": "Flamethrower",
+            "es": "Flamethrower",
+            "th": "Flamethrower"
+          },
+          "cd": 2.0,
+          "cast_point": 1.0,
+          "range": 750,
+          "radius": 175,
+          "dmg_pct": 100.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "none",
+          "guide_zh": "每 2s 蓄力 1.0s 在 750 码内朝前方 45° 扇形连续喷射 24 团火焰弹（半径 175、弹速 800），每团造成 100% 攻击力魔法伤害！霸体不可打断，切忌正面吃满，立刻绕到其背后输出。",
+          "guide_en": "Every 2s (1.0s windup), sprays 24 fireballs in a 45° cone up to 750 range (100% ATK magic DMG per hit). CC-immune—flank behind it immediately!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_submerge_frog",
+      "names": {
+        "zh": "泥潜蛙",
+        "en": "Murklurk",
+        "ru": "Земноводник",
+        "es": "Acechador de la Charca",
+        "th": "กบซุ่มน้ำขุ่น"
+      },
+      "faction": "frog",
+      "role": "heavy",
+      "acts": [
+        2,
+        3
+      ],
+      "stages": [
+        6,
+        11,
+        12
+      ],
+      "stage_codes": [
+        "2-1",
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 6,
+      "base_level": 3,
+      "hp": 2000,
+      "hp_gain": 625,
+      "atk_min": 110,
+      "atk_max": 130,
+      "dmg_gain": 50,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 230,
+      "ms_gain": 2,
+      "attack_range": 165,
+      "attack_rate": 1.6,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": false,
+      "icon": "art/ui/obj_clown.png",
+      "abilities": [
+        {
+          "id": "frog_submerge",
+          "names": {
+            "zh": "潜入水中",
+            "en": "Submerge",
+            "ru": "Нырнуть",
+            "es": "Sumergirse",
+            "th": "Submerge"
+          },
+          "cd": 1.0,
+          "cast_point": 0.7,
+          "range": 0,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "none",
+          "guide_zh": "潜入地下获得 +25% 移速且免疫控制，沿途留下泥水轨迹快速贴近英雄，准备破土突袭。",
+          "guide_en": "Burrows underground gaining +25% MS and CC immunity while chasing heroes to set up Emerge."
+        },
+        {
+          "id": "frog_emerge",
+          "names": {
+            "zh": "现身",
+            "en": "Emerge",
+            "ru": "Вынырнуть",
+            "es": "Emerger",
+            "th": "Emerge"
+          },
+          "cd": 2.0,
+          "cast_point": 1.7,
+          "range": 450,
+          "radius": 300,
+          "dmg_pct": 322.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.5,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "贴近 450 码后蓄力 1.7s 从地下高跳砸出（300 半径造成 322% 攻击力魔法伤害 + 0.5s 眩晕；BKB 可挡），落地 12s 内不会再次潜地，是最佳集火击杀窗口！",
+          "guide_en": "Within 450 range, winds up 1.7s and erupts in a 300 radius for 322% ATK magic DMG + 0.5s stun (blocked by BKB). Cannot burrow again for 12s—burst it down!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_pie_catapult",
+      "names": {
+        "zh": "投挞机",
+        "en": "Tartillery",
+        "ru": "Тартиллерия",
+        "es": "Tartillería",
+        "th": "ปืนใหญ่ทาร์ต"
+      },
+      "faction": "clown",
+      "role": "heavy",
+      "acts": [
+        2
+      ],
+      "stages": [
+        7
+      ],
+      "stage_codes": [
+        "2-2"
+      ],
+      "default_stage": 7,
+      "base_level": 7,
+      "hp": 1800,
+      "hp_gain": 700,
+      "atk_min": 850,
+      "atk_max": 850,
+      "dmg_gain": 125,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 50,
+      "mr_gain": 0,
+      "ms": 100,
+      "ms_gain": 0,
+      "attack_range": 1500,
+      "attack_rate": 100.0,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": true,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_meteor.png",
+      "abilities": [
+        {
+          "id": "pie_catapult_pie_launch",
+          "names": {
+            "zh": "飞天馅饼轰炸",
+            "en": "Pie Launch",
+            "ru": "Pie Launch",
+            "es": "Pie Launch",
+            "th": "Pie Launch"
+          },
+          "cd": 5.0,
+          "cast_point": 0.7,
+          "range": 5000,
+          "radius": 275,
+          "dmg_pct": 100.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 3.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "开局 6s 后启动，每 5s 从最远 5000 码外朝英雄位置抛射大馅饼（弹速 950，落地 275 半径造成 100% 攻击力魔法伤害，并留下 3s 奶油减速区：移速 -50%、攻速 -50%）。本身有霸体免疫控制，必须第一时间切后排拆掉！",
+          "guide_en": "Activates 6s into the fight; lobs pies every 5s from up to 5000 range (275 radius, 100% ATK magic DMG + 3s puddle with -50% MS/AS). CC-immune—dive and destroy first!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_monkey_king",
+      "names": {
+        "zh": "小丑猴",
+        "en": "Pierrot Primate",
+        "ru": "Примат-Пьеро",
+        "es": "Primate Payaso",
+        "th": "วานรละครสัตว์"
+      },
+      "faction": "clown",
+      "role": "caster",
+      "acts": [
+        2
+      ],
+      "stages": [
+        6
+      ],
+      "stage_codes": [
+        "2-1"
+      ],
+      "default_stage": 6,
+      "base_level": 6,
+      "hp": 2200,
+      "hp_gain": 800,
+      "atk_min": 125,
+      "atk_max": 140,
+      "dmg_gain": 32,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 25,
+      "mr_gain": 0,
+      "ms": 250,
+      "ms_gain": 2,
+      "attack_range": 250,
+      "attack_rate": 1.6,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_teleport.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_monkey_king_boundless_strike",
+          "names": {
+            "zh": "腾空棒击",
+            "en": "Boundless Leap Strike",
+            "ru": "Boundless Leap Strike",
+            "es": "Boundless Leap Strike",
+            "th": "Boundless Leap Strike"
+          },
+          "cd": 9.0,
+          "cast_point": 0.6,
+          "range": 900,
+          "radius": 175,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.75,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 9s 在 900 码内跃起 1.0s 砸下金箍棒（175 半径，造成物理伤害 + 0.75s 眩晕；BKB 可挡），平时还会配合「丛林之舞」跳树偷袭！",
+          "guide_en": "Every 9s within 900 range, leaps for 1.0s and slams a 175-radius strike (physical DMG + 0.75s stun; blocked by BKB), comboing with Tree Dance."
+        },
+        {
+          "id": "monkey_king_tree_dance",
+          "names": {
+            "zh": "丛林之舞",
+            "en": "Tree Dance",
+            "ru": "Tree Dance",
+            "es": "Tree Dance",
+            "th": "Tree Dance"
+          },
+          "cd": 0.0,
+          "cast_point": 0.0,
+          "range": 0,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "none",
+          "guide_zh": "跳上附近树木隐藏视野并蓄力准备「乾坤之跃」突袭。砍树或高空视野可直接将其震晕落下！",
+          "guide_en": "Perches on nearby trees to set up Primal Spring. Cut its tree to stun it immediately!"
+        },
+        {
+          "id": "monkey_king_primal_spring",
+          "names": {
+            "zh": "乾坤之跃",
+            "en": "Primal Spring",
+            "ru": "Primal Spring",
+            "es": "Primal Spring",
+            "th": "Primal Spring"
+          },
+          "cd": 0.0,
+          "cast_point": 0.0,
+          "range": 0,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "none",
+          "guide_zh": "从树上蓄力跳下造成范围魔法伤害与减速。",
+          "guide_en": "Channels from a tree and leaps down for AOE magic damage and slow."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_naga_siren",
+      "names": {
+        "zh": "海妖",
+        "en": "Siren",
+        "ru": "Сирена",
+        "es": "Sirena",
+        "th": "ไซเรน"
+      },
+      "faction": "frog",
+      "role": "caster",
+      "acts": [
+        3
+      ],
+      "stages": [
+        12
+      ],
+      "stage_codes": [
+        "3-2"
+      ],
+      "default_stage": 12,
+      "base_level": 12,
+      "hp": 2175,
+      "hp_gain": 175,
+      "atk_min": 350,
+      "atk_max": 355,
+      "dmg_gain": 25,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 175,
+      "ms_gain": 2,
+      "attack_range": 150,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_net.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_naga_siren_ensnare",
+          "names": {
+            "zh": "诱捕撒网",
+            "en": "Ensnare",
+            "ru": "Ensnare",
+            "es": "Ensnare",
+            "th": "Ensnare"
+          },
+          "cd": 10.0,
+          "cast_point": 0.5,
+          "range": 650,
+          "radius": 250,
+          "dmg_pct": 200.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 1.5,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 10s 前摇 0.5s 朝 650 码内抛网（落地延迟 ≥0.75s，半径 250），命中造成 200% 攻击力物理伤害并缠绕定身 1.5s（BKB 可挡）。在狱卒房间内被网住极易吃满狱卒雷环，必优先集火！",
+          "guide_en": "Every 10s (0.5s windup) within 650 range, lobs a 250-radius net (≥0.75s delay) for 200% ATK physical DMG + 1.5s root. Priority kill in Gaoler rooms!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_splitting_horror_large",
+      "names": {
+        "zh": "臃肿的恐怖",
+        "en": "Bloated Horror",
+        "ru": "Раздутый ужас",
+        "es": "Horror Hinchado",
+        "th": "อสุรกายบวมอืด"
+      },
+      "faction": "cosmic",
+      "role": "caster",
+      "acts": [
+        2
+      ],
+      "stages": [
+        6
+      ],
+      "stage_codes": [
+        "2-1"
+      ],
+      "default_stage": 6,
+      "base_level": 1,
+      "hp": 1500,
+      "hp_gain": 475,
+      "atk_min": 65,
+      "atk_max": 70,
+      "dmg_gain": 40,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 250,
+      "ms_gain": 2,
+      "attack_range": 150,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": true,
+      "icon": "art/elites/hazard_embiggen.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_splitting_horror_split_large",
+          "names": {
+            "zh": "大型分裂",
+            "en": "Split (Large → Medium)",
+            "ru": "Split (Large → Medium)",
+            "es": "Split (Large → Medium)",
+            "th": "Split (Large → Medium)"
+          },
+          "cd": 0.0,
+          "cast_point": 0.0,
+          "range": 0,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "none",
+          "guide_zh": "死亡时必定炸裂为 3 只「中型分裂魔物」向周围 150–300 码弹射，清场时留好 AOE 技能二次收割。",
+          "guide_en": "On death, splits into 3 Medium Splitting Horrors flung 150–300 units outward. Save AOE to clear the spawns."
+        },
+        {
+          "id": "dark_carnival_splitting_horror_eldritch_grasp",
+          "names": {
+            "zh": "邪异之握",
+            "en": "Eldritch Grasp",
+            "ru": "Eldritch Grasp",
+            "es": "Agarre Sobrenatural",
+            "th": "Eldritch Grasp"
+          },
+          "cd": 12.0,
+          "cast_point": 1.5,
+          "range": 900,
+          "radius": 0,
+          "dmg_pct": 286.0,
+          "dps_pct": 52.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 3.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 12s 前摇 1.5s 朝 900 码内发射 1100 速触手，命中后缠绕 3s（每秒 52% 攻击力魔法伤害 + 最高 40% 减速）并将英雄拉至身边爆发 286% 攻击力拉扯伤害！迅速拉开 425 码即可挣断。",
+          "guide_en": "Every 12s (1.5s windup), launches a 900-range tentacle latching for 3s (52% ATK/s + up to 40% slow) and pulling targets in for 286% ATK magic DMG. Move 425+ away to break."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_giant_melee_clown",
+      "names": {
+        "zh": "滑稽小丑",
+        "en": "Buffoon",
+        "ru": "Скоморох",
+        "es": "Bufón",
+        "th": "ตัวตลกบ้าบอ"
+      },
+      "faction": "clown",
+      "role": "caster",
+      "acts": [
+        1,
+        3
+      ],
+      "stages": [
+        3,
+        12
+      ],
+      "stage_codes": [
+        "1-3",
+        "3-2"
+      ],
+      "default_stage": 3,
+      "base_level": 3,
+      "hp": 1400,
+      "hp_gain": 550,
+      "atk_min": 375,
+      "atk_max": 425,
+      "dmg_gain": 125,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 220,
+      "ms_gain": 2,
+      "attack_range": 1,
+      "attack_rate": 2.8,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_embiggen.png",
+      "abilities": [
+        {
+          "id": "giant_clown_melee_smash",
+          "names": {
+            "zh": "重锤砸地",
+            "en": "Giant Smash",
+            "ru": "Giant Smash",
+            "es": "Giant Smash",
+            "th": "Giant Smash"
+          },
+          "cd": 3.0,
+          "cast_point": 0.0,
+          "range": 350,
+          "radius": 225,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.6,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "yes",
+          "guide_zh": "进入 350 码后每 3s 举锤蓄力砸向地面（225 半径，穿 BKB 物理伤害 + 0.6s 眩晕）。看到抬手直接往侧面走一步即可空挥。",
+          "guide_en": "Within 350 range, winds up a 225-radius ground slam every 3s (BKB-piercing physical DMG + 0.6s stun). Step aside during windup."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_frog_shaman",
+      "names": {
+        "zh": "变形蝌蚪",
+        "en": "Polymorph Polliwog",
+        "ru": "Жабеня-шаман",
+        "es": "Chamanfibio",
+        "th": "ลูกอ๊อดจอมแปลงร่าง"
+      },
+      "faction": "frog",
+      "role": "caster",
+      "acts": [
+        1,
+        3
+      ],
+      "stages": [
+        3,
+        11,
+        12
+      ],
+      "stage_codes": [
+        "1-3",
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 3,
+      "base_level": 3,
+      "hp": 1350,
+      "hp_gain": 450,
+      "atk_min": 425,
+      "atk_max": 475,
+      "dmg_gain": 100,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 220,
+      "ms_gain": 2,
+      "attack_range": 1,
+      "attack_rate": 2.8,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_silence.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_frog_shaman_swing",
+          "names": {
+            "zh": "法杖挥击",
+            "en": "Staff Swing",
+            "ru": "Staff Swing",
+            "es": "Staff Swing",
+            "th": "Staff Swing"
+          },
+          "cd": 4.0,
+          "cast_point": 0.85,
+          "range": 400,
+          "radius": 115,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 4s 在 400 码内前摇 0.85s 挥杖砸击 115 半径，造成物理伤害、击退 200 码并减速 40% 移速与攻速持续 2s。",
+          "guide_en": "Every 4s (0.85s windup) within 400 range, swings for physical DMG, 200 knockback, and -40% MS/AS for 2s."
+        },
+        {
+          "id": "dark_carnival_frog_shaman_fish_hex",
+          "names": {
+            "zh": "变鱼妖术弹",
+            "en": "Fish Hex",
+            "ru": "Fish Hex",
+            "es": "Fish Hex",
+            "th": "Fish Hex"
+          },
+          "cd": 15.0,
+          "cast_point": 0.7,
+          "range": 900,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 2.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 15s 前摇 0.7s 朝 900 码内射出 1000 码直线妖术波（弹速 900，宽度 110），命中把英雄变成 100 移速的小鱼持续 2.0s（BKB 可挡）。注意横向躲避绿色妖术波！",
+          "guide_en": "Every 15s (0.7s windup), fires a 1000-range linear hex wave (900 speed, 110 width) turning heroes into a 100-MS fish for 2.0s (blocked by BKB)."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_nyx_assassin",
+      "names": {
+        "zh": "司夜刺客",
+        "en": "Nyx Assassin",
+        "ru": "Nyx Assassin",
+        "es": "Nyx Assassin",
+        "th": "Nyx Assassin"
+      },
+      "faction": "cosmic",
+      "role": "caster",
+      "acts": [
+        1
+      ],
+      "stages": [
+        3
+      ],
+      "stage_codes": [
+        "1-3"
+      ],
+      "default_stage": 3,
+      "base_level": 3,
+      "hp": 1350,
+      "hp_gain": 450,
+      "atk_min": 85,
+      "atk_max": 100,
+      "dmg_gain": 18,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 260,
+      "ms_gain": 2,
+      "attack_range": 165,
+      "attack_rate": 1.7,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": true,
+      "icon": "art/elites/hazard_armorshred.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_nyx_assassin_impale",
+          "names": {
+            "zh": "穿刺地刺",
+            "en": "Impale",
+            "ru": "Impale",
+            "es": "Impale",
+            "th": "Impale"
+          },
+          "cd": 10.0,
+          "cast_point": 0.4,
+          "range": 750,
+          "radius": 0,
+          "dmg_pct": 356.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 1.0,
+          "duration": 1.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 10s 尽量保持 ≥500 码距离释放（前摇 0.4s，射程 750、弹速 500、宽 155），造成高达 356% 攻击力魔法伤害 + 1.0s 击飞眩晕（BKB 可挡）。",
+          "guide_en": "Every 10s (prefers ≥500 range, 0.4s windup), sends slow spikes (500 speed, 750 range) dealing 356% ATK magic DMG + 1.0s stun (blocked by BKB)."
+        },
+        {
+          "id": "dark_carnival_nyx_assassin_summon_zealots",
+          "names": {
+            "zh": "召唤圣甲虫土丘",
+            "en": "Summon Zealots",
+            "ru": "Summon Zealots",
+            "es": "Summon Zealots",
+            "th": "Summon Zealots"
+          },
+          "cd": 6.0,
+          "cast_point": 0.69,
+          "range": 0,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "none",
+          "guide_zh": "每 6s 钻出土丘（需打 2 下拆掉，持续 5s），不断孵化几丁爬行者追咬（场上最多同时存在 3 只）。",
+          "guide_en": "Every 6s, spawns a 2-hit mound (5s duration) hatching Chitin Crawlers (max 3 active)."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_tendril_of_beyond",
+      "names": {
+        "zh": "彼岸触须",
+        "en": "Tendril of Beyond",
+        "ru": "Инородное щупальце",
+        "es": "Tentáculo del Más Allá",
+        "th": "หนวดจากห้วงโพ้น"
+      },
+      "faction": "cosmic",
+      "role": "caster",
+      "acts": [
+        1
+      ],
+      "stages": [
+        3
+      ],
+      "stage_codes": [
+        "1-3"
+      ],
+      "default_stage": 3,
+      "base_level": 3,
+      "hp": 1100,
+      "hp_gain": 500,
+      "atk_min": 350,
+      "atk_max": 400,
+      "dmg_gain": 125,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 0,
+      "ms_gain": 0,
+      "attack_range": 700,
+      "attack_rate": 1.7,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": true,
+      "icon": "art/heroes/bex.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_tendril_of_beyond_strike",
+          "names": {
+            "zh": "彼岸触须抽打",
+            "en": "Tendril Strike",
+            "ru": "Tendril Strike",
+            "es": "Tendril Strike",
+            "th": "Tendril Strike"
+          },
+          "cd": 3.0,
+          "cast_point": 1.2,
+          "range": 700,
+          "radius": 150,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.6,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "physical",
+          "pierces_bkb": "yes",
+          "guide_zh": "固定站桩单位（0 移速），开局 1.5s 后每 3s 在 700 码内前摇 1.2s 抽打 150 半径地面，造成穿 BKB 物理伤害 + 0.6s 眩晕。地面有明显红圈预警，走开即可。",
+          "guide_en": "Immobile (0 MS); every 3s (1.2s windup) within 700 range, slams a 150-radius circle for BKB-piercing physical DMG + 0.6s stun."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_whoopie_clown",
+      "names": {
+        "zh": "气袋小丑",
+        "en": "Gasbag",
+        "ru": "Газок",
+        "es": "Bolsa de Gas",
+        "th": "ตัวตลกถุงแก๊ส"
+      },
+      "faction": "clown",
+      "role": "caster",
+      "acts": [
+        2,
+        3
+      ],
+      "stages": [
+        6,
+        12
+      ],
+      "stage_codes": [
+        "2-1",
+        "3-2"
+      ],
+      "default_stage": 6,
+      "base_level": 6,
+      "hp": 1013,
+      "hp_gain": 475,
+      "atk_min": 550,
+      "atk_max": 575,
+      "dmg_gain": 125,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 25,
+      "mr_gain": 0,
+      "ms": 200,
+      "ms_gain": 2,
+      "attack_range": 600,
+      "attack_rate": 1.35,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_deathexplode.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_whoopie_blast",
+          "names": {
+            "zh": "放屁气弹后跳",
+            "en": "Whoopie Blast",
+            "ru": "Whoopie Blast",
+            "es": "Whoopie Blast",
+            "th": "Whoopie Blast"
+          },
+          "cd": 2.5,
+          "cast_point": 1.0,
+          "range": 1500,
+          "radius": 0,
+          "dmg_pct": 85.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 2.5s 蓄力 1.0s 射出 1200 码毒气弹（弹速 600，85% 攻击力魔法伤害），同时自身后跳 200 码并在原地留下 440 半径毒云持续 3s（减速 30%）。近战追击时注意避开毒云。",
+          "guide_en": "Every 2.5s (1.0s windup), fires a 1200-range gas blast (85% ATK magic DMG) while leaping backward 200 units and leaving a 440-radius -30% slow cloud for 3s."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_death_prophet",
+      "names": {
+        "zh": "死亡先知",
+        "en": "Death Prophet",
+        "ru": "Death Prophet",
+        "es": "Death Prophet",
+        "th": "Death Prophet"
+      },
+      "faction": "cosmic",
+      "role": "caster",
+      "acts": [
+        1,
+        3
+      ],
+      "stages": [
+        2,
+        11
+      ],
+      "stage_codes": [
+        "1-2",
+        "3-1"
+      ],
+      "default_stage": 2,
+      "base_level": 3,
+      "hp": 700,
+      "hp_gain": 450,
+      "atk_min": 95,
+      "atk_max": 115,
+      "dmg_gain": 25,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 220,
+      "ms_gain": 2,
+      "attack_range": 150,
+      "attack_rate": 1.7,
+      "is_ranged": true,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": true,
+      "icon": "art/elites/hazard_vampiric.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_death_prophet_spirit_siphon",
+          "names": {
+            "zh": "吸魂巫术（可打断）",
+            "en": "Spirit Siphon",
+            "ru": "Spirit Siphon",
+            "es": "Spirit Siphon",
+            "th": "Spirit Siphon"
+          },
+          "cd": 12.0,
+          "cast_point": 0.3,
+          "range": 500,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 56.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 6.0,
+          "stagger_pct": 55,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 12s 对 500 码内目标连线吸血 6s（每秒 56% 攻击力魔法伤害，自身加速 +30%）。**拉开超过 650 码（500+150缓冲）即可扯断，或打掉其 55% 血量直接打断！**",
+          "guide_en": "Every 12s within 500 range, tethers a hero for 6s (56% ATK/s magic DMG, +30% MS). **Break at 650+ range or deal 55% HP to stagger-interrupt!**"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_stun_frog",
+      "names": {
+        "zh": "长鞭",
+        "en": "Bullwhip",
+        "ru": "Жабастик",
+        "es": "Látigo",
+        "th": "Bullwhip"
+      },
+      "faction": "frog",
+      "role": "caster",
+      "acts": [
+        1,
+        3
+      ],
+      "stages": [
+        2,
+        11,
+        12
+      ],
+      "stage_codes": [
+        "1-2",
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 2,
+      "base_level": 2,
+      "hp": 625,
+      "hp_gain": 275,
+      "atk_min": 65,
+      "atk_max": 70,
+      "dmg_gain": 32,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 260,
+      "ms_gain": 0,
+      "attack_range": 150,
+      "attack_rate": 2.0,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_armorshred.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_frogmen_tendrils_of_the_deep",
+          "names": {
+            "zh": "深渊触须波",
+            "en": "Tendrils of the Deep",
+            "ru": "Tendrils of the Deep",
+            "es": "Tendrils of the Deep",
+            "th": "Tendrils of the Deep"
+          },
+          "cd": 12.0,
+          "cast_point": 0.75,
+          "range": 500,
+          "radius": 0,
+          "dmg_pct": 333.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.5,
+          "duration": 0.5,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "每 12s 前摇 0.75s 在 500 码内朝前方扇形（偏角 17°）推出 600 码触须波（弹速 400），命中造成高达 333% 攻击力魔法伤害与 0.5s 眩晕（BKB 可挡）。第 1 幕前期极易秒脆皮，注意躲弹道！",
+          "guide_en": "Every 12s (0.75s windup) within 500 range, launches fan-shaped tendrils (400 speed, 600 range) for a massive 333% ATK magic DMG + 0.5s stun (blocked by BKB)."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_cosmic_jelly",
+      "names": {
+        "zh": "团块投掷机",
+        "en": "Blob Lobber",
+        "ru": "Швырятель сгустков",
+        "es": "Gelatina Asesina",
+        "th": "วุ้นขว้างเมือก"
+      },
+      "faction": "cosmic",
+      "role": "caster",
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "stages": [
+        1,
+        3,
+        6,
+        11,
+        12
+      ],
+      "stage_codes": [
+        "1-1",
+        "1-3",
+        "2-1",
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 1,
+      "base_level": 1,
+      "hp": 500,
+      "hp_gain": 300,
+      "atk_min": 45,
+      "atk_max": 50,
+      "dmg_gain": 40,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 175,
+      "ms_gain": 2,
+      "attack_range": 150,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": true,
+      "icon": "art/elites/hazard_deathexplode.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_cosmic_jelly_acid_burst",
+          "names": {
+            "zh": "酸液自爆",
+            "en": "Acid Burst",
+            "ru": "Acid Burst",
+            "es": "Acid Burst",
+            "th": "Acid Burst"
+          },
+          "cd": 0.0,
+          "cast_point": 0.0,
+          "range": 0,
+          "radius": 330,
+          "dmg_pct": 189.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "none",
+          "guide_zh": "死亡或触发延迟 1.25–2.0s 后发生 330 半径酸液爆炸（189% 攻击力魔法伤害 + 3s 25% 减速），并留下一滩持续 5s 的腐蚀酸池（每 0.5s 造成 59% 攻击力伤害）。击杀后别站尸体上！",
+          "guide_en": "Explodes after 1.25–2.0s in a 330 radius (189% ATK magic DMG + 25% slow for 3s), leaving a 5s acid pool (59% ATK per 0.5s). Never stand on corpses!"
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_ranged_clown",
+      "names": {
+        "zh": "众包工人",
+        "en": "Crowdworker",
+        "ru": "Остротомёт",
+        "es": "Animador",
+        "th": "ตัวตลกแซวคนดู"
+      },
+      "faction": "clown",
+      "role": "caster",
+      "acts": [
+        1,
+        3
+      ],
+      "stages": [
+        2,
+        11,
+        12
+      ],
+      "stage_codes": [
+        "1-2",
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 2,
+      "base_level": 2,
+      "hp": 300,
+      "hp_gain": 240,
+      "atk_min": 250,
+      "atk_max": 275,
+      "dmg_gain": 55,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 25,
+      "mr_gain": 0,
+      "ms": 200,
+      "ms_gain": 2,
+      "attack_range": 600,
+      "attack_rate": 1.35,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_attack.png",
+      "abilities": [
+        {
+          "id": "ranged_clown_attack",
+          "names": {
+            "zh": "小丑飞弹",
+            "en": "Clown Bolt",
+            "ru": "Clown Bolt",
+            "es": "Clown Bolt",
+            "th": "Clown Bolt"
+          },
+          "cd": 2.5,
+          "cast_point": 0.8,
+          "range": 1500,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "no",
+          "guide_zh": "前摇 0.8s 后沿直线射出 1452 码魔法弹道（弹速 950，宽度 80），命中造成 100% 攻击力魔法伤害。横向微走位即可轻松躲开。",
+          "guide_en": "After a 0.8s windup, fires a 1452-range linear magic bolt (950 speed, 80 width) dealing 100% ATK magic damage. Easy to sidestep."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_splitting_horror_medium",
+      "names": {
+        "zh": "膨胀的恐怖",
+        "en": "Engorged Horror",
+        "ru": "Прожорливый ужас",
+        "es": "Horror Ingurgitado",
+        "th": "อสุรกายท้องป่อง"
+      },
+      "faction": "cosmic",
+      "role": "caster",
+      "acts": [
+        2
+      ],
+      "stages": [
+        6
+      ],
+      "stage_codes": [
+        "2-1"
+      ],
+      "default_stage": 6,
+      "base_level": 1,
+      "hp": 300,
+      "hp_gain": 125,
+      "atk_min": 35,
+      "atk_max": 40,
+      "dmg_gain": 21,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 200,
+      "ms_gain": 2,
+      "attack_range": 140,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_healsupress.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_splitting_horror_split_medium",
+          "names": {
+            "zh": "中型分裂",
+            "en": "Split (Medium → Horrors)",
+            "ru": "Split (Medium → Horrors)",
+            "es": "Split (Medium → Horrors)",
+            "th": "Split (Medium → Horrors)"
+          },
+          "cd": 0.0,
+          "cast_point": 0.0,
+          "range": 0,
+          "radius": 0,
+          "dmg_pct": 0.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "mechanic",
+          "pierces_bkb": "none",
+          "guide_zh": "死亡时再分裂出 4 只小型虚空魔物向周围弹射。",
+          "guide_en": "On death, splits into 4 small Cosmic Horrors flung outward."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_dark_carnival_bubble_frog",
+      "names": {
+        "zh": "两栖法师",
+        "en": "Amphibimage",
+        "ru": "Лягушебник",
+        "es": "Anfibimago",
+        "th": "กบจอมเวท"
+      },
+      "faction": "frog",
+      "role": "caster",
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "stages": [
+        1,
+        6,
+        7,
+        11,
+        12
+      ],
+      "stage_codes": [
+        "1-1",
+        "2-1",
+        "2-2",
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 1,
+      "base_level": 1,
+      "hp": 143,
+      "hp_gain": 85,
+      "atk_min": 34,
+      "atk_max": 34,
+      "dmg_gain": 12,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 25,
+      "mr_gain": 0,
+      "ms": 175,
+      "ms_gain": 0,
+      "attack_range": 600,
+      "attack_rate": 1.35,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_bubble.png",
+      "abilities": [
+        {
+          "id": "dark_carnival_bubble_cannon",
+          "names": {
+            "zh": "连发泡泡炮",
+            "en": "Bubble Cannon",
+            "ru": "Bubble Cannon",
+            "es": "Bubble Cannon",
+            "th": "Bubble Cannon"
+          },
+          "cd": 3.0,
+          "cast_point": 1.0,
+          "range": 700,
+          "radius": 110,
+          "dmg_pct": 100.0,
+          "dps_pct": 0.0,
+          "dmg_flat": 0,
+          "stun": 0.0,
+          "duration": 0.0,
+          "stagger_pct": 0,
+          "damage_type": "magical",
+          "pierces_bkb": "none",
+          "guide_zh": "每 3s 蓄力 1.0s 朝 700 码内 30° 扇形慢速喷出 9 颗泡泡（弹速 400、半径 110），每颗造成 100% 攻击力魔法伤害并附带 0.2s 100% 极速减速。切勿站桩吃连环泡泡。",
+          "guide_en": "Every 3s (1.0s windup), sprays 9 slow bubbles (400 speed) in a 30° cone up to 700 range (100% ATK magic DMG + 0.2s 100% slow each)."
+        }
+      ]
+    },
+    {
+      "id": "npc_dota_frog_melee_creep_medium",
+      "names": {
+        "zh": "长须蛙",
+        "en": "Croaker",
+        "ru": "Квакун",
+        "es": "Croador",
+        "th": "โครกเกอร์"
+      },
+      "faction": "frog",
+      "role": "trash",
+      "acts": [
+        2
+      ],
+      "stages": [
+        8
+      ],
+      "stage_codes": [
+        "2-3"
+      ],
+      "default_stage": 8,
+      "base_level": 1,
+      "hp": 250,
+      "hp_gain": 175,
+      "atk_min": 75,
+      "atk_max": 80,
+      "dmg_gain": 25,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 175,
+      "ms_gain": 2,
+      "attack_range": 175,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": true,
+      "icon": "art/elites/hazard_armor.png",
+      "abilities": []
+    },
+    {
+      "id": "npc_dota_clown_melee_creep_medium",
+      "names": {
+        "zh": "俏皮话大王",
+        "en": "Wisecracker",
+        "ru": "Убойный хохмач",
+        "es": "Bromista",
+        "th": "ตัวตลกปากจัด"
+      },
+      "faction": "clown",
+      "role": "trash",
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "stages": [
+        1,
+        6,
+        7,
+        11
+      ],
+      "stage_codes": [
+        "1-1",
+        "2-1",
+        "2-2",
+        "3-1"
+      ],
+      "default_stage": 1,
+      "base_level": 1,
+      "hp": 165,
+      "hp_gain": 105,
+      "atk_min": 37,
+      "atk_max": 43,
+      "dmg_gain": 16,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 225,
+      "ms_gain": 2,
+      "attack_range": 125,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": true,
+      "icon": "art/elites/hazard_drunk.png",
+      "abilities": []
+    },
+    {
+      "id": "npc_dota_dark_carnival_cosmic_horror",
+      "names": {
+        "zh": "宇宙恐怖",
+        "en": "Cosmic Horror",
+        "ru": "Вселенский ужас",
+        "es": "Horror Cósmico",
+        "th": "อสุรกายจักรวาล"
+      },
+      "faction": "cosmic",
+      "role": "trash",
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12
+      ],
+      "stage_codes": [
+        "1-1",
+        "1-2",
+        "1-3",
+        "1-4",
+        "2-1",
+        "2-2",
+        "2-3",
+        "2-4",
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 1,
+      "base_level": 1,
+      "hp": 70,
+      "hp_gain": 56,
+      "atk_min": 30,
+      "atk_max": 30,
+      "dmg_gain": 23,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 200,
+      "ms_gain": 3,
+      "attack_range": 100,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.5,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_glimmer.png",
+      "abilities": []
+    },
+    {
+      "id": "npc_dota_frog_melee_creep",
+      "names": {
+        "zh": "重装步兵",
+        "en": "Hoplite",
+        "ru": "Попрыгун",
+        "es": "Hoplita",
+        "th": "กบทหารโล่"
+      },
+      "faction": "frog",
+      "role": "trash",
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12
+      ],
+      "stage_codes": [
+        "1-1",
+        "1-2",
+        "1-3",
+        "1-4",
+        "2-1",
+        "2-2",
+        "2-3",
+        "2-4",
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 1,
+      "base_level": 1,
+      "hp": 55,
+      "hp_gain": 40,
+      "atk_min": 25,
+      "atk_max": 25,
+      "dmg_gain": 19,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 200,
+      "ms_gain": 3,
+      "attack_range": 100,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.75,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_frontreduction.png",
+      "abilities": []
+    },
+    {
+      "id": "npc_dota_clown_melee_creep",
+      "names": {
+        "zh": "硬核段子手",
+        "en": "Punchliners",
+        "ru": "Кулачный клоун",
+        "es": "Rematadores",
+        "th": "ตัวตลกหมัดเด็ด"
+      },
+      "faction": "clown",
+      "role": "trash",
+      "acts": [
+        1,
+        2,
+        3
+      ],
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12
+      ],
+      "stage_codes": [
+        "1-1",
+        "1-2",
+        "1-3",
+        "1-4",
+        "2-1",
+        "2-2",
+        "2-3",
+        "2-4",
+        "3-1",
+        "3-2"
+      ],
+      "default_stage": 1,
+      "base_level": 1,
+      "hp": 40,
+      "hp_gain": 24,
+      "atk_min": 20,
+      "atk_max": 20,
+      "dmg_gain": 15,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 200,
+      "ms_gain": 3,
+      "attack_range": 100,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 1.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/ui/obj_clown.png",
+      "abilities": []
+    },
+    {
+      "id": "npc_dota_cogliacci_box_clown",
+      "names": {
+        "zh": "混蛋盒子",
+        "en": "Jerk-in-the-box",
+        "ru": "Гад из табакерки",
+        "es": "Imbécil Sorpresa",
+        "th": "ตัวแสบในกล่อง"
+      },
+      "faction": "clown",
+      "role": "summon",
+      "acts": [
+        3
+      ],
+      "stages": [
+        14,
+        15
+      ],
+      "stage_codes": [
+        "3-4"
+      ],
+      "default_stage": 14,
+      "base_level": 15,
+      "hp": 4750,
+      "hp_gain": 325,
+      "atk_min": 800,
+      "atk_max": 800,
+      "dmg_gain": 25,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 25,
+      "mr_gain": 0,
+      "ms": 250,
+      "ms_gain": 2,
+      "attack_range": 150,
+      "attack_rate": 1.5,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/bosses/cogliacci.png",
+      "abilities": []
+    },
+    {
+      "id": "npc_dota_dark_carnival_zealot_scarab",
+      "names": {
+        "zh": "几丁爬行者",
+        "en": "Chitin Crawler",
+        "ru": "Хитиновый хитрюга",
+        "es": "Reptador Quitinoso",
+        "th": "เปลือกแข็งกระดึ๊บ"
+      },
+      "faction": "cosmic",
+      "role": "summon",
+      "acts": [
+        1
+      ],
+      "stages": [
+        3
+      ],
+      "stage_codes": [
+        "1-3"
+      ],
+      "default_stage": 3,
+      "base_level": 3,
+      "hp": 300,
+      "hp_gain": 100,
+      "atk_min": 50,
+      "atk_max": 55,
+      "dmg_gain": 12,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 250,
+      "ms_gain": 2,
+      "attack_range": 128,
+      "attack_rate": 1.55,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_speed.png",
+      "abilities": []
+    },
+    {
+      "id": "npc_dota_dark_carnival_broodmother_spiderling",
+      "names": {
+        "zh": "丝织幼蛛",
+        "en": "Silk Spawn",
+        "ru": "Шёлковый отпрыск",
+        "es": "Cría de Seda",
+        "th": "ลูกแมงมุมชักใย"
+      },
+      "faction": "frog",
+      "role": "summon",
+      "acts": [
+        2
+      ],
+      "stages": [
+        7
+      ],
+      "stage_codes": [
+        "2-2"
+      ],
+      "default_stage": 7,
+      "base_level": 7,
+      "hp": 285,
+      "hp_gain": 50,
+      "atk_min": 100,
+      "atk_max": 110,
+      "dmg_gain": 18,
+      "armor": 0.0,
+      "armor_gain": 0.0,
+      "mr": 0,
+      "mr_gain": 0,
+      "ms": 380,
+      "ms_gain": 2,
+      "attack_range": 128,
+      "attack_rate": 1.4,
+      "is_ranged": false,
+      "trash_ratio": 0.0,
+      "cc_immune": false,
+      "considered_hero": false,
+      "icon": "art/elites/hazard_speed.png",
+      "abilities": []
+    }
+  ]
+}

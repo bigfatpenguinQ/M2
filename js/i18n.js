@@ -76,6 +76,9 @@
 
   // High-priority multi-character inline phrases (always applied before regexes)
   const INLINE_PHRASES = [
+    ['👾 小怪图鉴与机制', '👾 Creeps & Elites Wiki', '👾 Вики мобов и элиты', '👾 Wiki de Enemigos', '👾 วิกิมอนสเตอร์และลูกน้อง'],
+    ['Boss 与小怪图鉴、16关经济与隐藏阿哈利姆', 'Boss & Creep Wiki, 16-Stage Economy & Secret Aghanim', 'Вики боссов и мобов, экономика 16 стадий и Аганим', 'Wiki de Jefes y Enemigos, Economía y Aghanim', 'วิกิบอสและลูกน้อง เศรษฐกิจ 16 ด่าน และ Aghanim'],
+    ['👹 Boss 与小怪 · 机制图鉴', '👹 Bosses & Creeps · Mechanics Wiki', '👹 Боссы и мобы · Вики механик', '👹 Jefes y Enemigos · Wiki', '👹 บอสและมอนสเตอร์ · วิกิกลไก'],
     ['2群满200人·加站长拉群', 'Group 2 Full (200) · Add Host to Join', 'Чат 2 (200+) · добавьте админа', 'Grupo 2 lleno (200) · Agrega al admin', 'กลุ่ม 2 เต็ม 200 · แอดแอดมินเข้ากลุ่ม'],
     ['💬 综合 2 群（已满200人·加站长拉群）', '💬 General 2 (200 Full · Add Host)', '💬 Общий 2 (200+ · через админа)', '💬 General 2 (Lleno · Agregar admin)', '💬 กลุ่ม 2 เต็ม 200 (แอดแอดมินดึงเข้า)'],
     ['综合 2 群已满 200 人，扫码加站长好友邀请进 2 群', 'Group 2 reached 200 members — scan to add host for invite', 'В чате 2 уже 200 человек — добавьте админа для инвайта', 'El Grupo 2 llegó a 200 — escanea para agregar al admin', 'กลุ่ม 2 ครบ 200 คนแล้ว สแกนแอดแอดมินเพื่อดึงเข้ากลุ่ม'],
