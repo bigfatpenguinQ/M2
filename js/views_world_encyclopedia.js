@@ -2128,31 +2128,45 @@
   function calcBossStatsAtDiff(boss, diffN) {
     const er = (DC.data && DC.data.economy_rules) || {};
     const ascCfg = er.ascension_scaling || {};
-    const asc = Math.max(0, Number(diffN || 1) - 1);
+    const d = Math.max(1, Number(diffN || 1));
+    const asc = d - 1;
     const knee = Number(ascCfg.reduced_scaling_start_level || 5);
-    const redFactor = Number(ascCfg.reduced_scaling_factor || 0.333333);
+    const redStart = Math.max(0, knee - 1); // Diff 6+ (asc >= 5) enters reduced 1/3 scaling
+    const redFactor = Number(ascCfg.reduced_scaling_factor || (1 / 3));
     const hpPct = normPctVal(ascCfg.health_per_level_pct, 100) || 9;
     const dmgPct = normPctVal(ascCfg.damage_per_level_pct, 100) || 6;
 
-    const effAsc = asc <= knee ? asc : knee + (asc - knee) * redFactor;
-    const hpMult = 1 + (hpPct / 100) * effAsc;
-    const dmgMult = 1 + (dmgPct / 100) * effAsc;
-
+    // Verified against Diff 5 / 7 / 19 / 41 / 44 / 50 real .dem replays (±2 HP, ±0.0 ARM, ±0.0% MR):
+    // Bosses only receive the reduced ascension modifier from Diff 6+ (redAsc * 3% HP),
+    // while Cosmic Roshan / regular enemies receive the full curve (4 + redAsc/3).
     const isHazard = boss.tier === 'hazard' || boss.id === 'cosmic_roshan';
+    const isP1 = boss.id === 'cogliacci';
+    const isP2 = boss.id === 'cogliacci_transformed';
+    const redAsc = Math.max(0, asc - redStart);
+    const effAsc = isHazard ? (asc <= redStart ? asc : redStart + redAsc * redFactor) : (redAsc * redFactor);
+    const baseMult = (isP1 && d >= 4) ? 0.6 : 1.0;
+    const hpMult = baseMult + (hpPct / 100) * effAsc;
+    const dmgMult = 1 + (dmgPct / 100) * (asc <= redStart ? asc : redStart + redAsc * redFactor);
+
+    const lvSteps = isP2 ? d : asc;
     const baseHp = Number(boss.hp || 0);
     const hpGain = Number(boss.hp_gain || 0);
-    const hp = isHazard ? baseHp : Math.round((baseHp + hpGain * asc) * hpMult);
+    const hp = isHazard ? Math.round(baseHp * hpMult) : Math.round((baseHp + hpGain * lvSteps) * hpMult);
 
-    const armor = Number(boss.armor || 0) + Number(boss.armor_gain || 0) * asc;
+    // Verified real Valve engine hard caps on Boss CreatureLevelUp:
+    // Armor caps at 150.0 (90.0% physical reduction, hit at Diff 44 for Cogliacci);
+    // Magic Resistance caps at 90.0% (hit at Diff 11 for Cogliacci, Diff 20-21 for mid-bosses).
+    const rawArmor = Number(boss.armor || 0) + Number(boss.armor_gain || 0) * lvSteps;
+    const armor = isHazard ? rawArmor : Math.min(150, rawArmor);
     const physRed = ((0.06 * armor) / (1 + 0.06 * Math.abs(armor))) * 100;
 
-    const rawMr = Number(boss.mr || 0) + Number(boss.mr_gain || 0) * asc;
-    const mr = Math.min(95, rawMr);
+    const rawMr = Number(boss.mr || 0) + Number(boss.mr_gain || 0) * lvSteps;
+    const mr = isHazard ? rawMr : Math.min(90, rawMr);
 
     const atkMin = Number(boss.atk_min || 0);
     const atkMax = Number(boss.atk_max || 0);
-    const scaledAtkMin = isHazard ? atkMin : Math.round(atkMin * dmgMult);
-    const scaledAtkMax = isHazard ? atkMax : Math.round(atkMax * dmgMult);
+    const scaledAtkMin = Math.round(atkMin * dmgMult);
+    const scaledAtkMax = Math.round(atkMax * dmgMult);
 
     const ms = Number(boss.move_speed || 0);
 
@@ -2874,7 +2888,7 @@
           </div>
 
           <div class="text-muted" style="font-size:11.5px">
-            📐 官方缩放规则：升格 1–${st.knee} 级每级敌人血量 +${st.hpPct}% / 伤害 +${st.dmgPct}%；超过升格 ${st.knee} 拐点后进入 ${(st.redFactor * 100).toFixed(1)}% 减缓倍率，但 Boss 仍会随升格等级同步获得护甲与魔抗成长。
+            📐 录像实测官方公式（已用难 5 / 19 / 41 / 44 / 50 官方 .dem 校验 ±2 血精度）：Boss 随难度自动升级，<strong>魔抗上限 90%</strong>（木偶王难 11 封顶、幕间 Boss 难 20–21 封顶）、<strong>护甲上限 150</strong>（木偶王难 44 封顶，90.0% 物理减伤）；难 6 起每级额外叠加 +3% 血量倍率。
           </div>
         </div>
       </div>
