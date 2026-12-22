@@ -2717,7 +2717,7 @@
           window.dispatchEvent(new CustomEvent('dc:hero-guides-ready', { detail: null }));
         });
 
-      const metaPromise = DC.apiGet('/api/meta', 10000)
+      const fetchMetaOnce = (attempt = 1) => DC.apiGet('/api/meta', 18000)
         .then((res) => {
           if (!res) {
             DC.metaStatus = 'error';
@@ -2734,10 +2734,15 @@
           window.dispatchEvent(new CustomEvent('dc:meta-ready', { detail: res }));
         })
         .catch((err) => {
+          console.warn(`[DC] /api/meta attempt ${attempt} failed:`, err && err.message);
+          if (attempt < 2) {
+            setTimeout(() => fetchMetaOnce(attempt + 1), 1500);
+            return;
+          }
           DC.metaStatus = 'error';
-          console.warn('[DC] /api/meta unavailable:', err && err.message);
           window.dispatchEvent(new CustomEvent('dc:meta-ready', { detail: null }));
         });
+      const metaPromise = fetchMetaOnce(1);
 
       const updatesPromise = DC.apiGet('/api/updates', 10000)
         .then((res) => {

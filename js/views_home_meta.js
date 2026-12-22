@@ -3249,8 +3249,27 @@
       .filter((k) => Number(k) > 0)
       .sort((a, b) => Number(a) - Number(b));
 
-    // If an exact difficulty was requested but not yet loaded or doesn't exist, keep state gracefully
+    // If an exact difficulty was requested and isn't in DC.meta.by_difficulty.by_exact yet, lazy-load it (~15KB)!
     const isMixed = metaState.mode === 'bucket' && metaState.bucket === 'global_mixed';
+    if (!isMixed && metaState.mode === 'exact' && metaState.exactDiff && bd && !byExact[metaState.exactDiff]) {
+      const reqDiff = String(metaState.exactDiff);
+      if (!metaState._exactLoading) metaState._exactLoading = {};
+      if (!metaState._exactLoading[reqDiff]) {
+        metaState._exactLoading[reqDiff] = true;
+        DC.apiGet(`/api/meta/exact?diff=${encodeURIComponent(reqDiff)}`, 12000)
+          .then((res) => {
+            if (DC.meta && DC.meta.by_difficulty) {
+              if (!DC.meta.by_difficulty.by_exact) DC.meta.by_difficulty.by_exact = {};
+              DC.meta.by_difficulty.by_exact[reqDiff] = (res && res.data) || { total_matches: 0, heroes: [], items: [] };
+              if (DC.state.route === 'meta') DC.rerenderCurrentView();
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (metaState._exactLoading) delete metaState._exactLoading[reqDiff];
+          });
+      }
+    }
     const activeDataset = isMixed
       ? null
       : metaState.mode === 'exact' && metaState.exactDiff
