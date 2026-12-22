@@ -635,16 +635,18 @@ class ValveSteamAPI:
                     p["personaname"] = sums[aid]["personaname"]
         return target
 
-    def sweep_latest_midway_wins(self, existing_ids: set, min_dur: int = 2340, pages: int = 8) -> list:
+    def sweep_latest_midway_wins(self, existing_ids: set, min_dur: int = 2340, pages: int = 40) -> list:
         """
         Sweep the LIVE global Dota 2 match sequence stream directly from Valve!
         Finds the latest global match_seq_num via GetMatchHistory/v1 (no account filter), then scans
-        the newest ~800 global matches (approx ~500 Midway matches, incl. 4-player all-hidden squads!).
-        Returns list of (match_dict) for unverified Midway wins with duration >= min_dur.
+        the newest ~(pages * 100) global matches (incl. 4-player all-hidden squads!).
+        Scores matches using hero meta signatures so Diff 5 pubs NEVER crowd out Diff 35-70 contenders!
         """
         if not self.enabled:
             return []
-        # 1. Get the very latest global match_seq_num directly from Valve (with retry)
+        # High-diff meta hero IDs: LC(104), Kunkka(23), Snapfire(128), Kez(145), Marci(136), Muerta(138), Dazzle(50), Ursa(70), Troll(95)
+        CORE_TRIAD = {104, 23, 128}
+        HIGH_META = {104, 23, 128, 145, 136, 138, 50, 70, 95}
         m0 = []
         for _try in range(2):
             d0 = self._get("/IDOTA2Match_570/GetMatchHistory/v1/", {"matches_requested": 1})
@@ -655,9 +657,9 @@ class ValveSteamAPI:
         if not m0 or not m0[0].get("match_seq_num"):
             return []
         latest_seq = int(m0[0]["match_seq_num"])
-        # Walk back (pages * 100) seqs and read forward in 100-match pages
         cur_seq = max(1, latest_seq - pages * 100)
         found = []
+        non_meta_found = []
         seen = set()
         consecutive_empty = 0
         for _ in range(pages):
@@ -678,15 +680,30 @@ class ValveSteamAPI:
                 mid = str(m.get("match_id") or "")
                 if not mid or mid in seen or mid in existing_ids:
                     continue
-                if int(m.get("game_mode") or 0) == 19 and len(m.get("players") or []) == 4:
-                    if m.get("radiant_win") and int(m.get("duration") or 0) >= min_dur:
+                pls = m.get("players") or []
+                if int(m.get("game_mode") or 0) == 19 and len(pls) == 4:
+                    dur = int(m.get("duration") or 0)
+                    if m.get("radiant_win") and dur >= min_dur:
                         seen.add(mid)
-                        found.append(m)
+                        hids = {int(p.get("hero_id") or 0) for p in pls}
+                        triad_cnt = len(hids & CORE_TRIAD)
+                        meta_cnt = len(hids & HIGH_META)
+                        if triad_cnt >= 3 or (104 in hids and meta_cnt >= 3):
+                            m["_radar_score"] = 36
+                            found.append(m)
+                        elif 104 in hids and meta_cnt >= 2 and dur >= 2520:
+                            m["_radar_score"] = 31
+                            found.append(m)
+                        elif dur >= 2880:
+                            m["_radar_score"] = 24
+                            non_meta_found.append(m)
             last_seq = int(ms[-1].get("match_seq_num") or 0)
             if last_seq <= cur_seq:
                 break
             cur_seq = last_seq + 1
-        return found
+        # Keep all high-signal meta matches + up to 6 slowest off-meta 48m+ matches (prevents Diff 5 pub flooding!)
+        non_meta_found.sort(key=lambda x: -int(x.get("duration") or 0))
+        return found + non_meta_found[:6]
 
 
 def discover_from_valve_seeds(
@@ -781,18 +798,19 @@ def discover_from_valve_seeds(
 
 def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: list, lookback_hours: int = 12, min_dur: int = 2340, limit: int = 36) -> int:
     """
-    Global All-Anonymous High-Diff Midway Sweep:
-    1. Primary: Valve Official GetMatchHistoryBySequenceNum (LIVE 0-delay global stream, 100k/day, catches 4-hidden squads!).
-    2. Secondary: OpenDota Explorer public_matches (covers last 12-24h window in 1 SQL call).
+    Global All-Region High-Diff Midway Sweep (catches brand-new stacks across CN/EU/CIS/NA/SEA/SA!):
+    1. Primary: Valve Official GetMatchHistoryBySequenceNum (4,000 newest global matches, hero-scored, catches 4-hidden squads!).
+    2. Secondary A: OpenDota Explorer Meta-Comp Sweep (last 12h, 40m-90m, newest LC+Kunkka+Snapfire/Kez/Marci/Muerta clears globally!).
+    3. Secondary B: OpenDota Explorer Off-Meta High-Rank Sweep (last 12h, 42m-90m, avg_rank_tier >= 68, catches brand-new non-meta comps!).
     """
     added = 0
     seen_local = set()
 
-    # 1. Valve Official Live Sequence Sweep (ZERO OpenDota dependency, 1-minute fresh!)
+    # 1. Valve Official Live Sequence Sweep (ZERO OpenDota dependency, 1-minute fresh, hero-scored!)
     valve = ValveSteamAPI()
     if valve.enabled:
         try:
-            v_wins = valve.sweep_latest_midway_wins(existing_ids, min_dur=min_dur, pages=25)
+            v_wins = valve.sweep_latest_midway_wins(existing_ids, min_dur=min_dur, pages=40)
             for m in v_wins:
                 mid = str(m.get("match_id") or "")
                 if not mid or mid in seen_local:
@@ -800,49 +818,76 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
                 seen_local.add(mid)
                 dur = int(m.get("duration") or 0)
                 st_t = int(m.get("start_time") or 0)
-                pseudo_seed = 26 if dur >= 2640 else 22
+                pseudo_seed = int(m.get("_radar_score") or (28 if dur >= 2640 else 24))
                 unparsed_high_queue.append((pseudo_seed, 1, st_t, dur, mid))
                 added += 1
             print(
-                f"[Valve Global Seq Sweep] Scanned latest 2,500 global matches directly from Valve -> "
-                f"found {len(v_wins)} live {min_dur//60}m+ Midway wins (incl. 4-hidden squads!)",
+                f"[Valve Global Seq Sweep] Scanned latest 4,000 global matches directly from Valve -> "
+                f"found {len(v_wins)} high-signal {min_dur//60}m+ Midway wins (incl. 4-hidden squads!)",
                 flush=True,
             )
         except Exception as e:
             print(f"  [Warn] Valve seq sweep skipped: {e}", flush=True)
 
-    # 2. Complement with 12-24h window Explorer sweep (1 call)
+    # 2. Complement with surgical Global Explorer sweeps (covers 100% of ALL regions over last 12h!)
     if not od.can_call():
         return added
     since_ts = int(time.time()) - lookback_hours * 3600
-    sql = (
-        f"SELECT match_id, start_time, duration, cluster FROM public_matches "
-        f"WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4 "
-        f"AND radiant_win = true AND start_time >= {since_ts} AND duration >= {min_dur} "
-        f"ORDER BY duration DESC, match_id DESC LIMIT {limit}"
-    )
-    data, st = od.get_json("/explorer?sql=" + urllib.parse.quote(sql), timeout=25)
-    if st != "OK" or not isinstance(data, dict):
-        print(f"  [Global Sweep] Explorer skipped (st={st})", flush=True)
-        return added
-    rows = data.get("rows") or []
+    explorer_sweeps = [
+        (
+            "Meta-Comp Global",
+            36,
+            (
+                f"SELECT match_id, start_time, duration, cluster, avg_rank_tier FROM public_matches "
+                f"WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4 "
+                f"AND radiant_win = true AND start_time >= {since_ts} "
+                f"AND duration BETWEEN 2460 AND 5400 "
+                f"AND radiant_team @> ARRAY[104] "
+                f"AND ((radiant_team @> ARRAY[23, 128]) OR (radiant_team @> ARRAY[23, 145]) "
+                f"OR (radiant_team @> ARRAY[128, 145]) OR (radiant_team @> ARRAY[23, 136]) "
+                f"OR (radiant_team @> ARRAY[23, 138])) "
+                f"ORDER BY match_id DESC LIMIT {max(30, limit)}"
+            ),
+        ),
+        (
+            "Off-Meta High-Rank",
+            32,
+            (
+                f"SELECT match_id, start_time, duration, cluster, avg_rank_tier FROM public_matches "
+                f"WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4 "
+                f"AND radiant_win = true AND start_time >= {since_ts} "
+                f"AND duration BETWEEN 2520 AND 5400 AND avg_rank_tier >= 68 "
+                f"ORDER BY match_id DESC LIMIT 20"
+            ),
+        ),
+    ]
     ex_added = 0
-    for r in rows:
-        mid = str(r.get("match_id") or "")
-        if not mid.isdigit() or mid in existing_ids or mid in seen_local:
+    for label, base_seed, sql in explorer_sweeps:
+        if not od.can_call():
+            break
+        data, st = od.get_json("/explorer?sql=" + urllib.parse.quote(sql), timeout=25)
+        if st != "OK" or not isinstance(data, dict):
+            print(f"  [Global Sweep: {label}] Explorer skipped (st={st})", flush=True)
             continue
-        seen_local.add(mid)
-        dur = int(r.get("duration") or 0)
-        st_t = int(r.get("start_time") or 0)
-        pseudo_seed = 26 if dur >= 2640 else 22
-        unparsed_high_queue.append((pseudo_seed, 1, st_t, dur, mid))
-        added += 1
-        ex_added += 1
-    print(
-        f"[Global All-Anonymous Sweep] Scanned {len(rows)} global {min_dur//60}m+ wins (last {lookback_hours}h) -> "
-        f"queued +{ex_added} (total={added}) new matches for Valve GC + .dem unmasking!",
-        flush=True,
-    )
+        rows = data.get("rows") or []
+        sub_added = 0
+        for r in rows:
+            mid = str(r.get("match_id") or "")
+            if not mid.isdigit() or mid in existing_ids or mid in seen_local:
+                continue
+            seen_local.add(mid)
+            dur = int(r.get("duration") or 0)
+            st_t = int(r.get("start_time") or 0)
+            rank_bonus = 3 if int(r.get("avg_rank_tier") or 0) >= 70 else 0
+            unparsed_high_queue.append((base_seed + rank_bonus, 1, st_t, dur, mid))
+            added += 1
+            ex_added += 1
+            sub_added += 1
+        print(
+            f"[Global Sweep: {label}] Scanned {len(rows)} global wins (last {lookback_hours}h) -> "
+            f"queued +{sub_added} brand-new candidates for Valve GC + .dem unmasking!",
+            flush=True,
+        )
     return added
 
 
@@ -2208,22 +2253,29 @@ def main():
                 break
         max_seed_calls = min(len(radar_seeds), max_seed_calls)
         radar_min_start = max(args.min_start_time, int(time.time()) - 48 * 3600)
-        # Route 0 (ZERO OpenDota lag!): Scan ALL 难20+ VIP climbers directly via Valve GetMatchHistory/v1!
+        # Route 0 (ZERO OpenDota lag!): Scan Top 100 highest-diff VIP climbers EVERY 15m + 60 rotating Diff 20-45 climbers!
         valve_radar = ValveSteamAPI()
         if valve_radar.enabled and vip20_seeds:
+            top_always = vip20_seeds[:100]
+            rest_rot = sorted(
+                vip20_seeds[100:],
+                key=lambda s: (int(s.get("last_crawled_at") or 0), -int(s.get("max_difficulty") or 0)),
+            )[:60]
+            valve_vip_batch = top_always + rest_rot
             v_rr, v_cu, v_scanned, v_found = discover_from_valve_seeds(
                 valve=valve_radar,
-                seeds=vip20_seeds,
+                seeds=valve_vip_batch,
                 existing_ids=existing_ids,
                 min_start_time=radar_min_start,
-                max_players=min(len(vip20_seeds), 80),
+                max_players=len(valve_vip_batch),
                 limit_per_player=15,
                 already_crawled_aids=None,
-                max_workers=6,
+                max_workers=8,
             )
             unparsed_high_queue.extend(v_rr)
+            crawled_updates_pending.extend(v_cu)
             print(
-                f"[Radar: Valve WebAPI 难20+ Direct] Scanned {v_scanned} VIP climbers (0 lag, 0 OD calls) -> "
+                f"[Radar: Valve WebAPI 难20+ Direct] Scanned {v_scanned} VIP climbers (top {len(top_always)} + {len(rest_rot)} rotating, 0 lag, 0 OD calls) -> "
                 f"found {v_found} brand-new (<48h) matches for direct GC!",
                 flush=True,
             )
