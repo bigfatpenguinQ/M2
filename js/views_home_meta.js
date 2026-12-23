@@ -1428,6 +1428,79 @@
         object-fit: cover;
         border: 1px solid rgba(229, 193, 107, 0.5);
       }
+      .mt-deep-card {
+        margin-top: 22px;
+        padding: 18px 20px;
+      }
+      .mt-deep-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .mt-deep-tabs {
+        display: inline-flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .mt-deep-tab {
+        padding: 5px 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(229, 193, 107, 0.25);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text-dim);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .mt-deep-tab.is-active {
+        background: rgba(229, 193, 107, 0.18);
+        border-color: var(--gold-bright);
+        color: var(--gold-bright);
+      }
+      .mt-deep-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .mt-deep-col {
+        background: rgba(11, 7, 20, 0.65);
+        border: 1px solid rgba(229, 193, 107, 0.16);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .mt-deep-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 0;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+        font-size: 12.5px;
+      }
+      .mt-deep-row:last-child { border-bottom: none; }
+      .mt-deep-bar-wrap {
+        width: 100%;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        overflow: hidden;
+        margin-top: 4px;
+      }
+      .mt-deep-bar {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #f43f5e, #fb923c);
+      }
+      .mt-deep-bar.is-ev {
+        background: linear-gradient(90deg, #10b981, #38bdf8);
+      }
+      @media (max-width: 860px) {
+        .mt-deep-grid { grid-template-columns: 1fr; }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -1452,8 +1525,152 @@
     compSort: 'wr',     // wr | matches | dur
     replayResult: 'all', // all | win | loss
     replaysCache: {},    // key -> { loading, total, matches, error }
+    insightTier: 'd10',  // all | d10 | d20
     _lastRouteParams: '',
   };
+
+  const ARENA_CN_MAP = {
+    cogliacci_arena: '木偶王竞技场',
+    aghanim_arena: '阿哈利姆密室',
+    holdout_bridges: '守桥阵地',
+    lilypads: '睡莲池',
+    spider_river: '蜘蛛河',
+    ball_park: '狂欢球场',
+    lich_arena: '巫妖机甲 · 小Boss',
+    sven_arena: '斯温机甲 · 小Boss',
+    tidehunter_arena: '潮汐机甲 · 小Boss',
+    morphling_arena: '水人机甲 · 小Boss',
+    pugna_arena: '帕格纳机甲 · 小Boss',
+    axe_arena: '斧王机甲 · 小Boss',
+    lifestealer_arena: '噬魂鬼机甲 · 小Boss',
+    well_station: '古井驿站',
+    outworld_grove: '异界丛林',
+    mire: '泥沼湿地',
+    seal_river: '海豹河道',
+    swamp: '毒雾沼泽',
+    bog: '深陷泥潭',
+    tentacle_valley: '触手峡谷',
+    hollow: '幽暗空谷',
+    love_tunnel: '爱之隧道',
+    cosmic_arena: '星界竞技场',
+    badlands: '荒芜恶土',
+    oasis: '沙漠绿洲',
+    long2: '长廊战道',
+    rolling_globe_arena: '滚球奇境',
+    player_battle_arena: '内战竞技场',
+  };
+
+  const EVENT_AFFIX_META = {
+    event_npc_tiny_shrink: { cn: '小小 · 缩小', eff: '+移动速度 / -最大生命值' },
+    event_npc_tiny_grow: { cn: '小小 · 长大', eff: '+最大生命值 / -移动速度' },
+    event_npc_tonko_cooldown_reduction: { cn: '憨包 · 冷却缩减', eff: '+冷却时间减少 / -作用范围' },
+    event_npc_tonko_aoe_bonus: { cn: '憨包 · 作用范围', eff: '+作用范围 / -冷却缩减' },
+    event_npc_glass_cannon: { cn: '玻璃大炮', eff: '+伤害输出 / +承受伤害' },
+    event_npc_life_broker_shop_discount: { cn: '卖命商 · 诅咒特价', eff: '-商店花费 / -最大魔法值' },
+    event_npc_zappy_spell_amp: { cn: '闪闪 · 技能增强', eff: '+技能增强' },
+    event_npc_zappy_magic_resistance: { cn: '闪闪 · 魔法抗性', eff: '+魔法抗性' },
+    event_npc_splashy_plunge: { cn: '深潜 (大额属性互换)', eff: '+主属性 / -副属性' },
+    event_npc_splashy_splash: { cn: '浅溅 (轻度属性互换)', eff: '+主属性 / -副属性' },
+  };
+
+  function renderDeepReplayInsights() {
+    const giRoot = DC.heroGuides && DC.heroGuides.global_insights ? DC.heroGuides.global_insights : null;
+    if (!giRoot) return '';
+    const tierKey = giRoot[metaState.insightTier] ? metaState.insightTier : 'all';
+    const gi = giRoot[tierKey] || giRoot.all;
+    if (!gi) return '';
+    const rooms = Array.isArray(gi.room_list) ? gi.room_list : [];
+    const bosses = Array.isArray(gi.boss_list) ? gi.boss_list : [];
+    const events = Array.isArray(gi.events) ? gi.events : [];
+    if (!rooms.length && !events.length) return '';
+
+    const maxRoomN = rooms.length ? Math.max(...rooms.map((x) => Number(x.n || 0)), 1) : 1;
+    const fmtArena = (a) => ARENA_CN_MAP[a] || String(a || '').replace(/_/g, ' ');
+    const wrColor = (w) => (w >= 75 ? '#34d399' : w >= 55 ? '#fbbf24' : '#fb7185');
+
+    return `
+      <section class="velvet-card mt-deep-card" id="mt-deep-insights">
+        <div class="mt-deep-head">
+          <div>
+            <h2 class="display-title" style="font-size:18px;color:var(--gold-bright)">🔬 深度录像情报 · 翻车鬼门关 & 随机事件 NPC 胜率榜</h2>
+            <p class="text-dim" style="margin:4px 0 0;font-size:12px">
+              直接从 <strong class="text-gold-bright">${DC.fmtNum(gi.matches || 0)}</strong> 场官方 .dem 完整录像提取（含 <strong style="color:#fb7185">${DC.fmtNum(gi.losses || 0)}</strong> 场真实团灭局）· 官方中文词条 1:1 校验
+            </p>
+          </div>
+          <div class="mt-deep-tabs" id="mt-deep-tabs">
+            <button type="button" class="mt-deep-tab${tierKey === 'all' ? ' is-active' : ''}" data-itier="all">全部实证 (${DC.fmtNum((giRoot.all && giRoot.all.matches) || 0)})</button>
+            <button type="button" class="mt-deep-tab${tierKey === 'd10' ? ' is-active' : ''}" data-itier="d10">🔥 难10+ 高难 (${DC.fmtNum((giRoot.d10 && giRoot.d10.matches) || 0)})</button>
+            <button type="button" class="mt-deep-tab${tierKey === 'd20' ? ' is-active' : ''}" data-itier="d20">👑 难20+ 冲层 (${DC.fmtNum((giRoot.d20 && giRoot.d20.matches) || 0)})</button>
+          </div>
+        </div>
+
+        <div class="mt-deep-grid">
+          <div class="mt-deep-col">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+              <div style="font-size:14px;font-weight:800;color:#fda4af">💀 高难翻车鬼门关排行</div>
+              <span class="text-muted" style="font-size:11px">终极Boss翻车 ${DC.fmtNum(gi.boss_wipes || 0)} 场 · 路上翻车 ${DC.fmtNum(gi.room_wipes || 0)} 场</span>
+            </div>
+            ${bosses.length ? `
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+                ${bosses.slice(0, 3).map((b) => `
+                  <span class="tag-pill" style="font-size:11px;border-color:rgba(244,63,94,0.35);background:rgba(244,63,94,0.10);color:#fecdd3">
+                    R${b.r} ${DC.esc(fmtArena(b.a))} · <strong>${b.pct}%</strong> (${b.n}场)
+                  </span>
+                `).join('')}
+              </div>
+            ` : ''}
+            <div style="font-size:11.5px;font-weight:700;color:var(--text-dim);margin-bottom:4px">非终极 Boss 最致命关卡（按团灭次数）</div>
+            ${rooms.length ? rooms.slice(0, 8).map((rm, idx) => {
+              const wPct = Math.max(6, Math.round((Number(rm.n || 0) / maxRoomN) * 100));
+              return `
+                <div class="mt-deep-row">
+                  <div style="min-width:0;flex:1">
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <span class="text-muted tabular" style="font-size:11px;width:18px">#${idx + 1}</span>
+                      <span class="tag-pill" style="font-size:10px;padding:0 5px">R${rm.r}</span>
+                      <strong style="color:var(--text)">${DC.esc(fmtArena(rm.a))}</strong>
+                    </div>
+                    <div class="mt-deep-bar-wrap"><div class="mt-deep-bar" style="width:${wPct}%"></div></div>
+                  </div>
+                  <div style="text-align:right;flex-shrink:0" class="tabular">
+                    <div style="color:#fda4af;font-weight:800">${rm.n} 场团灭</div>
+                    <div class="text-muted" style="font-size:10.5px">占路上翻车 ${rm.rpct}%</div>
+                  </div>
+                </div>
+              `;
+            }).join('') : '<div class="text-muted" style="font-size:12px;padding:12px 0">当前档位败局样本较少</div>'}
+          </div>
+
+          <div class="mt-deep-col">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+              <div style="font-size:14px;font-weight:800;color:#6ee7b7">🎪 随机事件 NPC 奇遇奖励胜率榜</div>
+              <span class="text-muted" style="font-size:11px">按真实通关胜率排序</span>
+            </div>
+            ${events.length ? events.slice(0, 10).map((ev, idx) => {
+              const info = EVENT_AFFIX_META[ev.id] || { cn: ev.id.replace(/^event_npc_/, '').replace(/_/g, ' '), eff: '' };
+              const wr = Number(ev.w || 0);
+              return `
+                <div class="mt-deep-row">
+                  <div style="min-width:0;flex:1">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                      <span class="text-muted tabular" style="font-size:11px;width:18px">#${idx + 1}</span>
+                      <strong style="color:var(--text)">${DC.esc(info.cn)}</strong>
+                      ${info.eff ? `<span class="text-dim" style="font-size:11px">${DC.esc(info.eff)}</span>` : ''}
+                    </div>
+                    <div class="mt-deep-bar-wrap"><div class="mt-deep-bar is-ev" style="width:${Math.min(100, Math.max(8, Math.round(wr)))}%"></div></div>
+                  </div>
+                  <div style="text-align:right;flex-shrink:0" class="tabular">
+                    <div style="color:${wrColor(wr)};font-weight:800">${wr.toFixed(1)}% 胜率</div>
+                    <div class="text-muted" style="font-size:10.5px">${ev.n} 人次选用</div>
+                  </div>
+                </div>
+              `;
+            }).join('') : '<div class="text-muted" style="font-size:12px;padding:12px 0">暂无足够奇遇事件样本</div>'}
+          </div>
+        </div>
+      </section>
+    `;
+  }
 
   function getReplayScopeKey() {
     if (metaState.mode === 'exact' && metaState.exactDiff) {
@@ -3406,7 +3623,21 @@
       ${isMixed
         ? renderGlobalMixedBody(meta)
         : renderVerifiedDifficultyBody(activeDataset, activeScopeLabel, activeLbLink)}
+
+      <!-- 4. Deep Replay Insights: Wipe Stages & Event NPC Affix Win Rates -->
+      ${renderDeepReplayInsights()}
     `;
+
+    // Bind Deep Insights Tier Switcher
+    const deepTabs = container.querySelector('#mt-deep-tabs');
+    if (deepTabs) {
+      deepTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-itier]');
+        if (!btn) return;
+        metaState.insightTier = btn.getAttribute('data-itier') || 'd10';
+        renderMeta(container, params);
+      });
+    }
 
     // Trigger lazy-loaded per-difficulty Replay IDs list (cached per scope key)
     if (!isMixed) {
@@ -3555,6 +3786,11 @@
 
     window.addEventListener('dc:meta-ready', () => {
       if (DC.state.route === 'home' || DC.state.route === 'meta') {
+        DC.rerenderCurrentView();
+      }
+    });
+    window.addEventListener('dc:hero-guides-ready', () => {
+      if (DC.state.route === 'meta') {
         DC.rerenderCurrentView();
       }
     });

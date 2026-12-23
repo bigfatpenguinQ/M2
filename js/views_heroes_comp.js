@@ -1238,6 +1238,81 @@
         align-items: center;
         gap: 4px;
       }
+      .hc-cs-item-gems {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 4px;
+      }
+      .hc-cs-item-gem-chip {
+        font-size: 10px;
+        padding: 1.5px 6px;
+        border-radius: 6px;
+        background: rgba(56, 189, 248, 0.11);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        color: #bae6fd;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hc-cs-deep-strip {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(10, 7, 19, 0.65);
+        border: 1px solid rgba(229, 193, 107, 0.16);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .hc-cs-econ-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 14px;
+        font-size: 11.5px;
+        color: var(--text-dim);
+      }
+      .hc-cs-sk-seq {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        align-items: center;
+      }
+      .hc-cs-sk-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 7px;
+        border-radius: 7px;
+        background: rgba(245, 197, 94, 0.10);
+        border: 1px solid rgba(245, 197, 94, 0.26);
+        font-size: 11px;
+        color: var(--text);
+      }
+      .hc-cs-sk-lv {
+        font-weight: 800;
+        color: var(--gold-bright);
+        font-size: 10px;
+      }
+      .hc-cs-tl-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .hc-cs-tl-box {
+        padding: 7px 9px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      @media (max-width: 780px) {
+        .hc-cs-tl-grid { grid-template-columns: 1fr; }
+      }
       .hc-cs-examples {
         margin-top: 14px;
         padding-top: 12px;
@@ -1475,6 +1550,8 @@
   }
 
   const UNIVERSAL_GEM_FALLBACK_CN = {
+    item_stat_bonus: '物品基础属性强化',
+    item_all_stats: '物品全属性强化',
     item_active_bonus: '物品主动强化',
     item_extra_charge: '物品额外充能 (+1)',
     item_cooldown_reduction: '物品冷却缩减',
@@ -1491,12 +1568,22 @@
     eldritch_intellect: '邪异·智力',
     eldritch_armor: '邪异·护甲',
     eldritch_magic_resistance: '邪异·魔法抗性',
+    eldritch_move_speed: '邪异·移动速度',
     eldritch_movement_speed: '邪异·移动速度',
     eldritch_lifesteal: '邪异·物理吸血',
     eldritch_spell_lifesteal: '邪异·技能吸血',
     eldritch_cooldown_reduction: '邪异·冷却缩减',
     eldritch_cast_range: '邪异·施法距离',
-    event_npc_tiny_grow: '奇遇·小小长大',
+    event_npc_tiny_grow: '奇遇·长大',
+    event_npc_tiny_shrink: '奇遇·缩小',
+    event_npc_tonko_cooldown_reduction: '奇遇·憨包冷却缩减',
+    event_npc_tonko_aoe_bonus: '奇遇·憨包范围加成',
+    event_npc_glass_cannon: '奇遇·玻璃大炮',
+    event_npc_life_broker_shop_discount: '奇遇·诅咒特价',
+    event_npc_zappy_spell_amp: '奇遇·闪闪技能增强',
+    event_npc_zappy_magic_resistance: '奇遇·闪闪魔抗',
+    event_npc_splashy_plunge: '奇遇·深潜 (属性互换)',
+    event_npc_splashy_splash: '奇遇·浅溅 (属性互换)',
   };
 
   function resolveGuideGem(gid) {
@@ -1686,6 +1773,7 @@
                   const icon = (itemObj && itemObj.icon) || (entObj && entObj.icon) || '';
                   const nameHtml = itemObj ? DC.nameHtml(itemObj) : (entObj ? DC.nameHtml(entObj) : DC.esc(it.id.replace(/_/g, ' ')));
                   const tip = itemObj ? DC.tipAttrs(itemObj.kind === 'antique' ? 'antique' : 'item', itemObj.id) : (entObj ? DC.tipAttrs('entry', entObj.id) : '');
+                  const sockGems = Array.isArray(it.gems) ? it.gems : [];
                   return `
                     <button type="button" class="hc-cs-row${idx === 0 ? ' is-top1' : ''}" ${itemObj ? `data-open-recipe="${DC.esc(itemObj.id)}"` : ''} ${tip} style="cursor:${itemObj ? 'pointer' : 'default'}">
                       <span class="hc-cs-rank">#${idx + 1}</span>
@@ -1700,6 +1788,14 @@
                           <span style="color:${diffWrColor(it.w)};font-weight:700">${it.w}% 胜</span>
                           <span>· ${it.n} 局</span>
                         </div>
+                        ${sockGems.length ? `
+                          <div class="hc-cs-item-gems">
+                            ${sockGems.slice(0, 2).map((sg) => {
+                              const gInfo = resolveGuideGem(sg.id);
+                              return `<span class="hc-cs-item-gem-chip" ${gInfo.tip}>💎 ${gInfo.titleHtml} <strong>${sg.p}%</strong></span>`;
+                            }).join('')}
+                          </div>
+                        ` : ''}
                       </div>
                     </button>
                   `;
@@ -1707,6 +1803,60 @@
               </div>
             </div>
           </div>
+
+          ${(td.econ || td.skills || td.timeline) ? `
+            <div class="hc-cs-deep-strip">
+              ${td.econ ? `
+                <div class="hc-cs-econ-row">
+                  <strong style="color:var(--gold-bright)">💰 录像局均经济节奏：</strong>
+                  <span>❤️ 买活 <strong style="color:var(--text)">${Number(td.econ.l || 0).toFixed(1)}</strong> 次</span>
+                  <span>🎲 商店刷新 <strong style="color:var(--text)">${Number(td.econ.rr || 0).toFixed(1)}</strong> 次</span>
+                  <span>📖 经验书 <strong style="color:var(--text)">${Number(td.econ.t || 0).toFixed(1)}</strong> 本</span>
+                  <span class="text-muted" style="font-size:11px">· 每个毕业装备下方「💎」为该装备最常镶嵌宝石</span>
+                </div>
+              ` : ''}
+              ${td.skills && Array.isArray(td.skills.lv) && td.skills.lv.some(Boolean) ? `
+                <div>
+                  <div style="font-size:11.5px;font-weight:800;color:var(--gold-bright);margin-bottom:5px">📘 推荐前 10 级加点顺序 <span class="text-muted" style="font-weight:600">(${td.skills.n} 局实测)</span></div>
+                  <div class="hc-cs-sk-seq">
+                    ${td.skills.lv.map((sv, i) => {
+                      if (!sv || !sv.a) return '';
+                      const cleanAb = String(sv.a).replace(/_dc$/, '').replace(/_/g, ' ');
+                      return `<span class="hc-cs-sk-pill"><span class="hc-cs-sk-lv">Lv${i + 1}</span><span>${DC.esc(cleanAb)}</span><span class="text-muted" style="font-size:10px">${sv.p}%</span></span>`;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+              ${td.timeline && ((td.timeline.a1 && td.timeline.a1.length) || (td.timeline.a2 && td.timeline.a2.length) || (td.timeline.a3 && td.timeline.a3.length)) ? `
+                <div>
+                  <div style="font-size:11.5px;font-weight:800;color:#7dd3fc;margin-bottom:5px">🛤️ 分阶段过渡出装路线 <span class="text-muted" style="font-weight:600">(${td.timeline.n} 局实测)</span></div>
+                  <div class="hc-cs-tl-grid">
+                    ${[
+                      { k: 'a1', lbl: 'Act 1 · 第 1–5 关起步' },
+                      { k: 'a2', lbl: 'Act 2 · 第 6–10 关发力' },
+                      { k: 'a3', lbl: 'Act 3 · 第 11–15 关成型' },
+                    ].map((st) => {
+                      const arr = Array.isArray(td.timeline[st.k]) ? td.timeline[st.k] : [];
+                      return `
+                        <div class="hc-cs-tl-box">
+                          <div style="font-size:11px;font-weight:700;color:var(--text-dim);margin-bottom:4px">${st.lbl}</div>
+                          <div style="display:flex;flex-wrap:wrap;gap:5px">
+                            ${arr.length ? arr.map((ti) => {
+                              const fid = ti.id.startsWith('item_') ? ti.id : `item_${ti.id}`;
+                              const io = DC.itemById[fid] || null;
+                              const nm = io ? DC.nameHtml(io) : DC.esc(ti.id.replace(/_/g, ' '));
+                              const ic = io && io.icon ? `<img src="${DC.esc(io.icon)}" style="width:18px;height:14px;border-radius:3px;object-fit:cover" loading="lazy">` : '';
+                              return `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)">${ic}${nm} <strong class="text-gold-bright">${ti.p}%</strong></span>`;
+                            }).join('') : '<span class="text-muted" style="font-size:11px">数据积累中</span>'}
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
         `}
 
         ${examples.length ? `
@@ -3032,6 +3182,60 @@
               ${tankCount === 0 ? '<strong class="text-crimson">提醒：队伍缺少前排承伤英雄，高层容易被 Boss 突脸秒杀。</strong>' : coveredCount < 7 ? '<strong class="text-amber">提醒：部分高难团队装存在商店池缺口，请留意下方红色预警。</strong>' : '<strong class="text-emerald">阵容结构与关键商店池覆盖非常健康！</strong>'}
             </div>
           </div>
+
+          ${(td.econ || td.skills || td.timeline) ? `
+            <div class="hc-cs-deep-strip">
+              ${td.econ ? `
+                <div class="hc-cs-econ-row">
+                  <strong style="color:var(--gold-bright)">💰 录像局均经济节奏：</strong>
+                  <span>❤️ 买活 <strong style="color:var(--text)">${Number(td.econ.l || 0).toFixed(1)}</strong> 次</span>
+                  <span>🎲 商店刷新 <strong style="color:var(--text)">${Number(td.econ.rr || 0).toFixed(1)}</strong> 次</span>
+                  <span>📖 经验书 <strong style="color:var(--text)">${Number(td.econ.t || 0).toFixed(1)}</strong> 本</span>
+                  <span class="text-muted" style="font-size:11px">· 每个毕业装备下方「💎」为该装备最常镶嵌宝石</span>
+                </div>
+              ` : ''}
+              ${td.skills && Array.isArray(td.skills.lv) && td.skills.lv.some(Boolean) ? `
+                <div>
+                  <div style="font-size:11.5px;font-weight:800;color:var(--gold-bright);margin-bottom:5px">📘 推荐前 10 级加点顺序 <span class="text-muted" style="font-weight:600">(${td.skills.n} 局实测)</span></div>
+                  <div class="hc-cs-sk-seq">
+                    ${td.skills.lv.map((sv, i) => {
+                      if (!sv || !sv.a) return '';
+                      const cleanAb = String(sv.a).replace(/_dc$/, '').replace(/_/g, ' ');
+                      return `<span class="hc-cs-sk-pill"><span class="hc-cs-sk-lv">Lv${i + 1}</span><span>${DC.esc(cleanAb)}</span><span class="text-muted" style="font-size:10px">${sv.p}%</span></span>`;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+              ${td.timeline && ((td.timeline.a1 && td.timeline.a1.length) || (td.timeline.a2 && td.timeline.a2.length) || (td.timeline.a3 && td.timeline.a3.length)) ? `
+                <div>
+                  <div style="font-size:11.5px;font-weight:800;color:#7dd3fc;margin-bottom:5px">🛤️ 分阶段过渡出装路线 <span class="text-muted" style="font-weight:600">(${td.timeline.n} 局实测)</span></div>
+                  <div class="hc-cs-tl-grid">
+                    ${[
+                      { k: 'a1', lbl: 'Act 1 · 第 1–5 关起步' },
+                      { k: 'a2', lbl: 'Act 2 · 第 6–10 关发力' },
+                      { k: 'a3', lbl: 'Act 3 · 第 11–15 关成型' },
+                    ].map((st) => {
+                      const arr = Array.isArray(td.timeline[st.k]) ? td.timeline[st.k] : [];
+                      return `
+                        <div class="hc-cs-tl-box">
+                          <div style="font-size:11px;font-weight:700;color:var(--text-dim);margin-bottom:4px">${st.lbl}</div>
+                          <div style="display:flex;flex-wrap:wrap;gap:5px">
+                            ${arr.length ? arr.map((ti) => {
+                              const fid = ti.id.startsWith('item_') ? ti.id : `item_${ti.id}`;
+                              const io = DC.itemById[fid] || null;
+                              const nm = io ? DC.nameHtml(io) : DC.esc(ti.id.replace(/_/g, ' '));
+                              const ic = io && io.icon ? `<img src="${DC.esc(io.icon)}" style="width:18px;height:14px;border-radius:3px;object-fit:cover" loading="lazy">` : '';
+                              return `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)">${ic}${nm} <strong class="text-gold-bright">${ti.p}%</strong></span>`;
+                            }).join('') : '<span class="text-muted" style="font-size:11px">数据积累中</span>'}
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
         `}
       </section>
 

@@ -182,9 +182,36 @@ def aggregate_guides(all_rows: list, total_verified_in_db: int):
             "egem_stacks": collections.Counter(),
             "item_n": collections.Counter(),
             "item_w": collections.Counter(),
+            # Per-item socketed gem counters: item_id -> Counter(gem_id)
+            "item_gem_n": collections.defaultdict(collections.Counter),
+            "item_gem_w": collections.defaultdict(collections.Counter),
+            # Economy sums (lives, rerolls, tomes)
+            "lives_sum": 0,
+            "rerolls_sum": 0,
+            "tomes_sum": 0,
+            # Skill leveling order (lv 0..9 -> Counter(ability_short))
+            "sk_n": 0,
+            "sk_lv": [collections.Counter() for _ in range(10)],
+            # Transition item timeline by Act (a1: R1-5, a2: R6-10, a3: R11+)
+            "tl_n": 0,
+            "tl_a1": collections.Counter(),
+            "tl_a2": collections.Counter(),
+            "tl_a3": collections.Counter(),
+        }
+
+    def new_global_tier():
+        return {
+            "matches": 0,
+            "losses": 0,
+            "boss_wipes": collections.Counter(),  # (round, arena) -> cnt
+            "room_wipes": collections.Counter(),  # (round, arena) -> cnt
+            "player_slots": 0,
+            "event_n": collections.Counter(),     # event_npc_* -> player count
+            "event_w": collections.Counter(),     # event_npc_* -> player win count
         }
 
     acc = collections.defaultdict(lambda: {"all": new_acc(), "d10": new_acc(), "d20": new_acc()})
+    g_acc = {"all": new_global_tier(), "d10": new_global_tier(), "d20": new_global_tier()}
     # Best winning examples per hero: list of tuples for sorting
     examples_raw = collections.defaultdict(list)
     seen_mids = set()
@@ -212,6 +239,18 @@ def aggregate_guides(all_rows: list, total_verified_in_db: int):
         if diff >= 20:
             tiers.append("d20")
 
+        b_round = int(build.get("round") or 0)
+        b_arena = str(build.get("arena") or "").strip().lower()
+        for t in tiers:
+            gt = g_acc[t]
+            gt["matches"] += 1
+            if win == 0 and b_round >= 1 and b_arena:
+                gt["losses"] += 1
+                if b_round >= 14 or "cogliacci" in b_arena or "aghanim" in b_arena:
+                    gt["boss_wipes"][(b_round, b_arena)] += 1
+                else:
+                    gt["room_wipes"][(b_round, b_arena)] += 1
+
         for p in players:
             slug = str(p.get("h") or "").strip()
             if not slug:
@@ -224,6 +263,8 @@ def aggregate_guides(all_rows: list, total_verified_in_db: int):
             core_items = []
             gem_counts_player = collections.Counter()
             egem_counts_player = collections.Counter()
+            event_gems_player = set()
+            item_gems_player = collections.defaultdict(set)
 
             for it in items_raw:
                 if not isinstance(it, dict):
@@ -234,14 +275,28 @@ def aggregate_guides(all_rows: list, total_verified_in_db: int):
                     it_short = it_id[5:]
                 else:
                     it_short = it_id
-                if slot < 6 and it_short and it_short not in JUNK_ITEMS:
+                is_core = slot < 6 and it_short and it_short not in JUNK_ITEMS
+                if is_core:
                     core_items.append(it_short)
 
                 for g in (it.get("g") or []):
                     if not isinstance(g, dict):
                         continue
                     gid = str(g.get("id") or "").strip()
-                    if not gid or gid in IGNORE_GEMS:
+                    if not gid:
+                        continue
+                    # Track per-item socketed gems (include item_stat_bonus/item_all_stats since they are real meta sockets on Daedalus etc.)
+                    if is_core:
+                        item_gems_player[it_short].add(gid)
+                    if gid.startswith("event_npc_"):
+                        # Group splashy stat-swap variants cleanly while preserving exact named NPC rewards
+                        if gid.startswith("event_npc_splashy_plunge_"):
+                            event_gems_player.add("event_npc_splashy_plunge")
+                        elif gid.startswith("event_npc_splashy_splash_"):
+                            event_gems_player.add("event_npc_splashy_splash")
+                        else:
+                            event_gems_player.add(gid)
+                    if gid in IGNORE_GEMS:
                         continue
                     if is_universal_gem(gid):
                         egem_counts_player[gid] += 1
@@ -249,17 +304,34 @@ def aggregate_guides(all_rows: list, total_verified_in_db: int):
                         gem_counts_player[gid] += 1
 
             core_items_unique = list(dict.fromkeys(core_items))
+            p_lives = max(0, int(p.get("l") or 0))
+            p_rerolls = max(0, int(p.get("rr") or 0))
+            p_tomes = max(0, int(p.get("t") or 0))
+            p_sk = p.get("sk") if isinstance(p.get("sk"), list) else []
+            p_tl = p.get("tl") if isinstance(p.get("tl"), list) else []
 
             for t in tiers:
+                gt = g_acc[t]
+                gt["player_slots"] += 1
+                for ev_id in event_gems_player:
+                    gt["event_n"][ev_id] += 1
+                    gt["event_w"][ev_id] += win
+
                 a = acc[slug][t]
                 a["n"] += 1
                 a["w"] += win
+                a["lives_sum"] += p_lives
+                a["rerolls_sum"] += p_rerolls
+                a["tomes_sum"] += p_tomes
                 for rid in relics_unique:
                     a["relic_n"][rid] += 1
                     a["relic_w"][rid] += win
                 for iid in core_items_unique:
                     a["item_n"][iid] += 1
                     a["item_w"][iid] += win
+                    for sgid in item_gems_player.get(iid, ()):
+                        a["item_gem_n"][iid][sgid] += 1
+                        a["item_gem_w"][iid][sgid] += win
                 for gid, cnt in gem_counts_player.items():
                     a["gem_n"][gid] += 1
                     a["gem_w"][gid] += win
@@ -268,6 +340,30 @@ def aggregate_guides(all_rows: list, total_verified_in_db: int):
                     a["egem_n"][egid] += 1
                     a["egem_w"][egid] += win
                     a["egem_stacks"][egid] += cnt
+                if len(p_sk) >= 6:
+                    a["sk_n"] += 1
+                    for lv_i, ab_name in enumerate(p_sk[:10]):
+                        if ab_name:
+                            a["sk_lv"][lv_i][str(ab_name)] += 1
+                if p_tl:
+                    a["tl_n"] += 1
+                    seen_a1, seen_a2, seen_a3 = set(), set(), set()
+                    for tb in p_tl:
+                        if not isinstance(tb, dict):
+                            continue
+                        tr = int(tb.get("r") or 0)
+                        tid = str(tb.get("id") or "").strip()
+                        if not tid or tid in JUNK_ITEMS:
+                            continue
+                        if tr <= 5 and tid not in seen_a1:
+                            seen_a1.add(tid)
+                            a["tl_a1"][tid] += 1
+                        elif 6 <= tr <= 10 and tid not in seen_a2:
+                            seen_a2.add(tid)
+                            a["tl_a2"][tid] += 1
+                        elif tr >= 11 and tid not in seen_a3:
+                            seen_a3.add(tid)
+                            a["tl_a3"][tid] += 1
 
             # Candidate high-difficulty winning example run (require clean clear with items & relics)
             if win == 1 and diff >= 6 and dur >= 600 and len(core_items_unique) >= 3:
@@ -328,16 +424,54 @@ def aggregate_guides(all_rows: list, total_verified_in_db: int):
         for t in ("all", "d10", "d20"):
             a = acc[slug][t]
             tn = a["n"]
-            tiers_out[t] = {
+            top_items = top_list(a["item_n"], a["item_w"], tn, 6)
+            # Attach Top 2 most-socketed gems directly to each Top Core Item!
+            for it_entry in top_items:
+                iid = it_entry["id"]
+                it_total = a["item_n"][iid]
+                if it_total >= 3 and iid in a["item_gem_n"]:
+                    ig_list = top_list(a["item_gem_n"][iid], a["item_gem_w"][iid], it_total, 2)
+                    if ig_list:
+                        it_entry["gems"] = [{"id": g["id"], "p": g["p"], "w": g["w"]} for g in ig_list]
+
+            tier_obj = {
                 "n": tn,
                 "wr": round((a["w"] / tn) * 100.0, 1) if tn > 0 else 0.0,
                 "relics": top_list(a["relic_n"], a["relic_w"], tn, 6),
                 "gems": top_list(a["gem_n"], a["gem_w"], tn, 6, a["gem_stacks"]),
                 "egems": top_list(a["egem_n"], a["egem_w"], tn, 4, a["egem_stacks"]),
-                "items": top_list(a["item_n"], a["item_w"], tn, 6),
+                "items": top_items,
                 "rmap": full_map(a["relic_n"], a["relic_w"], tn),
                 "gmap": full_map(a["gem_n"], a["gem_w"], tn, a["gem_stacks"]),
+                "econ": {
+                    "l": round(a["lives_sum"] / tn, 2) if tn > 0 else 0.0,
+                    "rr": round(a["rerolls_sum"] / tn, 1) if tn > 0 else 0.0,
+                    "t": round(a["tomes_sum"] / tn, 2) if tn > 0 else 0.0,
+                },
             }
+            if a["sk_n"] >= 3:
+                sk_lv_out = []
+                for c in a["sk_lv"]:
+                    if c:
+                        top_ab, top_c = c.most_common(1)[0]
+                        sk_lv_out.append({"a": top_ab, "p": round((top_c / a["sk_n"]) * 100.0, 0)})
+                    else:
+                        sk_lv_out.append(None)
+                tier_obj["skills"] = {"n": a["sk_n"], "lv": sk_lv_out}
+            if a["tl_n"] >= 3:
+                def _top_act(counter):
+                    return [
+                        {"id": k, "p": round((v / a["tl_n"]) * 100.0, 1)}
+                        for k, v in counter.most_common(4)
+                        if v >= max(2, int(a["tl_n"] * 0.08))
+                    ]
+                tier_obj["timeline"] = {
+                    "n": a["tl_n"],
+                    "a1": _top_act(a["tl_a1"]),
+                    "a2": _top_act(a["tl_a2"]),
+                    "a3": _top_act(a["tl_a3"]),
+                }
+            tiers_out[t] = tier_obj
 
         # Pick Top 3 highest-difficulty winning runs (distinct matches, prefer highest diff then newest)
         ex_list = sorted(examples_raw[slug], key=lambda e: (-e["diff"], -e["st"], -e["dmg"]))
@@ -365,10 +499,59 @@ def aggregate_guides(all_rows: list, total_verified_in_db: int):
             "examples": dedup_ex,
         }
 
+    # Global Insights: Stage Wipe Distribution + Event NPC Affix Win Rates
+    global_insights = {}
+    for t in ("all", "d10", "d20"):
+        gt = g_acc[t]
+        tot_loss = gt["losses"]
+        boss_total = sum(gt["boss_wipes"].values())
+        room_total = sum(gt["room_wipes"].values())
+        boss_list = [
+            {
+                "r": rnd,
+                "a": arena,
+                "n": cnt,
+                "pct": round((cnt / tot_loss) * 100.0, 1) if tot_loss > 0 else 0.0,
+            }
+            for (rnd, arena), cnt in gt["boss_wipes"].most_common(6)
+        ]
+        room_list = [
+            {
+                "r": rnd,
+                "a": arena,
+                "n": cnt,
+                "pct": round((cnt / tot_loss) * 100.0, 1) if tot_loss > 0 else 0.0,
+                "rpct": round((cnt / room_total) * 100.0, 1) if room_total > 0 else 0.0,
+            }
+            for (rnd, arena), cnt in gt["room_wipes"].most_common(10)
+        ]
+        ev_list = []
+        ps = gt["player_slots"]
+        for ev_id, cnt in gt["event_n"].most_common(16):
+            if cnt < 3:
+                continue
+            ev_list.append({
+                "id": ev_id,
+                "n": cnt,
+                "p": round((cnt / ps) * 100.0, 2) if ps > 0 else 0.0,
+                "w": round((gt["event_w"][ev_id] / cnt) * 100.0, 1),
+            })
+        ev_list.sort(key=lambda x: (-x["w"], -x["n"]))
+        global_insights[t] = {
+            "matches": gt["matches"],
+            "losses": tot_loss,
+            "boss_wipes": boss_total,
+            "room_wipes": room_total,
+            "boss_list": boss_list,
+            "room_list": room_list,
+            "events": ev_list,
+        }
+
     payload = {
         "analyzed_matches": len(seen_mids),
         "total_verified_matches": max(total_verified_in_db, len(seen_mids)),
         "hero_count": len(heroes_out),
+        "global_insights": global_insights,
         "heroes": heroes_out,
     }
     return payload

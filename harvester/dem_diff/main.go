@@ -25,22 +25,32 @@ type ItemBuild struct {
 	Gems []Gem  `json:"g,omitempty"`
 }
 
+type TimelineBuy struct {
+	Round int    `json:"r"`
+	ID    string `json:"id"`
+}
+
 type PlayerBuild struct {
-	Slot       int         `json:"s"`
-	Hero       string      `json:"h"`
-	AccountID  int64       `json:"aid,omitempty"`
-	Name       string      `json:"nm,omitempty"`
-	Relics     []string    `json:"r,omitempty"`
-	Items      []ItemBuild `json:"i,omitempty"`
-	Lives      int         `json:"l,omitempty"`
-	Tomes      int         `json:"t,omitempty"`
-	Rerolls    int         `json:"rr,omitempty"`
-	Damage     int64       `json:"d,omitempty"`
-	BossDamage int64       `json:"bd,omitempty"`
-	Healing    int64       `json:"hl,omitempty"`
-	TotalGold  int         `json:"tg,omitempty"`
-	GoldSpent  int         `json:"gs,omitempty"`
-	NetWorth   int         `json:"nw,omitempty"`
+	Slot       int           `json:"s"`
+	Hero       string        `json:"h"`
+	AccountID  int64         `json:"aid,omitempty"`
+	Name       string        `json:"nm,omitempty"`
+	Relics     []string      `json:"r,omitempty"`
+	Items      []ItemBuild   `json:"i,omitempty"`
+	Skills     []string      `json:"sk,omitempty"`
+	Timeline   []TimelineBuy `json:"tl,omitempty"`
+	Scepter    bool          `json:"sc,omitempty"`
+	Shard      bool          `json:"sh,omitempty"`
+	RespLeft   int           `json:"rl,omitempty"`
+	Lives      int           `json:"l,omitempty"`
+	Tomes      int           `json:"t,omitempty"`
+	Rerolls    int           `json:"rr,omitempty"`
+	Damage     int64         `json:"d,omitempty"`
+	BossDamage int64         `json:"bd,omitempty"`
+	Healing    int64         `json:"hl,omitempty"`
+	TotalGold  int           `json:"tg,omitempty"`
+	GoldSpent  int           `json:"gs,omitempty"`
+	NetWorth   int           `json:"nw,omitempty"`
 }
 
 type DemPlayerIdentity struct {
@@ -123,6 +133,52 @@ func toHandle(v interface{}) uint64 {
 	}
 }
 
+func derefEntity(ents map[int32]*manta.Entity, h uint64) *manta.Entity {
+	if h == 0 || h == 16777215 {
+		return nil
+	}
+	idx := int32(h & 0x3FFF)
+	e := ents[idx]
+	if e == nil {
+		return nil
+	}
+	// Strict Source 2 handle serial verification: prevents reading recycled entity slots
+	if (uint32(e.GetSerial()) & 0x1FFFF) != uint32(h>>14) {
+		return nil
+	}
+	return e
+}
+
+var timelineSkipItems = map[string]bool{
+	"tango": true, "tango_single": true, "flask": true, "clarity": true, "branches": true,
+	"tpscroll": true, "enchanted_mango": true, "greater_mango": true, "faerie_fire": true,
+	"greater_faerie_fire": true, "ward_observer": true, "ward_sentry": true, "ward_dispenser": true,
+	"dust": true, "smoke_of_deceit": true, "quelling_blade": true, "ring_of_protection": true,
+	"ring_of_regen": true, "sobi_mask": true, "wind_lace": true, "cloak": true, "gloves": true,
+	"gauntlets": true, "slippers": true, "mantle": true, "circlet": true, "crown": true,
+	"diadem": true, "belt_of_strength": true, "boots_of_elves": true, "robe": true,
+	"ogre_axe": true, "blade_of_alacrity": true, "staff_of_wizardry": true, "point_booster": true,
+	"vitality_booster": true, "energy_booster": true, "platemail": true, "chainmail": true,
+	"broadsword": true, "claymore": true, "mithril_hammer": true, "javelin": true,
+	"quarterstaff": true, "demon_edge": true, "eagle": true, "reaver": true, "mystic_staff": true,
+	"relic": true, "hyperstone": true, "ultimate_orb": true, "lifesteal": true,
+	"helm_of_iron_will": true, "ring_of_health": true, "void_stone": true, "shadow_amulet": true,
+	"blight_stone": true, "orb_of_venom": true, "orb_of_frost": true, "infused_raindrop": true,
+	"fluffy_hat": true, "voodoo_mask": true, "boots": true, "magic_stick": true, "buckler": true,
+	"ring_of_basilius": true, "headdress": true, "blight_stone_dc": true,
+	"blades_of_attack": true, "talisman_of_evasion": true, "blitz_knuckles": true,
+	"tiara_of_selemene": true, "pers": true, "soul_booster": true, "shawl": true,
+	"wizard_hat": true, "bracer": true, "wraith_band": true, "null_talisman": true,
+	"cornucopia": true, "diadem_dc": true, "ghost": true, "platemail_dc": true,
+}
+
+func isTimelineCoreItem(shortID string) bool {
+	if shortID == "" || strings.HasPrefix(shortID, "recipe_") || strings.HasPrefix(shortID, "dark_carnival_affix_") || strings.HasPrefix(shortID, "dark_carnival_relic_") || strings.HasPrefix(shortID, "dark_carnival_socket_") || strings.HasPrefix(shortID, "dark_carnival_health_") || strings.HasPrefix(shortID, "dark_carnival_mana_") {
+		return false
+	}
+	return !timelineSkipItems[shortID]
+}
+
 func main() {
 	inspect := flag.Bool("inspect", false, "Dump CDOTAGamerulesProxy difficulty/mode fields")
 	full := flag.Bool("full", false, "Parse entire replay to extract endgame Relics & socketed Augments")
@@ -158,6 +214,21 @@ func main() {
 	var dcMode, affixMgr, dataRad, playerRes *manta.Entity
 	var heroDmg, heroBossDmg map[string]int64
 	var detectedBoss string
+	var currentRound int
+	var heroTimeline map[string][]TimelineBuy
+	var heroTimelineSeen map[string]map[string]bool
+	var heroSkillOrder map[int][]string
+	var abilPrevLv map[int32]int
+	type abilOwnerInfo struct {
+		pid    int
+		slot   int
+		serial uint32
+	}
+	var abilOwners map[int32]abilOwnerInfo
+	var abilPicks map[int32]int
+	var lastSkillTick map[int]uint32
+	var heroEntByPid map[int]*manta.Entity
+	var heroIdxToPid map[int32]int
 	fileInfoPlayers := map[int]DemPlayerIdentity{}
 	p.Callbacks.OnCDemoFileInfo(func(m *dota.CDemoFileInfo) error {
 		if gi := m.GetGameInfo(); gi != nil && gi.GetDota() != nil {
@@ -182,8 +253,42 @@ func main() {
 		ents = make(map[int32]*manta.Entity, 512)
 		heroDmg = make(map[string]int64, 8)
 		heroBossDmg = make(map[string]int64, 8)
+		heroTimeline = make(map[string][]TimelineBuy, 4)
+		heroTimelineSeen = make(map[string]map[string]bool, 4)
+		heroSkillOrder = make(map[int][]string, 4)
+		abilPrevLv = make(map[int32]int, 128)
+		abilOwners = make(map[int32]abilOwnerInfo, 64)
+		abilPicks = make(map[int32]int, 64)
+		lastSkillTick = make(map[int]uint32, 8)
+		heroEntByPid = make(map[int]*manta.Entity, 8)
+		heroIdxToPid = make(map[int32]int, 4)
 		p.Callbacks.OnCMsgDOTACombatLogEntry(func(m *dota.CMsgDOTACombatLogEntry) error {
-			if m.GetType() != dota.DOTA_COMBATLOG_TYPES_DOTA_COMBATLOG_DAMAGE {
+			tp := m.GetType()
+			if tp == dota.DOTA_COMBATLOG_TYPES_DOTA_COMBATLOG_PURCHASE {
+				tgt, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetTargetName()))
+				if !strings.HasPrefix(tgt, "npc_dota_hero_") {
+					return nil
+				}
+				slug := strings.TrimPrefix(tgt, "npc_dota_hero_")
+				itemRaw, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetValue()))
+				itemShort := strings.TrimPrefix(itemRaw, "item_")
+				if !isTimelineCoreItem(itemShort) {
+					return nil
+				}
+				if heroTimelineSeen[slug] == nil {
+					heroTimelineSeen[slug] = map[string]bool{}
+				}
+				if !heroTimelineSeen[slug][itemShort] && len(heroTimeline[slug]) < 12 {
+					heroTimelineSeen[slug][itemShort] = true
+					rnd := currentRound
+					if rnd < 1 {
+						rnd = 1
+					}
+					heroTimeline[slug] = append(heroTimeline[slug], TimelineBuy{Round: rnd, ID: itemShort})
+				}
+				return nil
+			}
+			if tp != dota.DOTA_COMBATLOG_TYPES_DOTA_COMBATLOG_DAMAGE {
 				return nil
 			}
 			val := int64(m.GetValue())
@@ -216,9 +321,21 @@ func main() {
 			idx := e.GetIndex()
 			if op.Flag(manta.EntityOpDeleted) {
 				delete(ents, idx)
+				delete(abilPrevLv, idx)
+				delete(abilOwners, idx)
+				delete(abilPicks, idx)
+				if pid, ok := heroIdxToPid[idx]; ok {
+					delete(heroIdxToPid, idx)
+					if heroEntByPid[pid] == e {
+						delete(heroEntByPid, pid)
+					}
+				}
 			} else if cls == "CDOTA_DarkCarnival_GameMode" {
 				dcMode = e
 				ents[idx] = e
+				if r := toInt(e.Get("m_nCurrentRoundNumber")); r > currentRound {
+					currentRound = r
+				}
 			} else if cls == "CDOTA_DarkCarnival_AffixManager" {
 				affixMgr = e
 				ents[idx] = e
@@ -226,8 +343,74 @@ func main() {
 				dataRad = e
 			} else if cls == "CDOTA_PlayerResource" {
 				playerRes = e
-			} else if strings.HasPrefix(cls, "CDOTA_Unit_Hero_") || strings.HasPrefix(cls, "CDOTA_Item_") {
+			} else if strings.HasPrefix(cls, "CDOTA_Unit_Hero_") {
 				ents[idx] = e
+				hRep := toHandle(e.Get("m_hReplicatingOtherHeroModel"))
+				if hRep == 0 || hRep == 16777215 {
+					pid := toInt(e.Get("m_iPlayerID"))
+					if pid >= 0 && pid <= 10 {
+						heroEntByPid[pid] = e
+						heroIdxToPid[idx] = pid
+						// Map hero's learnable ability slots (0..5 spells + 6..13 talents) -> owner info
+						for s := 0; s < 14; s++ {
+							ah := toHandle(e.Get(fmt.Sprintf("m_vecAbilities.%04d", s)))
+							if ah != 0 && ah != 16777215 {
+								aIdx := int32(ah & 0x3FFF)
+								abilOwners[aIdx] = abilOwnerInfo{pid: pid, slot: s, serial: uint32(ah >> 14)}
+							}
+						}
+					}
+				}
+			} else if strings.HasPrefix(cls, "CDOTA_Item_") {
+				ents[idx] = e
+			} else if strings.HasPrefix(cls, "CDOTA_Ability_") || cls == "CDOTABaseAbility" {
+				lv := toInt(e.Get("m_iLevel"))
+				if op.Flag(manta.EntityOpCreated) {
+					// Record initial level (e.g., innate abilities start at lv=1 on spawn) without logging as a skill pick
+					abilPrevLv[idx] = lv
+					return nil
+				}
+				prev := abilPrevLv[idx]
+				if lv > prev {
+					abilPrevLv[idx] = lv
+					if info, ok := abilOwners[idx]; ok && (uint32(e.GetSerial())&0x1FFFF) == info.serial && len(heroSkillOrder[info.pid]) < 16 {
+						// Deduplicate twin-stance abilities (e.g. Kez Sai/Katana mirror skills auto-level on the exact same tick)
+						if lastSkillTick[info.pid] == p.Tick {
+							return nil
+						}
+						nm := ""
+						if v := e.Get("m_pEntity.m_nameStringTableIndex"); v != nil {
+							if sName, okS := p.LookupStringByIndex("EntityNames", int32(toInt(v))); okS {
+								nm = sName
+							}
+						}
+						if nm != "" &&
+							!strings.Contains(nm, "dark_carnival_respawn") &&
+							!strings.Contains(nm, "high_five") &&
+							!strings.Contains(nm, "seasonal_") &&
+							!strings.Contains(nm, "special_bonus_attributes") &&
+							!strings.HasSuffix(nm, "_return") &&
+							!strings.HasSuffix(nm, "_cancel") &&
+							!strings.HasSuffix(nm, "_stop") &&
+							nm != "generic_hidden" &&
+							nm != "ability_capture" {
+							// Cap normal player-spent skill points (basic <= 4, ult <= 3, talent <= 1) so +level gems don't pollute order
+							maxPicks := 4
+							if info.slot >= 6 {
+								maxPicks = 1
+							} else if info.slot == 5 {
+								maxPicks = 3
+							}
+							if abilPicks[idx] < maxPicks {
+								lastSkillTick[info.pid] = p.Tick
+								for step := prev; step < lv && abilPicks[idx] < maxPicks && len(heroSkillOrder[info.pid]) < 16; step++ {
+									abilPicks[idx]++
+									heroSkillOrder[info.pid] = append(heroSkillOrder[info.pid], nm)
+								}
+							}
+						}
+					}
+				}
 			}
 		} else if cls == "CDOTA_PlayerResource" {
 			playerRes = e
@@ -308,7 +491,7 @@ func main() {
 	}
 
 	if *full && foundGR && res.RawDiff >= 0 {
-		res.Build = extractFullBuild(p, ents, dcMode, affixMgr, dataRad, res.Players, heroDmg, heroBossDmg, detectedBoss)
+		res.Build = extractFullBuild(p, ents, dcMode, affixMgr, dataRad, res.Players, heroDmg, heroBossDmg, detectedBoss, heroSkillOrder, heroTimeline)
 	}
 
 	if foundGR && res.RawDiff >= 0 {
@@ -343,7 +526,7 @@ func main() {
 	}
 }
 
-func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am, dataRad *manta.Entity, demPlayers []DemPlayerIdentity, heroDmg, heroBossDmg map[string]int64, detectedBoss string) *FullBuild {
+func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am, dataRad *manta.Entity, demPlayers []DemPlayerIdentity, heroDmg, heroBossDmg map[string]int64, detectedBoss string, heroSkillOrder map[int][]string, heroTimeline map[string][]TimelineBuy) *FullBuild {
 	getName := func(e *manta.Entity) string {
 		if e == nil {
 			return ""
@@ -401,7 +584,7 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 		sort.Strings(relicsByPid[pid])
 	}
 
-	// 3. Identify stashed (unsocketed) affix entity indices so they are excluded
+	// 3. Identify stashed (unsocketed) affix entity indices so they are excluded (strict handle serial check!)
 	stashedAffix := map[int32]bool{}
 	if am != nil {
 		for i := 0; i < 64; i++ {
@@ -409,15 +592,13 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 			if v == nil {
 				break
 			}
-			h := toHandle(v)
-			if h != 0 && h != 16777215 {
-				stashedAffix[int32(h&0x3FFF)] = true
+			if af := derefEntity(ents, toHandle(v)); af != nil && af.GetClassName() == "CDOTA_Item_DarkCarnival_Affix" {
+				stashedAffix[af.GetIndex()] = true
 			}
 		}
 	}
 
-	// 4. Map equipped item entity index -> socketed gems from AffixManager
-	// First occurrence per item index wins; cross-check owner ID and deduplicate affix entities
+	// 4. Map equipped item entity index -> socketed gems from AffixManager (strict handle serial + owner check!)
 	itemGems := map[int32][]Gem{}
 	seenItemState := map[int32]bool{}
 	usedAffix := map[int32]bool{}
@@ -427,16 +608,12 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 			if hv == nil {
 				break
 			}
-			h := toHandle(hv)
-			if h == 0 || h == 16777215 {
-				continue
-			}
-			itIdx := int32(h & 0x3FFF)
-			if seenItemState[itIdx] {
-				continue
-			}
-			it := ents[itIdx]
+			it := derefEntity(ents, toHandle(hv))
 			if it == nil || !strings.HasPrefix(it.GetClassName(), "CDOTA_Item_") {
+				continue
+			}
+			itIdx := it.GetIndex()
+			if seenItemState[itIdx] {
 				continue
 			}
 			seenItemState[itIdx] = true
@@ -448,16 +625,12 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 				if sv == nil {
 					break
 				}
-				sh := toHandle(sv)
-				if sh == 0 || sh == 16777215 {
-					continue
-				}
-				afIdx := int32(sh & 0x3FFF)
-				if stashedAffix[afIdx] || usedAffix[afIdx] {
-					continue
-				}
-				af := ents[afIdx]
+				af := derefEntity(ents, toHandle(sv))
 				if af == nil || af.GetClassName() != "CDOTA_Item_DarkCarnival_Affix" {
+					continue
+				}
+				afIdx := af.GetIndex()
+				if stashedAffix[afIdx] || usedAffix[afIdx] {
 					continue
 				}
 				if toInt(af.Get("m_iPlayerOwnerID")) != itOwner {
@@ -510,12 +683,23 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 				ident = identBySlot[slotIdx]
 			}
 		}
+		// Compact skill order (strip heroSlug_ prefix where safe, keep special_bonus_* intact)
+		var skCompact []string
+		for _, ab := range heroSkillOrder[pid] {
+			shortAb := ab
+			if strings.HasPrefix(ab, heroSlug+"_") {
+				shortAb = strings.TrimPrefix(ab, heroSlug+"_")
+			}
+			skCompact = append(skCompact, shortAb)
+		}
 		pb := PlayerBuild{
 			Slot:       slotIdx,
 			Hero:       heroSlug,
 			AccountID:  ident.AccountID,
 			Name:       ident.Name,
 			Relics:     relicsByPid[pid],
+			Skills:     skCompact,
+			Timeline:   heroTimeline[heroSlug],
 			Damage:     heroDmg[heroSlug],
 			BossDamage: heroBossDmg[heroSlug],
 		}
@@ -523,6 +707,13 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 			pb.Lives = toInt(dcMode.Get(fmt.Sprintf("m_vecPlayerData.%04d.m_nLivesPuchased", slotIdx)))
 			pb.Tomes = toInt(dcMode.Get(fmt.Sprintf("m_vecPlayerData.%04d.m_nTomesPuchased", slotIdx)))
 			pb.Rerolls = toInt(dcMode.Get(fmt.Sprintf("m_vecPlayerData.%04d.m_nShopRollCount", slotIdx)))
+			pb.RespLeft = toInt(dcMode.Get(fmt.Sprintf("m_vecPlayerData.%04d.m_nRespawnsLeft", slotIdx)))
+			if b, ok := dcMode.GetBool(fmt.Sprintf("m_vecPlayerData.%04d.m_bScepterPurchased", slotIdx)); ok {
+				pb.Scepter = b
+			}
+			if b, ok := dcMode.GetBool(fmt.Sprintf("m_vecPlayerData.%04d.m_bShardPurchased", slotIdx)); ok {
+				pb.Shard = b
+			}
 		}
 		if dataRad != nil {
 			pb.Healing = int64(toInt(dataRad.Get(fmt.Sprintf("m_vecDataTeam.%04d.m_fHealing", slotIdx))))
@@ -535,15 +726,11 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 			if hv == nil {
 				continue
 			}
-			ih := toHandle(hv)
-			if ih == 0 || ih == 16777215 {
-				continue
-			}
-			itIdx := int32(ih & 0x3FFF)
-			it := ents[itIdx]
+			it := derefEntity(ents, toHandle(hv))
 			if it == nil {
 				continue
 			}
+			itIdx := it.GetIndex()
 			itName := strings.TrimPrefix(getName(it), "item_")
 			pb.Items = append(pb.Items, ItemBuild{
 				Slot: s,
