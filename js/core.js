@@ -743,7 +743,7 @@
     API_FALLBACK,
     OPENDOTA_BASE: IS_EDGEONE_PROD ? '/opendota' : OPENDOTA_FALLBACK,
     OPENDOTA_FALLBACK,
-    CATALOG_URL: 'catalog.json?v=412',
+    CATALOG_URL: 'catalog.json?v=413',
     PRO_PLAYERS_URL: 'data/pro_players.json?v=377',
     proList: [],
     proById: {},

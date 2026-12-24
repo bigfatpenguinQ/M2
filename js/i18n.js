@@ -233,7 +233,19 @@
     ['迷乱奇境魔改：移除同类叠加冷却限制（多件/多人可叠加生效！）', 'Midway Tweak: Removed stacking cooldown restriction (multiple copies/allies stack!)', 'Правка Midway: снято ограничение на стак КД (стакается от нескольких копий/союзников!)', 'Ajuste Midway: sin límite de enfriamiento acumulable (¡se acumula entre aliados!)', 'ปรับแต่ง Midway: ยกเลิกคูลดาวน์ซ้ำซ้อน (ซ้อนทับได้หลายชิ้น/หลายคน!)'],
     ['迷乱奇境魔改：阿哈利姆魔晶无购买冷却/库存限制（限购 1）', "Midway Tweak: Aghanim's Shard has no buy cooldown or stock limit (max 1)", "Правка Midway: Aghanim's Shard без КД и лимита запаса (макс. 1)", "Ajuste Midway: Fragmento de Aghanim sin enfriamiento ni stock (máx. 1)", "ปรับแต่ง Midway: Aghanim's Shard ไม่มีคูลดาวน์หรือจำกัดสต็อก (ซื้อได้ 1)"],
     ['多件光环可叠加: 无 → 1', 'Multiple Auras Stack: None → 1', 'Стакаются ауры: Нет → 1', 'Auras acumulables: No → 1', 'ออร่าซ้อนทับได้: ไม่มี → 1'],
-    ['队长/精英计入层数: 无 → 1', 'Captains/Elites Count for Stacks: None → 1', 'Капитаны/элита дают стаки: Нет → 1', 'Capitanes/élites cuentan stacks: No → 1', 'กัปตัน/อีลิทนับสแต็ก: ไม่มี → 1'],
+    ['队长/精英计入叠层: 无 → 1', 'Captains/Elites Count for Stacks: None → 1', 'Капитаны/элита дают стаки: Нет → 1', 'Capitanes/élites cuentan stacks: No → 1', 'กัปตัน/อีลิทนับสแต็ก: ไม่มี → 1'],
+    ['队长/精英计入叠层', 'Captains/Elites Count for Stacks', 'Капитаны/элита дают стаки', 'Capitanes/élites cuentan stacks', 'กัปตัน/อีลิทนับสแต็ก'],
+    ['路径持续时间', 'Path Duration', 'Длительность пути', 'Duración de ruta', 'ระยะเวลาเส้นทาง'],
+    ['爆栗距离', 'Acorn Range', 'Дальность жёлудя', 'Alcance de bellota', 'ระยะลูกโอ๊ก'],
+    ['小兵吸血生效:', 'Lifesteal From Creeps:', 'Вампиризм от крипов:', 'Robo de vida en creeps:', 'ดูดเลือดจากครีป:'],
+    ['穿透普通单位:', 'Pierce Units:', 'Пробивание юнитов:', 'Perfora unidades:', 'ทะลุยูนิต:'],
+    ['最小施法距离:', 'Min Range:', 'Мин. дальность:', 'Alcance mín.:', 'ระยะขั้นต่ำ:'],
+    ['施法距离:', 'Cast Range:', 'Дальность применения:', 'Alcance de lanzamiento:', 'ระยะร่าย:'],
+    ['达到最大伤害时长:', 'Max Damage Time:', 'Время макс. урона:', 'Tiempo daño máx.:', 'เวลาดาเมจสูงสุด:'],
+    ['最大传染目标数:', 'Max Spread Targets:', 'Макс. целей распростр.:', 'Máx. objetivos propag.:', 'เป้าหมายแพร่กระจายสูงสุด:'],
+    ['穿透英雄伤害衰减%:', 'Pierce Hero DMG Reduction %:', 'Снижение урона по героям %:', 'Reducción daño héroes %:', 'ลดดาเมจทะลุฮีโร่ %:'],
+    ['无控制减免%:', 'No-CC Effect %:', 'Эффект без контроля %:', 'Efecto sin control %:', 'ผลไร้สถานะ %:'],
+    ['神杖光环持续时长:', 'Scepter Aura Duration:', 'Длительность ауры Аганима:', 'Duración aura Cetro:', 'ระยะเวลาออร่าคทา:'],
     ['仅限玩家或肉山伤害: 1 → 0', 'Player/Roshan-Only Damage: 1 → 0', 'Только урон от игроков/Рошана: 1 → 0', 'Solo daño de jugador/Roshan: 1 → 0', 'เฉพาะดาเมจผู้เล่น/Roshan: 1 → 0'],
     ['撞击生命比例伤害%:', 'Impact % HP Damage:', 'Урон от % HP при ударе:', 'Daño % HP de impacto:', 'ดาเมจ % HP กระแทก:'],
     ['毒素基础伤害:', 'Poison Base Damage:', 'Базовый урон яда:', 'Daño base veneno:', 'ดาเมจพิษพื้นฐาน:'],
@@ -600,6 +612,11 @@
     const lbClickDiffTip = { en: 'Click to view Diff $1 verified clear reports', ru: 'Показать победы на Сложн. $1', es: 'Ver victorias verificadas en Dif. $1', th: 'คลิกดูรายงานผ่านด่านระดับ $1' }[lang];
     const plBasedOnTotal = { en: 'Based on $1 unique verified clearing players', ru: 'На основе $1 уникальных игроков с победами', es: 'Basado en $1 jugadores únicos verificados', th: 'อ้างอิงจากผู้เล่นที่ผ่านด่าน $1 คน' }[lang];
     const deepSub = { en: 'Extracted directly from $1 official .dem replays (incl. $2 real wipes) · 1:1 VPK verified', ru: 'Извлечено из $1 офиц. реплеев .dem (вкл. $2 поражений) · 1:1 по VPK', es: 'Extraído de $1 replays oficiales .dem (incl. $2 derrotas reales) · 1:1 verificado', th: 'ดึงตรงจากรีเพลย์ .dem $1 เกม (รวมแพ้จริง $2 เกม) · ตรวจ 1:1 จาก VPK' }[lang];
+    const deepSubMid = { en: ' official .dem replays (incl. ', ru: ' офиц. реплеев .dem (вкл. ', es: ' replays oficiales .dem (incl. ', th: ' รีเพลย์ .dem ทางการ (รวม ' }[lang];
+    const deepTab10 = { en: '🔥 Diff 10+ ($1)', ru: '🔥 Сложн. 10+ ($1)', es: '🔥 Dif. 10+ ($1)', th: '🔥 ระดับ 10+ ($1)' }[lang];
+    const deepTab20 = { en: '👑 Diff 20+ ($1)', ru: '👑 Сложн. 20+ ($1)', es: '👑 Dif. 20+ ($1)', th: '👑 ระดับ 20+ ($1)' }[lang];
+    const showNpcRatio = { en: 'Showing $1 / $2', ru: 'Показано $1 / $2', es: 'Mostrando $1 / $2', th: 'แสดง $1 / $2' }[lang];
+    const captainStacksOv = { en: 'Captains/Elites Count for Stacks: None → 1', ru: 'Капитаны/элита дают стаки: Нет → 1', es: 'Capitanes/élites cuentan stacks: No → 1', th: 'กัปตัน/อีลิทนับสแต็ก: ไม่มี → 1' }[lang];
     const deepWipeSummary = { en: 'Final Boss wipes: $1 · Room wipes: $2', ru: 'Вайпы на боссе: $1 · В комнатах: $2', es: 'Jefe final: $1 · En salas: $2', th: 'แพ้บอสใหญ่ $1 · แพ้ระหว่างทาง $2' }[lang];
     const deepWipeCnt = { en: '$1 wipes', ru: '$1 вайпов', es: '$1 derrotas', th: '$1 ครั้งที่แพ้' }[lang];
     const deepEventPicks = { en: '$1 picks', ru: '$1 выборов', es: '$1 selecciones', th: '$1 ครั้งที่เลือก' }[lang];
@@ -622,6 +639,11 @@
     s = s.replace(/点击查看\s*难\s*(\d+)\s*实证通关战报/g, lbClickDiffTip);
     s = s.replace(/基于全库\s*([\d,]+)\s*位独立录像实证通关玩家统计/g, plBasedOnTotal);
     s = s.replace(/直接从\s*([\d,]+)\s*场官方\s*\.dem\s*完整录像提取[（(]含\s*([\d,]+)\s*场真实团灭局[）)]\s*·\s*官方中文词条\s*1:1\s*校验/g, deepSub);
+    s = s.replace(/\s*场官方\s*\.dem\s*完整录像提取[（(]含\s*/g, deepSubMid);
+    s = s.replace(/🔥\s*难10\+\s*高难\s*\(([\d,]+)\)/g, deepTab10);
+    s = s.replace(/👑\s*难20\+\s*冲层\s*\(([\d,]+)\)/g, deepTab20);
+    s = s.replace(/显示\s*(\d+)\s*\/\s*(\d+)\s*位/g, showNpcRatio);
+    s = s.replace(/队长\/精英计入叠层:\s*无\s*→\s*1/g, captainStacksOv);
     s = s.replace(/终极Boss翻车\s*([\d,]+)\s*场\s*·\s*路上翻车\s*([\d,]+)\s*场/g, deepWipeSummary);
     s = s.replace(/(\d[\d,]*)\s*场团灭/g, deepWipeCnt);
     s = s.replace(/(\d[\d,]*)\s*人次选用/g, deepEventPicks);
