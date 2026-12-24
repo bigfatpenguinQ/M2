@@ -891,33 +891,63 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
     return added
 
 
-def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str, full_build: bool = True, fast_mode: bool = False):
-    """
-    Extract exact official Valve difficulty (1..50+) AND full 4-player endgame Relics + Item-by-Item
-    Socketed Augments + Eldritch Curses via `dem_diff -full` (streamed curl | zstd -dc | dem_diff -full).
-    Falls back cleanly to fast HTTP 206 partial header difficulty extraction if full stream fails.
-    """
-    if LOCAL_REPLAY_DIR.exists():
-        local_fp = LOCAL_REPLAY_DIR / f"{match_id}.dem"
-        if local_fp.exists():
-            try:
-                args = [str(dem_diff_bin), "-full", str(local_fp)] if full_build else [str(dem_diff_bin), str(local_fp)]
-                p = subprocess.run(args, capture_output=True, text=True, timeout=25)
-                if p.returncode == 0 and p.stdout.strip():
-                    d = json.loads(p.stdout.strip())
-                    if d.get("ok") and int(d.get("game_mode", 19)) == 19 and int(d.get("difficulty", 0)) >= 1:
-                        return d
-            except Exception:
-                pass
+# Valve/Perfect World cluster mirror map (2026-12-24):
+# Clusters 397 & 401 CNAME replay{c}.valve.net -> replay{c}.csgo.com.cn (HTTP 418 / 404 / overseas timeout),
+# while their actual Dota 2 .dem.bz2 files are stored on Perfect World's replay414 (Tencent COS) or 413/415/417 (Alibaba).
+PW_BROKEN_CLUSTER_MIRRORS = {
+    397: (414, 397, 413, 415, 417),
+    401: (413, 415, 417, 414, 401),
+}
+PW_FALLBACK_MIRRORS = (414, 413, 415, 417)
 
-    if not replay_url:
-        return {"ok": False, "error": "no_replay_url"}
 
+def _probe_replay_url_ok(url: str) -> bool:
+    try:
+        p = subprocess.run(
+            [
+                "curl", "-sS", "-L", "--max-redirs", "3",
+                "-o", "/dev/null", "-w", "%{http_code}",
+                "--connect-timeout", "3", "-m", "5",
+                "--range", "0-15", url,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=7,
+        )
+        return p.stdout.strip() in ("200", "206")
+    except Exception:
+        return False
+
+
+def _resolve_replay_url_candidates(replay_url: str) -> tuple:
+    """
+    Return (primary_url, fallback_urls) for a Valve replay URL.
+    For known broken PW clusters (397 -> 414, 401 -> 413/415/417/414), probes mirrors quickly
+    so we don't waste 35s timing out on replay397/401.csgo.com.cn.
+    """
+    m = re.match(r"^(https?://replay)(\d+)(\.valve\.net/.+)$", replay_url or "")
+    if not m:
+        return replay_url, []
+    prefix, c_str, suffix = m.group(1), m.group(2), m.group(3)
+    cid = int(c_str)
+    if cid in PW_BROKEN_CLUSTER_MIRRORS:
+        candidates = [f"{prefix}{mc}{suffix}" for mc in PW_BROKEN_CLUSTER_MIRRORS[cid]]
+        for idx, u in enumerate(candidates):
+            if _probe_replay_url_ok(u):
+                return u, [x for j, x in enumerate(candidates) if j != idx]
+        return candidates[0], candidates[1:]
+    if 390 <= cid <= 425:
+        fbs = [f"{prefix}{mc}{suffix}" for mc in PW_FALLBACK_MIRRORS if mc != cid]
+        return replay_url, fbs
+    return replay_url, []
+
+
+def _extract_from_single_url(dem_diff_bin: Path, url: str, full_build: bool, fast_mode: bool):
     full_curl_sec = 20 if fast_mode else 35
     full_proc_sec = 23 if fast_mode else 42
     if full_build:
         cmd_full = (
-            f'curl -sS -f --connect-timeout 6 -m {full_curl_sec} "{replay_url}" '
+            f'curl -sS -f -L --max-redirs 3 --connect-timeout 6 -m {full_curl_sec} "{url}" '
             f'| zstd -dc 2>/dev/null '
             f'| "{dem_diff_bin}" -full'
         )
@@ -938,7 +968,7 @@ def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str
     rng_proc_sec = 13 if fast_mode else 25
     for rng in ranges:
         cmd = (
-            f'curl -sS -f --connect-timeout 5 -m {rng_curl_sec} --range {rng} "{replay_url}" '
+            f'curl -sS -f -L --max-redirs 3 --connect-timeout 5 -m {rng_curl_sec} --range {rng} "{url}" '
             f'| zstd -dc 2>/dev/null '
             f'| "{dem_diff_bin}"'
         )
@@ -953,6 +983,43 @@ def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str
                     return {"ok": False, "error": f"wrong_game_mode_{d.get('game_mode')}"}
         except Exception:
             pass
+    return None
+
+
+def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str, full_build: bool = True, fast_mode: bool = False):
+    """
+    Extract exact official Valve difficulty (1..50+) AND full 4-player endgame Relics + Item-by-Item
+    Socketed Augments + Eldritch Curses via `dem_diff -full` (streamed curl -L | zstd -dc | dem_diff -full).
+    Follows HTTP 302 redirects (e.g. cluster 308 -> replay308.replaycdn.valve.net) and automatically
+    routes broken Perfect World csgo.com.cn-CNAMEd clusters (397 -> 414, 401 -> 413/415/417/414).
+    """
+    if LOCAL_REPLAY_DIR.exists():
+        local_fp = LOCAL_REPLAY_DIR / f"{match_id}.dem"
+        if local_fp.exists():
+            try:
+                args = [str(dem_diff_bin), "-full", str(local_fp)] if full_build else [str(dem_diff_bin), str(local_fp)]
+                p = subprocess.run(args, capture_output=True, text=True, timeout=25)
+                if p.returncode == 0 and p.stdout.strip():
+                    d = json.loads(p.stdout.strip())
+                    if d.get("ok") and int(d.get("game_mode", 19)) == 19 and int(d.get("difficulty", 0)) >= 1:
+                        return d
+            except Exception:
+                pass
+
+    if not replay_url:
+        return {"ok": False, "error": "no_replay_url"}
+
+    primary_url, fallback_urls = _resolve_replay_url_candidates(replay_url)
+    res = _extract_from_single_url(dem_diff_bin, primary_url, full_build=full_build, fast_mode=fast_mode)
+    if res is not None:
+        return res
+
+    # If primary failed on a PW cluster, probe fallback mirrors quickly before downloading
+    for fb_url in fallback_urls:
+        if _probe_replay_url_ok(fb_url):
+            res_fb = _extract_from_single_url(dem_diff_bin, fb_url, full_build=full_build, fast_mode=fast_mode)
+            if res_fb is not None:
+                return res_fb
     return {"ok": False, "error": "dem_diff_failed"}
 
 
