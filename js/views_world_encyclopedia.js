@@ -3494,7 +3494,7 @@
 
         <div style="padding:11px 14px;border-radius:var(--radius-sm);background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.3);font-size:12.5px;color:var(--text-dim);line-height:1.65">
           <strong style="color:#6ee7b7">💡 VPK 实证补充：全部额外变现 & 省钱渠道（已剔除未实装内容）</strong><br>
-          1. <strong>气闸 & 支线金币 NPC</strong>：<strong>阿斯莫代（生命经纪人）</strong>可卖 1 格最大生命上限换金币或 <code>-10%</code> 商店折扣宝石；<strong>蛋叔（Eggmund）</strong>护蛋归还全队分钱（可 Double or Nothing 翻倍）；支线营救 <strong>福图娜（Fortuna）</strong>可选稳拿 <code>300g</code> 或开箱随机 <code>100–1,000g</code>（注：回收工 Scrappy 仅拆装提取全部宝石、不给钱）。<br>
+          1. <strong>气闸 & 支线金币 NPC</strong>：<strong>阿斯摩蒂尔（生命经纪人）</strong>可卖 1 格最大生命上限换金币或 <code>-10%</code> 商店折扣宝石；<strong>蛋叔</strong>护蛋归还全队分钱（可选「翻倍或零蛋」搏双倍）；支线营救 <strong>福尔图娜</strong>可选稳拿 <code>300g</code> 或开箱随机 <code>100–1,000g</code>（注：破烂王仅拆装提取全部宝石、不给钱）。<br>
           2. <strong>点金古董「拉泽尔的迈达斯补剂」实测机制</strong>：仅持有者（或其召唤物/分身）击杀敌方单位才额外掉 <code>2–5g</code> 金袋，且<strong>谁捡归谁、不平分</strong>（不减少全队原本基础池，属于凭空多印的外快；售价 3,600g，白板需亲手补约 1,030 刀回本）。<br>
           3. <strong>当前参考单价（S${bossState.simStage}）</strong>：🔄 商店刷新 <strong>${DC.fmtNum(rerollCost)}g</strong>（<code>${rerollBase}+15n+5n²</code>） · ❤️ 复活币 <strong>${DC.fmtNum(lifePrice)}g</strong>（上限 ${DC.fmtNum(lt.life_max_price || 800)}g） · 📘 属性经验书 <strong>${DC.fmtNum(tomePrice)}g</strong>（起始 500g，每本 +500g） · 商店单件上限 <strong>${shopCap ? DC.fmtNum(shopCap) + 'g' : '终局关'}</strong>。
         </div>
@@ -3543,15 +3543,15 @@
         </div>
 
         <div style="padding:11px 14px;border-radius:var(--radius-sm);background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);font-size:12.5px;color:var(--text-dim);line-height:1.7;margin-bottom:14px">
-          <strong style="color:var(--gold-bright)">⚠️ 最容易看错的核心规则：Team Total 全队每人拿满，只有第一名赏金独享！</strong><br>
-          • 官方规则明确写着 <code>Gathered gold is given to all players</code>：计分板上每个人的分数（比如大混战里 1,546 / 1,227 / 440 / 287）只是<strong>「各自贡献了多少」</strong>，结算时<strong>所有 4 名玩家每人都会拿到完整的 Team Total（3,500g）</strong>！<br>
-          • 唯一拉开差距的是<strong>第一名独享奖（First Place，并列则平分）</strong>：<strong>第 5 关 +200g</strong>、<strong>第 10 关 +400g</strong>。所以小游戏最多只能把合计 <strong>600g</strong> 的第一名赏金让给主 C，<strong>核心永远是 4 个人齐心先把 Team Total 刷满！</strong>
+          <strong style="color:var(--gold-bright)">⚠️ 最容易看错的核心规则：全队总分每人拿满，只有第一名赏金独享！</strong><br>
+          • 官方规则明确全队共享收集到的总金币：计分板上每个人的分数（比如大混战里 1,546 / 1,227 / 440 / 287）只是<strong>「各自贡献了多少」</strong>，结算时<strong>所有 4 名玩家每人都会拿到完整的全队总分（3,500g）</strong>！<br>
+          • 唯一拉开差距的是<strong>第一名独享奖（并列则平分）</strong>：<strong>第 5 关 +200g</strong>、<strong>第 10 关 +400g</strong>。所以小游戏最多只能把合计 <strong>600g</strong> 的第一名赏金让给主 C，<strong>核心永远是 4 个人齐心先把全队总分刷满！</strong>
         </div>
 
         <div class="card-grid-3">
           <div class="velvet-card card-pad" style="padding:14px">
             <div class="flex-between" style="margin-bottom:6px">
-              <strong style="color:var(--gold-bright);font-size:14px">🥊 大帐篷大混战 (Big Top Brawl)</strong>
+              <strong style="color:var(--gold-bright);font-size:14px">🥊 大帐篷大混战</strong>
               <span class="tag-pill text-crimson">第 10 关 · +400g</span>
             </div>
             <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
@@ -3562,11 +3562,11 @@
 
           <div class="velvet-card card-pad" style="padding:14px">
             <div class="flex-between" style="margin-bottom:6px">
-              <strong style="color:var(--gold-bright);font-size:14px">🎯 人体加农炮 (Hero Cannonball)</strong>
+              <strong style="color:var(--gold-bright);font-size:14px">🎯 人体加农炮</strong>
               <span class="tag-pill text-crimson">第 10 关 · +400g</span>
             </div>
             <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
-              • <strong>计分公式</strong>：撞普通靶得分、撞<strong>金色靶</strong>拿高分，撞<strong>红色靶会扣分</strong>；全部总分归入 Team Total 人人有份。<br>
+              • <strong>计分公式</strong>：撞普通靶得分、撞<strong>金色靶</strong>拿高分，撞<strong>红色靶会扣分</strong>；全部总分归入全队总分人人有份。<br>
               • <strong>最优分配打法</strong>：4 人错开角度清大片普通靶，绝对别碰红靶拖全队后腿；想让主 C 拿 +400g 第一名，就把最稳的<strong>金色靶</strong>优先让给主 C 轰。
             </div>
           </div>
@@ -3577,7 +3577,7 @@
               <span class="tag-pill text-crimson">第 10 关 · +400g</span>
             </div>
             <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
-              • <strong>计分公式</strong>：记住洗牌后箱子位置，每人开 3 次找<strong>大金币 / 小金币</strong>、躲地雷；开出的金币全部进入 Team Total 共享。<br>
+              • <strong>计分公式</strong>：记住洗牌后箱子位置，每人开 3 次找<strong>大金币 / 小金币</strong>、躲地雷；开出的金币全部进入全队总分共享。<br>
               • <strong>开黑无敌技巧</strong>：<strong>4 个人分工每人死盯 1–2 个大金币箱子</strong>，洗完牌语音报点轮流开（绝不抢同一个箱子也不踩雷），轻松吃满全队金币；把大金币多让 1 个给主 C 即可顺便拿 +400g 第一名。
             </div>
           </div>
@@ -3595,18 +3595,18 @@
 
           <div class="velvet-card card-pad" style="padding:14px">
             <div class="flex-between" style="margin-bottom:6px">
-              <strong style="color:var(--gold-bright);font-size:14px">🚲 独轮车竞速 (Unicycle Derby)</strong>
+              <strong style="color:var(--gold-bright);font-size:14px">🚲 独轮车竞速</strong>
               <span class="tag-pill text-gold">第 5 关 · +200g</span>
             </div>
             <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
-              • <strong>计分公式</strong>：每跑完 1 圈 + 沿途吃金币都会计入 Team Total，踩香蕉皮会打滑浪费时间。<br>
+              • <strong>计分公式</strong>：每跑完 1 圈 + 沿途吃金币都会计入全队总分，踩香蕉皮会打滑浪费时间。<br>
               • <strong>最优分配打法</strong>：4 人错开内外道分别扫掉所有金币（不要挤同一条线漏币），全程绕圈拉满总分；让操作稳的主 C 跑第一顺手拿 +200g。
             </div>
           </div>
 
           <div class="velvet-card card-pad" style="padding:14px">
             <div class="flex-between" style="margin-bottom:6px">
-              <strong style="color:var(--gold-bright);font-size:14px">⚽ 死亡滚动彩球 (Globetrotting)</strong>
+              <strong style="color:var(--gold-bright);font-size:14px">⚽ 死亡滚动彩球</strong>
               <span class="tag-pill text-gold">第 5 关 · +200g</span>
             </div>
             <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">

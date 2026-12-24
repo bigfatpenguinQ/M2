@@ -1561,16 +1561,16 @@
   };
 
   const EVENT_AFFIX_META = {
-    event_npc_tiny_shrink: { cn: '小小 · 缩小', eff: '+移动速度 / -最大生命值' },
-    event_npc_tiny_grow: { cn: '小小 · 长大', eff: '+最大生命值 / -移动速度' },
+    event_npc_tiny_shrink: { cn: '肥仔 · 缩小强化', eff: '+移动速度 / -最大生命值' },
+    event_npc_tiny_grow: { cn: '肥仔 · 长大强化', eff: '+最大生命值 / -移动速度' },
     event_npc_tonko_cooldown_reduction: { cn: '憨包 · 冷却缩减', eff: '+冷却时间减少 / -作用范围' },
     event_npc_tonko_aoe_bonus: { cn: '憨包 · 作用范围', eff: '+作用范围 / -冷却缩减' },
-    event_npc_glass_cannon: { cn: '玻璃大炮', eff: '+伤害输出 / +承受伤害' },
-    event_npc_life_broker_shop_discount: { cn: '卖命商 · 诅咒特价', eff: '-商店花费 / -最大魔法值' },
+    event_npc_glass_cannon: { cn: '巴希 · 玻璃大炮', eff: '+伤害输出 / +承受伤害' },
+    event_npc_life_broker_shop_discount: { cn: '阿斯摩蒂尔 · 诅咒特价', eff: '-商店花费 / -最大魔法值' },
     event_npc_zappy_spell_amp: { cn: '闪闪 · 技能增强', eff: '+技能增强' },
     event_npc_zappy_magic_resistance: { cn: '闪闪 · 魔法抗性', eff: '+魔法抗性' },
-    event_npc_splashy_plunge: { cn: '深潜 (大额属性互换)', eff: '+主属性 / -副属性' },
-    event_npc_splashy_splash: { cn: '浅溅 (轻度属性互换)', eff: '+主属性 / -副属性' },
+    event_npc_splashy_plunge: { cn: '斯小拉 · 深潜 (大额属性互换)', eff: '+主属性 / -副属性' },
+    event_npc_splashy_splash: { cn: '斯小拉 · 浅溅 (轻度属性互换)', eff: '+主属性 / -副属性' },
   };
 
   function renderDeepReplayInsights() {

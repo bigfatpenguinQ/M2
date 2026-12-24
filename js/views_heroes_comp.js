@@ -1821,8 +1821,28 @@
                   <div class="hc-cs-sk-seq">
                     ${td.skills.lv.map((sv, i) => {
                       if (!sv || !sv.a) return '';
-                      const cleanAb = String(sv.a).replace(/_dc$/, '').replace(/_/g, ' ');
-                      return `<span class="hc-cs-sk-pill"><span class="hc-cs-sk-lv">Lv${i + 1}</span><span>${DC.esc(cleanAb)}</span><span class="text-muted" style="font-size:10px">${sv.p}%</span></span>`;
+                      const rawA = String(sv.a);
+                      const baseA = rawA.replace(/_dc$/, '');
+                      const abList = (hero && Array.isArray(hero.abilities)) ? hero.abilities : [];
+                      const abObj =
+                        abList.find((x) => x.id === `${hero.slug}_${rawA}` || x.id === rawA || x.id === `${hero.slug}_${baseA}` || x.id === `${hero.slug}_${baseA}_dc` || x.id === baseA) ||
+                        DC.abilityById[`${hero.slug}_${rawA}`] ||
+                        DC.abilityById[rawA] ||
+                        DC.abilityById[`${hero.slug}_${baseA}`] ||
+                        null;
+                      const EXTRA_SKILL_NAMES = {
+                        radiant_bind_dc: { cn: '炎阳之缚', en: 'Solar Bind' },
+                        radiant_bind: { cn: '炎阳之缚', en: 'Solar Bind' },
+                        focusfire_cancel_dc: { cn: '集中火力', en: 'Focus Fire' },
+                        focusfire_cancel: { cn: '集中火力', en: 'Focus Fire' },
+                      };
+                      const extra = EXTRA_SKILL_NAMES[rawA] || EXTRA_SKILL_NAMES[baseA] || null;
+                      const isNonZh = Boolean(DC.state && DC.state.lang && DC.state.lang !== 'zh');
+                      const skillLabel = abObj
+                        ? DC.esc(abObj.cn || abObj.en || baseA.replace(/_/g, ' '))
+                        : (extra ? DC.esc(isNonZh ? extra.en : extra.cn) : DC.esc(baseA.replace(/_/g, ' ')));
+                      const skIcon = abObj && abObj.icon ? `<img src="${DC.esc(abObj.icon)}" alt="" style="width:15px;height:15px;border-radius:3px;object-fit:cover" loading="lazy">` : '';
+                      return `<span class="hc-cs-sk-pill"><span class="hc-cs-sk-lv">Lv${i + 1}</span>${skIcon}<span>${skillLabel}</span><span class="text-muted" style="font-size:10px">${sv.p}%</span></span>`;
                     }).join('')}
                   </div>
                 </div>
@@ -1832,9 +1852,9 @@
                   <div style="font-size:11.5px;font-weight:800;color:#7dd3fc;margin-bottom:5px">🛤️ 分阶段过渡出装路线 <span class="text-muted" style="font-weight:600">(${td.timeline.n} 局实测)</span></div>
                   <div class="hc-cs-tl-grid">
                     ${[
-                      { k: 'a1', lbl: 'Act 1 · 第 1–5 关起步' },
-                      { k: 'a2', lbl: 'Act 2 · 第 6–10 关发力' },
-                      { k: 'a3', lbl: 'Act 3 · 第 11–15 关成型' },
+                      { k: 'a1', lbl: '第一幕 · 第 1–5 关起步' },
+                      { k: 'a2', lbl: '第二幕 · 第 6–10 关发力' },
+                      { k: 'a3', lbl: '第三幕 · 第 11–15 关成型' },
                     ].map((st) => {
                       const arr = Array.isArray(td.timeline[st.k]) ? td.timeline[st.k] : [];
                       return `
@@ -2573,7 +2593,7 @@
               <button type="button" class="pill-tab${heroViewState.shopTab === 'all' ? ' is-active' : ''}" data-stab="all">全部可买装 (${poolCounts.all})</button>
               <button type="button" class="pill-tab${heroViewState.shopTab === 'core' ? ' is-active' : ''}" data-stab="core">专属核心装 (${poolCounts.core})</button>
               <button type="button" class="pill-tab${heroViewState.shopTab === 'antique' ? ' is-active' : ''}" data-stab="antique">专属古董池 (${poolCounts.antique})</button>
-              <button type="button" class="pill-tab${heroViewState.shopTab === 'lto' ? ' is-active' : ''}" data-stab="lto">🏷️ 全英雄打折池 LTO (${poolCounts.lto})</button>
+              <button type="button" class="pill-tab${heroViewState.shopTab === 'lto' ? ' is-active' : ''}" data-stab="lto">🏷️ 全英雄打折池 (${poolCounts.lto})</button>
               <button type="button" class="pill-tab${heroViewState.shopTab === 'stat_gem' ? ' is-active' : ''}" data-stab="stat_gem">仅吃基础宝石 (${poolCounts.stat_gem})</button>
               <button type="button" class="pill-tab${heroViewState.shopTab === 'active_gem' ? ' is-active' : ''}" data-stab="active_gem">仅吃主动宝石 (${poolCounts.active_gem})</button>
             </div>
@@ -3178,64 +3198,10 @@
         ` : `
           <div class="cp-meta-match-banner is-custom">
             <div style="font-size:12.5px;color:var(--text-dim)">
-              💡 当前为自定义 4 人组合（未落入全服热度 Top 20 固定阵容）。
+              💡 当前为自定义 4 人组合（未落入全服热度前 20 固定阵容）。
               ${tankCount === 0 ? '<strong class="text-crimson">提醒：队伍缺少前排承伤英雄，高层容易被 Boss 突脸秒杀。</strong>' : coveredCount < 7 ? '<strong class="text-amber">提醒：部分高难团队装存在商店池缺口，请留意下方红色预警。</strong>' : '<strong class="text-emerald">阵容结构与关键商店池覆盖非常健康！</strong>'}
             </div>
           </div>
-
-          ${(td.econ || td.skills || td.timeline) ? `
-            <div class="hc-cs-deep-strip">
-              ${td.econ ? `
-                <div class="hc-cs-econ-row">
-                  <strong style="color:var(--gold-bright)">💰 录像局均经济节奏：</strong>
-                  <span>❤️ 买活 <strong style="color:var(--text)">${Number(td.econ.l || 0).toFixed(1)}</strong> 次</span>
-                  <span>🎲 商店刷新 <strong style="color:var(--text)">${Number(td.econ.rr || 0).toFixed(1)}</strong> 次</span>
-                  <span>📖 经验书 <strong style="color:var(--text)">${Number(td.econ.t || 0).toFixed(1)}</strong> 本</span>
-                  <span class="text-muted" style="font-size:11px">· 每个毕业装备下方「💎」为该装备最常镶嵌宝石</span>
-                </div>
-              ` : ''}
-              ${td.skills && Array.isArray(td.skills.lv) && td.skills.lv.some(Boolean) ? `
-                <div>
-                  <div style="font-size:11.5px;font-weight:800;color:var(--gold-bright);margin-bottom:5px">📘 推荐前 10 级加点顺序 <span class="text-muted" style="font-weight:600">(${td.skills.n} 局实测)</span></div>
-                  <div class="hc-cs-sk-seq">
-                    ${td.skills.lv.map((sv, i) => {
-                      if (!sv || !sv.a) return '';
-                      const cleanAb = String(sv.a).replace(/_dc$/, '').replace(/_/g, ' ');
-                      return `<span class="hc-cs-sk-pill"><span class="hc-cs-sk-lv">Lv${i + 1}</span><span>${DC.esc(cleanAb)}</span><span class="text-muted" style="font-size:10px">${sv.p}%</span></span>`;
-                    }).join('')}
-                  </div>
-                </div>
-              ` : ''}
-              ${td.timeline && ((td.timeline.a1 && td.timeline.a1.length) || (td.timeline.a2 && td.timeline.a2.length) || (td.timeline.a3 && td.timeline.a3.length)) ? `
-                <div>
-                  <div style="font-size:11.5px;font-weight:800;color:#7dd3fc;margin-bottom:5px">🛤️ 分阶段过渡出装路线 <span class="text-muted" style="font-weight:600">(${td.timeline.n} 局实测)</span></div>
-                  <div class="hc-cs-tl-grid">
-                    ${[
-                      { k: 'a1', lbl: 'Act 1 · 第 1–5 关起步' },
-                      { k: 'a2', lbl: 'Act 2 · 第 6–10 关发力' },
-                      { k: 'a3', lbl: 'Act 3 · 第 11–15 关成型' },
-                    ].map((st) => {
-                      const arr = Array.isArray(td.timeline[st.k]) ? td.timeline[st.k] : [];
-                      return `
-                        <div class="hc-cs-tl-box">
-                          <div style="font-size:11px;font-weight:700;color:var(--text-dim);margin-bottom:4px">${st.lbl}</div>
-                          <div style="display:flex;flex-wrap:wrap;gap:5px">
-                            ${arr.length ? arr.map((ti) => {
-                              const fid = ti.id.startsWith('item_') ? ti.id : `item_${ti.id}`;
-                              const io = DC.itemById[fid] || null;
-                              const nm = io ? DC.nameHtml(io) : DC.esc(ti.id.replace(/_/g, ' '));
-                              const ic = io && io.icon ? `<img src="${DC.esc(io.icon)}" style="width:18px;height:14px;border-radius:3px;object-fit:cover" loading="lazy">` : '';
-                              return `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)">${ic}${nm} <strong class="text-gold-bright">${ti.p}%</strong></span>`;
-                            }).join('') : '<span class="text-muted" style="font-size:11px">数据积累中</span>'}
-                          </div>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
-                </div>
-              ` : ''}
-            </div>
-          ` : ''}
         `}
       </section>
 
@@ -3244,12 +3210,12 @@
         <div class="flex-between" style="margin-bottom:14px;flex-wrap:wrap">
           <div>
             <h2 class="display-title" style="font-size:17px;color:var(--gold-bright)">🛡️ 10 件高难保命 & 光环核心装覆盖矩阵</h2>
-            <p class="text-dim" style="margin:3px 0 0;font-size:12px">实时扫描 4 人商店直出、合成散件带出与 LTO 升级池 · 点击装备可查合成树与宝石规则</p>
+            <p class="text-dim" style="margin:3px 0 0;font-size:12px">实时扫描 4 人商店直出、合成散件带出与打折升级池 · 点击装备可查合成树与宝石规则</p>
           </div>
           <div class="flex-wrap" style="font-size:11.5px">
             <span class="cp-carrier-pill" style="padding:2px 8px">绿色：直出</span>
             <span class="cp-carrier-pill is-via" style="padding:2px 8px">青色：合成带出</span>
-            <span class="cp-carrier-pill is-lto" style="padding:2px 8px">金色：LTO升级</span>
+            <span class="cp-carrier-pill is-lto" style="padding:2px 8px">金色：打折升级</span>
           </div>
         </div>
 

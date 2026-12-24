@@ -72,6 +72,8 @@
     '经济': { en: 'Economy', ru: 'Экономика', es: 'Economía', th: 'เศรษฐกิจ' },
     '辅助': { en: 'Support', ru: 'Саппорт', es: 'Soporte', th: 'ซัพพอร์ต' },
     '全部': { en: 'All', ru: 'Все', es: 'Todo', th: 'ทั้งหมด' },
+    '本': { en: '×', ru: ' шт.', es: '×', th: ' เล่ม' },
+    '次': { en: '×', ru: ' раз', es: '×', th: ' ครั้ง' },
   };
 
   // High-priority multi-character inline phrases (always applied before regexes)
@@ -156,6 +158,9 @@
     ['· 每个毕业装备下方「💎」为该装备最常镶嵌宝石', '· "💎" under each item = top socketed gems in that item', '· «💎» под предметом = лучшие камни в слотах', '· "💎" bajo cada ítem = mejores gemas engarzadas', '· "💎" ใต้ไอเทม = อัญมณีที่นิยมใส่ในชิ้นนั้น'],
     ['📘 推荐前 10 级加点顺序 ', '📘 Top Lv 1–10 Skill Order ', '📘 Порядок прокачки (ур. 1–10) ', '📘 Orden de Habilidades (Nv 1–10) ', '📘 ลำดับอัปสกิล Lv 1–10 '],
     ['🛤️ 分阶段过渡出装路线 ', '🛤️ Act-by-Act Item Progression ', '🛤️ Сборка по актам ', '🛤️ Progresión de Ítems por Acto ', '🛤️ ลำดับออกไอเทมตามช่วงเกม '],
+    ['第一幕 · 第 1–5 关起步', 'Act 1 · Rounds 1–5 Early', 'Акт 1 · Раунды 1–5', 'Acto 1 · Rondas 1–5', 'Act 1 · รอบ 1–5 ช่วงต้น'],
+    ['第二幕 · 第 6–10 关发力', 'Act 2 · Rounds 6–10 Mid', 'Акт 2 · Раунды 6–10', 'Acto 2 · Rondas 6–10', 'Act 2 · รอบ 6–10 ช่วงกลาง'],
+    ['第三幕 · 第 11–15 关成型', 'Act 3 · Rounds 11–15 Late', 'Акт 3 · Раунды 11–15', 'Acto 3 · Rondas 11–15', 'Act 3 · รอบ 11–15 ช่วงท้าย'],
     ['Act 1 · 第 1–5 关起步', 'Act 1 · Rounds 1–5 Early', 'Акт 1 · Раунды 1–5', 'Acto 1 · Rondas 1–5', 'Act 1 · รอบ 1–5 ช่วงต้น'],
     ['Act 2 · 第 6–10 关发力', 'Act 2 · Rounds 6–10 Mid', 'Акт 2 · Раунды 6–10', 'Acto 2 · Rondas 6–10', 'Act 2 · รอบ 6–10 ช่วงกลาง'],
     ['Act 3 · 第 11–15 关成型', 'Act 3 · Rounds 11–15 Late', 'Акт 3 · Раунды 11–15', 'Acto 3 · Rondas 11–15', 'Act 3 · รอบ 11–15 ช่วงท้าย'],
@@ -178,21 +183,86 @@
     ['睡莲池', 'Lilypads', 'Кувшинки', 'Nenúfares', 'บึงใบบัว'],
     ['蜘蛛河', 'Spider River', 'Паучья река', 'Río Araña', 'แม่น้ำแมงมุม'],
     ['狂欢球场', 'Ball Park', 'Карнавальный стадион', 'Estadio', 'สนามบอลคาร์นิวัล'],
+    ['泥沼湿地', 'The Mire', 'Топь', 'Ciénaga', 'หนองโคลน'],
+    ['古井驿站', 'Well Station', 'Станция у колодца', 'Estación del Pozo', 'สถานีบ่อน้ำ'],
+    ['海豹河道', 'Seal River', 'Тюленья река', 'Río de Focas', 'แม่น้ำแมวน้ำ'],
+    ['毒雾沼泽', 'The Swamp', 'Болото', 'Pantano', 'บึงพิษ'],
+    ['深陷泥潭', 'The Bog', 'Трясина', 'Lodazal', 'หล่มโคลน'],
+    ['触手峡谷', 'Tentacle Valley', 'Долина щупалец', 'Valle de Tentáculos', 'หุบเขาหนวด'],
+    ['幽暗空谷', 'The Hollow', 'Мрачная лощина', 'La Hondonada', 'หุบเหวมืด'],
+    ['爱之隧道', 'Tunnel of Love', 'Тоннель любви', 'Túnel del Amor', 'อุโมงค์แห่งรัก'],
+    ['星界竞技场', 'Cosmic Arena', 'Космическая арена', 'Arena Cósmica', 'สนามอวกาศ'],
+    ['荒芜恶土', 'Badlands', 'Пустоши', 'Tierras Baldías', 'ดินแดนรกร้าง'],
+    ['沙漠绿洲', 'Desert Oasis', 'Оазис', 'Oasis del Desierto', 'โอเอซิส'],
+    ['长廊战道', 'Long Corridor', 'Длинный коридор', 'Corredor Largo', 'ทางเดินยาว'],
+    ['滚球奇境', 'Rolling Globe Arena', 'Арена шаров', 'Arena de Globos', 'สนามลูกบอลกลิ้ง'],
+    ['内战竞技场', 'Brawl Arena', 'Арена потасовки', 'Arena de Combate', 'สนามประลอง'],
     ['巫妖机甲 · 小Boss', 'Lich Automaton (Mini-Boss)', 'Меха-Лич (мини-босс)', 'Lich Autómata (Mini-Jefe)', 'Lich Automaton (มินิบอส)'],
     ['斯温机甲 · 小Boss', 'Sven Automaton (Mini-Boss)', 'Меха-Свен (мини-босс)', 'Sven Autómata (Mini-Jefe)', 'Sven Automaton (มินิบอส)'],
     ['潮汐机甲 · 小Boss', 'Tidehunter Automaton (Mini-Boss)', 'Меха-Тайд (мини-босс)', 'Tidehunter Autómata', 'Tide Automaton (มินิบอส)'],
     ['水人机甲 · 小Boss', 'Morphling Automaton (Mini-Boss)', 'Меха-Морф (мини-босс)', 'Morphling Autómata', 'Morph Automaton (มินิบอส)'],
+    ['帕格纳机甲 · 小Boss', 'Pugna Automaton (Mini-Boss)', 'Меха-Пугна (мини-босс)', 'Pugna Autómata (Mini-Jefe)', 'Pugna Automaton (มินิบอส)'],
+    ['斧王机甲 · 小Boss', 'Axe Automaton (Mini-Boss)', 'Меха-Акс (мини-босс)', 'Axe Autómata (Mini-Jefe)', 'Axe Automaton (มินิบอส)'],
+    ['噬魂鬼机甲 · 小Boss', 'Lifestealer Automaton (Mini-Boss)', 'Меха-Найкс (мини-босс)', 'Lifestealer Autómata (Mini-Jefe)', 'Lifestealer Automaton (มินิบอส)'],
     ['异界丛林', 'Outworld Grove', 'Роща Внешнего мира', 'Bosque Exterior', 'ป่าต่างมิติ'],
     ['闪闪 · 魔法抗性', 'Zappy · Magic Resistance', 'Zappy · Сопр. магии', 'Zappy · Resist. Mágica', 'Zappy · ต้านเวท'],
     ['闪闪 · 技能增强', 'Zappy · Spell Amp', 'Zappy · Усиление закл.', 'Zappy · Amplif. Hechizos', 'Zappy · แรงเวท'],
+    ['斯小拉 · 深潜 (大额属性互换)', 'Splashy Plunge (Big Stat Swap)', 'Splashy Plunge (круп. обмен статов)', 'Splashy Plunge (gran cambio stats)', 'Splashy Plunge (สลับสเตตัสใหญ่)'],
+    ['斯小拉 · 浅溅 (轻度属性互换)', 'Splashy Splash (Small Stat Swap)', 'Splashy Splash (мал. обмен статов)', 'Splashy Splash (cambio menor stats)', 'Splashy Splash (สลับสเตตัสเล็ก)'],
     ['深潜 (大额属性互换)', 'Splashy Plunge (Big Stat Swap)', 'Splashy Plunge (круп. обмен статов)', 'Splashy Plunge (gran cambio stats)', 'Splashy Plunge (สลับสเตตัสใหญ่)'],
     ['浅溅 (轻度属性互换)', 'Splashy Splash (Small Stat Swap)', 'Splashy Splash (мал. обмен статов)', 'Splashy Splash (cambio menor stats)', 'Splashy Splash (สลับสเตตัสเล็ก)'],
+    ['巴希 · 玻璃大炮', 'Bashy · Glass Cannon', 'Bashy · Стеклянная пушка', 'Bashy · Cañón de Cristal', 'Bashy · Glass Cannon'],
     ['玻璃大炮', 'Glass Cannon', 'Стеклянная пушка', 'Cañón de Cristal', 'Glass Cannon'],
-    ['小小 · 缩小', 'Tiny · Shrink', 'Тини · Уменьшение', 'Tiny · Encoger', 'Tiny · หดตัว'],
-    ['小小 · 长大', 'Tiny · Grow', 'Тини · Рост', 'Tiny · Crecer', 'Tiny · ขยายร่าง'],
-    ['憨包 · 冷却缩减', 'Tonko · Cooldown Reduction', 'Tonko · Снижение КД', 'Tonko · Reducción CD', 'Tonko · ลดคูลดาวน์'],
-    ['憨包 · 作用范围', 'Tonko · AoE Bonus', 'Tonko · Радиус', 'Tonko · Bono de Área', 'Tonko · เพิ่มระยะสกิล'],
-    ['卖命商 · 诅咒特价', 'Life Broker · Cursed Discount', 'Life Broker · Проклятая скидка', 'Life Broker · Descuento Maldito', 'Life Broker · ส่วนลดต้องสาป'],
+    ['肥仔 · 缩小强化', 'Tubby · Shrink', 'Tubby · Уменьшение', 'Tubby · Encoger', 'Tubby · หดตัว'],
+    ['肥仔 · 长大强化', 'Tubby · Grow', 'Tubby · Рост', 'Tubby · Crecer', 'Tubby · ขยายร่าง'],
+    ['小小 · 缩小', 'Tubby · Shrink', 'Tubby · Уменьшение', 'Tubby · Encoger', 'Tubby · หดตัว'],
+    ['小小 · 长大', 'Tubby · Grow', 'Tubby · Рост', 'Tubby · Crecer', 'Tubby · ขยายร่าง'],
+    ['憨包 · 冷却缩减', 'Keeno · Cooldown Reduction', 'Keeno · Снижение КД', 'Keeno · Reducción CD', 'Keeno · ลดคูลดาวน์'],
+    ['憨包 · 作用范围', 'Keeno · AoE Bonus', 'Keeno · Радиус', 'Keeno · Bono de Área', 'Keeno · เพิ่มระยะสกิล'],
+    ['阿斯摩蒂尔 · 诅咒特价', 'Asmodeal · Cursed Discount', 'Asmodeal · Проклятая скидка', 'Asmodeal · Descuento Maldito', 'Asmodeal · ส่วนลดต้องสาป'],
+    ['卖命商 · 诅咒特价', 'Asmodeal · Cursed Discount', 'Asmodeal · Проклятая скидка', 'Asmodeal · Descuento Maldito', 'Asmodeal · ส่วนลดต้องสาป'],
+    ['+移动速度 / -最大生命值', '+Move Speed / -Max HP', '+Скорость / -Макс. HP', '+Vel. mov. / -HP máx.', '+ความเร็ว / -HP สูงสุด'],
+    ['+最大生命值 / -移动速度', '+Max HP / -Move Speed', '+Макс. HP / -Скорость', '+HP máx. / -Vel. mov.', '+HP สูงสุด / -ความเร็ว'],
+    ['+冷却时间减少 / -作用范围', '+Cooldown Reduction / -AoE', '+Снижение КД / -Радиус', '+Reducción CD / -Área', '+ลดคูลดาวน์ / -ระยะสกิล'],
+    ['+作用范围 / -冷却缩减', '+AoE Radius / -Cooldown Reduction', '+Радиус / -Снижение КД', '+Área / -Reducción CD', '+ระยะสกิล / -ลดคูลดาวน์'],
+    ['+伤害输出 / +承受伤害', '+Damage Dealt / +Damage Taken', '+Урон / +Получаемый урон', '+Daño infligido / +Daño recibido', '+ดาเมจที่ทำ / +ดาเมจที่รับ'],
+    ['-商店花费 / -最大魔法值', '-Shop Cost / -Max Mana', '-Цены магазина / -Макс. мана', '-Costo tienda / -Maná máx.', '-ราคาร้านค้า / -มานาสูงสุด'],
+    ['+主属性 / -副属性', '+Primary Attr / -Secondary Attr', '+Осн. атрибут / -Втор. атрибут', '+Atrib. principal / -Secundario', '+สเตตัสหลัก / -สเตตัสรอง'],
+    ['+技能增强', '+Spell Amp', '+Усиление закл.', '+Amplif. hechizos', '+ความแรงเวท'],
+    ['+魔法抗性', '+Magic Resistance', '+Сопр. магии', '+Resist. mágica', '+ต้านทานเวท'],
+    ['迷乱奇境魔改：移除同类叠加冷却限制（多件/多人可叠加生效！）', 'Midway Tweak: Removed stacking cooldown restriction (multiple copies/allies stack!)', 'Правка Midway: снято ограничение на стак КД (стакается от нескольких копий/союзников!)', 'Ajuste Midway: sin límite de enfriamiento acumulable (¡se acumula entre aliados!)', 'ปรับแต่ง Midway: ยกเลิกคูลดาวน์ซ้ำซ้อน (ซ้อนทับได้หลายชิ้น/หลายคน!)'],
+    ['迷乱奇境魔改：阿哈利姆魔晶无购买冷却/库存限制（限购 1）', "Midway Tweak: Aghanim's Shard has no buy cooldown or stock limit (max 1)", "Правка Midway: Aghanim's Shard без КД и лимита запаса (макс. 1)", "Ajuste Midway: Fragmento de Aghanim sin enfriamiento ni stock (máx. 1)", "ปรับแต่ง Midway: Aghanim's Shard ไม่มีคูลดาวน์หรือจำกัดสต็อก (ซื้อได้ 1)"],
+    ['多件光环可叠加: 无 → 1', 'Multiple Auras Stack: None → 1', 'Стакаются ауры: Нет → 1', 'Auras acumulables: No → 1', 'ออร่าซ้อนทับได้: ไม่มี → 1'],
+    ['队长/精英计入层数: 无 → 1', 'Captains/Elites Count for Stacks: None → 1', 'Капитаны/элита дают стаки: Нет → 1', 'Capitanes/élites cuentan stacks: No → 1', 'กัปตัน/อีลิทนับสแต็ก: ไม่มี → 1'],
+    ['仅限玩家或肉山伤害: 1 → 0', 'Player/Roshan-Only Damage: 1 → 0', 'Только урон от игроков/Рошана: 1 → 0', 'Solo daño de jugador/Roshan: 1 → 0', 'เฉพาะดาเมจผู้เล่น/Roshan: 1 → 0'],
+    ['撞击生命比例伤害%:', 'Impact % HP Damage:', 'Урон от % HP при ударе:', 'Daño % HP de impacto:', 'ดาเมจ % HP กระแทก:'],
+    ['毒素基础伤害:', 'Poison Base Damage:', 'Базовый урон яда:', 'Daño base veneno:', 'ดาเมจพิษพื้นฐาน:'],
+    ['毒素每秒伤害:', 'Poison Damage/sec:', 'Урон яда/сек:', 'Daño veneno/seg:', 'ดาเมจพิษต่อวิ:'],
+    ['途径伤害范围:', 'Travel Damage Radius:', 'Радиус урона в пути:', 'Radio de daño en ruta:', 'รัศมีดาเมจระหว่างทาง:'],
+    ['最大持续时长:', 'Max Duration:', 'Макс. длительность:', 'Duración máx.:', 'ระยะเวลาสูงสุด:'],
+    ['持续施法:', 'Channel Time:', 'Кастование:', 'Canalización:', 'ร่ายต่อเนื่อง:'],
+    ['撞击伤害:', 'Impact Damage:', 'Урон от удара:', 'Daño de impacto:', 'ดาเมจกระแทก:'],
+    ['主动伤害:', 'Active Damage:', 'Активный урон:', 'Daño activo:', 'ดาเมจกดใช้:'],
+    ['冷却时间:', 'Cooldown:', 'Перезарядка:', 'Enfriamiento:', 'คูลดาวน์:'],
+    ['魔法消耗:', 'Mana Cost:', 'Расход маны:', 'Costo de maná:', 'ใช้มานา:'],
+    ['伤害触发阈值 (%最大生命)', 'Damage Trigger Threshold (% Max HP)', 'Порог урона (% макс. HP)', 'Umbral de daño (% HP máx.)', 'เกณฑ์ดาเมจทำงาน (% HP สูงสุด)'],
+    ['每关技强上限%', 'Spell Amp Cap % / Round', 'Лимит усил. закл. % / раунд', 'Límite amplif. % / ronda', 'เพดานแรงเวท % ต่อด่าน'],
+    ['最大僚机上限', 'Max Sidegunners', 'Макс. турелей', 'Máx. artilleros', 'ปืนข้างสูงสุด'],
+    ['单帧特效上限', 'Max Particle Cap', 'Лимит эффектов', 'Límite partículas', 'เพดานเอฟเฟกต์'],
+    ['召唤数量', 'Summon Count', 'Кол-во призывов', 'Cant. invocaciones', 'จำนวนซัมมอน'],
+    ['血祭延迟', 'Blood Rite Delay', 'Задержка ритуала', 'Retraso rito', 'ดีเลย์พิธีเลือด'],
+    ['血祭范围', 'Blood Rite Radius', 'Радиус ритуала', 'Radio rito', 'รัศมีพิธีเลือด'],
+    ['路径时长', 'Path Duration', 'Длительность пути', 'Duración ruta', 'ระยะเวลาเส้นทาง'],
+    ['爆栗范围', 'Acorn Bounce Radius', 'Радиус отскока', 'Radio rebote', 'รัศมีลูกโอ๊ก'],
+    ['纪念品词缀', 'Souvenir Affixes', 'Аффиксы сувениров', 'Afijos de Souvenir', 'ออปชันของที่ระลึก'],
+    ['微信综合群 / 高难冲层群 · KOOK 43627612 · 站长好友码', 'WeChat Groups · KOOK 43627612 · Host Friend ID', 'Чаты WeChat · KOOK 43627612 · Steam ID админа', 'Grupos WeChat · KOOK 43627612 · ID del Admin', 'กลุ่ม WeChat · KOOK 43627612 · ID แอดมิน'],
+    ['请站长喝杯奶茶 · 解锁官网徽章 & 暗金名片框', 'Support the Hub · Unlock Profile Badge & Gold Frame', 'Поддержать проект · Значок и золотая рамка', 'Apoya la web · Desbloquea insignia y marco dorado', 'สนับสนุนเว็บ · ปลดล็อกเหรียญตราและกรอบทอง'],
+    ['全局搜索 (快捷键 /)', 'Global Search (Press /)', 'Глобальный поиск (/)', 'Búsqueda global (/)', 'ค้นหาทั้งหมด (กด /)'],
+    ['按全库 ', 'Live stats across ', 'Статистика по ', 'Estadísticas de ', 'สถิติจากผู้เล่น '],
+    [' 位独立 Steam 玩家「个人最高录像实证通关难度」实时统计（点击任意段位直接筛榜）', ' unique verified Steam players by personal best cleared difficulty (click any tier to filter)', ' уникальным игрокам Steam (по макс. пройденной сложн.; клик — фильтр)', ' jugadores únicos de Steam por dificultad máxima (clic para filtrar)', ' คน (ตามระดับสูงสุดที่ผ่าน · คลิกเพื่อกรอง)'],
+    ['直接从 ', 'Extracted from ', 'Извлечено из ', 'Extraído de ', 'ดึงตรงจาก '],
+    [' 场官方 .dem 完整录像提取（含 ', ' official .dem replays (incl. ', ' офиц. реплеев .dem (вкл. ', ' replays oficiales .dem (incl. ', ' รีเพลย์ .dem ทางการ (รวม '],
+    [' 场真实团灭局）· 官方中文词条 1:1 校验', ' real wipes) · 1:1 VPK verified', ' поражений) · 1:1 по VPK', ' derrotas reales) · 1:1 verificado', ' เกมแพ้จริง) · ตรวจ 1:1 จาก VPK'],
     ['🏅 迷乱奇境全服高手线 · 实时段位门槛', '🏅 Global Skill Cutoffs · Live Difficulty Percentiles', '🏅 Пороги мастерства · Перцентили сложности', '🏅 Cortes Globales de Nivel · Percentiles en Vivo', '🏅 เกณฑ์ระดับฝีมือทั่วโลก · เปอร์เซ็นไทล์ความยาก'],
     ['每小时自动刷新', 'Auto-refreshed hourly', 'Обновляется каждый час', 'Actualizado cada hora', 'อัปเดตทุกชั่วโมง'],
     ['🥉 前 25%', '🥉 Top 25%', '🥉 Топ 25%', '🥉 Top 25%', '🥉 Top 25%'],
@@ -200,7 +270,7 @@
     ['🥇 前 5%', '🥇 Top 5%', '🥇 Топ 5%', '🥇 Top 5%', '🥇 Top 5%'],
     ['💎 前 1%', '💎 Top 1%', '💎 Топ 1%', '💎 Top 1%', '💎 Top 1%'],
     ['🔥 前 0.5%', '🔥 Top 0.5%', '🔥 Топ 0.5%', '🔥 Top 0.5%', '🔥 Top 0.5%'],
-    ['👑 前 0.1%', '👑 Top 0.1%', '👑 Топ 0.1%', '👑 Топ 0.1%', '👑 Top 0.1%'],
+    ['👑 前 0.1%', '👑 Top 0.1%', '👑 Топ 0.1%', '👑 Top 0.1%', '👑 Top 0.1%'],
     ['疯魔入门', 'Insanity Entry', 'Вход в Безумие', 'Inicio Locura', 'เริ่มระดับคลั่ง'],
     ['高手线', 'Skilled Cutoff', 'Опытный', 'Hábil', 'ระดับเก่ง'],
     ['精英线', 'Elite Cutoff', 'Элита', 'Élite', 'ระดับหัวกะทิ'],
@@ -209,6 +279,12 @@
     ['神话线', 'Mythic Cutoff', 'Мифический', 'Mítico', 'ระดับตำนาน'],
     ['🎯 测测我的段位：', '🎯 Check Your Percentile:', '🎯 Проверь свой ранг:', '🎯 Calcula tu Percentil:', '🎯 เช็กอันดับของคุณ:'],
     ['输入你的最高通关难度（如 20）', 'Enter max cleared Diff (e.g. 20)', 'Макс. сложность (напр. 20)', 'Tu dif. máxima (ej. 20)', 'ใส่ระดับสูงสุดที่ผ่าน (เช่น 20)'],
+    ['👑 神话冠绝 · 前 0.1%', '👑 Mythic · Top 0.1%', '👑 Мифик · Топ 0.1%', '👑 Mítico · Top 0.1%', '👑 ตำนาน · Top 0.1%'],
+    ['🔥 宗师冲层 · 前 0.5%', '🔥 Grandmaster · Top 0.5%', '🔥 Грандмастер · Топ 0.5%', '🔥 Gran Maestro · Top 0.5%', '🔥 แกรนด์มาสเตอร์ · Top 0.5%'],
+    ['💎 大师顶尖 · 前 1%', '💎 Master · Top 1%', '💎 Мастер · Топ 1%', '💎 Maestro · Top 1%', '💎 มาสเตอร์ · Top 1%'],
+    ['🥇 精英高手 · 前 5%', '🥇 Elite · Top 5%', '🥇 Элита · Топ 5%', '🥇 Élite · Top 5%', '🥇 หัวกะทิ · Top 5%'],
+    ['🥈 进阶高手 · 前 10%', '🥈 Skilled · Top 10%', '🥈 Опытный · Топ 10%', '🥈 Hábil · Top 10%', '🥈 ระดับเก่ง · Top 10%'],
+    ['🥉 疯魔入门 · 前 25%', '🥉 Insanity · Top 25%', '🥉 Безумие · Топ 25%', '🥉 Locura · Top 25%', '🥉 ระดับคลั่ง · Top 25%'],
     ['👑 神话冠绝 · Top 0.1%', '👑 Mythic · Top 0.1%', '👑 Мифик · Топ 0.1%', '👑 Mítico · Top 0.1%', '👑 ตำนาน · Top 0.1%'],
     ['🔥 宗师冲层 · Top 0.5%', '🔥 Grandmaster · Top 0.5%', '🔥 Грандмастер · Топ 0.5%', '🔥 Gran Maestro · Top 0.5%', '🔥 แกรนด์มาสเตอร์ · Top 0.5%'],
     ['💎 大师顶尖 · Top 1%', '💎 Master · Top 1%', '💎 Мастер · Топ 1%', '💎 Maestro · Top 1%', '💎 มาสเตอร์ · Top 1%'],
@@ -512,6 +588,51 @@
     const bossP2DaggerNote = { en: ', while throwing bleed daggers ($1/s)', ru: ', одновременно бросая кинжалы с кровотечением ($1/с)', es: ', lanzando dagas de sangrado ($1/s)', th: ' พร้อมปามีดเลือดไหล ($1/วิ)' }[lang];
     const bossP2HealNote = { en: ', and Phase 2 True Form applies -50% healing reduction inside the ring', ru: ', а в фазе 2 внутри круга действует -50% лечения', es: ', y la Fase 2 aplica -50% de curación dentro del anillo', th: ' และในร่างจริงเฟส 2 ในวงยังลดฮีล -50%' }[lang];
     const sockCycleTip = { en: ' — Click to cycle tier', ru: ' — Клик для смены редкости', es: ' — Clic para cambiar calidad', th: ' — คลิกเพื่อวนเปลี่ยนระดับ' }[lang];
+    // High-priority v409-v412 dynamic templates (must run BEFORE short single-char rules like 场/人/局/胜!)
+    const lbCutoffSub = { en: 'Live stats across $1 unique verified Steam players by personal best cleared difficulty (click any tier to filter)', ru: 'Статистика по $1 уникальным игрокам Steam (по макс. пройденной сложн.; клик — фильтр)', es: 'Estadísticas en vivo de $1 jugadores únicos de Steam por dificultad máxima (clic para filtrar)', th: 'สถิติเรียลไทม์จากผู้เล่น Steam $1 คน ตามระดับสูงสุดที่ผ่าน (คลิกเพื่อกรอง)' }[lang];
+    const lbRecordDiff = { en: 'Record Diff $1', ru: 'Рекорд Сложн. $1', es: 'Récord Dif. $1', th: 'สถิติ ระดับ $1' }[lang];
+    const lbOnlyPlayersTop = { en: '$1 players · Top $2%', ru: '$1 игр. · Топ $2%', es: '$1 jug. · Top $2%', th: '$1 คน · Top $2%' }[lang];
+    const lbCalcExample = { en: 'e.g. Diff $1 ≈ Top $2% · Diff $3 ≈ Top $4% · Diff $5 ≈ Top $6%', ru: 'напр. Сл. $1 ≈ Топ $2% · Сл. $3 ≈ Топ $4% · Сл. $5 ≈ Топ $6%', es: 'ej. Dif. $1 ≈ Top $2% · Dif. $3 ≈ Top $4% · Dif. $5 ≈ Top $6%', th: 'เช่น ระดับ $1 ≈ Top $2% · ระดับ $3 ≈ Top $4% · ระดับ $5 ≈ Top $6%' }[lang];
+    const lbCalcBeat = { en: 'Diff $1 beats $2% of players (Top $3% · Rank #$4)', ru: 'Сложн. $1 выше $2% игроков (Топ $3% · в топ-$4)', es: 'Dif. $1 supera al $2% de jugadores (Top $3% · Top $4)', th: 'ระดับ $1 เหนือกว่า $2% ของผู้เล่น (Top $3% · อันดับต้น $4)' }[lang];
+    const lbCalcBeatPrefix = { en: 'Diff $1 beats ', ru: 'Сложн. $1 выше ', es: 'Dif. $1 supera al ', th: 'ระดับ $1 เหนือกว่า ' }[lang];
+    const lbCalcBeatSuffix = { en: 'of players (Top $1% · Rank #$2)', ru: 'игроков (Топ $1% · в топ-$2)', es: 'de jugadores (Top $1% · Top $2)', th: 'ของผู้เล่น (Top $1% · อันดับต้น $2)' }[lang];
+    const plBeatPct = { en: 'Beats $1% of players', ru: 'Выше $1% игроков', es: 'Supera al $1%', th: 'เหนือกว่า $1% ของผู้เล่น' }[lang];
+    const lbClickDiffTip = { en: 'Click to view Diff $1 verified clear reports', ru: 'Показать победы на Сложн. $1', es: 'Ver victorias verificadas en Dif. $1', th: 'คลิกดูรายงานผ่านด่านระดับ $1' }[lang];
+    const plBasedOnTotal = { en: 'Based on $1 unique verified clearing players', ru: 'На основе $1 уникальных игроков с победами', es: 'Basado en $1 jugadores únicos verificados', th: 'อ้างอิงจากผู้เล่นที่ผ่านด่าน $1 คน' }[lang];
+    const deepSub = { en: 'Extracted directly from $1 official .dem replays (incl. $2 real wipes) · 1:1 VPK verified', ru: 'Извлечено из $1 офиц. реплеев .dem (вкл. $2 поражений) · 1:1 по VPK', es: 'Extraído de $1 replays oficiales .dem (incl. $2 derrotas reales) · 1:1 verificado', th: 'ดึงตรงจากรีเพลย์ .dem $1 เกม (รวมแพ้จริง $2 เกม) · ตรวจ 1:1 จาก VPK' }[lang];
+    const deepWipeSummary = { en: 'Final Boss wipes: $1 · Room wipes: $2', ru: 'Вайпы на боссе: $1 · В комнатах: $2', es: 'Jefe final: $1 · En salas: $2', th: 'แพ้บอสใหญ่ $1 · แพ้ระหว่างทาง $2' }[lang];
+    const deepWipeCnt = { en: '$1 wipes', ru: '$1 вайпов', es: '$1 derrotas', th: '$1 ครั้งที่แพ้' }[lang];
+    const deepEventPicks = { en: '$1 picks', ru: '$1 выборов', es: '$1 selecciones', th: '$1 ครั้งที่เลือก' }[lang];
+    const deepWinPct = { en: '$1% Win Rate', ru: '$1% винрейт', es: '$1% Victoria', th: '$1% ชนะ' }[lang];
+    const deepRoomShare = { en: '$1% of room wipes', ru: '$1% вайпов комнат', es: '$1% de salas', th: '$1% ของด่านทั่วไป' }[lang];
+    const testedRunsParen = { en: '($1 replays)', ru: '($1 реплеев)', es: '($1 replays)', th: '($1 รีเพลย์)' }[lang];
+    const tomesCountWord = { en: '📖 Tomes $1', ru: '📖 Томы $1', es: '📖 Tomos $1', th: '📖 สมุด EXP $1' }[lang];
+    const eliteAffixDiff = { en: 'Elite Affix · Diff $1+', ru: 'Элитный аффикс · Сложн. $1+', es: 'Afijo Élite · Dif. $1+', th: 'ออปชันอีลิท · ระดับ $1+' }[lang];
+    const souvAffixCnt = { en: 'Souvenir Affixes ($1)', ru: 'Аффиксы сувениров ($1)', es: 'Afijos de Souvenir ($1)', th: 'ออปชันของที่ระลึก ($1)' }[lang];
+    const globalDiscPoolCnt = { en: '🏷️ Global Discount Pool ($1)', ru: '🏷️ Общий пул скидок ($1)', es: '🏷️ Tienda Descuento Global ($1)', th: '🏷️ ร้านลดราคาทุกฮีโร่ ($1)' }[lang];
+
+    s = s.replace(/按全库\s*([\d,]+)\s*位独立\s*Steam\s*玩家「个人最高录像实证通关难度」实时统计[（(]点击任意段位直接筛榜[）)]/g, lbCutoffSub);
+    s = s.replace(/最高纪录\s*难\s*(\d+)/g, lbRecordDiff);
+    s = s.replace(/仅\s*([\d,]+)\s*人\s*·\s*(?:前|Top)\s*([\d.]+)%/g, lbOnlyPlayersTop);
+    s = s.replace(/例如：难\s*(\d+)\s*≈\s*(?:前|Top)\s*([\d.]+)%\s*·\s*难\s*(\d+)\s*≈\s*(?:前|Top)\s*([\d.]+)%\s*·\s*难\s*(\d+)\s*≈\s*(?:前|Top)\s*([\d.]+)%/g, lbCalcExample);
+    s = s.replace(/难\s*(\d+)\s*已超越全服\s*([\d.]+)%\s*玩家[（(](?:前|Top)\s*([\d.]+)%\s*·\s*排前\s*([\d,]+)\s*名[）)]/g, lbCalcBeat);
+    s = s.replace(/难\s*(\d+)\s*已超越全服\s*/g, lbCalcBeatPrefix);
+    s = s.replace(/玩家[（(](?:前|Top)\s*([\d.]+)%\s*·\s*排前\s*([\d,]+)\s*名[）)]/g, lbCalcBeatSuffix);
+    s = s.replace(/超越\s*([\d.]+)%\s*玩家/g, plBeatPct);
+    s = s.replace(/点击查看\s*难\s*(\d+)\s*实证通关战报/g, lbClickDiffTip);
+    s = s.replace(/基于全库\s*([\d,]+)\s*位独立录像实证通关玩家统计/g, plBasedOnTotal);
+    s = s.replace(/直接从\s*([\d,]+)\s*场官方\s*\.dem\s*完整录像提取[（(]含\s*([\d,]+)\s*场真实团灭局[）)]\s*·\s*官方中文词条\s*1:1\s*校验/g, deepSub);
+    s = s.replace(/终极Boss翻车\s*([\d,]+)\s*场\s*·\s*路上翻车\s*([\d,]+)\s*场/g, deepWipeSummary);
+    s = s.replace(/(\d[\d,]*)\s*场团灭/g, deepWipeCnt);
+    s = s.replace(/(\d[\d,]*)\s*人次选用/g, deepEventPicks);
+    s = s.replace(/([\d.]+)%\s*胜率/g, deepWinPct);
+    s = s.replace(/占路上翻车\s*([\d.]+)%/g, deepRoomShare);
+    s = s.replace(/\((\d[\d,]*)\s*局实测\)/g, testedRunsParen);
+    s = s.replace(/📖\s*经验书\s*([\d.]+)\s*本/g, tomesCountWord);
+    s = s.replace(/精英词缀\s*·\s*难度\s*(\d+)\+/g, eliteAffixDiff);
+    s = s.replace(/纪念品词缀\s*\((\d+)\)/g, souvAffixCnt);
+    s = s.replace(/🏷️\s*全英雄打折池\s*\((\d+)\)/g, globalDiscPoolCnt);
+    s = s.replace(/前\s*([\d.]+)%/g, 'Top $1%');
 
     s = s.replace(/100K\s*局/g, '100K');
     s = s.replace(/实证\s*4\s*人阵容与真实胜率/g, metaCompTitle);
@@ -773,6 +894,8 @@
       abilities: {},
       blessingBranches: {},
       blessingNodes: {},
+      npcs: {},
+      tools: {},
     };
     (cat.heroes || []).forEach((h) => {
       zhSnapshot.heroes[h.slug] = h.cn;
@@ -781,10 +904,14 @@
       }
     });
     (cat.entries || []).forEach((e) => {
-      zhSnapshot.entries[e.id] = { title: e.title, cn: e.cn, desc: e.desc };
+      zhSnapshot.entries[e.id] = { title: e.title, cn: e.cn, desc: e.desc, subtag: e.subtag };
     });
     ((cat.shop_matrix && cat.shop_matrix.items) || []).forEach((it) => {
-      zhSnapshot.shopItems[it.id] = { cn: it.cn, desc: it.desc };
+      zhSnapshot.shopItems[it.id] = {
+        cn: it.cn,
+        desc: it.desc,
+        midway_override: Array.isArray(it.midway_override) ? it.midway_override.slice() : null,
+      };
     });
     Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
       zhSnapshot.items[k] = { cn: it.cn, desc: it.desc };
@@ -793,6 +920,12 @@
       (list || []).forEach((ab) => {
         if (ab && ab.id) zhSnapshot.abilities[ab.id] = { cn: ab.cn, desc: ab.desc };
       });
+    });
+    (cat.npc_directory || []).forEach((n) => {
+      if (n && n.id) zhSnapshot.npcs[n.id] = { cn: n.cn, tag: n.tag, desc: n.desc, advice: n.advice };
+    });
+    (cat.tool_directory || []).forEach((t) => {
+      if (t && t.id) zhSnapshot.tools[t.id] = { cn: t.cn, desc: t.desc, tip: t.tip };
     });
     if (cat.blessings_graph) {
       (cat.blessings_graph.branches || []).forEach((b) => {
@@ -825,6 +958,7 @@
           if (s.cn !== undefined) e.cn = s.cn;
           else delete e.cn;
           e.desc = s.desc;
+          if (s.subtag !== undefined) e.subtag = s.subtag;
         }
       });
       ((cat.shop_matrix && cat.shop_matrix.items) || []).forEach((it) => {
@@ -832,7 +966,16 @@
         if (s) {
           it.cn = s.cn;
           it.desc = s.desc;
+          if (s.midway_override !== null) it.midway_override = s.midway_override.slice();
         }
+      });
+      (cat.npc_directory || []).forEach((n) => {
+        const s = zhSnapshot.npcs && zhSnapshot.npcs[n.id];
+        if (s) { n.cn = s.cn; n.tag = s.tag; n.desc = s.desc; n.advice = s.advice; }
+      });
+      (cat.tool_directory || []).forEach((t) => {
+        const s = zhSnapshot.tools && zhSnapshot.tools[t.id];
+        if (s) { t.cn = s.cn; t.desc = s.desc; t.tip = s.tip; }
       });
       Object.entries(cat.hero_abilities || {}).forEach(([, list]) => {
         (list || []).forEach((ab) => {
@@ -892,6 +1035,9 @@
       } else if (iMap[e.id]) {
         e.title = iMap[e.id];
         e.cn = iMap[e.id];
+      } else if (e.en && !/^item_/.test(e.en) && !/^event_npc_/.test(e.en)) {
+        e.title = e.en;
+        e.cn = e.en;
       }
       if (m && m.d) {
         e.desc = m.d;
@@ -899,6 +1045,9 @@
         e.desc = idMap[e.id];
       } else if (orig.desc) {
         e.desc = translateTextString(orig.desc, lang);
+      }
+      if (orig.subtag) {
+        e.subtag = translateTextString(orig.subtag, lang);
       }
     });
     ((cat.shop_matrix && cat.shop_matrix.items) || []).forEach((it) => {
@@ -909,6 +1058,22 @@
       if (idMap[it.id]) it.desc = idMap[it.id];
       else if (eMap[it.id] && eMap[it.id].d) it.desc = eMap[it.id].d;
       else if (orig.desc) it.desc = translateTextString(orig.desc, lang);
+      if (Array.isArray(orig.midway_override)) {
+        it.midway_override = orig.midway_override.map((line) => translateTextString(line, lang));
+      }
+    });
+    (cat.npc_directory || []).forEach((n) => {
+      const orig = (zhSnapshot.npcs && zhSnapshot.npcs[n.id]) || {};
+      if (n.en) n.cn = n.en;
+      if (orig.tag) n.tag = translateTextString(orig.tag, lang);
+      if (orig.desc) n.desc = translateTextString(orig.desc, lang);
+      if (orig.advice) n.advice = translateTextString(orig.advice, lang);
+    });
+    (cat.tool_directory || []).forEach((t) => {
+      const orig = (zhSnapshot.tools && zhSnapshot.tools[t.id]) || {};
+      if (t.en) t.cn = t.en;
+      if (orig.desc) t.desc = translateTextString(orig.desc, lang);
+      if (orig.tip) t.tip = translateTextString(orig.tip, lang);
     });
     Object.entries(cat.hero_abilities || {}).forEach(([, list]) => {
       (list || []).forEach((ab) => {
@@ -937,6 +1102,7 @@
     Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
       if (iMap[k]) it.cn = iMap[k];
       else if (eMap[k] && eMap[k].n) it.cn = eMap[k].n;
+      else if (it.en) it.cn = it.en;
       if (idMap[k]) it.desc = idMap[k];
       else if (eMap[k] && eMap[k].d) it.desc = eMap[k].d;
     });

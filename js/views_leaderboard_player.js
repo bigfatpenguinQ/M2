@@ -2408,12 +2408,12 @@
     const beatPct = Math.max(0, Math.min(99.999, 100 - topPct));
     let tierName = '🌱 迷乱冒险家';
     let color = '#94a3b8';
-    if (topPct <= 0.1) { tierName = '👑 神话冠绝 · Top 0.1%'; color = '#fb7185'; }
-    else if (topPct <= 0.5) { tierName = '🔥 宗师冲层 · Top 0.5%'; color = '#fb923c'; }
-    else if (topPct <= 1.0) { tierName = '💎 大师顶尖 · Top 1%'; color = '#c084fc'; }
-    else if (topPct <= 5.0) { tierName = '🥇 精英高手 · Top 5%'; color = '#fbbf24'; }
-    else if (topPct <= 10.0) { tierName = '🥈 进阶高手 · Top 10%'; color = '#38bdf8'; }
-    else if (topPct <= 25.0) { tierName = '🥉 疯魔入门 · Top 25%'; color = '#34d399'; }
+    if (topPct <= 0.1) { tierName = '👑 神话冠绝 · 前 0.1%'; color = '#fb7185'; }
+    else if (topPct <= 0.5) { tierName = '🔥 宗师冲层 · 前 0.5%'; color = '#fb923c'; }
+    else if (topPct <= 1.0) { tierName = '💎 大师顶尖 · 前 1%'; color = '#c084fc'; }
+    else if (topPct <= 5.0) { tierName = '🥇 精英高手 · 前 5%'; color = '#fbbf24'; }
+    else if (topPct <= 10.0) { tierName = '🥈 进阶高手 · 前 10%'; color = '#38bdf8'; }
+    else if (topPct <= 25.0) { tierName = '🥉 疯魔入门 · 前 25%'; color = '#34d399'; }
     const fmtTop = topPct < 0.1 ? topPct.toFixed(3) : (topPct < 1 ? topPct.toFixed(2) : topPct.toFixed(1));
     const fmtBeat = beatPct >= 99.9 ? beatPct.toFixed(3) : (beatPct >= 99 ? beatPct.toFixed(2) : beatPct.toFixed(1));
     return { diff: d, players: cnt, total, topPct, beatPct, fmtTop, fmtBeat, tierName, color };
@@ -2422,11 +2422,11 @@
   function renderCalcResultHtml(rawDiff) {
     const calcRes = rawDiff ? evalDifficultyPercentile(rawDiff) : null;
     if (!calcRes) {
-      return '<span class="text-muted" style="font-size:11.5px">例如：难 10 ≈ Top 6.0% · 难 20 ≈ Top 1.0% · 难 36 ≈ Top 0.09%</span>';
+      return '<span class="text-muted" style="font-size:11.5px">例如：难 10 ≈ 前 6.0% · 难 20 ≈ 前 1.0% · 难 36 ≈ 前 0.09%</span>';
     }
     return `
       <span class="lb-cutoff-calc-res tabular" style="border-color:${calcRes.color}66;color:${calcRes.color}">
-        ${calcRes.tierName} · 难 ${calcRes.diff} 已超越全服 <strong>${calcRes.fmtBeat}%</strong> 玩家（Top ${calcRes.fmtTop}% · 排前 ${DC.fmtNum(calcRes.players)} 名）
+        ${calcRes.tierName} · 难 ${calcRes.diff} 已超越全服 <strong>${calcRes.fmtBeat}%</strong> 玩家（前 ${calcRes.fmtTop}% · 排前 ${DC.fmtNum(calcRes.players)} 名）
       </span>
     `;
   }
@@ -2468,7 +2468,7 @@
                   <span class="text-muted">${t.label}</span>
                 </div>
                 <div class="lb-cutoff-diff tabular">难 ${info.diff}+</div>
-                <div class="lb-cutoff-meta tabular">仅 ${DC.fmtNum(info.players)} 人 · Top ${actualPct}%</div>
+                <div class="lb-cutoff-meta tabular">仅 ${DC.fmtNum(info.players)} 人 · 前 ${actualPct}%</div>
               </button>
             `;
           }).join('')}
