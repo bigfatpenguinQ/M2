@@ -616,55 +616,261 @@ def push_via_wrangler(wrangler_dir: Path, payload: dict):
             pass
 
 
+def compute_player_percentiles(run_account_rows: list) -> dict:
+    """
+    Compute exact unique-player max verified clear difficulty percentiles.
+    Input rows: list of (difficulty, account_ids_str).
+    """
+    player_max = {}
+    valid_runs = 0
+    for diff_raw, aids_raw in run_account_rows:
+        d = int(diff_raw or 0)
+        if d < 1:
+            continue
+        valid_runs += 1
+        for tok in str(aids_raw or "").split(","):
+            tok = tok.strip()
+            if not tok or not tok.isdigit():
+                continue
+            aid = int(tok)
+            if aid <= 0 or aid >= 4294967295:
+                continue
+            prev = player_max.get(aid, 0)
+            if d > prev:
+                player_max[aid] = d
+
+    total_players = len(player_max)
+    if total_players == 0:
+        return {}
+
+    hist = collections.Counter(player_max.values())
+    max_diff = max(hist.keys())
+    diffs_desc = sorted(hist.keys(), reverse=True)
+
+    cum = 0
+    cum_by_diff = {}
+    pct_by_diff = {}
+    for d in diffs_desc:
+        cum += hist[d]
+        cum_by_diff[str(d)] = cum
+        pct_by_diff[str(d)] = round((cum / total_players) * 100.0, 4)
+
+    # Exact cutoff thresholds: lowest difficulty D whose cumulative Top% <= target
+    targets = [25, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05]
+    cutoffs = {}
+    diffs_asc = sorted(hist.keys())
+    for tgt in targets:
+        chosen = None
+        for d in diffs_asc:
+            if pct_by_diff[str(d)] <= tgt:
+                chosen = d
+                break
+        if chosen is not None:
+            key = str(tgt)
+            cutoffs[key] = {
+                "diff": chosen,
+                "players": cum_by_diff[str(chosen)],
+                "pct": round(pct_by_diff[str(chosen)], 3),
+            }
+
+    return {
+        "total_players": total_players,
+        "total_runs": valid_runs,
+        "max_diff": max_diff,
+        "updated_at": int(time.time()),
+        "cutoffs": cutoffs,
+        "cum_by_diff": cum_by_diff,
+    }
+
+
+def fetch_run_accounts_via_wrangler(wrangler_dir: Path, page_size: int = 10000):
+    rows = []
+    after_rowid = 0
+    while True:
+        sql = (
+            f"SELECT rowid, difficulty, account_ids FROM runs "
+            f"WHERE rowid > {int(after_rowid)} AND difficulty >= 1 AND account_ids != '' "
+            f"ORDER BY rowid ASC LIMIT {int(page_size)};"
+        )
+        batch = wrangler_query(wrangler_dir, sql)
+        if not batch:
+            break
+        for r in batch:
+            rows.append((int(r.get("difficulty") or 0), str(r.get("account_ids") or "")))
+        last_rid = int(batch[-1].get("rowid") or 0)
+        if len(batch) < page_size or last_rid <= after_rowid:
+            break
+        after_rowid = last_rid
+        time.sleep(0.4)
+    return rows
+
+
+def fetch_run_accounts_via_api(api_url: str, secret: str, page_size: int = 10000):
+    rows = []
+    after_rowid = 0
+    while True:
+        qs = urllib.parse.urlencode({"after_rowid": after_rowid, "limit": page_size})
+        data = None
+        for attempt in range(4):
+            try:
+                req = urllib.request.Request(
+                    f"{api_url.rstrip('/')}/api/meta/export-run-accounts?{qs}",
+                    headers={"X-Ingest-Secret": secret, "User-Agent": "MidwayHeroGuides/1.0"},
+                )
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                break
+            except Exception as e:
+                if attempt == 3:
+                    raise
+                time.sleep([2, 5, 10][attempt])
+        batch = (data or {}).get("rows") or []
+        if not batch:
+            break
+        for r in batch:
+            rows.append((int(r[1] or 0), str(r[2] or "")))
+        next_rid = int((data or {}).get("next_rowid") or 0)
+        if len(batch) < page_size or next_rid <= after_rowid:
+            break
+        after_rowid = next_rid
+        time.sleep(0.3)
+    return rows
+
+
+def push_snapshot_via_api(api_url: str, secret: str, key: str, sample_matches: int, payload: dict):
+    body = json.dumps({
+        "key": key,
+        "sample_matches": sample_matches,
+        "payload": payload,
+    }, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        f"{api_url.rstrip('/')}/api/meta/put-snapshot",
+        data=body,
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "X-Ingest-Secret": secret,
+            "User-Agent": "MidwayHeroGuides/1.0",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def push_snapshot_via_wrangler(wrangler_dir: Path, key: str, sample_matches: int, payload: dict):
+    now = int(time.time())
+    payload_str = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    chunk_size = 35000
+    chunks = [payload_str[i:i + chunk_size] for i in range(0, len(payload_str), chunk_size)]
+    stmts = []
+    first_esc = chunks[0].replace("'", "''")
+    key_esc = key.replace("'", "''")
+    stmts.append(
+        "INSERT INTO meta_snapshots (key, payload_json, sample_matches, updated_at) "
+        f"VALUES ('{key_esc}', '{first_esc}', {int(sample_matches)}, {now}) "
+        "ON CONFLICT(key) DO UPDATE SET "
+        "payload_json = excluded.payload_json, "
+        "sample_matches = excluded.sample_matches, "
+        "updated_at = excluded.updated_at;"
+    )
+    for ch in chunks[1:]:
+        esc = ch.replace("'", "''")
+        stmts.append(
+            f"UPDATE meta_snapshots SET payload_json = payload_json || '{esc}' WHERE key = '{key_esc}';"
+        )
+    with tempfile.NamedTemporaryFile("w", suffix=".sql", delete=False, encoding="utf-8") as tf:
+        tf.write("\n".join(stmts) + "\n")
+        tf_path = tf.name
+    try:
+        cmd = [
+            "npx", "wrangler", "d1", "execute", "midway_leaderboard",
+            "--remote", "--file", tf_path,
+        ]
+        res = subprocess.run(cmd, cwd=str(wrangler_dir), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if res.returncode != 0:
+            raise RuntimeError(f"wrangler upsert failed:\n{res.stderr[-1200:]}")
+        return {"ok": True, "key": key, "bytes": len(payload_str), "chunks": len(chunks), "updated_at": now}
+    finally:
+        try:
+            os.unlink(tf_path)
+        except OSError:
+            pass
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--api-url", default=os.environ.get("MIDWAY_API_URL", DEFAULT_API_URL))
     ap.add_argument("--wrangler-dir", default="")
     ap.add_argument("--recent-low-diff", type=int, default=6000, help="Recent diff 1-9 builds to sample")
     ap.add_argument("--max-high-diff", type=int, default=8000, help="Max diff 10+ builds to pull (all)")
+    ap.add_argument("--percentiles-only", action="store_true", help="Only refresh player_percentiles snapshot")
     args = ap.parse_args()
 
     t0 = time.time()
-    if args.wrangler_dir:
-        wdir = Path(args.wrangler_dir)
-        print(f"=== Refreshing hero_guides via Wrangler D1 ({wdir}) ===", flush=True)
-        cnt_rows = wrangler_query(wdir, "SELECT COUNT(*) AS cnt FROM match_builds;")
-        total_db = int(cnt_rows[0]["cnt"]) if cnt_rows else 0
-        high_rows = fetch_rows_via_wrangler(wdir, 10, 999, args.max_high_diff)
-        low_rows = fetch_rows_via_wrangler(wdir, 1, 9, args.recent_low_diff)
-    else:
-        secret = os.environ.get("INGEST_SECRET", "").strip()
-        if not secret:
-            raise SystemExit("ERROR: INGEST_SECRET env var required when not using --wrangler-dir")
-        print(f"=== Refreshing hero_guides via Worker API ({args.api_url}) ===", flush=True)
-        high_rows = fetch_rows_via_api(args.api_url, secret, 10, 999, args.max_high_diff)
-        low_rows = fetch_rows_via_api(args.api_url, secret, 1, 9, args.recent_low_diff)
-        total_db = len(high_rows) + len(low_rows)
+    if not args.percentiles_only:
+        if args.wrangler_dir:
+            wdir = Path(args.wrangler_dir)
+            print(f"=== Refreshing hero_guides via Wrangler D1 ({wdir}) ===", flush=True)
+            cnt_rows = wrangler_query(wdir, "SELECT COUNT(*) AS cnt FROM match_builds;")
+            total_db = int(cnt_rows[0]["cnt"]) if cnt_rows else 0
+            high_rows = fetch_rows_via_wrangler(wdir, 10, 999, args.max_high_diff)
+            low_rows = fetch_rows_via_wrangler(wdir, 1, 9, args.recent_low_diff)
+        else:
+            secret = os.environ.get("INGEST_SECRET", "").strip()
+            if not secret:
+                raise SystemExit("ERROR: INGEST_SECRET env var required when not using --wrangler-dir")
+            print(f"=== Refreshing hero_guides via Worker API ({args.api_url}) ===", flush=True)
+            high_rows = fetch_rows_via_api(args.api_url, secret, 10, 999, args.max_high_diff)
+            low_rows = fetch_rows_via_api(args.api_url, secret, 1, 9, args.recent_low_diff)
+            total_db = len(high_rows) + len(low_rows)
 
-    print(f"Fetched {len(high_rows)} diff 10+ builds + {len(low_rows)} recent diff 1-9 builds in {time.time() - t0:.1f}s", flush=True)
-    payload = aggregate_guides(high_rows + low_rows, total_db)
-    raw_bytes = len(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
-    print(f"Aggregated {payload['hero_count']} heroes from {payload['analyzed_matches']} .dem builds ({raw_bytes / 1024:.1f} KB JSON)", flush=True)
+        print(f"Fetched {len(high_rows)} diff 10+ builds + {len(low_rows)} recent diff 1-9 builds in {time.time() - t0:.1f}s", flush=True)
+        payload = aggregate_guides(high_rows + low_rows, total_db)
+        raw_bytes = len(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+        print(f"Aggregated {payload['hero_count']} heroes from {payload['analyzed_matches']} .dem builds ({raw_bytes / 1024:.1f} KB JSON)", flush=True)
 
-    # Print quick sanity check for Kez & Snapfire
-    for sample_hero in ("kez", "snapfire", "legion_commander", "bex"):
-        hd = payload["heroes"].get(sample_hero)
-        if hd:
-            t_all = hd["tiers"]["all"]
-            t_d20 = hd["tiers"]["d20"]
+        # Print quick sanity check for Kez & Snapfire
+        for sample_hero in ("kez", "snapfire", "legion_commander", "bex"):
+            hd = payload["heroes"].get(sample_hero)
+            if hd:
+                t_all = hd["tiers"]["all"]
+                t_d20 = hd["tiers"]["d20"]
+                print(
+                    f"  [{sample_hero}] all={t_all['n']} ({t_all['wr']}%WR) | d20={t_d20['n']} ({t_d20['wr']}%WR) | "
+                    f"topRelic={t_all['relics'][0]['id'] if t_all['relics'] else '-'} | "
+                    f"topGem={t_all['gems'][0]['id'] if t_all['gems'] else '-'} | "
+                    f"topEx=N{hd['examples'][0]['diff'] if hd['examples'] else 0}",
+                    flush=True,
+                )
+
+        if args.wrangler_dir:
+            res = push_via_wrangler(Path(args.wrangler_dir), payload)
+        else:
+            res = push_via_api(args.api_url, os.environ["INGEST_SECRET"].strip(), payload)
+        print(f"Pushed hero_guides snapshot: {res} (elapsed {time.time() - t0:.1f}s)", flush=True)
+
+    # Also refresh unique-player max-difficulty percentiles (player_percentiles)
+    try:
+        tp = time.time()
+        if args.wrangler_dir:
+            ra_rows = fetch_run_accounts_via_wrangler(Path(args.wrangler_dir))
+        else:
+            ra_rows = fetch_run_accounts_via_api(args.api_url, os.environ["INGEST_SECRET"].strip())
+        pct_payload = compute_player_percentiles(ra_rows)
+        if pct_payload and pct_payload.get("total_players", 0) > 0:
+            if args.wrangler_dir:
+                pres = push_snapshot_via_wrangler(Path(args.wrangler_dir), "player_percentiles", pct_payload["total_players"], pct_payload)
+            else:
+                pres = push_snapshot_via_api(args.api_url, os.environ["INGEST_SECRET"].strip(), "player_percentiles", pct_payload["total_players"], pct_payload)
+            c = pct_payload.get("cutoffs") or {}
             print(
-                f"  [{sample_hero}] all={t_all['n']} ({t_all['wr']}%WR) | d20={t_d20['n']} ({t_d20['wr']}%WR) | "
-                f"topRelic={t_all['relics'][0]['id'] if t_all['relics'] else '-'} | "
-                f"topGem={t_all['gems'][0]['id'] if t_all['gems'] else '-'} | "
-                f"topEx=N{hd['examples'][0]['diff'] if hd['examples'] else 0}",
+                f"Pushed player_percentiles ({pct_payload['total_players']:,} unique players, {pct_payload['total_runs']:,} runs, "
+                f"Top10%=N{(c.get('10') or {}).get('diff')}, Top5%=N{(c.get('5') or {}).get('diff')}, "
+                f"Top1%=N{(c.get('1') or {}).get('diff')}, Top0.1%=N{(c.get('0.1') or {}).get('diff')}): {pres} ({time.time() - tp:.1f}s)",
                 flush=True,
             )
-
-    if args.wrangler_dir:
-        res = push_via_wrangler(Path(args.wrangler_dir), payload)
-    else:
-        res = push_via_api(args.api_url, os.environ["INGEST_SECRET"].strip(), payload)
-    print(f"Pushed hero_guides snapshot: {res} (total {time.time() - t0:.1f}s)", flush=True)
+    except Exception as e:
+        print(f"  [Warn] player_percentiles refresh failed (non-fatal): {e}", flush=True)
 
 
 if __name__ == "__main__":

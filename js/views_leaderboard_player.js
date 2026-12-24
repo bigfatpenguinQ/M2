@@ -1377,6 +1377,114 @@
         letter-spacing: 0.4px;
         white-space: nowrap;
       }
+      .lb-cutoffs-card {
+        margin-bottom: 18px;
+        padding: 16px 18px;
+      }
+      .lb-cutoffs-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .lb-cutoffs-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .lb-cutoff-tile {
+        text-align: left;
+        padding: 11px 12px;
+        border-radius: 11px;
+        background: rgba(12, 8, 22, 0.78);
+        border: 1px solid rgba(229, 193, 107, 0.22);
+        cursor: pointer;
+        transition: all 0.15s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .lb-cutoff-tile:hover {
+        transform: translateY(-2px);
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.10);
+      }
+      .lb-cutoff-tile.is-mythic {
+        border-color: rgba(244, 63, 94, 0.48);
+        background: linear-gradient(150deg, rgba(244, 63, 94, 0.14), rgba(14, 9, 24, 0.85));
+      }
+      .lb-cutoff-tile.is-master {
+        border-color: rgba(192, 132, 252, 0.44);
+        background: linear-gradient(150deg, rgba(168, 85, 247, 0.12), rgba(14, 9, 24, 0.85));
+      }
+      .lb-cutoff-tile.is-elite {
+        border-color: rgba(251, 191, 36, 0.42);
+      }
+      .lb-cutoff-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 800;
+      }
+      .lb-cutoff-diff {
+        font-size: 22px;
+        font-weight: 900;
+        color: var(--gold-bright);
+        line-height: 1.15;
+        letter-spacing: 0.2px;
+      }
+      .lb-cutoff-meta {
+        font-size: 11px;
+        color: var(--text-dim);
+      }
+      .lb-cutoff-calc {
+        margin-top: 12px;
+        padding-top: 11px;
+        border-top: 1px dashed rgba(229, 193, 107, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 12.5px;
+      }
+      .lb-cutoff-calc-form {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .lb-cutoff-calc-res {
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.34);
+        color: #e0f2fe;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .pl-pct-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 800;
+        border: 1px solid rgba(192, 132, 252, 0.45);
+        background: rgba(168, 85, 247, 0.16);
+        color: #f3e8ff;
+      }
+      @media (max-width: 1080px) {
+        .lb-cutoffs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @media (max-width: 600px) {
+        .lb-cutoffs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -2279,7 +2387,98 @@
     showProHall: true,
     proRegion: 'all', // all | cn | intl
     proExpanded: false,
+    calcDiff: '',
   };
+
+  function evalDifficultyPercentile(diffNum) {
+    const pp = DC.meta && DC.meta.player_percentiles;
+    const d = Math.floor(Number(diffNum || 0));
+    if (!pp || !pp.total_players || !pp.cum_by_diff || d < 1) return null;
+    const total = Number(pp.total_players);
+    const cumMap = pp.cum_by_diff;
+    let cnt = 0;
+    if (cumMap[String(d)] !== undefined) {
+      cnt = Number(cumMap[String(d)]);
+    } else {
+      const keys = Object.keys(cumMap).map(Number).filter((k) => !Number.isNaN(k)).sort((a, b) => a - b);
+      const nextKey = keys.find((k) => k >= d);
+      cnt = nextKey !== undefined ? Number(cumMap[String(nextKey)]) : 1;
+    }
+    const topPct = Math.max(0.001, (cnt / total) * 100);
+    const beatPct = Math.max(0, Math.min(99.999, 100 - topPct));
+    let tierName = '🌱 迷乱冒险家';
+    let color = '#94a3b8';
+    if (topPct <= 0.1) { tierName = '👑 神话冠绝 · Top 0.1%'; color = '#fb7185'; }
+    else if (topPct <= 0.5) { tierName = '🔥 宗师冲层 · Top 0.5%'; color = '#fb923c'; }
+    else if (topPct <= 1.0) { tierName = '💎 大师顶尖 · Top 1%'; color = '#c084fc'; }
+    else if (topPct <= 5.0) { tierName = '🥇 精英高手 · Top 5%'; color = '#fbbf24'; }
+    else if (topPct <= 10.0) { tierName = '🥈 进阶高手 · Top 10%'; color = '#38bdf8'; }
+    else if (topPct <= 25.0) { tierName = '🥉 疯魔入门 · Top 25%'; color = '#34d399'; }
+    const fmtTop = topPct < 0.1 ? topPct.toFixed(3) : (topPct < 1 ? topPct.toFixed(2) : topPct.toFixed(1));
+    const fmtBeat = beatPct >= 99.9 ? beatPct.toFixed(3) : (beatPct >= 99 ? beatPct.toFixed(2) : beatPct.toFixed(1));
+    return { diff: d, players: cnt, total, topPct, beatPct, fmtTop, fmtBeat, tierName, color };
+  }
+
+  function renderRankCutoffsCard() {
+    const pp = DC.meta && DC.meta.player_percentiles;
+    if (!pp || !pp.cutoffs || !pp.total_players) return '';
+    const c = pp.cutoffs;
+    const tiles = [
+      { key: '25', badge: '🥉 前 25%', label: '疯魔入门', accent: '#34d399', cls: '' },
+      { key: '10', badge: '🥈 前 10%', label: '高手线', accent: '#38bdf8', cls: '' },
+      { key: '5', badge: '🥇 前 5%', label: '精英线', accent: '#fbbf24', cls: ' is-elite' },
+      { key: '1', badge: '💎 前 1%', label: '大师线', accent: '#c084fc', cls: ' is-master' },
+      { key: '0.5', badge: '🔥 前 0.5%', label: '宗师线', accent: '#fb923c', cls: ' is-master' },
+      { key: '0.1', badge: '👑 前 0.1%', label: '神话线', accent: '#fb7185', cls: ' is-mythic' },
+    ].filter((t) => c[t.key]);
+    if (!tiles.length) return '';
+
+    const calcRes = lbState.calcDiff ? evalDifficultyPercentile(lbState.calcDiff) : null;
+
+    return `
+      <section class="velvet-card lb-cutoffs-card" id="lb-rank-cutoffs">
+        <div class="lb-cutoffs-head">
+          <div>
+            <h2 class="display-title" style="font-size:16.5px;color:var(--gold-bright)">🏅 迷乱奇境全服高手线 · 实时段位门槛</h2>
+            <p class="text-dim" style="margin:3px 0 0;font-size:12px">
+              按全库 <strong class="text-gold-bright">${DC.fmtNum(pp.total_players)}</strong> 位独立 Steam 玩家「个人最高录像实证通关难度」实时统计（点击任意段位直接筛榜）
+            </p>
+          </div>
+          <span class="tag-pill text-gold tabular">最高纪录 难 ${pp.max_diff || 75} · 每小时自动刷新</span>
+        </div>
+
+        <div class="lb-cutoffs-grid">
+          ${tiles.map((t) => {
+            const info = c[t.key];
+            const actualPct = info.pct < 1 ? Number(info.pct).toFixed(2) : Number(info.pct).toFixed(1);
+            return `
+              <button type="button" class="lb-cutoff-tile${t.cls}" data-lb-diff="${DC.esc(String(info.diff))}" title="点击查看 难 ${info.diff} 实证通关战报">
+                <div class="lb-cutoff-top">
+                  <span style="color:${t.accent}">${t.badge}</span>
+                  <span class="text-muted">${t.label}</span>
+                </div>
+                <div class="lb-cutoff-diff tabular">难 ${info.diff}+</div>
+                <div class="lb-cutoff-meta tabular">仅 ${DC.fmtNum(info.players)} 人 · Top ${actualPct}%</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="lb-cutoff-calc">
+          <div class="lb-cutoff-calc-form">
+            <span class="text-dim" style="font-weight:700">🎯 测测我的段位：</span>
+            <input type="number" id="lb-calc-diff" class="dc-input" min="1" max="${Math.max(100, Number(pp.max_diff || 75) + 10)}" value="${DC.esc(lbState.calcDiff)}" placeholder="输入你的最高通关难度（如 20）" style="width:205px;padding:5px 10px;font-size:12px">
+            ${calcRes ? `
+              <span class="lb-cutoff-calc-res tabular" style="border-color:${calcRes.color}66;color:${calcRes.color}">
+                ${calcRes.tierName} · 难 ${calcRes.diff} 已超越全服 <strong>${calcRes.fmtBeat}%</strong> 玩家（Top ${calcRes.fmtTop}% · 排前 ${DC.fmtNum(calcRes.players)} 名）
+              </span>
+            ` : '<span class="text-muted" style="font-size:11.5px">例如：难 10 ≈ Top 6.0% · 难 20 ≈ Top 1.0% · 难 36 ≈ Top 0.09%</span>'}
+          </div>
+          <span class="text-muted" style="font-size:11px">注：高难全量追踪、低难抽样，含未入库休闲玩家的真实含金量更高</span>
+        </div>
+      </section>
+    `;
+  }
 
   let lbContainer = null;
   let lbSearchTimer = null;
@@ -2854,6 +3053,9 @@
       <!-- Curated World Record Benchmarks (D25/24/23/22) -->
       ${renderBenchmarksStrip()}
 
+      <!-- Live Global Difficulty Percentile Cutoffs (Top 25% / 10% / 5% / 1% / 0.5% / 0.1%) -->
+      ${renderRankCutoffsCard()}
+
       <!-- Inline Official .dem Single-Match Analyzer & Auto-Verified Leaderboard Submitter -->
       <div class="theater-frame lb-import-banner">
         <div class="flex-between" style="flex-wrap:wrap;gap:8px">
@@ -3059,6 +3261,20 @@
           lbState.page = 1;
           fetchLeaderboardRuns();
         }, 320);
+      });
+    }
+
+    const calcInput = lbContainer.querySelector('#lb-calc-diff');
+    if (calcInput) {
+      calcInput.addEventListener('input', () => {
+        lbState.calcDiff = calcInput.value.replace(/\D/g, '').slice(0, 3);
+        const pos = calcInput.selectionStart;
+        renderLeaderboardDOM();
+        const nextCalc = lbContainer.querySelector('#lb-calc-diff');
+        if (nextCalc) {
+          nextCalc.focus();
+          if (pos !== null) nextCalc.setSelectionRange(pos, pos);
+        }
       });
     }
 
@@ -4098,6 +4314,11 @@
                 <span class="tag-pill text-gold tabular">ID #${DC.esc(plState.accountId)}</span>
                 ${rankTier ? `<span class="tag-pill text-cyan">${DC.esc(formatRankTier(rankTier))}</span>` : ''}
                 ${st.maxVerifiedDiff > 0 ? `<span class="lb-diff-gold" title="Cloudflare D1 录像精校实证最高通关难度">🏆 最高已定级通关：难 ${st.maxVerifiedDiff}${st.maxDiffRun && st.maxDiffRun.diffVerified ? ' ✓' : ''}</span>` : ''}
+                ${(() => {
+                  const pctInfo = st.maxVerifiedDiff > 0 ? evalDifficultyPercentile(st.maxVerifiedDiff) : null;
+                  if (!pctInfo) return '';
+                  return `<span class="pl-pct-badge tabular" style="border-color:${pctInfo.color}66;color:${pctInfo.color}" title="基于全库 ${DC.fmtNum(pctInfo.total)} 位独立录像实证通关玩家统计">🏅 ${pctInfo.tierName} · 超越 ${pctInfo.fmtBeat}% 玩家</span>`;
+                })()}
                 ${st.maxAnyVerifiedDiff > st.maxVerifiedDiff ? `<span class="tag-pill text-cyan" title="Cloudflare D1 录像实证已挑战难度">🔥 实证最高冲层：难 ${st.maxAnyVerifiedDiff}</span>` : ''}
               </div>
               <div class="flex-wrap" style="margin-top:8px">
