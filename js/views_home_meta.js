@@ -3169,44 +3169,82 @@
         </div>
       </section>
 
-      <!-- Pre-12/10 vs Post-12/10 Era Split Cards -->
-      ${preEra && postEra ? `
-        <div class="mt-era-grid">
-          <div class="mt-era-card is-pre">
-            <div class="flex-between">
-              <span class="tag-pill text-gold">${DC.esc(preEra.label || '12/06–12/09 · 仅开放难1–难5')}</span>
-              <span class="text-muted" style="font-size:11.5px">${(preEra.days || []).length} 天汇总</span>
+      <!-- Era / Rolling 7-Day Summary Cards -->
+      ${(() => {
+        const hasPre = preEra && Number(preEra.total_matches || 0) > 0;
+        const latestDay = trend.length ? trend[trend.length - 1] : null;
+        const prevFullDay = trend.length >= 2 ? trend[trend.length - 2] : null;
+        if (hasPre && postEra) {
+          return `
+            <div class="mt-era-grid">
+              <div class="mt-era-card is-pre">
+                <div class="flex-between">
+                  <span class="tag-pill text-gold">${DC.esc(preEra.label || '12/06–12/09 · 仅开放难1–难5')}</span>
+                  <span class="text-muted" style="font-size:11.5px">${(preEra.days || []).length} 天汇总</span>
+                </div>
+                <div class="mt-era-nums">
+                  <span class="mt-era-big text-gold-bright">${DC.fmtCompact(preEra.total_matches)} 局</span>
+                  <span class="hm-wr-val hm-wr-high" style="font-size:18px">通关率 ${Number(preEra.clear_rate || 0).toFixed(1)}%</span>
+                  <span class="text-muted" style="font-size:12px">累计通关 ${DC.fmtCompact(preEra.total_wins)}</span>
+                </div>
+              </div>
+              <div class="mt-era-card is-post">
+                <div class="flex-between">
+                  <span class="tag-pill text-crimson">${DC.esc(postEra.label || '12/10+ · 开放难6+ 无上限全难度混合')}</span>
+                  <span class="text-muted" style="font-size:11.5px">${(postEra.days || []).length} 天汇总</span>
+                </div>
+                <div class="mt-era-nums">
+                  <span class="mt-era-big" style="color:#ff8a9a">${DC.fmtCompact(postEra.total_matches)} 局</span>
+                  <span class="hm-wr-val hm-wr-low" style="font-size:18px">通关率 ${Number(postEra.clear_rate || 0).toFixed(1)}%</span>
+                  <span class="text-muted" style="font-size:12px">累计通关 ${DC.fmtCompact(postEra.total_wins)}</span>
+                </div>
+              </div>
             </div>
-            <div class="mt-era-nums">
-              <span class="mt-era-big text-gold-bright">${DC.fmtCompact(preEra.total_matches)} 局</span>
-              <span class="hm-wr-val hm-wr-high" style="font-size:18px">通关率 ${Number(preEra.clear_rate || 0).toFixed(1)}%</span>
-              <span class="text-muted" style="font-size:12px">累计通关 ${DC.fmtCompact(preEra.total_wins)}</span>
+          `;
+        }
+        if (postEra && Number(postEra.total_matches || 0) > 0) {
+          return `
+            <div class="mt-era-grid">
+              <div class="mt-era-card is-post">
+                <div class="flex-between">
+                  <span class="tag-pill text-crimson">近 7 日全服大盘 · 开放难6+ 全难度混合</span>
+                  <span class="text-muted" style="font-size:11.5px">${(postEra.days || []).length} 天汇总</span>
+                </div>
+                <div class="mt-era-nums">
+                  <span class="mt-era-big" style="color:#ff8a9a">${DC.fmtCompact(postEra.total_matches)} 局</span>
+                  <span class="hm-wr-val hm-wr-mid" style="font-size:18px">通关率 ${Number(postEra.clear_rate || 0).toFixed(1)}%</span>
+                  <span class="text-muted" style="font-size:12px">累计通关 ${DC.fmtCompact(postEra.total_wins)}</span>
+                </div>
+              </div>
+              ${prevFullDay ? `
+                <div class="mt-era-card is-pre">
+                  <div class="flex-between">
+                    <span class="tag-pill text-gold">最近完整日（${DC.esc(String(prevFullDay.day || '').slice(5))}）</span>
+                    ${latestDay ? `<span class="text-muted" style="font-size:11.5px">今日实时 ${DC.fmtCompact(latestDay.matches)} 局</span>` : ''}
+                  </div>
+                  <div class="mt-era-nums">
+                    <span class="mt-era-big text-gold-bright">${DC.fmtCompact(prevFullDay.matches)} 局</span>
+                    <span class="hm-wr-val hm-wr-high" style="font-size:18px">通关率 ${Number(prevFullDay.winrate || 0).toFixed(1)}%</span>
+                    <span class="text-muted" style="font-size:12px">单日通关 ${DC.fmtCompact(prevFullDay.wins)}</span>
+                  </div>
+                </div>
+              ` : ''}
             </div>
-          </div>
-          <div class="mt-era-card is-post">
-            <div class="flex-between">
-              <span class="tag-pill text-crimson">${DC.esc(postEra.label || '12/10+ · 开放难6+ 无上限全难度混合')}</span>
-              <span class="text-muted" style="font-size:11.5px">${(postEra.days || []).length} 天汇总</span>
-            </div>
-            <div class="mt-era-nums">
-              <span class="mt-era-big" style="color:#ff8a9a">${DC.fmtCompact(postEra.total_matches)} 局</span>
-              <span class="hm-wr-val hm-wr-low" style="font-size:18px">通关率 ${Number(postEra.clear_rate || 0).toFixed(1)}%</span>
-              <span class="text-muted" style="font-size:12px">累计通关 ${DC.fmtCompact(postEra.total_wins)}</span>
-            </div>
-          </div>
-        </div>
-      ` : ''}
+          `;
+        }
+        return '';
+      })()}
 
       <!-- 7-Day Global Clear Rate Trend Chart -->
       <section class="theater-frame mt-trend-card">
         <div class="flex-between" style="flex-wrap:wrap;gap:10px">
           <div>
             <h2 class="display-title" style="font-size:18px;color:var(--gold-bright)">近 7 日全服对局热度与全难度混合通关率走势</h2>
-            <p class="text-dim" style="margin:3px 0 0;font-size:12.5px">12 月 10 日开放难6+ 无上限高难后，全服日对局量飙升至 163 万/日，全难度混合通关率由 ~60% 断崖式下探至 ~32%</p>
+            <p class="text-dim" style="margin:3px 0 0;font-size:12.5px">每日持续追踪 OpenDota 全服公开对局量与全难度混合通关率变化（含胜负双方，每小时自动刷新）</p>
           </div>
           <div class="mt-legend" style="margin:0">
             <span><i class="mt-legend-dot" style="background:#c084fc"></i>日对局量</span>
-            <span><i class="mt-legend-dot" style="background:#f7dc94"></i>12/10前（仅难1–难5）</span>
+            ${preEra && Number(preEra.total_matches || 0) > 0 ? '<span><i class="mt-legend-dot" style="background:#f7dc94"></i>12/10前（仅难1–难5）</span>' : ''}
             <span><i class="mt-legend-dot" style="background:#ff5c70"></i>12/10后（全难度无上限混合）</span>
           </div>
         </div>
