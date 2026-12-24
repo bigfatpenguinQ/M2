@@ -2419,6 +2419,18 @@
     return { diff: d, players: cnt, total, topPct, beatPct, fmtTop, fmtBeat, tierName, color };
   }
 
+  function renderCalcResultHtml(rawDiff) {
+    const calcRes = rawDiff ? evalDifficultyPercentile(rawDiff) : null;
+    if (!calcRes) {
+      return '<span class="text-muted" style="font-size:11.5px">例如：难 10 ≈ Top 6.0% · 难 20 ≈ Top 1.0% · 难 36 ≈ Top 0.09%</span>';
+    }
+    return `
+      <span class="lb-cutoff-calc-res tabular" style="border-color:${calcRes.color}66;color:${calcRes.color}">
+        ${calcRes.tierName} · 难 ${calcRes.diff} 已超越全服 <strong>${calcRes.fmtBeat}%</strong> 玩家（Top ${calcRes.fmtTop}% · 排前 ${DC.fmtNum(calcRes.players)} 名）
+      </span>
+    `;
+  }
+
   function renderRankCutoffsCard() {
     const pp = DC.meta && DC.meta.player_percentiles;
     if (!pp || !pp.cutoffs || !pp.total_players) return '';
@@ -2432,8 +2444,6 @@
       { key: '0.1', badge: '👑 前 0.1%', label: '神话线', accent: '#fb7185', cls: ' is-mythic' },
     ].filter((t) => c[t.key]);
     if (!tiles.length) return '';
-
-    const calcRes = lbState.calcDiff ? evalDifficultyPercentile(lbState.calcDiff) : null;
 
     return `
       <section class="velvet-card lb-cutoffs-card" id="lb-rank-cutoffs">
@@ -2467,12 +2477,8 @@
         <div class="lb-cutoff-calc">
           <div class="lb-cutoff-calc-form">
             <span class="text-dim" style="font-weight:700">🎯 测测我的段位：</span>
-            <input type="number" id="lb-calc-diff" class="dc-input" min="1" max="${Math.max(100, Number(pp.max_diff || 75) + 10)}" value="${DC.esc(lbState.calcDiff)}" placeholder="输入你的最高通关难度（如 20）" style="width:205px;padding:5px 10px;font-size:12px">
-            ${calcRes ? `
-              <span class="lb-cutoff-calc-res tabular" style="border-color:${calcRes.color}66;color:${calcRes.color}">
-                ${calcRes.tierName} · 难 ${calcRes.diff} 已超越全服 <strong>${calcRes.fmtBeat}%</strong> 玩家（Top ${calcRes.fmtTop}% · 排前 ${DC.fmtNum(calcRes.players)} 名）
-              </span>
-            ` : '<span class="text-muted" style="font-size:11.5px">例如：难 10 ≈ Top 6.0% · 难 20 ≈ Top 1.0% · 难 36 ≈ Top 0.09%</span>'}
+            <input type="text" inputmode="numeric" id="lb-calc-diff" class="dc-input" maxlength="3" value="${DC.esc(lbState.calcDiff)}" placeholder="输入你的最高通关难度（如 20）" style="width:205px;padding:5px 10px;font-size:12px">
+            <span id="lb-calc-out">${renderCalcResultHtml(lbState.calcDiff)}</span>
           </div>
           <span class="text-muted" style="font-size:11px">注：高难全量追踪、低难抽样，含未入库休闲玩家的真实含金量更高</span>
         </div>
@@ -3267,13 +3273,15 @@
     const calcInput = lbContainer.querySelector('#lb-calc-diff');
     if (calcInput) {
       calcInput.addEventListener('input', () => {
-        lbState.calcDiff = calcInput.value.replace(/\D/g, '').slice(0, 3);
-        const pos = calcInput.selectionStart;
-        renderLeaderboardDOM();
-        const nextCalc = lbContainer.querySelector('#lb-calc-diff');
-        if (nextCalc) {
-          nextCalc.focus();
-          if (pos !== null) nextCalc.setSelectionRange(pos, pos);
+        const cleaned = calcInput.value.replace(/\D/g, '').slice(0, 3);
+        if (calcInput.value !== cleaned) calcInput.value = cleaned;
+        lbState.calcDiff = cleaned;
+        const outEl = lbContainer.querySelector('#lb-calc-out');
+        if (outEl) {
+          outEl.innerHTML = renderCalcResultHtml(cleaned);
+          if (window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
+            window.DC_I18N.apply(outEl);
+          }
         }
       });
     }
