@@ -2329,7 +2329,7 @@
               <span class="hm-comm-qr-cap">💬 加站长进2群</span>
             </button>
             <button type="button" class="hm-comm-qr-btn is-highdiff" data-open-wechat aria-label="点击放大扫码加入迷乱奇境高难冲层群">
-              <img src="art/wechat_highdiff_qr.jpg?v=406" alt="迷乱奇境高难冲层群二维码" width="54" height="54" loading="lazy">
+              <img src="art/wechat_highdiff_qr.jpg?v=415" alt="迷乱奇境高难冲层群二维码" width="54" height="54" loading="lazy">
               <span class="hm-comm-qr-cap">🔥 高难冲层群</span>
             </button>
           </div>

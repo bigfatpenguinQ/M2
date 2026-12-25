@@ -1086,7 +1086,7 @@
               <img src="art/wechat_group_qr.jpg?v=395" alt="加站长好友邀请进综合2群二维码">
             </button>
             <button type="button" class="lfg-comm-qr is-highdiff" data-open-wechat aria-label="放大迷乱奇境高难冲层群二维码" title="迷乱奇境高难冲层群">
-              <img src="art/wechat_highdiff_qr.jpg?v=406" alt="迷乱奇境高难冲层群二维码">
+              <img src="art/wechat_highdiff_qr.jpg?v=415" alt="迷乱奇境高难冲层群二维码">
             </button>
           </div>
           <div style="min-width:0">
