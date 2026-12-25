@@ -432,9 +432,12 @@ async function queryWithAccount(acct, remainingIds, maxPerAccount, delayMs, resu
         if (resCode === 1 && cluster > 0 && salt > 0) {
           consecutiveFail = 0;
           const replayUrl = `http://replay${cluster}.valve.net/570/${mid}_${salt}.dem.bz2`;
-          const replayExpired = replayState === 1 || replayState === 2;
+          // replay_state: 0 = AVAILABLE, 1 = NOT_RECORDED (often transient on brand-new matches!), 2 = EXPIRED
+          const ageSec = startTime > 0 ? Math.floor(Date.now() / 1000) - startTime : 0;
+          const replayPermanentExpired = replayState === 2 && ageSec > 14 * 86400;
+          const replayUnavailable = replayState === 1 || replayState === 2;
           results[mid] = {
-            ok: !replayExpired,
+            ok: !replayUnavailable,
             cluster,
             replay_salt: salt,
             game_mode: gameMode,
@@ -442,8 +445,9 @@ async function queryWithAccount(acct, remainingIds, maxPerAccount, delayMs, resu
             start_time: startTime,
             radiant_win: radiantWin,
             replay_state: replayState,
-            replay_expired: replayExpired,
-            replay_url: replayExpired ? "" : replayUrl,
+            replay_expired: replayPermanentExpired,
+            replay_not_ready: replayUnavailable && !replayPermanentExpired,
+            replay_url: replayUnavailable ? "" : replayUrl,
             match: {
               match_id: Number(mid),
               game_mode: gameMode,
@@ -453,7 +457,7 @@ async function queryWithAccount(acct, remainingIds, maxPerAccount, delayMs, resu
               radiant_win: radiantWin,
               cluster,
               replay_salt: salt,
-              replay_url: replayExpired ? "" : replayUrl,
+              replay_url: replayUnavailable ? "" : replayUrl,
               players: normPlayers,
             },
             ms: Date.now() - t0,

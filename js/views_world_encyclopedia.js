@@ -2126,75 +2126,53 @@
   }
 
   function calcBossStatsAtDiff(boss, diffN) {
-    const er = (DC.data && DC.data.economy_rules) || {};
-    const ascCfg = er.ascension_scaling || {};
-    const d = Math.max(1, Number(diffN || 1));
-    const asc = d - 1;
-    const knee = Number(ascCfg.reduced_scaling_start_level || 5);
-    const redStart = Math.max(0, knee - 1); // Diff 6+ (asc >= 5) enters reduced 1/3 scaling
-    const redFactor = Number(ascCfg.reduced_scaling_factor || (1 / 3));
-    const hpPct = normPctVal(ascCfg.health_per_level_pct, 100) || 9;
-    const dmgPct = normPctVal(ascCfg.damage_per_level_pct, 100) || 6;
-
-    // Verified against Diff 5 / 7 / 19 / 41 / 44 / 50 real .dem replays (±2 HP, ±0.0 ARM, ±0.0% MR):
-    // Bosses only receive the reduced ascension modifier from Diff 6+ (redAsc * 3% HP),
-    // while Cosmic Roshan / regular enemies receive the full curve (4 + redAsc/3).
-    const isHazard = boss.tier === 'hazard' || boss.id === 'cosmic_roshan';
-    const isP1 = boss.id === 'cogliacci';
-    const isP2 = boss.id === 'cogliacci_transformed';
-    const redAsc = Math.max(0, asc - redStart);
-    const effAsc = isHazard ? (asc <= redStart ? asc : redStart + redAsc * redFactor) : (redAsc * redFactor);
-    const baseMult = (isP1 && d >= 4) ? 0.6 : 1.0;
-    const hpMult = baseMult + (hpPct / 100) * effAsc;
-    const dmgMult = 1 + (dmgPct / 100) * (asc <= redStart ? asc : redStart + redAsc * redFactor);
-
-    const lvSteps = isP2 ? d : asc;
-    const baseHp = Number(boss.hp || 0);
-    const hpGain = Number(boss.hp_gain || 0);
-    const hp = isHazard ? Math.round(baseHp * hpMult) : Math.round((baseHp + hpGain * lvSteps) * hpMult);
-
-    // Verified real Valve engine hard caps on Boss CreatureLevelUp:
-    // Armor caps at 150.0 (90.0% physical reduction, hit at Diff 44 for Cogliacci);
-    // Magic Resistance caps at 90.0% (hit at Diff 11 for Cogliacci, Diff 20-21 for mid-bosses).
-    const rawArmor = Number(boss.armor || 0) + Number(boss.armor_gain || 0) * lvSteps;
-    const armor = isHazard ? rawArmor : Math.min(150, rawArmor);
-    const physRed = ((0.06 * armor) / (1 + 0.06 * Math.abs(armor))) * 100;
-
-    const rawMr = Number(boss.mr || 0) + Number(boss.mr_gain || 0) * lvSteps;
-    const mr = isHazard ? rawMr : Math.min(90, rawMr);
-
-    const atkMin = Number(boss.atk_min || 0);
-    const atkMax = Number(boss.atk_max || 0);
-    const scaledAtkMin = Math.round(atkMin * dmgMult);
-    const scaledAtkMax = Math.round(atkMax * dmgMult);
-
-    const ms = Number(boss.move_speed || 0);
-
-    return {
-      asc,
-      knee,
-      redFactor,
-      effAsc,
-      hpPct,
-      dmgPct,
-      hpMult,
-      dmgMult,
-      hp,
-      armor,
-      physRed,
-      mr,
-      rawMr,
-      atkMin: scaledAtkMin,
-      atkMax: scaledAtkMax,
-      hasAtk: atkMax > 0,
-      ms,
-      isHazard,
-    };
+    return DC.calcBossStatsAtDiff(boss, diffN);
   }
 
+  const ELITE_CN_TO_ID = {
+    '致命': 'elite_extra_strong',
+    '迅捷': 'elite_extra_fast',
+    '电击': 'elite_shock',
+    '燃烧的': 'elite_burning',
+    '冻人': 'elite_freezing',
+    '大步流星': 'elite_meteoric',
+    '闪亮': 'elite_flicker',
+    '护身甲盾': 'elite_bulwark',
+    '外壳': 'elite_shell',
+    '虫群': 'elite_swarm',
+    '控制拉满': 'elite_disable',
+    '丧心病狂': 'elite_frenzy',
+    '生命力顽强': 'elite_revival',
+    '腐朽': 'elite_decay',
+    '一丝微光': 'elite_glimmer',
+    '笨手笨脚': 'elite_clumsy',
+    '爆炸性': 'elite_explosive',
+    '醉酒': 'elite_drunk',
+    '石化': 'elite_stone',
+    '不稳定': 'elite_unstable',
+  };
+
+  const COMMON_ELITE_IDS = new Set([
+    'elite_extra_strong', 'elite_extra_fast', 'elite_shock', 'elite_burning',
+    'elite_freezing', 'elite_meteoric', 'elite_flicker', 'elite_bulwark',
+    'elite_shell', 'elite_swarm',
+  ]);
+
+  const BOSS_POOL_ELITE_IDS = new Set([
+    'elite_extra_fast', 'elite_shock', 'elite_burning',
+    'elite_freezing', 'elite_meteoric', 'elite_flicker',
+  ]);
+
   function findEliteByCn(cnName) {
+    if (!cnName) return null;
+    if (DC.entryById && DC.entryById[cnName]) return DC.entryById[cnName];
+    const mappedId = ELITE_CN_TO_ID[String(cnName).trim()];
+    if (mappedId && DC.entryById && DC.entryById[mappedId]) return DC.entryById[mappedId];
     const list = (DC.entriesByCategory && DC.entriesByCategory.elite) || [];
-    return list.find((e) => e.title && (e.title.startsWith(cnName) || e.title.includes(cnName))) || null;
+    return list.find((e) => e.title === cnName)
+      || list.find((e) => e.title && e.title.startsWith(cnName))
+      || list.find((e) => e.title && e.title.includes(cnName))
+      || null;
   }
 
   // ==========================================================================
@@ -2217,7 +2195,7 @@
     // Full-run specific controls
     frNoDeathStages: 8,
     frElites: -1, // -1 = auto from VPK Ascension formula (3 + 1.5 * asc)
-    frChickens: 2,
+    frChickens: 0,
     frSideObjs: 3,
     frPvpGold: 2500,
     frEggReward: 0, // 0 | 1000 | 2000 (Eggmund quest)
@@ -2868,12 +2846,12 @@
             <div class="boss-stat-card">
               <div class="boss-stat-k">护甲 / 物理减伤</div>
               <div class="boss-stat-v">${st.armor} <span style="font-size:13px;color:var(--amber)">(${st.physRed.toFixed(1)}%)</span></div>
-              <div class="boss-stat-sub">基础 ${boss.armor} + ${boss.armor_gain || 0}×${st.asc}</div>
+              <div class="boss-stat-sub">基础 ${boss.armor} + ${boss.armor_gain || 0}×${st.lvSteps}${st.armorCapped ? '（已封顶 150）' : ''}</div>
             </div>
             <div class="boss-stat-card${st.mr >= 65 ? ' is-warn' : ''}">
               <div class="boss-stat-k">魔法抗性</div>
               <div class="boss-stat-v" style="${st.mr >= 65 ? 'color:var(--crimson-bright)' : 'color:var(--cyan)'}">${st.mr}%</div>
-              <div class="boss-stat-sub">${st.mr >= 70 ? '⚠ 极高魔抗，必配物理/纯粹' : `基础 ${boss.mr}% + ${boss.mr_gain || 0}%×${st.asc}`}</div>
+              <div class="boss-stat-sub">${st.mrCapped ? `基础 ${boss.mr}% + ${boss.mr_gain || 0}%×${st.lvSteps}（已封顶 90%）` : (st.mr >= 70 ? '⚠ 极高魔抗，必配物理/纯粹' : `基础 ${boss.mr}% + ${boss.mr_gain || 0}%×${st.lvSteps}`)}</div>
             </div>
             <div class="boss-stat-card">
               <div class="boss-stat-k">攻击力 (DMG)</div>
@@ -2936,7 +2914,8 @@
               const el = findEliteByCn(name);
               const ico = el ? el.icon : 'art/elites/hazard_enrage_2.png';
               const tip = el ? DC.tipAttrs('elite', el.id) : '';
-              return `<span class="elite-chip" ${tip}><img src="${DC.esc(ico)}" alt="${DC.esc(name)}"><span>${DC.esc(name)}</span></span>`;
+              const label = (el && el.title) ? el.title : name;
+              return `<span class="elite-chip" ${tip}><img src="${DC.esc(ico)}" alt="${DC.esc(label)}"><span>${DC.esc(label)}</span></span>`;
             }).join('')}
           </div>
         </div>
@@ -3141,8 +3120,11 @@
     const frClearG = Math.round(fullRunBaseGold * 0.5);
     const frKillG = Math.round(fullRunBaseGold * 0.25);
     const frStarEarnedG = Math.round(fullRunBaseGold * 0.25 * (starsVal / 3));
-    const frStarMissedG = Math.max(0, Math.round(fullRunBaseGold * 0.25 - frStarEarnedG));
-    const frStarRolloverG = Math.round(frStarMissedG * (rolloverPct / 100));
+    // S13 is the final combat gold pool; S14-16 have gold_pool=0 so S13's missed star gold cannot roll forward
+    const rolloverStages = allCombatStages.slice(0, -1);
+    const rolloverBaseGold = rolloverStages.reduce((acc, s) => acc + Number(s.gold_pool || 0), 0);
+    const frStarMissedRolloverable = Math.max(0, Math.round(rolloverBaseGold * 0.25 * (1 - starsVal / 3)));
+    const frStarRolloverG = Math.round(frStarMissedRolloverable * (rolloverPct / 100));
     const frNoDeathRatio = Math.min(1, Math.max(0, Number(bossState.frNoDeathStages || 0)) / Math.max(1, allCombatStages.length));
     const frNoDeathG = Math.round((frClearG + frKillG + frStarEarnedG) * 0.1 * frNoDeathRatio);
     const frNoDeathXp = Math.round(fullRunBaseXp * 0.1 * frNoDeathRatio);
@@ -3320,7 +3302,7 @@
       Number(lt.life_base_price || 500) + Number(lt.life_increase_per_asc || 100) * simAsc + Number(lt.life_escalating_price || 0) * bossState.simLives
     );
     const tomePrice = Number(lt.tome_starting_cost || 500) + Number(lt.tome_escalating_cost || 500) * bossState.simTomes;
-    const shopCap = Number(curStageObj.shop_max_cost || 10000);
+    const shopCap = Number(curStageObj.shop_max_cost ?? 0);
 
     const isFullRun = bossState.simMode === 'fullrun';
 
@@ -3425,12 +3407,35 @@
                 <option value="2000"${bossState.frEggReward === 2000 ? ' selected' : ''}>Double or Nothing 翻倍（估算 +2,000g/人）</option>
               </select>
             </div>
+            <div class="econ-field">
+              <label for="fr-chickens">整局宝箱金鸡触发次数</label>
+              <select id="fr-chickens" class="dc-select" data-econ-ctrl="frChickens">
+                ${[0, 1, 2, 3].map((n) => `<option value="${n}"${bossState.frChickens === n ? ' selected' : ''}>${n === 0 ? '0 次（常态 · 极低概率）' : `${n} 次（约 +${DC.fmtNum(n * 1850)}g）`}</option>`).join('')}
+              </select>
+            </div>
+            <div class="econ-field">
+              <label for="fr-sideobjs">支线营救 VIP 选金币幕数</label>
+              <select id="fr-sideobjs" class="dc-select" data-econ-ctrl="frSideObjs">
+                ${[0, 1, 2, 3].map((n) => {
+                  const g = [0, 250, 750, 1500][n];
+                  return `<option value="${n}"${bossState.frSideObjs === n ? ' selected' : ''}>${n} / 3 幕选金币（+${DC.fmtNum(g)}g）</option>`;
+                }).join('')}
+              </select>
+            </div>
+            <div class="econ-field">
+              <label for="fr-overflow">溢出池超刷预估（额外怪）</label>
+              <select id="fr-overflow" class="dc-select" data-econ-ctrl="simOverflowPct">
+                <option value="0"${bossState.simOverflowPct === 0 ? ' selected' : ''}>0%（刚好打空基础池）</option>
+                <option value="10"${bossState.simOverflowPct === 10 ? ' selected' : ''}>+10%（常规精英/召唤怪）</option>
+                <option value="20"${bossState.simOverflowPct === 20 ? ' selected' : ''}>+20%（气闸增援/多精英超刷）</option>
+              </select>
+            </div>
           </div>
 
           <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:10px 12px;border-radius:var(--radius-sm);background:rgba(12,8,22,0.68);border:1px solid rgba(229,193,107,0.2)">
             <div class="flex-wrap" style="align-items:center;gap:6px">
               <span style="font-size:12px;font-weight:700;color:var(--gold-bright)">⭐ 整局平均星级：</span>
-              ${[3, 2.5, 2, 1.5, 1].map((st) => `
+              ${[3, 2.5, 2, 1.5, 1, 0].map((st) => `
                 <button type="button" class="pill-tab${starsVal === st ? ' is-active' : ''}" data-sim-star="${st}">均 ${st}★</button>
               `).join('')}
             </div>
@@ -3445,7 +3450,7 @@
             ? renderBreakdownPanel(
                 `本关单人金币拆解（S${bossState.simStage} · 基础池 ${DC.fmtNum(stageGoldPool)}g · ${starsVal}★）`,
                 'GOLD EARNING BREAKDOWN · 先分基础蛋糕，再加额外外快',
-                stageGoldPool ? `🪙 ${DC.fmtNum(stageGrandGold)}g` : (bossState.simStage === 10 ? '全队最高 3,500g/人' : '小游戏/终局关'),
+                (stageGoldPool || stageGrandGold > 0) ? `🪙 ${DC.fmtNum(stageGrandGold)}g` : (bossState.simStage === 10 ? '全队最高 3,500g/人' : '小游戏/终局关'),
                 stageGrandGold,
                 'g',
                 stageGoldRows
@@ -3844,7 +3849,7 @@
   function renderAghanimGuideTab() {
     const agha = DC.bossById.aghanim || {};
     const recHeroes = ['snapfire', 'dazzle', 'ursa', 'sniper', 'kez', 'mars', 'windrunner', 'troll_warlord'];
-    const recItems = ['item_desolator', 'item_bloodthorn', 'item_nullifier', 'item_wind_waker', 'item_dc_arcanists_armor'];
+    const recItems = ['item_desolator', 'item_bloodthorn', 'item_wind_waker', 'item_dc_arcanists_armor'];
 
     return `
       <div class="theater-frame agha-banner" style="border-color:rgba(192,132,252,0.48)">
@@ -3956,13 +3961,18 @@
     `;
   }
 
+  let _lastBossParamsRef = null;
+
   function renderBossView(container, params = {}) {
-    if (params.subtab && ['bestiary', 'creeps', 'stages', 'npcs', 'aghanim'].includes(params.subtab)) {
-      bossState.subtab = params.subtab;
-    }
-    if (params.id && DC.bossById[params.id]) {
-      bossState.bossId = DC.bossById[params.id].id;
-      bossState.subtab = 'bestiary';
+    if (params && Object.keys(params).length > 0 && params !== _lastBossParamsRef) {
+      _lastBossParamsRef = params;
+      if (params.subtab && ['bestiary', 'creeps', 'stages', 'npcs', 'aghanim'].includes(params.subtab)) {
+        bossState.subtab = params.subtab;
+      }
+      if (params.id && DC.bossById[params.id]) {
+        bossState.bossId = DC.bossById[params.id].id;
+        bossState.subtab = 'bestiary';
+      }
     }
 
     const bossesCount = ((DC.data && DC.data.bestiary) || []).length;
@@ -4119,20 +4129,21 @@
         }
       });
 
-      container.addEventListener('input', (e) => {
-        if (e.target && e.target.id === 'npc-search-input') {
-          bossState.npcQuery = e.target.value;
-          const caret = e.target.selectionStart;
+      let bossComposing = false;
+      const handleBossSearch = (target) => {
+        if (!target) return;
+        if (target.id === 'npc-search-input') {
+          bossState.npcQuery = target.value;
+          const caret = target.selectionStart;
           renderBossView(container, {});
           const inp = container.querySelector('#npc-search-input');
           if (inp) {
             inp.focus();
             try { inp.setSelectionRange(caret, caret); } catch {}
           }
-        }
-        if (e.target && e.target.id === 'creep-search-input') {
-          bossState.creepQuery = e.target.value;
-          const caret = e.target.selectionStart;
+        } else if (target.id === 'creep-search-input') {
+          bossState.creepQuery = target.value;
+          const caret = target.selectionStart;
           renderBossView(container, {});
           const inp = container.querySelector('#creep-search-input');
           if (inp) {
@@ -4140,6 +4151,15 @@
             try { inp.setSelectionRange(caret, caret); } catch {}
           }
         }
+      };
+      container.addEventListener('compositionstart', () => { bossComposing = true; });
+      container.addEventListener('compositionend', (e) => {
+        bossComposing = false;
+        handleBossSearch(e.target);
+      });
+      container.addEventListener('input', (e) => {
+        if (bossComposing || (e && e.isComposing)) return;
+        handleBossSearch(e.target);
       });
     }
   }
@@ -5049,15 +5069,20 @@
   function renderCatalogHazardsTab() {
     const eldritches = (DC.entriesByCategory && DC.entriesByCategory.eldritch) || [];
     const elites = (DC.entriesByCategory && DC.entriesByCategory.elite) || [];
-    const bossEliteNames = new Set(['迅捷', '电击', '燃烧的', '冻人', '大步流星', '闪亮']);
+    const bossEliteIds = new Set(BOSS_POOL_ELITE_IDS);
+    const rawPools = (DC.data && DC.data.economy_rules && DC.data.economy_rules.boss_elite_pools) || {};
+    Object.values(rawPools).forEach((arr) => {
+      if (!Array.isArray(arr)) return;
+      arr.forEach((cn) => {
+        const mapped = ELITE_CN_TO_ID[String(cn || '').trim()];
+        if (mapped) bossEliteIds.add(mapped);
+      });
+    });
 
     const filteredElites = elites.filter((el) => {
-      if (catState.eliteFilter === 'common') return String(el.subtag || '').includes('通用');
-      if (catState.eliteFilter === 'high') return String(el.subtag || '').includes('难度');
-      if (catState.eliteFilter === 'boss_pool') {
-        const cn = String(el.title || '').split(' · ')[0];
-        return bossEliteNames.has(cn);
-      }
+      if (catState.eliteFilter === 'common') return COMMON_ELITE_IDS.has(el.id);
+      if (catState.eliteFilter === 'high') return !COMMON_ELITE_IDS.has(el.id);
+      if (catState.eliteFilter === 'boss_pool') return bossEliteIds.has(el.id);
       return true;
     });
 
@@ -5118,7 +5143,7 @@
         ${filteredElites.map((el) => {
           const rows = Array.isArray(el.rows) ? el.rows : [];
           const cn = String(el.title || '').split(' · ')[0];
-          const inBossPool = bossEliteNames.has(cn);
+          const inBossPool = bossEliteIds.has(el.id);
           return `
             <div class="cat-item-card" ${DC.tipAttrs('elite', el.id)}>
               <div class="cat-item-head">
@@ -5389,26 +5414,31 @@
     `;
   }
 
+  let _lastCatParamsRef = null;
+
   function renderCatalogView(container, params = {}) {
-    if (params.subtab) {
-      const norm = normalizeCatalogSubtab(params.subtab);
-      if (norm) catState.subtab = norm;
-    }
-    if (params.q !== undefined && params.q !== '') {
-      if (catState.subtab === 'relics') {
-        catState.relicQuery = String(params.q);
-        catState.relicFilter = 'excl';
-        // If query matches general relic or antique, auto-pick best subfilter
-        const ql = catState.relicQuery.toLowerCase();
-        const relics = (DC.entriesByCategory && DC.entriesByCategory.relic) || [];
-        const matchExcl = relics.some((r) => r.exclusive && `${r.title} ${r.en}`.toLowerCase().includes(ql));
-        const matchGen = relics.some((r) => !r.exclusive && `${r.title} ${r.en}`.toLowerCase().includes(ql));
-        if (!matchExcl && matchGen) catState.relicFilter = 'gen';
-        else if (!matchExcl && !matchGen) catState.relicFilter = 'antique';
-        catState.relicPage = 1;
-      } else {
-        catState.shopQuery = String(params.q);
-        catState.shopPage = 1;
+    if (params && Object.keys(params).length > 0 && params !== _lastCatParamsRef) {
+      _lastCatParamsRef = params;
+      if (params.subtab) {
+        const norm = normalizeCatalogSubtab(params.subtab);
+        if (norm) catState.subtab = norm;
+      }
+      if (params.q !== undefined && params.q !== '') {
+        if (catState.subtab === 'relics') {
+          catState.relicQuery = String(params.q);
+          catState.relicFilter = 'excl';
+          // If query matches general relic or antique, auto-pick best subfilter
+          const ql = catState.relicQuery.toLowerCase();
+          const relics = (DC.entriesByCategory && DC.entriesByCategory.relic) || [];
+          const matchExcl = relics.some((r) => r.exclusive && `${r.title} ${r.en}`.toLowerCase().includes(ql));
+          const matchGen = relics.some((r) => !r.exclusive && `${r.title} ${r.en}`.toLowerCase().includes(ql));
+          if (!matchExcl && matchGen) catState.relicFilter = 'gen';
+          else if (!matchExcl && !matchGen) catState.relicFilter = 'antique';
+          catState.relicPage = 1;
+        } else {
+          catState.shopQuery = String(params.q);
+          catState.shopPage = 1;
+        }
       }
     }
 
@@ -5578,11 +5608,13 @@
         }
       });
 
-      container.addEventListener('input', (e) => {
-        if (e.target && e.target.id === 'shop-search-input') {
-          catState.shopQuery = e.target.value;
+      let catComposing = false;
+      const handleCatSearch = (target) => {
+        if (!target) return;
+        if (target.id === 'shop-search-input') {
+          catState.shopQuery = target.value;
           catState.shopPage = 1;
-          const caret = e.target.selectionStart;
+          const caret = target.selectionStart;
           renderCatalogView(container, {});
           const inp = container.querySelector('#shop-search-input');
           if (inp) {
@@ -5591,10 +5623,10 @@
           }
           return;
         }
-        if (e.target && e.target.id === 'relic-search-input') {
-          catState.relicQuery = e.target.value;
+        if (target.id === 'relic-search-input') {
+          catState.relicQuery = target.value;
           catState.relicPage = 1;
-          const caret = e.target.selectionStart;
+          const caret = target.selectionStart;
           renderCatalogView(container, {});
           const inp = container.querySelector('#relic-search-input');
           if (inp) {
@@ -5602,6 +5634,15 @@
             try { inp.setSelectionRange(caret, caret); } catch {}
           }
         }
+      };
+      container.addEventListener('compositionstart', () => { catComposing = true; });
+      container.addEventListener('compositionend', (e) => {
+        catComposing = false;
+        handleCatSearch(e.target);
+      });
+      container.addEventListener('input', (e) => {
+        if (catComposing || (e && e.isComposing)) return;
+        handleCatSearch(e.target);
       });
     }
   }

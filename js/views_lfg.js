@@ -1378,7 +1378,7 @@
     }
     const fQ = container.querySelector('#lfg-f-q');
     if (fQ) {
-      fQ.addEventListener('input', () => {
+      DC.bindImeInput(fQ, () => {
         const pos = fQ.selectionStart;
         state.filterQuery = fQ.value;
         rerender();

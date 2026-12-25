@@ -795,7 +795,7 @@
   }
 
   function formatDiffLabel(n) {
-    const d = clamp(Number(n) || 1, 1, 50);
+    const d = clamp(Number(n) || 1, 1, 100);
     return `难 ${d}`;
   }
 
@@ -917,11 +917,13 @@
       applied = true;
     }
     if (params.n) {
-      state.diffLv = clamp(parseInt(params.n, 10) || 25, 1, 50);
+      state.diffLv = clamp(parseInt(params.n, 10) || 25, 1, 100);
       applied = true;
     }
     return applied;
   }
+
+  let _lastBuilderParamsRef = null;
 
   function ensureInitialized(params) {
     if (!state.initialized) {
@@ -937,14 +939,15 @@
         for (let i = 0; i < 6; i++) normalizeSlotSockets(i, 0);
         state.souvenirs = Array.from({ length: 4 }, (_, i) => (saved.souvenirs && saved.souvenirs[i] && DC.entryById[saved.souvenirs[i]] ? saved.souvenirs[i] : ''));
         if (saved.bossId && DC.bossById[saved.bossId]) state.bossId = saved.bossId;
-        if (saved.diffLv) state.diffLv = clamp(Number(saved.diffLv), 1, 50);
+        if (saved.diffLv) state.diffLv = clamp(Number(saved.diffLv), 1, 100);
       } else {
         loadDefaultSampleBuild(params && params.slug ? params.slug : 'mars');
       }
     }
 
-    if (params && (params.items !== undefined || params.rel !== undefined || params.lv || params.slug)) {
-      const hadOnlySlug = params.slug && params.items === undefined && params.rel === undefined && !params.lv;
+    if (params && params !== _lastBuilderParamsRef && (params.items !== undefined || params.rel !== undefined || params.lv || params.slug || params.boss || params.n)) {
+      _lastBuilderParamsRef = params;
+      const hadOnlySlug = params.slug && params.items === undefined && params.rel === undefined && !params.lv && !params.boss && !params.n;
       if (hadOnlySlug && DC.heroBySlug[params.slug] && state.hero !== params.slug) {
         state.hero = params.slug;
         state.activeSlot = -1;
@@ -1292,7 +1295,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // Boss Target Dummy Simulator (Exact economy_rules.ascension_scaling)
+  // Boss Target Dummy Simulator (Shared replay-verified DC.calcBossStatsAtDiff)
   // --------------------------------------------------------------------------
   function computeBossSim(stats) {
     const list = (DC.data && DC.data.bestiary) || [];
@@ -1300,29 +1303,19 @@
       id: 'cogliacci_transformed', cn: '科里奥克奇 · 狂欢真身（二阶段）', hp: 150000, hp_gain: 22500,
       atk_min: 0, atk_max: 0, armor: 65, armor_gain: 2, mr: 35, mr_gain: 6, is_final: true,
     };
-    const sc = (DC.data && DC.data.economy_rules && DC.data.economy_rules.ascension_scaling) || {};
-    const startLv = Number(sc.reduced_scaling_start_level || 5);
-    const redFactor = Number(sc.reduced_scaling_factor || 0.333333);
-    const hpRate = Number(sc.health_per_level_pct || 900) / 10000;
-    const dmgRate = Number(sc.damage_per_level_pct || 600) / 10000;
 
-    const diff = clamp(state.diffLv, 1, 50);
-    const asc = Math.max(0, diff - 1);
-    const effLvls = asc <= startLv ? asc : startLv + (asc - startLv) * redFactor;
-    const hpMult = 1 + hpRate * effLvls;
-    const atkMult = 1 + dmgRate * effLvls;
+    const diff = clamp(state.diffLv, 1, 100);
+    const st = DC.calcBossStatsAtDiff(boss, diff);
 
-    const isHazard = boss.tier === 'hazard' || boss.id === 'cosmic_roshan';
-    const baseHp = (Number(boss.hp) || 150000) + (isHazard ? 0 : (Number(boss.hp_gain) || 0) * asc);
-    const scaledHp = isHazard ? baseHp : Math.round(baseHp * hpMult);
-    const armor = (Number(boss.armor) || 0) + (isHazard ? 0 : (Number(boss.armor_gain) || 0) * asc);
-    const mr = Math.min(95, (Number(boss.mr) || 0) + (isHazard ? 0 : (Number(boss.mr_gain) || 0) * asc));
-    const bossPhysRed = (0.06 * armor) / (1 + 0.06 * Math.abs(armor));
+    const scaledHp = st.hp;
+    const armor = st.armor;
+    const mr = st.mr;
+    const bossPhysRed = st.physRed / 100;
 
     const rawBaseAtk = ((Number(boss.atk_min) || 0) + (Number(boss.atk_max) || 0)) / 2;
     const isAbilityBoss = rawBaseAtk <= 0;
     const effectiveBaseAtk = isAbilityBoss ? (boss.is_final ? 1200 : 420) : rawBaseAtk;
-    const scaledAtk = Math.round(effectiveBaseAtk * atkMult);
+    const scaledAtk = Math.round(effectiveBaseAtk * st.dmgMult);
 
     // Post-armor DPS against this Boss (factoring in item armor shred like Desolator / Assault)
     const effBossArmor = armor - (stats.armorShred || 0);
@@ -1347,11 +1340,14 @@
       boss,
       diff,
       scaledHp,
-      hpBonusPct: Math.round((hpMult - 1) * 100),
+      hpMult: st.hpMult,
+      hpBonusPct: Math.round((st.hpMult - 1) * 100),
       armor,
+      armorCapped: st.armorCapped,
       effBossArmor,
       bossPhysRedPct: bossPhysRed * 100,
       mr,
+      mrCapped: st.mrCapped,
       scaledAtk,
       isAbilityBoss,
       postArmorDps,
@@ -1510,7 +1506,14 @@
   }
 
   async function exportShareCard() {
-    DC.toast('正在生成 1200×630 高清剧场分享卡 PNG…', 'info', 2200);
+    const isNonZh = Boolean(DC.state && DC.state.lang && DC.state.lang !== 'zh');
+    const tr = (s) => {
+      if (!isNonZh || !s) return String(s || '');
+      return (window.DC_I18N && typeof window.DC_I18N.translateText === 'function')
+        ? window.DC_I18N.translateText(String(s))
+        : String(s);
+    };
+    DC.toast(tr('正在生成 1200×630 高清剧场分享卡 PNG…'), 'info', 2200);
     const stats = computeBuildTelemetry();
     const bossSim = computeBossSim(stats);
     const h = stats.hero;
@@ -1600,26 +1603,30 @@
     ctx.stroke();
 
     // Hero attribute pill top-left inside poster
+    const attrPillTxt = tr(`${attr.cn}英雄`);
     ctx.fillStyle = 'rgba(11, 7, 18, 0.85)';
-    roundRectPath(ctx, hx + 14, hy + 14, 72, 26, 8);
+    ctx.font = '700 13px "Noto Sans SC", sans-serif';
+    const attrPillW = Math.min(hw - 28, Math.max(72, Math.ceil(ctx.measureText(attrPillTxt).width) + 22));
+    roundRectPath(ctx, hx + 14, hy + 14, attrPillW, 26, 8);
     ctx.fill();
     ctx.strokeStyle = attr.color;
     ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.fillStyle = attr.color;
-    ctx.font = '700 13px "Noto Sans SC", sans-serif';
-    ctx.fillText(`${attr.cn}英雄`, hx + 24, hy + 32);
+    fitFont(ctx, attrPillTxt, attrPillW - 14, 13, 10, '700');
+    ctx.fillText(attrPillTxt, hx + 24, hy + 32, attrPillW - 14);
 
     // Hero Name + Lv + Cog points at poster bottom
+    const heroTitleTxt = tr(h.cn);
     ctx.fillStyle = '#f7dc94';
-    fitFont(ctx, h.cn, hw - 32, 32, 20, '800', '"Noto Serif SC", Georgia, serif');
-    ctx.fillText(h.cn, hx + 16, hy + hh - 74);
+    fitFont(ctx, heroTitleTxt, hw - 32, 32, 20, '800', '"Noto Serif SC", Georgia, serif');
+    ctx.fillText(heroTitleTxt, hx + 16, hy + hh - 74, hw - 32);
 
     ctx.fillStyle = '#b4a7c5';
     fitFont(ctx, h.en || '', hw - 32, 14, 11, '600', 'Inter, sans-serif');
-    ctx.fillText(h.en || '', hx + 16, hy + hh - 50);
+    ctx.fillText(h.en || '', hx + 16, hy + hh - 50, hw - 32);
 
-    const lvCogText = `Lv.${state.level}  ·  ⚙ ${stats.cog.points} 齿轮点`;
+    const lvCogText = tr(`Lv.${state.level}  ·  ⚙ ${stats.cog.points} 齿轮点`);
     ctx.fillStyle = 'rgba(229, 193, 107, 0.16)';
     roundRectPath(ctx, hx + 16, hy + hh - 38, hw - 32, 26, 8);
     ctx.fill();
@@ -1628,20 +1635,21 @@
     ctx.stroke();
     ctx.fillStyle = '#f7dc94';
     fitFont(ctx, lvCogText, hw - 48, 13, 10, '700');
-    ctx.fillText(lvCogText, hx + 26, hy + hh - 20);
+    ctx.fillText(lvCogText, hx + 26, hy + hh - 20, hw - 48);
 
     // 3. Right Content Area (x=364 .. 1152, w=788)
     const rx = 364; const rw = 788;
 
     // Header row: Logo + Title + Boss Dummy Badge
-    if (logoImg) {
+    if (logoImg && !isNonZh) {
       const lh = 46;
       const lw = (logoImg.naturalWidth / logoImg.naturalHeight) * lh;
       ctx.drawImage(logoImg, rx, 48, lw, lh);
     } else {
+      const brandTitle = tr('迷乱奇境 · 剧场战备台 Pro');
       ctx.fillStyle = '#f7dc94';
-      ctx.font = '800 24px "Noto Serif SC", serif';
-      ctx.fillText('迷乱奇境 · 剧场战备台 Pro', rx, 78);
+      fitFont(ctx, brandTitle, rw - 410, 24, 15, '800', '"Noto Serif SC", serif');
+      ctx.fillText(brandTitle, rx, 78, rw - 410);
     }
 
     // Boss Target Dummy TTK Badge (top right)
@@ -1661,24 +1669,24 @@
       drawCoverImg(ctx, bossImg, bossBadgeX + 8, 52, 42, 42, false);
       ctx.restore();
     }
-    const bossTitle = `木桩 vs ${(bossSim.boss.cn || '').split('·')[0].trim()} (${formatDiffLabel(bossSim.diff)})`;
+    const bossTitle = tr(`木桩 vs ${(bossSim.boss.cn || '').split('·')[0].trim()} (${formatDiffLabel(bossSim.diff)})`);
     ctx.fillStyle = '#fda4af';
     fitFont(ctx, bossTitle, bossBadgeW - 68, 13, 10, '700');
-    ctx.fillText(bossTitle, bossBadgeX + 58, 67);
+    ctx.fillText(bossTitle, bossBadgeX + 58, 67, bossBadgeW - 68);
 
-    const bossTtkLine = `真实DPS ${DC.fmtNum(bossSim.postArmorDps)} · 单人TTK ${fmtTtk(bossSim.soloTtkSec)} · 抗${bossSim.hitsSurvived.toFixed(1)}击`;
+    const bossTtkLine = tr(`真实DPS ${DC.fmtNum(bossSim.postArmorDps)} · 单人TTK ${fmtTtk(bossSim.soloTtkSec)} · 抗${bossSim.hitsSurvived.toFixed(1)}击`);
     ctx.fillStyle = '#f7dc94';
     fitFont(ctx, bossTtkLine, bossBadgeW - 68, 13, 10, '700');
-    ctx.fillText(bossTtkLine, bossBadgeX + 58, 88);
+    ctx.fillText(bossTtkLine, bossBadgeX + 58, 88, bossBadgeW - 68);
 
     // 4. 6 Equipped Items Row (y=118, h=134)
     ctx.fillStyle = '#e5c16b';
     ctx.font = '700 13px "Noto Sans SC", sans-serif';
-    ctx.fillText('六格终局出装 & 镶孔宝石', rx, 124);
+    ctx.fillText(tr('六格终局出装 & 镶孔宝石'), rx, 124, 340);
     ctx.fillStyle = '#b4a7c5';
     ctx.font = '600 12px "Noto Sans SC", sans-serif';
-    const eqSummary = `总价 ${DC.fmtNum(stats.totalGold)}g · ${stats.totalSockets} 孔 · 平均宝石倍率 ×${stats.avgMult.toFixed(2)}`;
-    ctx.fillText(eqSummary, rx + rw - ctx.measureText(eqSummary).width, 124);
+    const eqSummary = tr(`总价 ${DC.fmtNum(stats.totalGold)}g · ${stats.totalSockets} 孔 · 平均宝石倍率 ×${stats.avgMult.toFixed(2)}`);
+    ctx.fillText(eqSummary, rx + rw - Math.min(430, ctx.measureText(eqSummary).width), 124, 430);
 
     const itemGap = 10;
     const itemW = (rw - itemGap * 5) / 6;
@@ -1708,10 +1716,10 @@
         }
         // Item short name
         ctx.fillStyle = '#f3edf8';
-        const nm = DC.cleanName(it.cn || it.id);
+        const nm = tr(DC.cleanName(it.cn || it.id));
         fitFont(ctx, nm, itemW - 14, 12, 9.5, '700');
-        const tw = ctx.measureText(nm).width;
-        ctx.fillText(nm, ix + (itemW - tw) / 2, itemY + 83);
+        const tw = Math.min(itemW - 14, ctx.measureText(nm).width);
+        ctx.fillText(nm, ix + (itemW - tw) / 2, itemY + 83, itemW - 14);
 
         // Tiny colored gem rarity dots
         const socks = state.sockets[i] || [];
@@ -1736,15 +1744,15 @@
       } else {
         ctx.fillStyle = '#7c6f91';
         ctx.font = '600 12px "Noto Sans SC", sans-serif';
-        const txt = `空槽 #${i + 1}`;
-        ctx.fillText(txt, ix + (itemW - ctx.measureText(txt).width) / 2, itemY + 62);
+        const txt = tr(`空槽 #${i + 1}`);
+        ctx.fillText(txt, ix + (itemW - Math.min(itemW - 12, ctx.measureText(txt).width)) / 2, itemY + 62, itemW - 12);
       }
     }
 
     // 5. 4 Souvenirs Row (y=272, h=70)
     ctx.fillStyle = '#c084fc';
     ctx.font = '700 13px "Noto Sans SC", sans-serif';
-    ctx.fillText('四格奇境纪念品 (Souvenirs)', rx, 276);
+    ctx.fillText(tr('四格奇境纪念品 (Souvenirs)'), rx, 276);
 
     const souvGap = 10;
     const souvW = (rw - souvGap * 3) / 4;
@@ -1770,28 +1778,28 @@
           ctx.restore();
         }
         ctx.fillStyle = '#f3edf8';
-        const stitle = DC.cleanName(ent.title || ent.id);
+        const stitle = tr(DC.cleanName(ent.title || ent.id));
         fitFont(ctx, stitle, souvW - 60, 12.5, 9.5, '700');
-        ctx.fillText(stitle, sx + 55, souvY + 28);
+        ctx.fillText(stitle, sx + 55, souvY + 28, souvW - 60);
         ctx.fillStyle = ent.exclusive ? '#fbbf24' : '#b4a7c5';
         ctx.font = '600 10.5px "Noto Sans SC", sans-serif';
-        ctx.fillText(ent.exclusive ? '英雄专属' : '通用纪念品', sx + 55, souvY + 45);
+        ctx.fillText(tr(ent.exclusive ? '英雄专属' : '通用纪念品'), sx + 55, souvY + 45, souvW - 60);
       } else {
         ctx.fillStyle = '#7c6f91';
         ctx.font = '600 11.5px "Noto Sans SC", sans-serif';
-        const t = `纪念品 #${i + 1}`;
-        ctx.fillText(t, sx + (souvW - ctx.measureText(t).width) / 2, souvY + 33);
+        const t = tr(`纪念品 #${i + 1}`);
+        ctx.fillText(t, sx + (souvW - Math.min(souvW - 12, ctx.measureText(t).width)) / 2, souvY + 33, souvW - 12);
       }
     }
 
     // 6. 6 Crisp KPI Tiles (3x2 grid, y=364 .. 540)
     const kpiTiles = [
-      { label: '生命值 HP', val: DC.fmtNum(stats.hp), sub: `+${DC.fmtNum(stats.hpDelta)} 加成 · 回血 ${stats.hpRegen.toFixed(1)}/s`, color: '#34d399' },
-      { label: '护甲 / 物理减伤', val: `${stats.armor.toFixed(1)} (${stats.physRedPct.toFixed(1)}%)`, sub: `+${stats.armorDelta.toFixed(1)} 护甲 · 闪避 ${stats.evasionPct}%`, color: '#e5c16b' },
-      { label: '物理 / 魔法 EHP', val: DC.fmtNum(stats.physEhp), sub: `魔法 EHP ${DC.fmtNum(stats.magEhp)} (魔抗 ${stats.mrPct.toFixed(0)}%)`, color: '#38d9f5' },
-      { label: '面板攻击力', val: DC.fmtNum(stats.atk), sub: `+${DC.fmtNum(stats.atkDelta)} · 力${stats.str}/敏${stats.agi}/智${stats.intel}`, color: '#fbbf24' },
-      { label: '攻频 / 理论秒伤 DPS', val: `${DC.fmtNum(stats.dps)} DPS`, sub: `${stats.aps.toFixed(2)}次/秒 · 攻速 ${stats.totalAs}`, color: '#fb7185' },
-      { label: '总造价 / 宝石强化', val: `${DC.fmtNum(stats.totalGold)}g`, sub: `${stats.totalSockets}孔 · 均值×${stats.avgMult.toFixed(2)} · 邪异${stats.cursedCount}件`, color: '#c084fc' },
+      { label: tr('生命值 HP'), val: DC.fmtNum(stats.hp), sub: tr(`+${DC.fmtNum(stats.hpDelta)} 加成 · 回血 ${stats.hpRegen.toFixed(1)}/s`), color: '#34d399' },
+      { label: tr('护甲 / 物理减伤'), val: `${stats.armor.toFixed(1)} (${stats.physRedPct.toFixed(1)}%)`, sub: tr(`+${stats.armorDelta.toFixed(1)} 护甲 · 闪避 ${stats.evasionPct}%`), color: '#e5c16b' },
+      { label: tr('物理 / 魔法 EHP'), val: DC.fmtNum(stats.physEhp), sub: tr(`魔法 EHP ${DC.fmtNum(stats.magEhp)} (魔抗 ${stats.mrPct.toFixed(0)}%)`), color: '#38d9f5' },
+      { label: tr('面板攻击力'), val: DC.fmtNum(stats.atk), sub: tr(`+${DC.fmtNum(stats.atkDelta)} · 力${stats.str}/敏${stats.agi}/智${stats.intel}`), color: '#fbbf24' },
+      { label: tr('攻频 / 理论秒伤 DPS'), val: `${DC.fmtNum(stats.dps)} DPS`, sub: tr(`${stats.aps.toFixed(2)}次/秒 · 攻速 ${stats.totalAs}`), color: '#fb7185' },
+      { label: tr('总造价 / 宝石强化'), val: `${DC.fmtNum(stats.totalGold)}g`, sub: tr(`${stats.totalSockets}孔 · 均值×${stats.avgMult.toFixed(2)} · 邪异${stats.cursedCount}件`), color: '#c084fc' },
     ];
     const kGap = 12;
     const kW = (rw - kGap * 2) / 3;
@@ -1813,15 +1821,15 @@
 
       ctx.fillStyle = '#b4a7c5';
       ctx.font = '600 11.5px "Noto Sans SC", sans-serif';
-      ctx.fillText(tile.label, kx + 14, ky + 22);
+      ctx.fillText(tile.label, kx + 14, ky + 22, kW - 28);
 
       ctx.fillStyle = tile.color;
       fitFont(ctx, tile.val, kW - 28, 22, 13, '800', 'Cinzel, "Noto Sans SC", sans-serif');
-      ctx.fillText(tile.val, kx + 14, ky + 50);
+      ctx.fillText(tile.val, kx + 14, ky + 50, kW - 28);
 
       ctx.fillStyle = '#9b8eb0';
       fitFont(ctx, tile.sub, kW - 28, 11, 9, '600', 'Inter, "Noto Sans SC", sans-serif');
-      ctx.fillText(tile.sub, kx + 14, ky + 70);
+      ctx.fillText(tile.sub, kx + 14, ky + 70, kW - 28);
     });
 
     // 7. Footer Watermark Bar (y=560..592)
@@ -1833,12 +1841,12 @@
 
     ctx.fillStyle = '#e5c16b';
     ctx.font = '700 13px Cinzel, "Noto Sans SC", sans-serif';
-    ctx.fillText(`dota2midway.site · KOOK: 43627612 · Client ${(DC.data && DC.data.version) || '7030'}`, 48, 582);
+    ctx.fillText(`dota2midway.site · KOOK: 43627612 · Client ${(DC.data && DC.data.version) || '7041'}`, 48, 582, 540);
 
     ctx.fillStyle = '#9b8eb0';
-    const footRight = '迷乱奇境剧场战备台 Pro · 1200×630 高清构筑分享卡';
+    const footRight = tr('迷乱奇境剧场战备台 Pro · 1200×630 高清构筑分享卡');
     ctx.font = '600 12px "Noto Sans SC", sans-serif';
-    ctx.fillText(footRight, 1152 - ctx.measureText(footRight).width, 582);
+    ctx.fillText(footRight, 1152 - Math.min(540, ctx.measureText(footRight).width), 582, 540);
 
     try {
       const dataUrl = canvas.toDataURL('image/png');
@@ -1848,7 +1856,7 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
-      DC.toast(`已导出 ${h.cn} Lv.${state.level} 高清分享卡 PNG！`, 'success');
+      DC.toast(tr(`已导出 ${h.cn} Lv.${state.level} 高清分享卡 PNG！`), 'success');
     } catch (err) {
       console.error('[Builder] Share card export error:', err);
       DC.toast('导出 PNG 失败，请检查浏览器权限', 'error');
@@ -2205,7 +2213,7 @@
         <div>
           <div class="section-kicker">THEATER ARMORY PRO · 客户端 ${DC.esc((DC.data && DC.data.version) || '7030')}</div>
           <h1 class="section-title">剧场战备台 Pro · 装备构筑、宝石镶孔与 Boss 木桩模拟</h1>
-          <p class="section-sub">支持全 31 英雄逐孔宝石品质调节、邪异诅咒 +50% 词缀倍率、齿轮树联动、Boss 难 1–难 50 实战 TTK 木桩与 1200×630 高清分享卡导出。</p>
+          <p class="section-sub">支持全 31 英雄逐孔宝石品质调节、邪异诅咒 +50% 词缀倍率、齿轮树联动、Boss 难 1–难 100 实战 TTK 木桩与 1200×630 高清分享卡导出。</p>
         </div>
         ${state.importedLabel ? `<span class="tag-pill text-emerald">已载入：${DC.esc(state.importedLabel)}</span>` : ''}
       </div>
@@ -2399,27 +2407,27 @@
                 </select>
                 <div class="flex-between" style="gap:8px">
                   <span style="font-size:12px;color:var(--text-dim);white-space:nowrap">难度：<strong class="text-crimson tabular" id="b-n-label">${DC.esc(formatDiffLabel(bossSim.diff))}</strong></span>
-                  <input type="range" id="b-n-slider" min="1" max="50" value="${bossSim.diff}" style="flex:1;accent-color:var(--crimson)">
+                  <input type="range" id="b-n-slider" min="1" max="100" value="${bossSim.diff}" style="flex:1;accent-color:var(--crimson)">
                 </div>
               </div>
             </div>
 
             <div class="flex-wrap" style="margin-bottom:10px;gap:5px">
-              ${[1, 5, 6, 8, 10, 15, 25, 50].map((n) => `<button type="button" class="pill-tab${bossSim.diff === n ? ' is-active' : ''}" data-b-n="${n}" style="padding:3px 9px;font-size:11px;white-space:nowrap">${DC.esc(formatDiffLabel(n))}</button>`).join('')}
+              ${[1, 5, 6, 10, 20, 35, 50, 80, 100].map((n) => `<button type="button" class="pill-tab${bossSim.diff === n ? ' is-active' : ''}" data-b-n="${n}" style="padding:3px 9px;font-size:11px;white-space:nowrap">${DC.esc(formatDiffLabel(n))}</button>`).join('')}
             </div>
 
             <!-- Boss Scaled Stats -->
             <div class="b-boss-grid">
               <div class="b-boss-stat">
-                <div class="text-muted" style="font-size:11px">Boss 缩放生命值 (+${bossSim.hpBonusPct}%)</div>
+                <div class="text-muted" style="font-size:11px">Boss 缩放生命值 (×${bossSim.hpMult.toFixed(2)})</div>
                 <div class="tabular text-crimson" style="font-size:16px;font-weight:800">${DC.fmtNum(bossSim.scaledHp)}</div>
               </div>
               <div class="b-boss-stat">
-                <div class="text-muted" style="font-size:11px">护甲 / 物理减伤</div>
+                <div class="text-muted" style="font-size:11px">护甲 / 物理减伤${bossSim.armorCapped ? ' (已封顶)' : ''}</div>
                 <div class="tabular" style="font-size:16px;font-weight:800;color:var(--gold-bright)">${bossSim.armor} 甲 <span style="font-size:12px;color:var(--text-dim)">(${bossSim.bossPhysRedPct.toFixed(1)}%)</span></div>
               </div>
               <div class="b-boss-stat">
-                <div class="text-muted" style="font-size:11px">魔法抗性 (魔伤减免)</div>
+                <div class="text-muted" style="font-size:11px">魔法抗性${bossSim.mrCapped ? ' (已封顶)' : ' (魔伤减免)'}</div>
                 <div class="tabular" style="font-size:16px;font-weight:800;color:var(--violet)">${bossSim.mr}%</div>
               </div>
               <div class="b-boss-stat">
@@ -2526,7 +2534,7 @@
     const nSlider = container.querySelector('#b-n-slider');
     if (nSlider) {
       nSlider.addEventListener('input', () => {
-        state.diffLv = clamp(parseInt(nSlider.value, 10) || 25, 1, 50);
+        state.diffLv = clamp(parseInt(nSlider.value, 10) || 25, 1, 100);
         const nLbl = container.querySelector('#b-n-label');
         if (nLbl) nLbl.textContent = formatDiffLabel(state.diffLv);
       });
@@ -2536,11 +2544,11 @@
       });
     }
 
-    // Search inputs inside drawers (preserve focus cleanly)
+    // Search inputs inside drawers (IME-safe & preserve focus cleanly)
     const bindSearch = (sel, prop) => {
       const inp = container.querySelector(sel);
       if (!inp) return;
-      inp.addEventListener('input', () => {
+      DC.bindImeInput(inp, () => {
         const pos = inp.selectionStart;
         state[prop] = inp.value;
         rerender();
@@ -2804,7 +2812,7 @@
       // Quick Difficulty preset
       const nBtn = target.closest('[data-b-n]');
       if (nBtn) {
-        state.diffLv = clamp(parseInt(nBtn.getAttribute('data-b-n'), 10) || 25, 1, 50);
+        state.diffLv = clamp(parseInt(nBtn.getAttribute('data-b-n'), 10) || 25, 1, 100);
         persistState();
         rerender();
       }

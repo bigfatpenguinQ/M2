@@ -47,19 +47,12 @@ OD_HDR = {"User-Agent": "dota2midway-snowball100k/1.0 (polite-rate-limited; repl
 MIN_MIDWAY_MATCH_ID = 9000000000
 # Dec 10, 2026 00:00:00 UTC — post-patch when 难6..难25 unlocked & Valve .dem replays are live
 DEFAULT_MIN_START_TIME = 1796860800
-TARGET_VERIFIED_MATCHES = 100000
+TARGET_VERIFIED_MATCHES = 200000
 
-# Strict 9-boss whitelist (NEVER box_clown, summon_box, orbit_shield, or minions!)
+# Final boss whitelist (matches dem_diff/main.go exact final-boss damage: Cogliacci & Aghanim)
 TRUE_BOSS_UNITS = {
     "npc_dota_boss_cogliacci",
     "npc_dota_boss_aghanim",
-    "npc_dota_lich_automaton",
-    "npc_dota_tidehunter_automaton",
-    "npc_dota_pugna_automaton",
-    "npc_dota_morphling_automaton",
-    "npc_dota_axe_automaton",
-    "npc_dota_sven_automaton",
-    "npc_dota_life_stealer_automaton",
 }
 
 IGNORED_META_ITEMS = {
@@ -176,20 +169,34 @@ class WorkerClient:
                 time.sleep(2 * (attempt + 1))
         raise RuntimeError(f"Worker {method} {path} failed after retries: {last_err}")
 
-    def export_all_verified(self):
+    def export_all_verified(self, ids_only: bool = False):
         verified = {}
-        offset = 0
-        limit = 5000
+        after_id = ""
+        limit = 10000 if ids_only else 5000
         while True:
-            res = self._req("GET", f"/api/export/verified?offset={offset}&limit={limit}", timeout=60)
+            qs = f"limit={limit}"
+            if after_id:
+                qs += f"&after_match_id={after_id}"
+            else:
+                qs += "&after_match_id="
+            if ids_only:
+                qs += "&ids_only=1"
+            res = self._req("GET", f"/api/export/verified?{qs}", timeout=60)
             rows = res.get("rows") or []
-            for row in rows:
-                mid = str(row.get("match_id") or "")
-                if mid:
-                    verified[mid] = row
-            if not res.get("has_more") or not rows:
+            if ids_only:
+                for mid in rows:
+                    m_s = str(mid or "")
+                    if m_s:
+                        verified[m_s] = {"match_id": m_s}
+            else:
+                for row in rows:
+                    mid = str(row.get("match_id") or "")
+                    if mid:
+                        verified[mid] = row
+            next_id = str(res.get("next_match_id") or "")
+            if not res.get("has_more") or not rows or not next_id or next_id == after_id:
                 break
-            offset += len(rows)
+            after_id = next_id
         return verified
 
     def get_high_diff_seeds(self, limit=200):
@@ -234,6 +241,16 @@ class WorkerClient:
                 "payload": payload,
                 "sample_matches": int(sample_matches),
             },
+            timeout=60,
+        )
+
+    def put_snapshots_batch(self, items: list):
+        if not items:
+            return {"ok": True, "count": 0}
+        return self._req(
+            "POST",
+            "/api/meta/put-snapshots-batch",
+            body={"snapshots": items},
             timeout=60,
         )
 
@@ -413,7 +430,11 @@ def resolve_gc_replay_urls(match_ids: list, lane: str = "all", max_per_account: 
                 continue
             if info.get("replay_expired"):
                 expired_cnt += 1
-                resolved[str(mid)] = {"replay_expired": True}
+                resolved[str(mid)] = {
+                    "replay_expired": True,
+                    "replay_state": int(info.get("replay_state") or 0),
+                    "start_time": int(info.get("start_time") or 0),
+                }
                 continue
             if info.get("ok") and info.get("replay_url"):
                 resolved[str(mid)] = info
@@ -1005,7 +1026,8 @@ def extract_replay_difficulty(dem_diff_bin: Path, match_id: str, replay_url: str
                 if p.returncode == 0 and p.stdout.strip():
                     d = json.loads(p.stdout.strip())
                     if d.get("ok") and int(d.get("game_mode", 19)) == 19 and int(d.get("difficulty", 0)) >= 1:
-                        return d
+                        if not full_build or not d.get("truncated"):
+                            return d
             except Exception:
                 pass
 
@@ -1103,9 +1125,14 @@ def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = Non
         p_dmg = 0
         p_boss_dmg = 0
         for target, val in dmg_obj.items():
-            n = int(val or 0)
-            p_dmg += n
             low = str(target).lower()
+            # Exclude Round-10 PvP & friendly-fire damage to heroes (matches dem_diff)
+            if low.startswith("npc_dota_hero_"):
+                continue
+            n = int(val or 0)
+            if n <= 0:
+                continue
+            p_dmg += n
             if low == "npc_dota_boss_aghanim":
                 detected_aghanim = True
             elif low == "npc_dota_boss_cogliacci":
@@ -1450,7 +1477,7 @@ def compute_bucket_stats_wl(matches_list):
 
         deaths_sum += int(m.get("total_deaths") or 0)
         bd = int(m.get("total_boss_dmg") or 0)
-        if bd > 0:
+        if w and bd > 0:
             boss_dmg_sum += bd
             boss_dmg_cnt += 1
         if "阿哈利姆" in str(m.get("boss_name") or ""):
@@ -1647,6 +1674,7 @@ def compute_full_snapshots(all_verified_rows: list):
     high_8 = sum(len(v) for d, v in by_diff_groups.items() if d >= 8)
     high_10 = sum(len(v) for d, v in by_diff_groups.items() if d >= 10)
 
+    # Keep by_difficulty compact (<2MB D1 row limit): store full by_exact separately in per_diff_exact:N keys!
     by_difficulty = {
         "verified_total": total_matches,
         "total_matches": total_matches,
@@ -1659,7 +1687,7 @@ def compute_full_snapshots(all_verified_rows: list):
         "breakdown_by_diff": breakdown_by_diff,
         "breakdown_by_bucket": breakdown_by_bucket,
         "buckets": buckets_out,
-        "by_exact": by_exact,
+        "by_exact": {},
         "updated_at": now,
     }
 
@@ -1681,7 +1709,7 @@ def compute_full_snapshots(all_verified_rows: list):
         "high_diff_10plus": high_10,
     }
 
-    return by_difficulty, verified_progress
+    return by_difficulty, verified_progress, by_exact
 
 
 def score_high_diff_candidate(m: dict, seed_info: dict, seen_count: int = 1):
@@ -2008,8 +2036,10 @@ def main():
     )
 
     # 1. Stateless startup sync from D1 via Worker
+    # Radar & Pro runs only need match_id dedup at startup (ids_only=True -> ~10x lighter on D1!)
     t0 = time.time()
-    existing_verified = worker.export_all_verified()
+    use_ids_only_startup = args.mode in ("radar", "pro")
+    existing_verified = worker.export_all_verified(ids_only=use_ids_only_startup)
     existing_ids = set(existing_verified.keys())
     gc_skip_ids = set()
     try:
@@ -2546,7 +2576,12 @@ def main():
                 if not info:
                     continue
                 if info.get("replay_expired"):
-                    new_skip_ids.add(mid)
+                    # Only permanently blacklist true Valve EXPIRED (replay_state==2) matches older than 14 days!
+                    # Never permanently skip replay_state==1 (NOT_RECORDED, transient on fresh matches).
+                    r_state = int(info.get("replay_state") or 0)
+                    r_st = int(info.get("start_time") or st_t or 0)
+                    if r_state == 2 and r_st > 0 and (now_gc - r_st) > 14 * 86400:
+                        new_skip_ids.add(mid)
                     continue
                 if not info.get("replay_url"):
                     continue
@@ -2945,26 +2980,57 @@ def main():
     if not args.skip_recompute and (newly_verified_total > 0 or args.mode not in ("pro", "radar")):
         print("=== Re-syncing full verified_matches from D1 & recomputing 100k-ready snapshots ===", flush=True)
         try:
-            fresh_verified = worker.export_all_verified()
-            if len(fresh_verified) >= len(existing_verified):
+            fresh_verified = worker.export_all_verified(ids_only=False)
+            if len(fresh_verified) >= len(existing_verified) or use_ids_only_startup:
                 existing_verified = fresh_verified
         except Exception as e:
             print(f"  [Warn] Re-sync failed ({e}), using in-memory set ({len(existing_verified)})", flush=True)
-        by_diff, progress = compute_full_snapshots(list(existing_verified.values()))
-        r1 = worker.put_snapshot("by_difficulty", by_diff, by_diff["total_matches"])
-        r2 = worker.put_snapshot("verified_progress", progress, progress["total_matches"])
-        print(
-            f"  [Snapshot OK] by_difficulty ({r1.get('bytes', 0):,} bytes) | "
-            f"verified_progress ({r2.get('bytes', 0):,} bytes)",
-            flush=True,
-        )
-        print(
-            f"  [Progress Tracker] {progress['total_matches']:,} / {progress['target']:,} "
-            f"({progress['progress_pct']}%) | W={progress['total_wins']} L={progress['total_losses']} "
-            f"WR={progress['overall_clear_rate_pct']}% | max_diff=难{progress['max_difficulty']}",
-            flush=True,
-        )
-        print(f"  [Breakdown by diff] {json.dumps(progress['breakdown_by_diff'], ensure_ascii=False)}", flush=True)
+        full_rows = [r for r in existing_verified.values() if int(r.get("difficulty") or 0) >= 1]
+        if full_rows:
+            by_diff, progress, by_exact = compute_full_snapshots(full_rows)
+            try:
+                r2 = worker.put_snapshot("verified_progress", progress, progress["total_matches"])
+            except Exception as e:
+                print(f"  [Warn] verified_progress snapshot failed: {e}", flush=True)
+                r2 = {}
+            try:
+                r1 = worker.put_snapshot("by_difficulty", by_diff, by_diff["total_matches"])
+            except Exception as e:
+                print(f"  [Warn] by_difficulty snapshot failed: {e}", flush=True)
+                r1 = {}
+            exact_pushed = 0
+            exact_items = [
+                {
+                    "key": f"per_diff_exact:{dk}",
+                    "payload": ex_val,
+                    "sample_matches": int(ex_val.get("total_matches", 0)),
+                }
+                for dk, ex_val in by_exact.items()
+            ]
+            for i_ex in range(0, len(exact_items), 12):
+                chunk_ex = exact_items[i_ex : i_ex + 12]
+                try:
+                    worker.put_snapshots_batch(chunk_ex)
+                    exact_pushed += len(chunk_ex)
+                except Exception:
+                    for item in chunk_ex:
+                        try:
+                            worker.put_snapshot(item["key"], item["payload"], item["sample_matches"])
+                            exact_pushed += 1
+                        except Exception as e:
+                            print(f"  [Warn] {item['key']} snapshot failed: {e}", flush=True)
+            print(
+                f"  [Snapshot OK] by_difficulty ({r1.get('bytes', 0):,} bytes) | "
+                f"verified_progress ({r2.get('bytes', 0):,} bytes) | per_diff_exact ({exact_pushed}/{len(by_exact)} diffs)",
+                flush=True,
+            )
+            print(
+                f"  [Progress Tracker] {progress['total_matches']:,} / {progress['target']:,} "
+                f"({progress['progress_pct']}%) | W={progress['total_wins']} L={progress['total_losses']} "
+                f"WR={progress['overall_clear_rate_pct']}% | max_diff=难{progress['max_difficulty']}",
+                flush=True,
+            )
+            print(f"  [Breakdown by diff] {json.dumps(progress['breakdown_by_diff'], ensure_ascii=False)}", flush=True)
 
         # Auto-refresh Liquipedia Pro Players Leaderboard snapshot from live D1
         if pro_raw_players:

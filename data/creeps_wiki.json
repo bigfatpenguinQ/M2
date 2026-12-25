@@ -311,8 +311,8 @@
     {
       "id": "npc_dota_dark_carnival_faceless_void",
       "names": {
-        "zh": "虚空假面",
-        "en": "Faceless Void",
+        "zh": "太空时光",
+        "en": "The Time Out of Space",
         "ru": "Faceless Void",
         "es": "Faceless Void",
         "th": "Faceless Void"
@@ -747,8 +747,8 @@
     {
       "id": "npc_dota_dark_carnival_undead_tusk",
       "names": {
-        "zh": "亡灵海民",
-        "en": "Undead Tusk",
+        "zh": "翻滚幽魂",
+        "en": "Rolling Revenant",
         "ru": "Нежить Таск",
         "es": "Tusk No-Muerto",
         "th": "Undead Tusk"
@@ -1902,8 +1902,8 @@
     {
       "id": "npc_dota_dark_carnival_nyx_assassin",
       "names": {
-        "zh": "司夜刺客",
-        "en": "Nyx Assassin",
+        "zh": "穿刺圣甲虫",
+        "en": "Skewer Scarab",
         "ru": "Nyx Assassin",
         "es": "Nyx Assassin",
         "th": "Nyx Assassin"
@@ -2130,8 +2130,8 @@
     {
       "id": "npc_dota_dark_carnival_death_prophet",
       "names": {
-        "zh": "死亡先知",
-        "en": "Death Prophet",
+        "zh": "灵魂幽灵",
+        "en": "Soultergeist",
         "ru": "Death Prophet",
         "es": "Death Prophet",
         "th": "Death Prophet"

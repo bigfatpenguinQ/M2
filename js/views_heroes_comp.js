@@ -1927,9 +1927,8 @@
   // Helpers
   // --------------------------------------------------------------------------
   function normPct(val) {
-    if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
-    const n = Number(val);
-    return Math.abs(n) <= 1 && n !== 0 ? n * 100 : n;
+    if (val === null || val === undefined || val === '' || !Number.isFinite(Number(val))) return null;
+    return Number(val);
   }
 
   function wrColor(wr) {
@@ -2682,14 +2681,16 @@
 
     const railSearch = container.querySelector('#hc-rail-search');
     if (railSearch) {
-      railSearch.addEventListener('input', () => {
+      DC.bindImeInput(railSearch, () => {
         heroViewState.railQuery = railSearch.value;
         const pos = railSearch.selectionStart;
         renderHeroes(container, { slug: hero.slug });
         const next = container.querySelector('#hc-rail-search');
         if (next) {
           next.focus();
-          if (pos !== null) next.setSelectionRange(pos, pos);
+          if (pos !== null) {
+            try { next.setSelectionRange(pos, pos); } catch { /* ignore */ }
+          }
         }
       });
     }
@@ -3362,14 +3363,16 @@
 
     const pickerSearch = container.querySelector('#cp-picker-search');
     if (pickerSearch) {
-      pickerSearch.addEventListener('input', () => {
+      DC.bindImeInput(pickerSearch, () => {
         compState.pickerQuery = pickerSearch.value;
         const pos = pickerSearch.selectionStart;
         renderComp(container, {});
         const next = container.querySelector('#cp-picker-search');
         if (next) {
           next.focus();
-          if (pos !== null) next.setSelectionRange(pos, pos);
+          if (pos !== null) {
+            try { next.setSelectionRange(pos, pos); } catch { /* ignore */ }
+          }
         }
       });
     }

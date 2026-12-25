@@ -10,7 +10,7 @@
   'use strict';
 
   const SUPPORTED = ['zh', 'en', 'ru', 'es', 'th'];
-  const PACK_VER = '402';
+  const PACK_VER = '417';
   const LANG_META = {
     zh: { code: 'zh', htmlLang: 'zh-CN', short: '中文', label: '🇨🇳 简体中文' },
     en: { code: 'en', htmlLang: 'en', short: 'EN', label: '🇬🇧 English' },
@@ -211,6 +211,7 @@
     ['斯小拉 · 浅溅 (轻度属性互换)', 'Splashy Splash (Small Stat Swap)', 'Splashy Splash (мал. обмен статов)', 'Splashy Splash (cambio menor stats)', 'Splashy Splash (สลับสเตตัสเล็ก)'],
     ['深潜 (大额属性互换)', 'Splashy Plunge (Big Stat Swap)', 'Splashy Plunge (круп. обмен статов)', 'Splashy Plunge (gran cambio stats)', 'Splashy Plunge (สลับสเตตัสใหญ่)'],
     ['浅溅 (轻度属性互换)', 'Splashy Splash (Small Stat Swap)', 'Splashy Splash (мал. обмен статов)', 'Splashy Splash (cambio menor stats)', 'Splashy Splash (สลับสเตตัสเล็ก)'],
+    ['斯小达 · 玻璃大炮', 'Bashy · Glass Cannon', 'Bashy · Стеклянная пушка', 'Bashy · Cañón de Cristal', 'Bashy · Glass Cannon'],
     ['巴希 · 玻璃大炮', 'Bashy · Glass Cannon', 'Bashy · Стеклянная пушка', 'Bashy · Cañón de Cristal', 'Bashy · Glass Cannon'],
     ['玻璃大炮', 'Glass Cannon', 'Стеклянная пушка', 'Cañón de Cristal', 'Glass Cannon'],
     ['肥仔 · 缩小强化', 'Tubby · Shrink', 'Tubby · Уменьшение', 'Tubby · Encoger', 'Tubby · หดตัว'],
@@ -337,7 +338,61 @@
     ['零缺图', '0 missing icons', 'все иконки', 'sin faltantes', 'ไอคอนครบ'],
     ['免费开源无广 · 中英双语图鉴', 'Free & Ad-Free · 5-Language Wiki', 'Бесплатно · Вики на 5 языках', 'Gratis sin anuncios · Wiki 5 idiomas', 'ฟรีไม่มีโฆษณา · วิกิ 5 ภาษา'],
     ['中英双语图鉴', '5-Language Wiki', 'Вики на 5 языках', 'Wiki 5 idiomas', 'วิกิ 5 ภาษา'],
-    ['科里奥克奇（木偶王）', 'Cogliacci (Puppet Master)', 'Кольяччи (Кукловод)', 'Cogliacci (Titiritero)', 'Cogliacci (เจ้าแห่งหุ่นเชิด)'],
+    ['科里奥克奇（木偶王）', 'Cogliacci (Puppet King)', 'Кольяччи (Король кукол)', 'Cogliacci (Rey Marioneta)', 'Cogliacci (ราชาหุ่นเชิด)'],
+    ['木偶王科里奥克奇', 'Cogliacci, The Puppet King', 'Кольяччи, Король кукол', 'Cogliacci, el Rey Marioneta', 'Cogliacci, The Puppet King'],
+    ['机械弥赛亚', 'Mechanical Messiah', 'Механический мессия', 'Mesías Mecánico', 'Mechanical Messiah'],
+    ['麦尔朗恩的造物', "Maelrawn's Fabrication", 'Творение Маэлрона', 'Fabricación de Maelrawn', "Maelrawn's Fabrication"],
+    ['尖牙怪Mk2', 'Toothy Toothums Mk2', 'Зубастик Mk2', 'Dientitos Mk2', 'Toothy Toothums Mk2'],
+    ['艾斯瑞安构造体', 'Construct of Ethreain', 'Конструкт Этрейна', 'Constructo de Ethreain', 'Construct of Ethreain'],
+    ['流浪复制品', 'Rogue Replica', 'Бродячая копия', 'Réplica Rebelde', 'Rogue Replica'],
+    ['元素模仿机', 'Elemental Mimictron', 'Элементальный мимикрон', 'Mimictrón Elemental', 'Elemental Mimictron'],
+    ['永恒之神肉·山', "R'shan the Eternal", "Р'шан Вечный", "R'shan el Eterno", "R'shan the Eternal"],
+    ['强化净化工具', 'Augment Cleanser', 'Очиститель усилений', 'Purificador de Mejoras', 'ตัวล้างคำสาปอัปเกรด'],
+    ['邪异净化工具', 'Augment Cleanser', 'Очиститель усилений', 'Purificador de Mejoras', 'ตัวล้างคำสาปอัปเกรด'],
+    ['破碎神杖', 'Shattered Scepter', 'Разбитый скипетр', 'Cetro Destrozado', 'Shattered Scepter'],
+    ['通用精英词缀', 'Common Elite Affix', 'Общий элитный аффикс', 'Afijo de Élite Común', 'แอฟฟิกซ์อีลีททั่วไป'],
+    ['邪异词缀 · 腐朽', 'Eldritch Affix · Decaying', 'Жуткий аффикс · Гниение', 'Afijo Eldritch · Descomponedor', 'แอฟฟิกซ์ Eldritch · เสื่อมสลาย'],
+    ['邪异词缀 · 笨手笨脚', 'Eldritch Affix · Clumsy', 'Жуткий аффикс · Неуклюжесть', 'Afijo Eldritch · Torpe', 'แอฟฟิกซ์ Eldritch · งุ่มง่าม'],
+    ['邪异词缀', 'Eldritch Affix', 'Жуткий аффикс', 'Afijo Eldritch', 'แอฟฟิกซ์ Eldritch'],
+    ['20 ELITE MODIFIERS · 官方汉化名', '20 ELITE MODIFIERS · OFFICIAL VALVE NAMES', '20 ЭЛИТНЫХ АФФИКСОВ · ОФИЦ. НАЗВАНИЯ', '20 MODIFICADORES ÉLITE · NOMBRES OFICIALES', '20 แอฟฟิกซ์อีลีท · ชื่อทางการ Valve'],
+    ['官方汉化名', 'Official Valve Names', 'Офиц. названия Valve', 'Nombres oficiales Valve', 'ชื่อทางการ Valve'],
+    ['全 20 种邪异敌人词缀图鉴（原精英词缀）', 'All 20 Eldritch Enemy Modifiers (formerly Elite Affixes)', 'Все 20 жутких аффиксов врагов (элитные аффиксы)', 'Los 20 Modificadores de Enemigos Eldritch (antes Élite)', 'แอฟฟิกซ์ศัตรู Eldritch ครบ 20 ชนิด (เดิม: อีลีท)'],
+    ['剧毒瘟疫守卫大加强 · 蓝胖幸运胫骨削弱 · 邪异词缀「腐朽」大削', "Venomancer Plague Ward Buff · Ogre Tibia Nerf · Eldritch Affix 'Decaying' Nerfed", 'Бафф Plague Ward Веномансера · Нерф Ogre Tibia · Нерф аффикса «Гниение»', "Mejora a Plague Ward de Venomancer · Nerf a Tibia de Ogre · Nerf al afijo 'Descomponedor'", "บัฟ Plague Ward ของ Venomancer · เนิร์ฟ Ogre Tibia · เนิร์ฟแอฟฟิกซ์ 'เสื่อมสลาย'"],
+    ['【邪异词缀 · 腐朽（大幅削弱）】每秒力量吸取 10.0 → 3.0，最低保留力量由 40% 提升至 60%，大幅降低高层暴毙风险', '[Eldritch Affix · Decaying (Major Nerf)] Strength drain/sec 10.0 → 3.0; min retained Strength raised 40% → 60%, greatly reducing high-diff one-shots', '[Жуткий аффикс · Гниение (сильный нерф)] Кража силы/с 10.0 → 3.0; мин. остаток силы 40% → 60%, меньше ваншотов на высоких сложностях', '[Afijo Eldritch · Descomponedor (gran nerf)] Drenaje de Fuerza/s 10.0 → 3.0; Fuerza mínima retenida 40% → 60%, reduciendo muertes súbitas', '[แอฟฟิกซ์ Eldritch · เสื่อมสลาย (เนิร์ฟหนัก)] ดูด Strength/วิ 10.0 → 3.0 คงเหลือขั้นต่ำเพิ่มจาก 40% → 60% ลดโอกาสตายฉับพลัน'],
+    ['魔晶强化池', 'Shard Augment Pool', 'Пул усилений Осколка', 'Pool de Mejoras de Fragmento', 'พูลอัปเกรด Shard'],
+    ['神杖强化池', 'Scepter Augment Pool', 'Пул усилений Скипетра', 'Pool de Mejoras de Cetro', 'พูลอัปเกรด Scepter'],
+    ['肥仔 · 体型改造', 'Tubby · Size Mod', 'Tubby · Изменение размера', 'Tubby · Cambio de tamaño', 'Tubby · ปรับขนาดตัว'],
+    ['憨包 · 冷却与范围', 'Keeno · CDR & AoE', 'Keeno · КД и радиус', 'Keeno · Enfriamiento y Área', 'Keeno · ลดคูลดาวน์และระยะ'],
+    ['斯小拉 · 属性转换', 'Splashy · Attribute Swap', 'Splashy · Обмен атрибутов', 'Splashy · Cambio de atributos', 'Splashy · สลับสเตตัส'],
+    ['波戈 · 卷轴商人', 'Pogo · Scroll Dealer', 'Pogo · Торговец свитками', 'Pogo · Vendedor de pergaminos', 'Pogo · พ่อค้าม้วนคาถา'],
+    ['老滑头 · 强化铁匠', 'Shifty · Augment Smith', 'Shifty · Кузнец усилений', 'Shifty · Herrero de mejoras', 'Shifty · ช่างตีอัปเกรด'],
+    ['闪闪 · 法强与魔抗', 'Zappy · Spell Amp & MR', 'Zappy · Урон закл. и маг. резист', 'Zappy · Amplif. y Resist. mágica', 'Zappy · แรงเวทและกันเวท'],
+    ['阿斯摩蒂尔 · 生命经纪人', 'Asmodeal · Life Broker', 'Asmodeal · Брокер жизней', 'Asmodeal · Corredor de vidas', 'Asmodeal · นายหน้าขายชีวิต'],
+    ['拉比克 · 难 6+ 隐藏', 'Rubick · Diff 6+ Secret', 'Rubick · Секрет Сложн. 6+', 'Rubick · Secreto Dif. 6+', 'Rubick · ด่านลับ ระดับ 6+'],
+    ['🌟 职业榜 · Liquipedia 职业排名', '🌟 Pros · Liquipedia Pro Rankings', '🌟 Про · Рейтинг Liquipedia', '🌟 Pros · Ranking Liquipedia', '🌟 โปร · อันดับโปร Liquipedia'],
+    ['Liquipedia 职业排名', 'Liquipedia Pro Rankings', 'Рейтинг Liquipedia', 'Ranking Liquipedia', 'อันดับโปร Liquipedia'],
+    ['职业选手', 'Pro Players', 'Про-игроки', 'Jugadores Pro', 'โปรเพลเยอร์'],
+    ['关键大点', 'Keystone', 'Ключевой узел', 'Nodo clave', 'โหนดหลัก'],
+    ['致命', 'Deadly', 'Сверхсила', 'Mortífero', 'มรณะ'],
+    ['迅捷', 'Quick', 'Скорость', 'Rápido', 'ลมกรด'],
+    ['电击', 'Shock', 'Заряд', 'Eléctrico', 'อัสนี'],
+    ['燃烧的', 'Burning', 'Пожар', 'Ardiente', 'อัคคี'],
+    ['冻人', 'Freezing', 'Мороз', 'Congelante', 'เหมันต์'],
+    ['大步流星', 'Meteoric', 'Метеориты', 'Meteórico', 'อุกกาบาต'],
+    ['闪亮', 'Flickering', 'Прыжки', 'Parpadeante', 'วูบวาบ'],
+    ['护身甲盾', 'Bulwark', 'Оплот', 'Baluarte', 'ปราการ'],
+    ['外壳', 'Shell', 'Панцири', 'Escudo', 'เกราะสะท้อน'],
+    ['虫群', 'Swarm', 'Стая', 'Enjambre', 'เจ้าฝูง'],
+    ['控制拉满', 'Disabling', 'Контроль', 'Incapacitador', 'ผนึกพลัง'],
+    ['丧心病狂', 'Frenzied', 'Бешенство', 'Frenético', 'บ้าระห่ำ'],
+    ['生命力顽强', 'Reviving', 'Воскрешение', 'Revividor', 'คืนชีพ'],
+    ['腐朽', 'Decaying', 'Гниение', 'Descomponedor', 'เสื่อมสลาย'],
+    ['一丝微光', 'Glimmering', 'Мерцание', 'Destellante', 'พร่างพราย'],
+    ['笨手笨脚', 'Clumsy', 'Неуклюжесть', 'Torpe', 'งุ่มง่าม'],
+    ['爆炸性', 'Explosive', 'Взрывы', 'Explosivo', 'ตู้มต้าม'],
+    ['醉酒', 'Drunk', 'Опьянение', 'Borracho', 'มึนเมา'],
+    ['石化', 'Petrifying', 'Окаменение', 'Petrificante', 'สาปศิลา'],
+    ['不稳定', 'Unstable', 'Хаотичность', 'Inestable', 'สติแปรปรวน'],
     ['阿哈利姆（隐藏关）', 'Aghanim (Secret Boss)', 'Аганим (Секретный)', 'Aghanim (Jefe Secreto)', 'Aghanim (บอสลับ)'],
     ['官方 .dem 实况解包', 'Official .dem Replay', 'Офиц. реплей .dem', 'Replay oficial .dem', 'รีเพลย์ทางการ .dem'],
     ['官方 .dem 实证', 'Official .dem Verified', 'Проверено .dem', 'Verificado .dem', 'ยืนยันจาก .dem'],
@@ -554,7 +609,9 @@
     const siteUpdateWord = { en: 'Site Update ($1): ', ru: 'Обновление сайта ($1): ', es: 'Actualización ($1): ', th: 'อัปเดตเว็บ ($1): ' }[lang];
     const hitPopularComp = { en: 'Matches Global Popular Comp #$1!', ru: 'Совпадает с топ-$1 метовым драфтом!', es: '¡Coincide con el equipo popular #$1!', th: 'ตรงกับทีมยอดนิยมอันดับ #$1 ของโลก!' }[lang];
     const swapInPrefix = { en: 'Swap in: ', ru: 'Можно взять: ', es: 'Cambiar por: ', th: 'เปลี่ยนเป็น: ' }[lang];
-    const wickedCurseCnt = { en: '$1 Wicked Cursed', ru: 'Проклято: $1', es: '$1 Maldición', th: 'คำสาปชั่วร้าย $1 ชิ้น' }[lang];
+    const wickedCurseCnt = { en: '$1 Eldritch Cursed', ru: 'Жуткое проклятие: $1', es: '$1 Maldición Eldritch', th: 'คำสาป Eldritch $1 ชิ้น' }[lang];
+    const blessingTierWord = { en: 'Tier $1', ru: 'Тир $1', es: 'Nivel $1', th: 'ขั้น $1' }[lang];
+    const gearPtsWord = { en: '$1 Gear pts', ru: '$1 очк.', es: '$1 pts', th: '$1 แต้มเกียร์' }[lang];
     const socketedRatio = { en: 'Socketed $1/$2 sockets', ru: 'Вставлено $1/$2 слот.', es: 'Engarzadas $1/$2 ranuras', th: 'ใส่เจม $1/$2 ช่อง' }[lang];
     const everyMinWord = { en: 'every $1m', ru: 'каждые $1м', es: 'cada $1m', th: 'ทุก $1 นาที' }[lang];
     const everyHrWord = { en: 'every $1h', ru: 'каждые $1ч', es: 'cada $1h', th: 'ทุก $1 ชม.' }[lang];
@@ -757,6 +814,8 @@
     s = s.replace(/(\d+)\s*分钟前同步/g, minSyncAgo);
     s = s.replace(/(\d+)\s*小时前同步/g, hrSyncAgo);
     s = s.replace(/(\d+)\s*天前同步/g, daySyncAgo);
+    s = s.replace(/第\s*(\d+)\s*阶/g, blessingTierWord);
+    s = s.replace(/(\d+)\s*齿轮点/g, gearPtsWord);
     s = s.replace(/止步第\s*(\d+|\?)\s*关/g, stopStageWord);
     s = s.replace(/第\s*(\d+)\s*关/g, stageWord);
     s = s.replace(/(?:第\s*)?(\d+)\s*幕/g, actWord);
@@ -964,6 +1023,33 @@
     }
   }
 
+  function sanitizeValveDesc(str, rows) {
+    if (!str) return str;
+    let s = String(str);
+    if (Array.isArray(rows) && rows.length) {
+      const valMap = Object.create(null);
+      rows.forEach((r) => {
+        if (!r || !r.key) return;
+        const v = Array.isArray(r.tiers) && r.tiers.length
+          ? r.tiers.join('/')
+          : (r.val !== undefined && r.val !== '' ? String(r.val) : (r.raw || ''));
+        if (v) {
+          valMap[String(r.key).toLowerCase()] = String(v).replace(/^[+-]/, '').replace(/%$/, '');
+        }
+      });
+      s = s.replace(/%([a-zA-Z0-9_]+)%/g, (m, k) => (valMap[k.toLowerCase()] !== undefined ? valMap[k.toLowerCase()] : m));
+      s = s.replace(/\{[a-z]:([a-zA-Z0-9_]+)\}/g, (m, k) => (valMap[k.toLowerCase()] !== undefined ? valMap[k.toLowerCase()] : m));
+    }
+    s = s.replace(/\{[a-z]:[^}]+\}/g, '');
+    s = s.replace(/[+-]?%[a-zA-Z0-9_]+%%?/g, '');
+    s = s.replace(/%%/g, '%');
+    s = s.replace(
+      /((?:Active|Passive|Use|Toggle|Активная|Пассивная|Использование|Переключаемая|Activa|Pasiva|Uso|Alternable|กดใช้|ติดตัว|เปิด\/ปิด):\s*[^\n.:]{2,42}?[a-zа-яёáéíóúñ])([A-ZА-ЯЁÁÉÍÓÚÑ])/g,
+      '$1 — $2'
+    );
+    return s.replace(/\(\s*\)/g, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$1').trim();
+  }
+
   function applyPackToCatalog(lang, pack) {
     if (!window.DC || !window.DC.data) return;
     snapshotCatalogZH();
@@ -1056,20 +1142,21 @@
     (cat.entries || []).forEach((e) => {
       const m = eMap[e.id];
       const orig = zhSnapshot.entries[e.id] || {};
-      if (m && m.n) {
+      if (m && m.n && !/^(item_|event_npc_|scaling_item_)/.test(m.n)) {
         e.title = m.n;
         e.cn = m.n;
       } else if (iMap[e.id]) {
         e.title = iMap[e.id];
         e.cn = iMap[e.id];
-      } else if (e.en && !/^item_/.test(e.en) && !/^event_npc_/.test(e.en)) {
+      } else if (e.en && !/^(item_|event_npc_|scaling_item_)/.test(e.en)) {
         e.title = e.en;
         e.cn = e.en;
       }
+      const rows = (e.rows && e.rows.length) ? e.rows : e.stats;
       if (m && m.d) {
-        e.desc = m.d;
+        e.desc = sanitizeValveDesc(m.d, rows);
       } else if (idMap[e.id]) {
-        e.desc = idMap[e.id];
+        e.desc = sanitizeValveDesc(idMap[e.id], rows);
       } else if (orig.desc) {
         e.desc = translateTextString(orig.desc, lang);
       }
@@ -1080,10 +1167,10 @@
     ((cat.shop_matrix && cat.shop_matrix.items) || []).forEach((it) => {
       const orig = zhSnapshot.shopItems[it.id] || {};
       if (iMap[it.id]) it.cn = iMap[it.id];
-      else if (eMap[it.id] && eMap[it.id].n) it.cn = eMap[it.id].n;
+      else if (eMap[it.id] && eMap[it.id].n && !/^(item_|event_npc_|scaling_item_)/.test(eMap[it.id].n)) it.cn = eMap[it.id].n;
       else if (it.en) it.cn = it.en;
-      if (idMap[it.id]) it.desc = idMap[it.id];
-      else if (eMap[it.id] && eMap[it.id].d) it.desc = eMap[it.id].d;
+      if (idMap[it.id]) it.desc = sanitizeValveDesc(idMap[it.id], null);
+      else if (eMap[it.id] && eMap[it.id].d) it.desc = sanitizeValveDesc(eMap[it.id].d, null);
       else if (orig.desc) it.desc = translateTextString(orig.desc, lang);
       if (Array.isArray(orig.midway_override)) {
         it.midway_override = orig.midway_override.map((line) => translateTextString(line, lang));
@@ -1107,7 +1194,7 @@
         const m = aMap[ab.id];
         const orig = zhSnapshot.abilities[ab.id] || {};
         if (m && m.n) ab.cn = m.n;
-        if (m && m.d) ab.desc = m.d;
+        if (m && m.d) ab.desc = sanitizeValveDesc(m.d, ab.values);
         else if (orig.desc) ab.desc = translateTextString(orig.desc, lang);
       });
     });
@@ -1128,10 +1215,10 @@
     if (typeof window.DC.buildIndexes === 'function') window.DC.buildIndexes(cat);
     Object.entries(window.DC.itemById || {}).forEach(([k, it]) => {
       if (iMap[k]) it.cn = iMap[k];
-      else if (eMap[k] && eMap[k].n) it.cn = eMap[k].n;
+      else if (eMap[k] && eMap[k].n && !/^(item_|event_npc_|scaling_item_)/.test(eMap[k].n)) it.cn = eMap[k].n;
       else if (it.en) it.cn = it.en;
-      if (idMap[k]) it.desc = idMap[k];
-      else if (eMap[k] && eMap[k].d) it.desc = eMap[k].d;
+      if (idMap[k]) it.desc = sanitizeValveDesc(idMap[k], null);
+      else if (eMap[k] && eMap[k].d) it.desc = sanitizeValveDesc(eMap[k].d, null);
     });
     if (typeof window.DC.buildSearchIndex === 'function') window.DC.buildSearchIndex();
   }

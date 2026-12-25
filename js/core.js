@@ -481,6 +481,204 @@
     'zombie search radius': '僵尸索敌范围',
     'engorge damage': '吞噬伤害',
     'max throw duration': '最大投掷时长',
+    // Additional exact Valve hero ability stat keys (eliminates CN/EN mixed fallback gibberish)
+    'abilitycastpoint': '施法前摇',
+    'affects allies': '作用于友军',
+    'affects enemies': '作用于敌军',
+    'air duration': '滞空时长',
+    'air height': '滞空高度',
+    'ally factor': '友军系数',
+    'angle per ring portal': '每环传送门角度',
+    'anim delay': '动画延迟',
+    'animation rate': '动画速率',
+    'arrow max stunrange': '月神之箭最大眩晕距离',
+    'arrow range': '月神之箭距离',
+    'arrow speed': '月神之箭速度',
+    'arrow vision': '月神之箭视野',
+    'arrow width': '月神之箭宽度',
+    'attack factor': '攻击系数',
+    'attack radius': '攻击范围',
+    'attack speed interval': '攻速间隔',
+    'attacks increase counter': '攻击增加计数',
+    'aura fade time': '光环消散时间',
+    'axe movement speed': '飞斧移速',
+    'axe speed': '飞斧速度',
+    'axe width': '飞斧宽度',
+    'barrage duration': '弹幕时长',
+    'base attack time': '基础攻击间隔',
+    'blast speed': '冲击波速度',
+    'blast width end': '冲击波末端宽度',
+    'blast width initial': '冲击波起始宽度',
+    'blind duration': '致盲时长',
+    'bodyguard attack range buffer': '保镖攻击距离缓冲',
+    'bolt speed': '飞弹速度',
+    'bonus damage distance': '额外伤害距离',
+    'bounce range': '弹跳距离',
+    'bounty xp': '经验赏金',
+    'break range': '拉断距离',
+    'buff duration': '增益时长',
+    'cannot be dispelled': '不可驱散',
+    'chain radius': '锁链范围',
+    'cleave attacks': '分裂攻击次数',
+    'cleave ending width': '分裂末端宽度',
+    'cleave starting width': '分裂起始宽度',
+    'collect distance': '收集距离',
+    'cooldown reduction on kill': '击杀减冷却',
+    'cooldown reduction per orb': '每颗法球减冷却',
+    'courier speed': '信使移速',
+    'creep lifesteal reduction pct': '对小兵吸血衰减%',
+    'creep multiplier': '小兵倍率',
+    'damage delay': '伤害延迟',
+    'damage duration': '伤害持续时长',
+    'damage interval': '伤害间隔',
+    'damage modifier': '伤害修正',
+    'damage threshold': '伤害阈值',
+    'destination fx radius': '落点特效范围',
+    'double target': '双目标',
+    'dragon slave distance': '龙破斩距离',
+    'dragon slave speed': '龙破斩速度',
+    'duration reduction': '时长缩减',
+    'enabled': '启用',
+    'end distance': '末端距离',
+    'end radius': '末端范围',
+    'evasion multiplier': '闪避倍率',
+    'explosion delay': '爆炸延迟',
+    'explosion radius': '爆炸范围',
+    'fail stun duration': '未命中眩晕时长',
+    'first ability level': '一技能等级',
+    'first ring distance offset': '首环距离偏移',
+    'focusfire fire on the move': '集中火力移动射击',
+    'follow distance': '跟随距离',
+    'fow duration': '视野持续时长',
+    'fow range': '视野范围',
+    'frostbite radius': '冰封禁制范围',
+    'fx halo height': '光环特效高度',
+    'ghostship speed': '幽灵船速度',
+    'gold bonus pct': '额外金币%',
+    'gold bounty pct': '金币赏金%',
+    'has debuff': '附带减益',
+    'heal amplification': '治疗增强',
+    'high damage speech threshold': '高伤语音阈值',
+    'hit count': '命中次数',
+    'hit radius': '命中范围',
+    'hits to kill': '击杀所需命中次数',
+    'hop duration': '跳跃时长',
+    'hop height': '跳跃高度',
+    'horror split range max': '恐惧分裂最大距离',
+    'horror split range min': '恐惧分裂最小距离',
+    'images do damage percent': '幻象造成伤害%',
+    'images take damage percent': '幻象承受伤害%',
+    'increase rate': '增长速率',
+    'initial travel speed': '初始飞行速度',
+    'int bonus pct': '智力加成%',
+    'intelligence per speed': '每点移速需智力',
+    'jump duration': '跳跃时长',
+    'jump height': '跳跃高度',
+    'katana distance': '武士刀距离',
+    'knockback enemy angle variance': '击退角度偏差',
+    'knockback height': '击退高度',
+    'knockback reduction': '击退减免',
+    'land distance': '着陆距离',
+    'landing gesture duration': '着陆动作时长',
+    'landing radius': '着陆范围',
+    'leap acceleration': '跳跃加速度',
+    'leap bonus duration': '跳跃增益时长',
+    'leap speed': '跳跃速度',
+    'lifesteal from creeps': '对小兵吸血',
+    'madness': '狂热',
+    'mana leak pct': '法力流失%',
+    'max channel time': '最大持续施法时间',
+    'max damage time': '最大伤害时间',
+    'max distance': '最大距离',
+    'max distance break': '最大拉断距离',
+    'max hits per unit': '单目标最大命中次数',
+    'max leash distance': '最大束缚距离',
+    'max partner penalty': '最大队友惩罚',
+    'max range': '最大距离',
+    'max spread targets': '最大扩散目标数',
+    'max target distance': '最大目标距离',
+    'max velocity': '最大速率',
+    'min lob travel time': '最短抛射时间',
+    'min range': '最小距离',
+    'min target distance': '最小目标距离',
+    'min travel distance': '最短飞行距离',
+    'miss rate': '落空概率',
+    'modelscale': '模型缩放',
+    'movement per vision': '每视野移速',
+    'no cc effect pct': '免疫控制效果%',
+    'off duration': '关闭时长',
+    'on count': '开启次数',
+    'on duration': '开启时长',
+    'outer damage': '外圈伤害',
+    'pierce hero damage reduction pct': '穿透英雄减伤%',
+    'pierce units': '穿透单位数',
+    'poison sting potency': '剧毒刺威力',
+    'pop damage delay': '引爆伤害延迟',
+    'portals per ring': '每环传送门数',
+    'pre flight time': '起飞前摇',
+    'pre land anim time': '着陆前摇',
+    'priortize creep heroes': '优先英雄级单位',
+    'process procs': '触发攻击特效',
+    'projectile radius': '弹道半径',
+    'projectile speed': '弹道速度',
+    'projectile travel time': '弹道飞行时间',
+    'projectile vision': '弹道视野',
+    'projectile width': '弹道宽度',
+    'projectile width start': '弹道起始宽度',
+    'proximity bonus factor': '近距离加成系数',
+    'proximity bonus radius': '近距离加成范围',
+    'proximity threshold': '近距离阈值',
+    'pull all in radius': '全体牵引范围',
+    'pull angle': '牵引角度',
+    'pull duration': '牵引时长',
+    'pull offset': '牵引偏移',
+    'pulse debuff duration': '脉冲减益时长',
+    'pulse interval': '脉冲间隔',
+    'purifying flames damage reduction pct': '涤罪之焰减伤%',
+    'radius tree': '树木范围',
+    'redirect chance': '转移概率',
+    'replica damage incoming': '复制体承受伤害',
+    'replica scale': '复制体体型倍率',
+    'rhythm grace period': '节奏宽容期',
+    'ricochet distance multiplier': '弹射距离倍率',
+    'rocket interval': '火箭间隔',
+    'rum factor': '朗姆酒系数',
+    'rune pull max speed as multiplier of pull strength': '符文牵引最大速度倍率',
+    'scepter heal pct': '神杖治疗%',
+    'second ability level': '二技能等级',
+    'secondary projectile time max': '次级弹道最大时间',
+    'secondary projectile time min': '次级弹道最小时间',
+    'self bonus': '自身加成',
+    'shackle angle': '束缚角度',
+    'shackle distance': '束缚距离',
+    'smoothness': '平滑度',
+    'song cost reduction per stack': '每层歌声耗蓝降低',
+    'soul return min speed': '灵魂返回最低速度',
+    'soul return time': '灵魂返回时间',
+    'spear distance from wall': '战矛距墙距离',
+    'spear speed': '战矛速度',
+    'spear vision': '战矛视野',
+    'speed initial': '初始速度',
+    'stacks per captain hit': '每次队长命中叠层',
+    'stacks per hero attack': '每次英雄攻击叠层',
+    'start radius': '起始范围',
+    'stomp interval': '践踏间隔',
+    'strike interval': '打击间隔',
+    'target search bonus range': '索敌额外范围',
+    'tentacle health': '触手生命',
+    'third ability level': '三技能等级',
+    'tick rate': '触发频率',
+    'time between flurries': '连击间隔',
+    'transform duration': '变身时长',
+    'unfocused cancel initial cooldown': '失焦取消初始冷却',
+    'view restrict': '视野限制',
+    'visual height': '视觉高度',
+    'visualzdelta': '视觉高度偏移',
+    'ward damage spread': '守卫伤害扩散',
+    'ward model scale': '守卫模型缩放',
+    'whirling tick': '旋风每跳间隔',
+    'width': '宽度',
+    'zchangespeed': '高度变化速度',
   };
 
   const STAT_TOKEN_MAP = {
@@ -518,7 +716,6 @@
     move: '移动',
     attack: '攻击',
     attacks: '攻击',
-    as: '攻速',
     cast: '施法',
     cooldown: '冷却',
     cd: '冷却',
@@ -570,7 +767,6 @@
     extra: '额外',
     total: '总',
     per: '每',
-    second: '秒',
     sec: '秒',
     stack: '叠层',
     stacks: '叠层',
@@ -743,7 +939,8 @@
     API_FALLBACK,
     OPENDOTA_BASE: IS_EDGEONE_PROD ? '/opendota' : OPENDOTA_FALLBACK,
     OPENDOTA_FALLBACK,
-    CATALOG_URL: 'catalog.json?v=416',
+    CATALOG_URL: 'catalog.json?v=417',
+    ITEM_ICON_VER: '417',
     PRO_PLAYERS_URL: 'data/pro_players.json?v=377',
     proList: [],
     proById: {},
@@ -894,10 +1091,8 @@
     },
 
     fmtPct(n, digits = 1) {
-      if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
-      let v = Number(n);
-      if (Math.abs(v) <= 1 && v !== 0) v = v * 100;
-      return `${v.toFixed(digits)}%`;
+      if (n === null || n === undefined || n === '' || !Number.isFinite(Number(n))) return '—';
+      return `${Number(n).toFixed(digits)}%`;
     },
 
     fmtCleanVal(val) {
@@ -946,28 +1141,124 @@
       if (STAT_KEY_MAP[stripped]) return STAT_KEY_MAP[stripped];
       if (STAT_LABELS[norm.replace(/\s+/g, '_')]) return STAT_LABELS[norm.replace(/\s+/g, '_')].cn;
 
-      // Fallback word-token translation for remaining Snake/Title Case keys
+      // Fallback word-token translation: only accept when ALL tokens map cleanly (prevents CN/EN gibberish)
       const tokens = norm.split(' ').filter(Boolean);
       const translated = [];
-      let hitCount = 0;
+      let unmatched = 0;
       tokens.forEach((tok) => {
         if (Object.prototype.hasOwnProperty.call(STAT_TOKEN_MAP, tok)) {
-          hitCount += 1;
           const mapped = STAT_TOKEN_MAP[tok];
           if (mapped && translated[translated.length - 1] !== mapped) {
             translated.push(mapped);
           }
         } else {
-          translated.push(tok.charAt(0).toUpperCase() + tok.slice(1));
+          unmatched += 1;
         }
       });
-      if (hitCount > 0 && translated.length) {
+      if (unmatched === 0 && translated.length) {
         // Put '%' at the end if present
         const hasPct = translated.includes('%');
         const body = translated.filter((t) => t !== '%').join('');
         return hasPct ? `${body}%` : body;
       }
-      return original;
+      return original
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/[_\-]+/g, ' ')
+        .replace(/\s+(tooltip|units|value|val)$/i, '')
+        .replace(/\bpct\b/gi, '%')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+    },
+
+    bindImeInput(el, handler) {
+      if (!el || typeof handler !== 'function') return;
+      let composing = false;
+      el.addEventListener('compositionstart', () => { composing = true; });
+      el.addEventListener('compositionend', (e) => {
+        composing = false;
+        handler(e);
+      });
+      el.addEventListener('input', (e) => {
+        if (composing || (e && e.isComposing)) return;
+        handler(e);
+      });
+    },
+
+    calcBossStatsAtDiff(boss, diffN) {
+      const er = (DC.data && DC.data.economy_rules) || {};
+      const ascCfg = er.ascension_scaling || {};
+      const normPctVal = (v, cap = 100) => {
+        const n = Number(v || 0);
+        if (!Number.isFinite(n)) return 0;
+        return n > cap ? n / 100 : n;
+      };
+      const d = Math.max(1, Number(diffN || 1));
+      const asc = d - 1;
+      const knee = Number(ascCfg.reduced_scaling_start_level || 5);
+      const redStart = Math.max(0, knee - 1); // Diff 6+ (asc >= 5) enters reduced 1/3 scaling
+      const redFactor = Number(ascCfg.reduced_scaling_factor || (1 / 3));
+      const hpPct = normPctVal(ascCfg.health_per_level_pct, 100) || 9;
+      const dmgPct = normPctVal(ascCfg.damage_per_level_pct, 100) || 6;
+
+      // Verified against Diff 5 / 7 / 19 / 41 / 44 / 50 real .dem replays (±2 HP, ±0.0 ARM, ±0.0% MR):
+      // Bosses only receive the reduced ascension modifier from Diff 6+ (redAsc * 3% HP),
+      // while Cosmic Roshan / regular enemies receive the full curve (4 + redAsc/3).
+      const isHazard = boss.tier === 'hazard' || boss.id === 'cosmic_roshan';
+      const isP1 = boss.id === 'cogliacci';
+      const isP2 = boss.id === 'cogliacci_transformed';
+      const redAsc = Math.max(0, asc - redStart);
+      const effAsc = isHazard ? (asc <= redStart ? asc : redStart + redAsc * redFactor) : (redAsc * redFactor);
+      const baseMult = (isP1 && d >= 4) ? 0.6 : 1.0;
+      const hpMult = baseMult + (hpPct / 100) * effAsc;
+      const dmgMult = 1 + (dmgPct / 100) * (asc <= redStart ? asc : redStart + redAsc * redFactor);
+
+      const lvSteps = isP2 ? d : asc;
+      const baseHp = Number(boss.hp || 0);
+      const hpGain = Number(boss.hp_gain || 0);
+      const hp = isHazard ? Math.round(baseHp * hpMult) : Math.round((baseHp + hpGain * lvSteps) * hpMult);
+
+      // Verified real Valve engine hard caps on Boss CreatureLevelUp:
+      // Armor caps at 150.0 (90.0% physical reduction, hit at Diff 44 for Cogliacci);
+      // Magic Resistance caps at 90.0% (hit at Diff 11 for Cogliacci, Diff 20-21 for mid-bosses).
+      const rawArmor = Number(boss.armor || 0) + Number(boss.armor_gain || 0) * lvSteps;
+      const armor = isHazard ? rawArmor : Math.min(150, rawArmor);
+      const physRed = ((0.06 * armor) / (1 + 0.06 * Math.abs(armor))) * 100;
+
+      const rawMr = Number(boss.mr || 0) + Number(boss.mr_gain || 0) * lvSteps;
+      const mr = isHazard ? rawMr : Math.min(90, rawMr);
+
+      const atkMin = Number(boss.atk_min || 0);
+      const atkMax = Number(boss.atk_max || 0);
+      const scaledAtkMin = Math.round(atkMin * dmgMult);
+      const scaledAtkMax = Math.round(atkMax * dmgMult);
+
+      const ms = Number(boss.move_speed || 0);
+
+      return {
+        asc,
+        lvSteps,
+        knee,
+        redFactor,
+        effAsc,
+        hpPct,
+        dmgPct,
+        hpMult,
+        dmgMult,
+        hp,
+        armor,
+        rawArmor,
+        armorCapped: !isHazard && rawArmor > 150,
+        physRed,
+        mr,
+        rawMr,
+        mrCapped: !isHazard && rawMr > 90,
+        atkMin: scaledAtkMin,
+        atkMax: scaledAtkMax,
+        hasAtk: atkMax > 0,
+        ms,
+        isHazard,
+      };
     },
 
     timeAgo(ts) {
@@ -1030,6 +1321,34 @@
     // Catalog Indexing & Socket Calculator
     // ------------------------------------------------------------------------
     buildIndexes(data) {
+      // Cache-bust all art/items/*.png paths (e.g. 94 BGRA->RGBA repaired Source 2 item icons)
+      const bustVer = DC.ITEM_ICON_VER || '417';
+      const bustItemIcons = (node) => {
+        if (!node || typeof node !== 'object') return;
+        if (Array.isArray(node)) {
+          for (let i = 0; i < node.length; i += 1) {
+            const v = node[i];
+            if (typeof v === 'string' && /^art\/items\/[^?]+\.png$/i.test(v)) {
+              node[i] = `${v}?v=${bustVer}`;
+            } else if (v && typeof v === 'object') {
+              bustItemIcons(v);
+            }
+          }
+          return;
+        }
+        const keys = Object.keys(node);
+        for (let i = 0; i < keys.length; i += 1) {
+          const k = keys[i];
+          const v = node[k];
+          if (typeof v === 'string' && /^art\/items\/[^?]+\.png$/i.test(v)) {
+            node[k] = `${v}?v=${bustVer}`;
+          } else if (v && typeof v === 'object') {
+            bustItemIcons(v);
+          }
+        }
+      };
+      bustItemIcons(data);
+
       DC.data = data;
       DC.heroBySlug = {};
       DC.heroById = {};
@@ -1187,13 +1506,13 @@
         });
       });
 
-      // 5. Bosses & Boss Abilities
+      // 5. Bosses & Boss Abilities (preserve P1 on shared unit_id / ability IDs)
       (data.bestiary || []).forEach((b) => {
         if (!b || !b.id) return;
         DC.bossById[b.id] = b;
-        if (b.unit_id) DC.bossById[b.unit_id] = b;
+        if (b.unit_id && !DC.bossById[b.unit_id]) DC.bossById[b.unit_id] = b;
         (b.abilities || []).forEach((ab) => {
-          if (ab && ab.id) {
+          if (ab && ab.id && !DC.abilityById[ab.id]) {
             DC.abilityById[ab.id] = {
               ...ab,
               bossId: b.id,
@@ -1467,8 +1786,8 @@
       if (!h) return '';
       const attr = ATTR_META[h.primary_attr] || ATTR_META.all;
       const meta = DC.getHeroMeta(slug);
-      const wr = meta && meta.winrate !== undefined && meta.winrate !== null ? Number(meta.winrate) : null;
-      const wrNorm = wr === null ? null : (wr <= 1 ? wr * 100 : wr);
+      const wr = meta && meta.winrate !== undefined && meta.winrate !== null && Number.isFinite(Number(meta.winrate)) ? Number(meta.winrate) : null;
+      const wrNorm = wr;
       const wrCls = wrNorm === null ? '' : (wrNorm >= 62 ? 'wr-high' : wrNorm >= 50 ? 'wr-mid' : 'wr-low');
       const isActive = Boolean(opts.active);
       const tag = opts.asLink ? 'a' : 'button';
@@ -1534,7 +1853,9 @@
       if (!cleaned) return { route: 'home', params: {} };
 
       const [pathPart, queryPart] = cleaned.split('?');
-      const segments = pathPart.split('/').filter(Boolean).map((s) => decodeURIComponent(s));
+      const segments = pathPart.split('/').filter(Boolean).map((s) => {
+        try { return decodeURIComponent(s); } catch { return s; }
+      });
       const params = {};
 
       if (queryPart) {
@@ -1557,8 +1878,10 @@
       }
       if (head === 'hero' || head === 'heroes') {
         if (arg) {
-          DC.state.selectedHero = arg;
-          DC.saveState();
+          if (!DC.heroBySlug || !Object.keys(DC.heroBySlug).length || DC.heroBySlug[arg]) {
+            DC.state.selectedHero = arg;
+            DC.saveState();
+          }
           params.slug = arg;
         }
         return { route: 'heroes', params };

@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"sort"
 	"strings"
@@ -98,8 +99,15 @@ func toInt(v interface{}) int {
 	case uint64:
 		return int(t)
 	case float32:
-		return int(t)
+		f := float64(t)
+		if math.IsNaN(f) || math.IsInf(f, 0) {
+			return 0
+		}
+		return int(f)
 	case float64:
+		if math.IsNaN(t) || math.IsInf(t, 0) {
+			return 0
+		}
 		return int(t)
 	default:
 		var n int
@@ -298,22 +306,30 @@ func main() {
 				return nil
 			}
 			val := int64(m.GetValue())
-			if val <= 0 || m.GetTargetTeam() == 2 {
+			tt := m.GetTargetTeam()
+			// Exclude friendly-fire (team 2), self-damage, and Round-10 PvP (custom teams 6..9):
+			// only count damage dealt to enemy NPCs (Dire=3, Neutrals=4) with non-hero target names.
+			if val <= 0 || (tt != 3 && tt != 4) || m.GetTargetIsSelf() {
 				return nil
 			}
-			att, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetAttackerName()))
-			if !strings.HasPrefix(att, "npc_dota_hero_") {
-				// Attribute summon / ward / turret / mine damage (Death Ward, Deploy Turrets, Autocannon, Plague Wards, Stonehall Troopers, etc.) to owner hero
-				src, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetDamageSourceName()))
-				if strings.HasPrefix(src, "npc_dota_hero_") {
-					att = src
-				} else {
+			tgt, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetTargetName()))
+			if strings.HasPrefix(tgt, "npc_dota_hero_") {
+				return nil
+			}
+			// Prefer DamageSourceName when it is a hero so illusions of allies (e.g. Dark Seer Wall/Normal Punch)
+			// and summons / wards / turrets / mines / Bogg credit the owning hero rather than the copied/summoned unit.
+			src, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetDamageSourceName()))
+			var att string
+			if strings.HasPrefix(src, "npc_dota_hero_") {
+				att = src
+			} else {
+				att, _ = p.LookupStringByIndex("CombatLogNames", int32(m.GetAttackerName()))
+				if !strings.HasPrefix(att, "npc_dota_hero_") {
 					return nil
 				}
 			}
 			slug := strings.TrimPrefix(att, "npc_dota_hero_")
 			heroDmg[slug] += val
-			tgt, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetTargetName()))
 			if tgt == "npc_dota_boss_cogliacci" {
 				heroBossDmg[slug] += val
 				if detectedBoss == "" {
@@ -502,7 +518,7 @@ func main() {
 		}
 	}
 
-	streamTruncated := *full && !sawDemoStop && res.GameState < 6
+	streamTruncated := *full && !sawDemoStop && res.GameState != 6 && res.GameState != 7
 	if streamTruncated {
 		res.Truncated = true
 	}
@@ -524,6 +540,16 @@ func main() {
 		for k, v := range grDump {
 			lk := strings.ToLower(k)
 			if strings.Contains(lk, "diff") || strings.Contains(lk, "mode") || strings.Contains(lk, "custom") || strings.Contains(lk, "state") {
+				switch fv := v.(type) {
+				case float32:
+					if math.IsNaN(float64(fv)) || math.IsInf(float64(fv), 0) {
+						v = nil
+					}
+				case float64:
+					if math.IsNaN(fv) || math.IsInf(fv, 0) {
+						v = nil
+					}
+				}
 				filtered[k] = v
 			}
 		}

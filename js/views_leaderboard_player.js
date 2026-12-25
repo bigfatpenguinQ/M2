@@ -1658,8 +1658,7 @@
     const h = mate && (DC.heroBySlug[mate.slug] || DC.heroById[mate.hero_id]);
     const slug = (h && h.slug) || (mate && mate.slug) || '';
     if (slug) {
-      const hit = demBuild.p.find((dp) => dp.h === slug);
-      if (hit) return hit;
+      return demBuild.p.find((dp) => dp.h === slug) || null;
     }
     return demBuild.p[idx] || null;
   }
@@ -1671,7 +1670,9 @@
       <div style="margin-bottom:12px">
         <div class="rm-box-title">🏺 本局实装纪念品 / 运气 (${relics.length} 件 · 官方 .dem 实况解包)</div>
         <div class="flex-wrap">
-          ${relics.map((shortId) => {
+          ${relics.map((rawShortId) => {
+            const shortId = String(rawShortId || '');
+            if (!shortId) return '';
             const fullId = shortId.startsWith('item_') ? shortId : `item_dark_carnival_relic_${shortId}`;
             const ent = DC.entryById[fullId];
             if (!ent) return `<span class="tag-pill text-gold">${DC.esc(shortId)}</span>`;
@@ -1693,11 +1694,12 @@
     const totalGems = items.reduce((acc, it) => acc + ((it.g && it.g.length) || 0), 0);
 
     const renderCard = (it) => {
-      const fullItemId = it.id.startsWith('item_') ? it.id : `item_${it.id}`;
+      const itemIdStr = String((it && it.id) || '');
+      const fullItemId = itemIdStr.startsWith('item_') ? itemIdStr : `item_${itemIdStr}`;
       const itemObj = DC.itemById[fullItemId] || null;
       const entObj = DC.entryById[fullItemId] || null;
       const icon = (itemObj && itemObj.icon) || (entObj && entObj.icon) || '';
-      const titleHtml = itemObj ? DC.nameHtml(itemObj) : (entObj ? DC.nameHtml(entObj) : DC.esc(it.id));
+      const titleHtml = itemObj ? DC.nameHtml(itemObj) : (entObj ? DC.nameHtml(entObj) : DC.esc(itemIdStr));
       const tipAttr = itemObj ? DC.tipAttrs(itemObj.kind === 'antique' ? 'antique' : 'item', itemObj.id) : (entObj ? DC.tipAttrs('entry', entObj.id) : '');
       const gems = Array.isArray(it.g) ? it.g : [];
 
@@ -1714,9 +1716,10 @@
             <div class="rr-dem-gems">
               ${gems.map((g) => {
                 const lv = Math.max(1, Math.min(6, Number(g.lv) || 1));
-                const fullGemId = g.id.startsWith('item_') ? g.id : `item_dark_carnival_affix_${g.id}`;
+                const gIdStr = String((g && g.id) || '');
+                const fullGemId = gIdStr.startsWith('item_') ? gIdStr : `item_dark_carnival_affix_${gIdStr}`;
                 const gEnt = DC.entryById[fullGemId];
-                const gTitle = gEnt ? (gEnt.title || gEnt.cn || g.id) : (GENERIC_GEM_CN[g.id] || g.id.replace(/_/g, ' '));
+                const gTitle = gEnt ? (gEnt.title || gEnt.cn || gIdStr) : (GENERIC_GEM_CN[gIdStr] || gIdStr.replace(/_/g, ' '));
                 const eldEntryId = g.e ? ELDRITCH_ID_MAP[Number(g.e)] : '';
                 const eldEnt = eldEntryId ? DC.entryById[eldEntryId] : null;
                 const eldLabel = eldEnt
@@ -1939,7 +1942,7 @@
               ? DC.fmtCompact(mateDmgNum)
               : (mate.slot0_unparsed
                 ? '待 .dem 补全'
-                : (mate.totalDmg && mate.totalDmg !== '0' && !String(mate.totalDmg).includes('未记录') ? mate.totalDmg.split(' ')[0] : '—'));
+                : (mate.totalDmg && String(mate.totalDmg) !== '0' && !String(mate.totalDmg).includes('未记录') ? String(mate.totalDmg).split(' ')[0] : '—'));
             return `
               <button type="button" class="rr-tab${idx === activeIdx ? ' is-active' : ''}" data-rr-tab="${idx}">
                 ${h && h.icon ? `<img class="lb-hero-ava" src="${DC.esc(h.icon)}" alt="" style="width:40px;height:28px">` : ''}
@@ -2392,8 +2395,10 @@
 
   function evalDifficultyPercentile(diffNum) {
     const pp = DC.meta && DC.meta.player_percentiles;
-    const d = Math.floor(Number(diffNum || 0));
-    if (!pp || !pp.total_players || !pp.cum_by_diff || d < 1) return null;
+    const rawD = Math.floor(Number(diffNum || 0));
+    if (!pp || !pp.total_players || !pp.cum_by_diff || rawD < 1) return null;
+    const maxD = Number(pp.max_diff || 0);
+    const d = maxD > 0 ? Math.min(maxD, rawD) : rawD;
     const total = Number(pp.total_players);
     const cumMap = pp.cum_by_diff;
     let cnt = 0;
@@ -2454,13 +2459,14 @@
               按全库 <strong class="text-gold-bright">${DC.fmtNum(pp.total_players)}</strong> 位独立 Steam 玩家「个人最高录像实证通关难度」实时统计（点击任意段位直接筛榜）
             </p>
           </div>
-          <span class="tag-pill text-gold tabular">最高纪录 难 ${pp.max_diff || 75} · 每小时自动刷新</span>
+          <span class="tag-pill text-gold tabular">最高纪录 难 ${pp.max_diff || '—'} · 每小时自动刷新</span>
         </div>
 
         <div class="lb-cutoffs-grid">
           ${tiles.map((t) => {
             const info = c[t.key];
-            const actualPct = info.pct < 1 ? Number(info.pct).toFixed(2) : Number(info.pct).toFixed(1);
+            const pctNum = Number(info.pct);
+            const actualPct = Number.isFinite(pctNum) ? (pctNum < 1 ? pctNum.toFixed(2) : pctNum.toFixed(1)) : '—';
             return `
               <button type="button" class="lb-cutoff-tile${t.cls}" data-lb-diff="${DC.esc(String(info.diff))}" title="点击查看 难 ${info.diff} 实证通关战报">
                 <div class="lb-cutoff-top">
@@ -2551,7 +2557,10 @@
     } catch { /* non-fatal */ }
   }
 
+  let lbReqSeq = 0;
+
   async function fetchLeaderboardRuns() {
+    const seq = ++lbReqSeq;
     lbState.loading = true;
     lbState.error = '';
     if (lbContainer) renderLeaderboardDOM();
@@ -2573,6 +2582,7 @@
 
     try {
       const res = await DC.apiGet(`/api/runs?${sp.toString()}`, 14000);
+      if (seq !== lbReqSeq) return;
       lbState.runs = Array.isArray(res.runs) ? res.runs : [];
       if (res.player_countries && typeof res.player_countries === 'object') {
         Object.entries(res.player_countries).forEach(([k, v]) => {
@@ -2588,8 +2598,10 @@
         lbState.diffCounts = res.diff_counts;
       }
     } catch (err) {
+      if (seq !== lbReqSeq) return;
       lbState.error = err && err.message ? err.message : '加载榜单失败';
     } finally {
+      if (seq !== lbReqSeq) return;
       lbState.loading = false;
       if (lbContainer && DC.state.route === 'leaderboard') renderLeaderboardDOM();
     }
@@ -3011,7 +3023,7 @@
     return `
       <div class="lb-pagination">
         <div class="text-dim tabular" style="font-size:12.5px">
-          第 <strong class="text-gold-bright">${cur}</strong> / ${totalPages} 页 · 共 ${DC.fmtNum(lbState.total)} 条匹配战报（全服库 ${DC.fmtNum(lbState.globalTotal || 2542)} 局 · 深度解析 ${DC.fmtNum(lbState.parsedTotal || 745)} 局）
+          第 <strong class="text-gold-bright">${cur}</strong> / ${totalPages} 页 · 共 ${DC.fmtNum(lbState.total)} 条匹配战报（全服库 ${lbState.globalTotal ? DC.fmtNum(lbState.globalTotal) : '—'} 局 · 深度解析 ${lbState.parsedTotal ? DC.fmtNum(lbState.parsedTotal) : '—'} 局）
         </div>
         <div class="lb-page-btns">
           <button type="button" class="btn-ghost btn-xs" data-lb-page="${cur - 1}"${cur <= 1 ? ' disabled' : ''}>← 上一页</button>
@@ -3024,15 +3036,40 @@
     `;
   }
 
+  function saveContainerFocus(root) {
+    if (!root) return null;
+    const ae = document.activeElement;
+    if (!ae || !ae.id || !root.contains(ae)) return null;
+    if (ae.tagName !== 'INPUT' && ae.tagName !== 'TEXTAREA') return null;
+    return {
+      id: ae.id,
+      start: typeof ae.selectionStart === 'number' ? ae.selectionStart : null,
+      end: typeof ae.selectionEnd === 'number' ? ae.selectionEnd : null,
+    };
+  }
+
+  function restoreContainerFocus(root, saved) {
+    if (!root || !saved || !saved.id) return;
+    const next = root.querySelector(`#${saved.id}`);
+    if (!next) return;
+    try {
+      next.focus({ preventScroll: true });
+      if (saved.start !== null && typeof next.setSelectionRange === 'function') {
+        next.setSelectionRange(saved.start, saved.end !== null ? saved.end : saved.start);
+      }
+    } catch { /* ignore */ }
+  }
+
   function renderLeaderboardDOM() {
     if (!lbContainer) return;
+    const savedFocus = saveContainerFocus(lbContainer);
     const metaCounts = (DC.meta && DC.meta.d1_counts) || {};
     const vp = (DC.meta && DC.meta.verified_progress) || {};
-    const totalGlobal = lbState.globalTotal || Number(metaCounts.total_runs || 2681);
-    const parsedGlobal = lbState.parsedTotal || Number(metaCounts.parsed_runs || 883);
+    const totalGlobal = lbState.globalTotal || Number(metaCounts.total_runs || 0);
+    const parsedGlobal = lbState.parsedTotal || Number(metaCounts.parsed_runs || 0);
     const diffCounts = getEffectiveDiffCounts();
-    const verifiedGlobal = diffCounts.verified_total || Number(metaCounts.verified_runs || vp.total_wins || 888);
-    const verifiedLosses = Number(vp.total_losses ?? metaCounts.verified_losses ?? 252);
+    const verifiedGlobal = diffCounts.verified_total || Number(metaCounts.verified_runs || vp.total_wins || 0);
+    const verifiedLosses = Number(vp.total_losses ?? metaCounts.verified_losses ?? 0);
     const heroesSorted = Object.values(DC.heroBySlug).sort((a, b) => String(a.cn).localeCompare(String(b.cn), 'zh-CN'));
 
     lbContainer.innerHTML = `
@@ -3209,6 +3246,7 @@
     if (lbContainer && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
       window.DC_I18N.translateDom(lbContainer);
     }
+    restoreContainerFocus(lbContainer, savedFocus);
   }
 
   function bindLeaderboardEvents() {
@@ -3260,7 +3298,7 @@
     }
     const qInput = lbContainer.querySelector('#lb-f-q');
     if (qInput) {
-      qInput.addEventListener('input', () => {
+      DC.bindImeInput(qInput, () => {
         lbState.q = qInput.value;
         clearTimeout(lbSearchTimer);
         lbSearchTimer = setTimeout(() => {
@@ -3610,7 +3648,8 @@
   function convertD1RunToPlayerMatch(run, accountId) {
     if (!run || !run.match_id) return null;
     const sq = Array.isArray(run.squad) ? run.squad : [];
-    const me = sq.find((p) => Number(p.account_id) === Number(accountId)) || sq[0] || null;
+    const me = sq.find((p) => Number(p.account_id) === Number(accountId)) || null;
+    if (!me) return null;
     const heroId = Number((me && me.hero_id) || (me && me.slug && DC.SLUG_TO_HERO_ID[me.slug]) || 0);
     const slug = (me && me.slug && DC.heroBySlug[me.slug] ? me.slug : '') || DC.HERO_ID_TO_SLUG[heroId] || '';
     if (!slug) return null;
@@ -4201,6 +4240,7 @@
 
   function renderPlayerDOM() {
     if (!plContainer) return;
+    const savedFocus = saveContainerFocus(plContainer);
     const st = computePlayerStats();
     const prof = (plState.profile && plState.profile.profile) || null;
     const pName = prof ? (DC.cleanName(prof.personaname) || `玩家 #${plState.accountId}`) : (plState.accountId ? `玩家 #${plState.accountId}` : '');
@@ -4480,7 +4520,7 @@
                       if (ent && ent.icon) {
                         return `<img class="pl-item-ico" src="${DC.esc(ent.icon)}" alt="${DC.esc(ent.title)}" loading="lazy" ${DC.tipAttrs('entry', ent.id)}>`;
                       }
-                      return '';
+                      return `<span class="tag-pill" style="font-size:10.5px;padding:1px 6px">${DC.esc(String(iid).replace(/^item_/, ''))}</span>`;
                     }).join('')}</div>`
                     : '<span class="text-muted" style="font-size:11.5px">—</span>';
 
@@ -4546,6 +4586,7 @@
     if (plContainer && window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') {
       window.DC_I18N.translateDom(plContainer);
     }
+    restoreContainerFocus(plContainer, savedFocus);
   }
 
   // --------------------------------------------------------------------------
@@ -4601,7 +4642,7 @@
       }),
     ]);
 
-    const L = {
+    const L_MAP = {
       zh: {
         kicker: 'DOTA 2 · 迷乱奇境 (MIDWAY OF MADNESS) 实证个人名片',
         fid: `好友码 #${plState.accountId}`,
@@ -4750,8 +4791,8 @@
         mSponsorBtn: '☕ ปลดล็อกกรอบทอง', mCopyUrl: '🔗 คัดลอกลิงก์โปรไฟล์', mDownload: '⬇️ ดาวน์โหลด PNG',
         mCopied: (u) => `🔗 คัดลอกลิงก์แล้ว: ${u}`,
       },
-    }[curLang] || null;
-    const T = L;
+    };
+    const T = L_MAP[curLang] || L_MAP.en;
     const heroDispName = (slug) => {
       const h = DC.heroBySlug[slug];
       if (!h) return String(slug || '');
@@ -4902,11 +4943,20 @@
     ctx.stroke();
     ctx.restore();
 
-    const pNameText = pName.slice(0, 18);
     ctx.fillStyle = '#fff8e1';
     ctx.font = '800 36px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(pNameText, 168, 130);
-    const nameW = ctx.measureText(pNameText).width;
+    const maxNameW = 620;
+    const nameChars = Array.from(String(pName || ''));
+    let pNameText = nameChars.join('');
+    if (ctx.measureText(pNameText).width > maxNameW) {
+      let cut = nameChars.length;
+      while (cut > 1 && ctx.measureText(nameChars.slice(0, cut).join('') + '…').width > maxNameW) {
+        cut -= 1;
+      }
+      pNameText = nameChars.slice(0, cut).join('') + '…';
+    }
+    ctx.fillText(pNameText, 168, 130, maxNameW);
+    const nameW = Math.min(maxNameW, ctx.measureText(pNameText).width);
 
     // Render Sponsor Badge Pill on PNG card if player is a Sponsor / Founder
     if (sponsor && spMeta) {
@@ -4948,7 +4998,7 @@
       ctx.stroke();
 
       ctx.fillStyle = sponsor.tier === 'supporter' ? '#a7f3d0' : '#fffbeb';
-      ctx.fillText(badgeTxt, pillX + pillPadX, pillY + 20);
+      ctx.fillText(badgeTxt, pillX + pillPadX, pillY + 20, pillW - pillPadX * 2);
       ctx.restore();
     }
 
@@ -5018,15 +5068,15 @@
 
       ctx.fillStyle = '#a395ba';
       ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(k.label, kx + 16, kY + 28);
+      ctx.fillText(k.label, kx + 16, kY + 28, kW - 32);
 
       ctx.fillStyle = k.col;
       ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(k.val, kx + 16, kY + 67);
+      ctx.fillText(k.val, kx + 16, kY + 67, kW - 32);
 
       ctx.fillStyle = '#8b7da3';
       ctx.font = '500 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(k.sub, kx + 16, kY + 90);
+      ctx.fillText(k.sub, kx + 16, kY + 90, kW - 32);
     });
 
     // 5. Bottom Left: Top 3 Signature Midway Heroes
@@ -5195,15 +5245,15 @@
 
     ctx.fillStyle = '#e5c16b';
     ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.foot1, 52, 554);
+    ctx.fillText(T.foot1, 52, 554, 740);
     ctx.fillStyle = '#a395ba';
     ctx.font = '500 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.foot2, 52, 582);
+    ctx.fillText(T.foot2, 52, 582, 740);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#6ee7b7';
     ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.footR, W - 52, 566);
+    ctx.fillText(T.footR, W - 52, 566, 340);
     ctx.textAlign = 'left';
 
     let dataUrl = '';
@@ -6069,13 +6119,14 @@
     }
     const qInp = proContainer.querySelector('#pro-search-inp');
     if (qInp) {
-      qInp.addEventListener('input', () => {
+      DC.bindImeInput(qInp, () => {
+        const pos = qInp.selectionStart;
         proState.q = qInp.value;
         renderProLeaderboardDOM();
         const nextInp = proContainer.querySelector('#pro-search-inp');
         if (nextInp) {
           nextInp.focus();
-          nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length);
+          try { nextInp.setSelectionRange(pos !== null ? pos : nextInp.value.length, pos !== null ? pos : nextInp.value.length); } catch { /* ignore */ }
         }
       });
     }
@@ -6529,7 +6580,7 @@
 
       const runs = (runsRes && Array.isArray(runsRes.runs)) ? runsRes.runs : [];
       const tracked = (runsRes && runsRes.tracked_stats) || null;
-      const winRuns = runs.filter((r) => r && (r.radiantWin === true || r.radiantWin === 1 || r.radiant_win === 1));
+      const winRuns = runs.filter((r) => r && (r.radiantWin === true || r.radiantWin === 1 || r.radiant_win === true || r.radiant_win === 1));
       const maxWinFromRuns = winRuns.reduce((m, r) => Math.max(m, Number(r.difficulty || 0)), 0);
       const maxDiff = Math.max(Number((syncRes && syncRes.d1_max_diff) || 0), maxWinFromRuns);
 
@@ -6539,7 +6590,7 @@
         const tg = Number(tracked.total_games);
         const tw = Number(tracked.wins || 0);
         // Avoid misleading 100% if tracked_stats only captured win-only rows without loss coverage
-        if (tg > tw || tg >= 5) {
+        if (tg > tw) {
           wr = (tw / tg) * 100;
         }
         totalCount = Math.max(totalCount, tg);

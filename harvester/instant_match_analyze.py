@@ -16,12 +16,15 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from snowball_100k import (  # noqa: E402
     HERO_ID_TO_SLUG,
+    TRUE_BOSS_UNITS,
     PoliteODClient,
     WorkerClient,
     extract_replay_difficulty,
     load_maps,
+    normalize_item_key,
     parse_verified_match,
     resolve_gc_replay_urls,
+    sanitize_player_name,
 )
 
 MIN_MIDWAY_MATCH_ID = 9000000000
@@ -32,11 +35,265 @@ def fmt_dur(sec: int) -> str:
     return f"{sec // 60}:{sec % 60:02d}"
 
 
+def build_loss_or_short_run_row(od_match: dict, replay_diff: int, dem_build: dict, rwin: int, true_dur: int):
+    """
+    Build a frontend-compatible run_row for losses or short (<600s) wipes directly from
+    od_match + dem_build, WITHOUT simulating radiant_win=True or forcing Cogliacci as boss.
+    """
+    players = od_match.get("players") or []
+    if len(players) != 4:
+        return None
+    hero_ids = [int(p.get("hero_id") or 0) for p in players]
+    if any(h not in HERO_ID_TO_SLUG for h in hero_ids):
+        return None
+
+    mid = str(od_match["match_id"])
+    start_time = int(od_match.get("start_time") or int(time.time()))
+    parsed = 1 if od_match.get("version") else 0
+
+    detected_aghanim = bool(isinstance(dem_build, dict) and dem_build.get("boss") == "aghanim")
+    detected_cogliacci = bool(isinstance(dem_build, dict) and dem_build.get("boss") == "cogliacci")
+    dem_players = (dem_build.get("p") or []) if isinstance(dem_build, dict) else []
+    dem_by_hero = {str(bp.get("h") or ""): bp for bp in dem_players if isinstance(bp, dict) and bp.get("h")}
+    dem_by_slot = {int(bp.get("s")): bp for bp in dem_players if isinstance(bp, dict) and bp.get("s") is not None}
+    dem_has_dmg = any(int(bp.get("d") or 0) > 0 for bp in dem_players if isinstance(bp, dict))
+    if dem_has_dmg:
+        parsed = 1
+
+    team_total_dmg = 0
+    team_boss_dmg = 0
+    team_deaths = 0
+    team_healing = 0
+    account_ids = []
+    rank_tiers = []
+    squad_raw = []
+
+    for idx, p in enumerate(players):
+        hid = int(p.get("hero_id") or 0)
+        slug = HERO_ID_TO_SLUG.get(hid, f"hero_{hid}")
+        dp = dem_by_hero.get(slug) or dem_by_slot.get(idx) or {}
+        aid = int(p.get("account_id") or 0)
+        if not (0 < aid < 4294967295):
+            dem_aid = int(dp.get("aid") or 0)
+            if 0 < dem_aid < 4294967295:
+                aid = dem_aid
+        if 0 < aid < 4294967295:
+            account_ids.append(aid)
+        rt = int(p.get("rank_tier") or 0)
+        if rt > 0:
+            rank_tiers.append(rt)
+
+        items = []
+        for i in range(6):
+            k = normalize_item_key(p.get(f"item_{i}"))
+            if k and k not in items:
+                items.append(k)
+        backpack = []
+        for i in range(3):
+            k = normalize_item_key(p.get(f"backpack_{i}"))
+            if k and k not in backpack:
+                backpack.append(k)
+
+        dmg_obj = p.get("damage") if isinstance(p.get("damage"), dict) else {}
+        p_dmg = 0
+        p_boss_dmg = 0
+        for target, val in dmg_obj.items():
+            low = str(target).lower()
+            if low.startswith("npc_dota_hero_"):
+                continue
+            n = int(val or 0)
+            p_dmg += n
+            if low == "npc_dota_boss_aghanim":
+                detected_aghanim = True
+            elif low == "npc_dota_boss_cogliacci":
+                detected_cogliacci = True
+            if low in TRUE_BOSS_UNITS:
+                p_boss_dmg += n
+        if dem_has_dmg and dp:
+            p_dmg = int(dp.get("d") or 0)
+            p_boss_dmg = int(dp.get("bd") or 0)
+        team_total_dmg += p_dmg
+        team_boss_dmg += p_boss_dmg
+
+        deaths = int(p.get("deaths") or 0)
+        last_hits = int(p.get("last_hits") or 0)
+        hero_healing = int(dp.get("hl") or 0) or int(p.get("hero_healing") or 0)
+        level = int(p.get("level") or 0)
+        net_worth = int(dp.get("nw") or 0) or int(p.get("net_worth") or 0)
+        total_gold = int(dp.get("tg") or 0) or int(p.get("total_gold") or 0)
+        gold_spent = int(dp.get("gs") or 0) or int(p.get("gold_spent") or 0)
+        gpm = int(p.get("gold_per_min") or 0)
+        if not total_gold and gpm > 0 and true_dur > 0:
+            total_gold = round(gpm * true_dur / 60)
+        xpm = int(p.get("xp_per_min") or 0)
+        pslot = int(p.get("player_slot") if p.get("player_slot") is not None else idx)
+        shard = bool(p.get("aghanims_shard"))
+        scepter = bool(p.get("aghanims_scepter"))
+        team_deaths += deaths
+        team_healing += hero_healing
+
+        relics = []
+        relic_seen = set()
+
+        def scan_keys(obj):
+            if not isinstance(obj, dict):
+                return
+            for k in obj.keys():
+                if "dark_carnival_relic_" in str(k):
+                    kk = k if str(k).startswith("item_") else f"item_{k}"
+                    if kk not in relic_seen:
+                        relic_seen.add(kk)
+                        relics.append(kk)
+
+        scan_keys(p.get("damage_inflictor"))
+        scan_keys(p.get("ability_uses"))
+        scan_keys(p.get("item_uses"))
+        for pl in p.get("purchase_log") or []:
+            if isinstance(pl, dict):
+                k = str(pl.get("key") or "")
+                if "dark_carnival_relic_" in k:
+                    kk = k if k.startswith("item_") else f"item_{k}"
+                    if kk not in relic_seen:
+                        relic_seen.add(kk)
+                        relics.append(kk)
+        for rk in (dp.get("r") or []):
+            k = str(rk or "")
+            if k:
+                kk = k if k.startswith("item_") else f"item_{k}"
+                if kk not in relic_seen:
+                    relic_seen.add(kk)
+                    relics.append(kk)
+
+        raw_pname = p.get("personaname") or dp.get("nm")
+        pname = sanitize_player_name(raw_pname, f"玩家{idx + 1}")
+        squad_raw.append(
+            {
+                "slug": slug,
+                "hero_id": hid,
+                "account_id": aid if 0 < aid < 4294967295 else None,
+                "player_slot": pslot,
+                "name": pname,
+                "role": pname,
+                "isAuthor": idx == 0,
+                "level": level,
+                "net_worth": net_worth,
+                "total_gold": total_gold,
+                "gold_spent": gold_spent,
+                "gpm": gpm,
+                "xpm": xpm,
+                "deaths": deaths,
+                "last_hits": last_hits,
+                "backpack": backpack,
+                "shard": shard,
+                "scepter": scepter,
+                "rawDmg": p_dmg,
+                "rawBossDmg": p_boss_dmg,
+                "rawHealing": hero_healing,
+                "dmgKeysCount": (1 if dem_has_dmg else len(dmg_obj)),
+                "dmgFromDem": bool(dem_has_dmg),
+                "healing": f"{hero_healing:,}",
+                "kd": f"{last_hits} 击杀 / {deaths} 死",
+                "items": items,
+                "souvenirs": relics[:6],
+            }
+        )
+
+    others_have_dmg = any(p["player_slot"] != 0 and p["rawDmg"] > 0 for p in squad_raw)
+    squad = []
+    for p in squad_raw:
+        slot0_unparsed = bool(parsed and not p.get("dmgFromDem") and p["player_slot"] == 0 and p["dmgKeysCount"] == 0 and others_have_dmg)
+        pct = f" ({p['rawDmg'] / team_total_dmg * 100:.1f}%)" if (team_total_dmg > 0 and p["rawDmg"] > 0) else ""
+        bpct = f" ({p['rawBossDmg'] / team_boss_dmg * 100:.1f}%)" if (team_boss_dmg > 0 and p["rawBossDmg"] > 0) else ""
+        if slot0_unparsed:
+            td_s = "未记录(槽位0限制)"
+            bd_s = "未记录"
+            aug = f"OpenDota 解析已知限制：1号位(slot=0)伤害明细未上报 · 治疗 {p['healing']} · 累计金币 {p['total_gold']:,}"
+        elif parsed:
+            td_s = f"{p['rawDmg']:,}{pct}" if p["rawDmg"] > 0 else "0"
+            bd_s = f"{p['rawBossDmg']:,}{bpct}" if p["rawBossDmg"] > 0 else "—"
+            src_lbl = "官方 .dem 实况解包" if p.get("dmgFromDem") else "OpenDota 自动解析"
+            aug = f"{src_lbl}：总伤害 {p['rawDmg']:,} · 真Boss伤 {p['rawBossDmg']:,} · 治疗 {p['healing']}"
+        else:
+            td_s = "等待深度解析"
+            bd_s = "—"
+            aug = f"已核验对局与成型装备 · 治疗 {p['healing']} · 累计金币 {p['total_gold']:,}"
+
+        squad.append(
+            {
+                "slug": p["slug"],
+                "hero_id": p["hero_id"],
+                "account_id": p["account_id"],
+                "player_slot": p["player_slot"],
+                "name": p["name"],
+                "role": p["role"],
+                "isAuthor": p["isAuthor"],
+                "level": p["level"],
+                "net_worth": p["net_worth"],
+                "total_gold": p["total_gold"],
+                "gold_spent": p["gold_spent"],
+                "gpm": p["gpm"],
+                "xpm": p["xpm"],
+                "deaths": p["deaths"],
+                "last_hits": p["last_hits"],
+                "backpack": p["backpack"],
+                "shard": p["shard"],
+                "scepter": p["scepter"],
+                "slot0_unparsed": slot0_unparsed,
+                "rawDmg": p["rawDmg"],
+                "rawBossDmg": p["rawBossDmg"],
+                "rawHealing": p["rawHealing"],
+                "totalDmg": td_s,
+                "bossDmg": bd_s,
+                "healing": p["healing"],
+                "kd": p["kd"],
+                "items": p["items"],
+                "souvenirs": p["souvenirs"],
+                "augments": aug,
+            }
+        )
+
+    if detected_aghanim:
+        boss_name = "阿哈利姆（隐藏关）"
+    elif detected_cogliacci or rwin:
+        boss_name = "科里奥克奇（木偶王）"
+    else:
+        boss_name = ""
+
+    author = squad[0]["name"] if squad else "实况车队"
+    avg_rt = int(od_match.get("avg_rank_tier") or 0)
+    if not avg_rt and rank_tiers:
+        avg_rt = round(sum(rank_tiers) / len(rank_tiers))
+    return {
+        "match_id": mid,
+        "difficulty": int(replay_diff),
+        "boss_name": boss_name,
+        "duration_sec": true_dur,
+        "start_time": start_time,
+        "total_damage": team_total_dmg,
+        "total_boss_damage": team_boss_dmg,
+        "total_deaths": team_deaths,
+        "total_healing": team_healing,
+        "avg_rank_tier": avg_rt,
+        "cluster": int(od_match.get("cluster") or 0),
+        "radiant_win": rwin,
+        "hero_ids": f",{','.join(str(h) for h in hero_ids)},",
+        "account_ids": f",{','.join(str(a) for a in account_ids)}," if account_ids else "",
+        "title": f"难{replay_diff} · {author} 实况通关" if rwin else "",
+        "author": author,
+        "parsed": parsed,
+        "squad": squad,
+    }
+
+
 def build_frontend_report_from_run_row(run_row: dict, dem_build: dict, rwin: int, true_dur: int):
     squad = json.loads(run_row["squad_json"]) if isinstance(run_row.get("squad_json"), str) else (run_row.get("squad") or [])
     diff = int(run_row.get("difficulty") or 0)
     round_num = int((dem_build or {}).get("round") or 0)
-    boss_name = run_row.get("boss_name") or ("科里奥克奇（木偶王）" if rwin else (f"止步第 {round_num} 关" if round_num > 0 else "迷乱奇境"))
+    raw_boss = str(run_row.get("boss_name") or "").strip()
+    if rwin:
+        boss_name = raw_boss or "科里奥克奇（木偶王）"
+    else:
+        boss_name = raw_boss or (f"止步第 {round_num} 关" if round_num > 0 else "迷乱奇境")
     total_dmg = int(run_row.get("total_damage") or 0)
     boss_dmg = int(run_row.get("total_boss_damage") or 0)
     st = int(run_row.get("start_time") or int(time.time()))
@@ -52,7 +309,7 @@ def build_frontend_report_from_run_row(run_row: dict, dem_build: dict, rwin: int
         "match_id": str(run_row["match_id"]),
         "matchId": str(run_row["match_id"]),
         "isLive": True,
-        "parsed": True,
+        "parsed": bool(run_row.get("parsed") or (dem_build and dem_build.get("p"))),
         "diffVerified": diff >= 1,
         "radiantWin": bool(rwin),
         "difficulty": diff,
@@ -203,19 +460,16 @@ def main():
         pi_rows.extend(parsed_real.get("player_items") or [])
         ca_rows.extend(parsed_real.get("crawler_accounts") or [])
 
-    # Build rich frontend report_run (works even for losses or short wipes!)
+    # Build rich frontend report_run (works for wins, losses, and short wipes without simulating wins!)
     if parsed_real and parsed_real.get("run"):
         report_obj = build_frontend_report_from_run_row(parsed_real["run"], b_obj, rwin=1, true_dur=true_dur)
     else:
-        od_sim = dict(od_m)
-        od_sim["radiant_win"] = True
-        if int(od_sim.get("duration") or 0) < 600:
-            od_sim["duration"] = 600
-        sim_parsed = parse_verified_match(od_sim, rdiff, dem_build=b_obj)
-        if sim_parsed and sim_parsed.get("run"):
-            report_obj = build_frontend_report_from_run_row(sim_parsed["run"], b_obj, rwin=rwin, true_dur=true_dur)
-        else:
-            report_obj = None
+        fallback_run = build_loss_or_short_run_row(od_m, rdiff, b_obj, rwin=rwin, true_dur=true_dur)
+        report_obj = (
+            build_frontend_report_from_run_row(fallback_run, b_obj, rwin=rwin, true_dur=true_dur)
+            if fallback_run
+            else None
+        )
 
     added_lb = 1 if (rwin == 1 and len(run_rows) > 0) else 0
     round_num = int(b_obj.get("round") or 0)

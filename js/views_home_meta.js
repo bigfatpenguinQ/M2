@@ -1837,9 +1837,8 @@
   }
 
   function normPct(val) {
-    if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
-    const n = Number(val);
-    return Math.abs(n) <= 1 && n !== 0 ? n * 100 : n;
+    if (val === null || val === undefined || val === '' || !Number.isFinite(Number(val))) return null;
+    return Number(val);
   }
 
   function wrColorClass(wr) {
@@ -1864,15 +1863,16 @@
     const vp = (meta && meta.verified_progress) || null;
     const bd = (meta && meta.by_difficulty) || null;
     const d1 = (meta && meta.d1_counts) || null;
-    const totalMatches = Number((vp && vp.total_matches) ?? (bd && bd.total_matches) ?? (d1 && d1.verified_matches) ?? 1140);
-    const totalWins = Number((vp && vp.total_wins) ?? (bd && bd.total_wins) ?? (d1 && d1.verified_wins) ?? 888);
-    const totalLosses = Number((vp && vp.total_losses) ?? (bd && bd.total_losses) ?? (d1 && d1.verified_losses) ?? 252);
-    const target = Number((vp && vp.target) || 100000);
-    const progressPct = vp && vp.progress_pct !== undefined ? Number(vp.progress_pct) : Number(((totalMatches / target) * 100).toFixed(2));
-    const fillWidth = Math.max(1.6, Math.min(100, progressPct));
-    const high6 = Number((vp && vp.high_diff_6plus) ?? 539);
-    const high8 = Number((vp && vp.high_diff_8plus) ?? 74);
-    const high10 = Number((vp && vp.high_diff_10plus) ?? 42);
+    const hasLive = Boolean((vp && vp.total_matches !== undefined) || (bd && bd.total_matches !== undefined) || (d1 && d1.verified_matches !== undefined));
+    const totalMatches = Number((vp && vp.total_matches) ?? (bd && bd.total_matches) ?? (d1 && d1.verified_matches) ?? 0);
+    const totalWins = Number((vp && vp.total_wins) ?? (bd && bd.total_wins) ?? (d1 && d1.verified_wins) ?? 0);
+    const totalLosses = Number((vp && vp.total_losses) ?? (bd && bd.total_losses) ?? (d1 && d1.verified_losses) ?? 0);
+    const target = Number((vp && vp.target) || 200000);
+    const progressPct = vp && vp.progress_pct !== undefined ? Number(vp.progress_pct) : (target > 0 ? Number(((totalMatches / target) * 100).toFixed(2)) : 0);
+    const fillWidth = hasLive ? Math.max(1.6, Math.min(100, progressPct)) : 0;
+    const high6 = Number((vp && vp.high_diff_6plus) ?? 0);
+    const high8 = Number((vp && vp.high_diff_8plus) ?? 0);
+    const high10 = Number((vp && vp.high_diff_10plus) ?? 0);
     const lastHarvestAt = (vp && vp.last_harvest_at) || (meta && meta.updated_at) || null;
     const clearRate = vp && vp.overall_clear_rate_pct !== undefined
       ? Number(vp.overall_clear_rate_pct)
@@ -1883,20 +1883,20 @@
         <div class="hm-100k-head">
           <div class="hm-100k-title">
             <span class="hm-live-dot" aria-hidden="true"></span>
-            <span>10 万局录像实证数据库 · 24h 自动扩库进度条</span>
+            <span>录像实证数据库 · 24h 自动扩库进度条</span>
           </div>
           <div class="hm-100k-counter">
-            已实证定级 <strong class="text-gold-bright">${DC.fmtNum(totalMatches)}</strong> / ${DC.fmtNum(target)} 局 (<strong class="text-emerald">${progressPct.toFixed(2)}%</strong>)
+            已实证定级 <strong class="text-gold-bright">${hasLive ? DC.fmtNum(totalMatches) : '—'}</strong> / ${DC.fmtNum(target)} 局 (${hasLive ? `<strong class="text-emerald">${progressPct.toFixed(2)}%</strong>` : '同步中…'})
           </div>
         </div>
-        <div class="hm-100k-track" role="progressbar" aria-valuenow="${progressPct.toFixed(2)}" aria-valuemin="0" aria-valuemax="100" aria-label="10万局录像实证数据库扩库进度">
+        <div class="hm-100k-track" role="progressbar" aria-valuenow="${progressPct.toFixed(2)}" aria-valuemin="0" aria-valuemax="100" aria-label="录像实证数据库扩库进度">
           <div class="hm-100k-fill" style="width:${fillWidth.toFixed(2)}%"></div>
         </div>
         <div class="hm-100k-pills">
-          <a href="#/meta?bucket=6-9" class="hm-100k-pill is-gold">难6+ ${DC.fmtNum(high6)}局</a>
-          <a href="#/meta?diff=8" class="hm-100k-pill is-gold">难8+ ${DC.fmtNum(high8)}局</a>
-          <a href="#/meta?bucket=10%2B" class="hm-100k-pill is-crimson">难10+ ${DC.fmtNum(high10)}局</a>
-          <span class="hm-100k-pill is-emerald">${DC.fmtNum(totalWins)}胜 / ${DC.fmtNum(totalLosses)}负 · 总胜率 ${clearRate.toFixed(1)}%</span>
+          <a href="#/meta?bucket=6-9" class="hm-100k-pill is-gold">难6+ ${hasLive ? `${DC.fmtNum(high6)}局` : '—'}</a>
+          <a href="#/meta?diff=8" class="hm-100k-pill is-gold">难8+ ${hasLive ? `${DC.fmtNum(high8)}局` : '—'}</a>
+          <a href="#/meta?bucket=10%2B" class="hm-100k-pill is-crimson">难10+ ${hasLive ? `${DC.fmtNum(high10)}局` : '—'}</a>
+          <span class="hm-100k-pill is-emerald">${hasLive ? `${DC.fmtNum(totalWins)}胜 / ${DC.fmtNum(totalLosses)}负 · 总胜率 ${clearRate.toFixed(1)}%` : '正在同步实时实证统计…'}</span>
           <span class="hm-100k-pill">最近入库 ${lastHarvestAt ? DC.timeAgo(lastHarvestAt) : '同步中…'}</span>
           <span class="hm-100k-pill">每 30 分钟雷达 + 每小时扩库</span>
         </div>
@@ -3756,14 +3756,16 @@
     }
     const searchInput = container.querySelector('#mt-search-input');
     if (searchInput) {
-      searchInput.addEventListener('input', () => {
+      DC.bindImeInput(searchInput, () => {
         metaState.query = searchInput.value;
         const pos = searchInput.selectionStart;
         renderMeta(container, params);
         const nextInput = container.querySelector('#mt-search-input');
         if (nextInput) {
           nextInput.focus();
-          if (pos !== null) nextInput.setSelectionRange(pos, pos);
+          if (pos !== null) {
+            try { nextInput.setSelectionRange(pos, pos); } catch { /* ignore */ }
+          }
         }
       });
     }
