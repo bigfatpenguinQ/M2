@@ -1787,11 +1787,11 @@
       ],
     },
     '7029': {
-      title: '剧毒瘟疫守卫大加强 · 蓝胖幸运胫骨削弱 · 精英「腐朽窃力」大削',
+      title: '剧毒瘟疫守卫大加强 · 蓝胖幸运胫骨削弱 · 邪异词缀「腐朽」大削',
       bullets: [
         '【剧毒术士 · 瘟疫守卫（大加强）】守卫基础攻击 15/20/25/30 → 20/30/40/50，并新增额外最大生命值 50/100/150/200',
         '【专属纪念品 · 蓝胖幸运胫骨（削弱）】3/4 级技能刷新概率由 10% / 15% 下调至 7% / 12%',
-        '【精英词缀 · 腐朽窃力（大幅削弱）】每秒力量吸取 10.0 → 3.0，最低保留力量由 40% 提升至 60%，大幅降低高层暴毙风险',
+        '【邪异词缀 · 腐朽（大幅削弱）】每秒力量吸取 10.0 → 3.0，最低保留力量由 40% 提升至 60%，大幅降低高层暴毙风险',
       ],
     },
     '7028': {
@@ -1851,8 +1851,8 @@
     dawnbreaker_solar_guardian: { cn: '破晓辰星 · 天光现世', cat: '英雄技能', hero: 'dawnbreaker' },
     snapfire_lil_shredder: { cn: '电炎绝手 · 霹雳铁手', cat: '英雄技能', hero: 'snapfire' },
     dark_carnival_life_stealer_automaton_rage: { cn: '噬魂鬼 Boss · 发条狂暴', cat: 'Boss 机制', emoji: '👹' },
-    elite_decay: { cn: '精英词缀 · 腐朽窃力', cat: '精英词缀', emoji: '☠️' },
-    elite_clumsy: { cn: '精英词缀 · 缠绕之网', cat: '精英词缀', emoji: '🕸️' },
+    elite_decay: { cn: '邪异词缀 · 腐朽', cat: '邪异词缀', emoji: '☠️' },
+    elite_clumsy: { cn: '邪异词缀 · 笨手笨脚', cat: '邪异词缀', emoji: '🕸️' },
     item_rod_of_atos: { cn: '阿托斯之棍', cat: '装备魔改' },
     item_gungir: { cn: '缚灵索', cat: '装备魔改' },
     item_dc_princes_knife: { cn: '亲王短刀', cat: '古董' },
@@ -5049,7 +5049,7 @@
   function renderCatalogHazardsTab() {
     const eldritches = (DC.entriesByCategory && DC.entriesByCategory.eldritch) || [];
     const elites = (DC.entriesByCategory && DC.entriesByCategory.elite) || [];
-    const bossEliteNames = new Set(['极速', '震击闪电', '烈焰灼烧', '寒冰减速', '陨石天降', '闪烁瞬移']);
+    const bossEliteNames = new Set(['迅捷', '电击', '燃烧的', '冻人', '大步流星', '闪亮']);
 
     const filteredElites = elites.filter((el) => {
       if (catState.eliteFilter === 'common') return String(el.subtag || '').includes('通用');
@@ -5103,8 +5103,8 @@
 
       <div class="section-head">
         <div>
-          <div class="section-kicker">20 ELITE MODIFIERS</div>
-          <h3 class="section-title">全 20 种精英怪词缀图鉴</h3>
+          <div class="section-kicker">20 ELITE MODIFIERS · 官方汉化名</div>
+          <h3 class="section-title">全 20 种邪异敌人词缀图鉴（原精英词缀）</h3>
         </div>
         <div class="pill-tabs">
           <button type="button" class="pill-tab${catState.eliteFilter === 'all' ? ' is-active' : ''}" data-elite-filter="all">全部 (${elites.length})</button>
