@@ -689,6 +689,21 @@
     const eliteAffixDiff = { en: 'Elite Affix · Diff $1+', ru: 'Элитный аффикс · Сложн. $1+', es: 'Afijo Élite · Dif. $1+', th: 'ออปชันอีลิท · ระดับ $1+' }[lang];
     const souvAffixCnt = { en: 'Souvenir Affixes ($1)', ru: 'Аффиксы сувениров ($1)', es: 'Afijos de Souvenir ($1)', th: 'ออปชันของที่ระลึก ($1)' }[lang];
     const globalDiscPoolCnt = { en: '🏷️ Global Discount Pool ($1)', ru: '🏷️ Общий пул скидок ($1)', es: '🏷️ Tienda Descuento Global ($1)', th: '🏷️ ร้านลดราคาทุกฮีโร่ ($1)' }[lang];
+    const modalClearTitle = { en: 'Match #$1 · 4-Player Clear Report', ru: 'Матч #$1 · Отчёт победы (4 игрока)', es: 'Partida #$1 · Reporte de victoria (4)', th: 'แมตช์ #$1 · รายงานผ่านด่าน (4 คน)' }[lang];
+    const modalLossTitle = { en: 'Match #$1 · 4-Player Wipe Review', ru: 'Матч #$1 · Разбор вайпа (4 игрока)', es: 'Partida #$1 · Revisión de derrota (4)', th: 'แมตช์ #$1 · รายงานแพ้ด่าน (4 คน)' }[lang];
+    const modalOdSummary = { en: 'Verified 4-player Midway of Madness clear (Match #$1, $2, Final Boss: $3).', ru: 'Проверенная победа в Midway of Madness (Матч #$1, $2, Финальный босс: $3).', es: 'Victoria verificada de Midway of Madness (Partida #$1, $2, Jefe final: $3).', th: 'แมตช์ผ่านด่านที่ยืนยันแล้ว (ID #$1, $2, บอสใหญ่: $3)' }[lang];
+    const modalPersonalDmg = { en: 'Personal Total Dmg', ru: 'Личный урон', es: 'Daño total personal', th: 'ดาเมจรวมส่วนตัว' }[lang];
+    const modalRelicsTitle = { en: '🏺 Equipped Souvenirs ($1 · Official .dem Replay)', ru: '🏺 Сувениры в матче ($1 · Офиц. .dem)', es: '🏺 Souvenirs equipados ($1 · .dem oficial)', th: '🏺 ของที่ระลึกที่ใส่ ($1 · รีเพลย์ .dem)' }[lang];
+    const modalReachedStage = { en: 'Reached Stage $1', ru: 'Дошли до этапа $1', es: 'Llegó a Etapa $1', th: 'ถึงด่าน $1' }[lang];
+    const approxVal = { en: '~$1', ru: '~$1', es: '~$1', th: '~$1' }[lang];
+
+    s = s.replace(/对局\s*#(\d+)\s*·\s*4\s*人通关战报/g, modalClearTitle);
+    s = s.replace(/对局\s*#(\d+)\s*·\s*4\s*人败局复盘战报/g, modalLossTitle);
+    s = s.replace(/由\s*OpenDota\s*公开接口实时核验通过的\s*4\s*人(?:迷乱奇境|Midway of Madness)胜局[（(]比赛编号\s*(\d+)[，,]\s*用时\s*([\d:]+)[，,]\s*(?:终局\s*Boss|Final Boss)[:：]\s*([^）)]+)[）)][。.]?/g, modalOdSummary);
+    s = s.replace(/个人总伤害/g, modalPersonalDmg);
+    s = s.replace(/🏺\s*本局实装纪念品\s*\/\s*运气\s*\((\d+)\s*件\s*·\s*官方\s*\.dem\s*实况解包\)/g, modalRelicsTitle);
+    s = s.replace(/打到第\s*(\d+)\s*关/g, modalReachedStage);
+    s = s.replace(/约\s*([\d.,]+[KMB万]?)/g, approxVal);
 
     s = s.replace(/按全库\s*([\d,]+)\s*位独立\s*Steam\s*玩家「个人最高录像实证通关难度」实时统计[（(]点击任意段位直接筛榜[）)]/g, lbCutoffSub);
     s = s.replace(/最高纪录\s*难\s*(\d+)/g, lbRecordDiff);
