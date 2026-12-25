@@ -76,6 +76,7 @@ type Result struct {
 	GameBuild  uint32     `json:"game_build"`
 	Tick       uint32              `json:"tick"`
 	Seed       int32               `json:"seed,omitempty"`
+	Truncated  bool                `json:"truncated,omitempty"`
 	Players    []DemPlayerIdentity `json:"players,omitempty"`
 	Build      *FullBuild          `json:"build,omitempty"`
 	Error      string              `json:"error,omitempty"`
@@ -230,6 +231,11 @@ func main() {
 	var heroEntByPid map[int]*manta.Entity
 	var heroIdxToPid map[int32]int
 	fileInfoPlayers := map[int]DemPlayerIdentity{}
+	var sawDemoStop bool
+	p.Callbacks.OnCDemoStop(func(m *dota.CDemoStop) error {
+		sawDemoStop = true
+		return nil
+	})
 	p.Callbacks.OnCDemoFileInfo(func(m *dota.CDemoFileInfo) error {
 		if gi := m.GetGameInfo(); gi != nil && gi.GetDota() != nil {
 			for i, pi := range gi.GetDota().GetPlayerInfo() {
@@ -297,7 +303,13 @@ func main() {
 			}
 			att, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetAttackerName()))
 			if !strings.HasPrefix(att, "npc_dota_hero_") {
-				return nil
+				// Attribute summon / ward / turret / mine damage (Death Ward, Deploy Turrets, Autocannon, Plague Wards, Stonehall Troopers, etc.) to owner hero
+				src, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetDamageSourceName()))
+				if strings.HasPrefix(src, "npc_dota_hero_") {
+					att = src
+				} else {
+					return nil
+				}
 			}
 			slug := strings.TrimPrefix(att, "npc_dota_hero_")
 			heroDmg[slug] += val
@@ -490,7 +502,12 @@ func main() {
 		}
 	}
 
-	if *full && foundGR && res.RawDiff >= 0 {
+	streamTruncated := *full && !sawDemoStop && res.GameState < 6
+	if streamTruncated {
+		res.Truncated = true
+	}
+
+	if *full && foundGR && res.RawDiff >= 0 && !streamTruncated {
 		res.Build = extractFullBuild(p, ents, dcMode, affixMgr, dataRad, res.Players, heroDmg, heroBossDmg, detectedBoss, heroSkillOrder, heroTimeline)
 	}
 

@@ -943,8 +943,8 @@ def _resolve_replay_url_candidates(replay_url: str) -> tuple:
 
 
 def _extract_from_single_url(dem_diff_bin: Path, url: str, full_build: bool, fast_mode: bool):
-    full_curl_sec = 20 if fast_mode else 35
-    full_proc_sec = 23 if fast_mode else 42
+    full_curl_sec = 30 if fast_mode else 55
+    full_proc_sec = 34 if fast_mode else 62
     if full_build:
         cmd_full = (
             f'curl -sS -f -L --max-redirs 3 --connect-timeout 6 -m {full_curl_sec} "{url}" '
@@ -958,8 +958,11 @@ def _extract_from_single_url(dem_diff_bin: Path, url: str, full_build: bool, fas
                 d = json.loads(out)
                 if d.get("ok") and int(d.get("difficulty", 0)) >= 1:
                     if int(d.get("game_mode", 19)) == 19:
-                        return d
-                    return {"ok": False, "error": f"wrong_game_mode_{d.get('game_mode')}"}
+                        # Reject truncated -full streams so half-parsed damage/boss_dmg never overwrites complete runs!
+                        if not d.get("truncated"):
+                            return d
+                    else:
+                        return {"ok": False, "error": f"wrong_game_mode_{d.get('game_mode')}"}
         except Exception:
             pass
 
