@@ -812,6 +812,9 @@
     s = s.replace(/更新于\s*([0-9\-: ]+)/g, updatedAtWord);
     s = s.replace(/网站更新\s*\(([^)]+)\)：/g, siteUpdateWord);
     s = s.replace(/命中全服\s*(?:40\s*万|400K)局热门阵容榜\s*#(\d+)！?/g, hitPopularComp);
+    s = s.replace(/击杀 \/ 阵亡/g, lang === 'ru' ? 'Убийства / Смерти' : lang === 'es' ? 'Asesinatos / Muertes' : lang === 'th' ? 'สังหาร / ตาย' : 'Kills / Deaths');
+    s = s.replace(/已剔除\s*(\d+)\s*木箱\/破坏物/g, lang === 'ru' ? 'исключено $1 ящиков' : lang === 'es' ? '$1 cajas excluidas' : lang === 'th' ? 'ไม่รวม $1 กล่อง' : '$1 crates excluded');
+    s = s.replace(/(\d[\d,]*)\s*杀(?=\s*\/|\s*<|$)/g, lang === 'ru' ? '$1 уб.' : lang === 'es' ? '$1 kills' : lang === 'th' ? '$1 สังหาร' : '$1 kills');
     s = s.replace(/可换入：/g, swapInPrefix);
     s = s.replace(/已插\s*(\d+)\/(\d+)\s*孔/g, socketedRatio);
     s = s.replace(/邪异诅咒\s*(\d+)\s*件/g, wickedCurseCnt);

@@ -2063,9 +2063,18 @@
                   <div style="margin-top:2px">${goldMainHtml}${goldSubHtml}</div>
                 </div>
                 <div class="rr-stat-box">
-                  <div class="text-muted" style="font-size:11px">补刀 / 阵亡</div>
+                  <div class="text-muted" style="font-size:11px">${(dpActive && Number(dpActive.k) > 0) || Number(p.crates || 0) > 0 ? '击杀 / 阵亡' : '补刀 / 阵亡'}</div>
                   <div class="tabular" style="font-size:13px;font-weight:700;margin-top:2px">
-                    ${p.last_hits !== undefined ? `<span class="nw-nowrap">${DC.fmtNum(p.last_hits)} 刀</span> / <span class="nw-nowrap">${p.deaths ?? 0} 死</span>` : `<span class="nw-nowrap">${DC.esc(p.kd || '—')}</span>`}
+                    ${(() => {
+                      const cleanKills = dpActive && Number(dpActive.k) > 0 ? Number(dpActive.k) : p.last_hits;
+                      const cratesCnt = dpActive && Number(dpActive.cr) > 0 ? Number(dpActive.cr) : Number(p.crates || 0);
+                      if (cleanKills !== undefined) {
+                        const unitLbl = (dpActive && Number(dpActive.k) > 0) || cratesCnt > 0 ? '杀' : '刀';
+                        const crateNote = cratesCnt > 0 ? `<div class="text-muted nw-nowrap" style="font-size:10px;font-weight:400;margin-top:2px">已剔除 ${cratesCnt} 木箱/破坏物</div>` : '';
+                        return `<span class="nw-nowrap">${DC.fmtNum(cleanKills)} ${unitLbl}</span> / <span class="nw-nowrap">${p.deaths ?? 0} 死</span>${crateNote}`;
+                      }
+                      return `<span class="nw-nowrap">${DC.esc(p.kd || '—')}</span>`;
+                    })()}
                   </div>
                 </div>
               </div>

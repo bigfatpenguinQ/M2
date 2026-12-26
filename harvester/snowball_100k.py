@@ -55,6 +55,25 @@ TRUE_BOSS_UNITS = {
     "npc_dota_boss_aghanim",
 }
 
+# Non-monster destructibles / props / cages / wards that Dota 2 includes in raw last_hits
+# but the Midway in-game scoreboard excludes from Kills (matches dem_diff/main.go).
+NON_ENEMY_KILL_TARGETS = {
+    "npc_dota_crate",
+    "npc_dota_vase",
+    "npc_dota_dark_carnival_rescue_prison",
+    "npc_dota_dark_carnival_elite_chest",
+    "npc_dota_cogliacci_weak_man_tonic_vessel",
+    "npc_dota_cogliacci_summon_box",
+    "npc_dota_dark_carnival_gaoler_lamp",
+    "npc_dota_dark_carnival_undying_clown_tombstone",
+    "npc_dota_dark_carnival_zealot_mound",
+    "npc_dota_boss_aghanim_crystal",
+    "npc_dota_lich_ice_spire",
+    "npc_dota_pugna_nether_ward",
+    "npc_dota_dark_carnival_shrine",
+    "npc_dota_dark_carnival_retrieval_object",
+}
+
 IGNORED_META_ITEMS = {
     "",
     "item_ability_base",
@@ -1146,7 +1165,20 @@ def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = Non
         team_boss_dmg += p_boss_dmg
 
         deaths = int(p.get("deaths") or 0)
-        last_hits = int(p.get("last_hits") or 0)
+        raw_last_hits = int(p.get("last_hits") or 0)
+        crates = 0
+        dem_kills = int(dp.get("k") or 0) if dp else 0
+        dem_crates = int(dp.get("cr") or 0) if dp else 0
+        if dp and (dem_kills > 0 or dem_crates > 0):
+            last_hits = dem_kills
+            crates = dem_crates
+        else:
+            killed_obj = p.get("killed") if isinstance(p.get("killed"), dict) else {}
+            if killed_obj:
+                crates = sum(int(v or 0) for k, v in killed_obj.items() if str(k).lower() in NON_ENEMY_KILL_TARGETS)
+                last_hits = max(0, raw_last_hits - crates)
+            else:
+                last_hits = raw_last_hits
         hero_healing = int(dp.get("hl") or 0) or int(p.get("hero_healing") or 0)
         level = int(p.get("level") or 0)
         net_worth = int(dp.get("nw") or 0) or int(p.get("net_worth") or 0)
@@ -1233,6 +1265,7 @@ def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = Non
                     "xpm": xpm,
                     "deaths": deaths,
                     "last_hits": last_hits,
+                    "crates": crates,
                     "backpack": backpack,
                     "shard": shard,
                     "scepter": scepter,
@@ -1316,6 +1349,7 @@ def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = Non
                     "xpm": p["xpm"],
                     "deaths": p["deaths"],
                     "last_hits": p["last_hits"],
+                    "crates": p["crates"],
                     "backpack": p["backpack"],
                     "shard": p["shard"],
                     "scepter": p["scepter"],

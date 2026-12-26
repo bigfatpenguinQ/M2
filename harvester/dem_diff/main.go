@@ -49,6 +49,8 @@ type PlayerBuild struct {
 	Damage     int64         `json:"d,omitempty"`
 	BossDamage int64         `json:"bd,omitempty"`
 	Healing    int64         `json:"hl,omitempty"`
+	Kills      int           `json:"k,omitempty"`
+	Crates     int           `json:"cr,omitempty"`
 	TotalGold  int           `json:"tg,omitempty"`
 	GoldSpent  int           `json:"gs,omitempty"`
 	NetWorth   int           `json:"nw,omitempty"`
@@ -181,6 +183,25 @@ var timelineSkipItems = map[string]bool{
 	"cornucopia": true, "diadem_dc": true, "ghost": true, "platemail_dc": true,
 }
 
+// Non-monster destructibles / props / cages / wards that Dota 2 counts in raw last_hits
+// but the Midway in-game scoreboard does NOT count as monster kills.
+var nonEnemyKillTargets = map[string]bool{
+	"npc_dota_crate":                                 true,
+	"npc_dota_vase":                                  true,
+	"npc_dota_dark_carnival_rescue_prison":           true,
+	"npc_dota_dark_carnival_elite_chest":             true,
+	"npc_dota_cogliacci_weak_man_tonic_vessel":       true,
+	"npc_dota_cogliacci_summon_box":                  true,
+	"npc_dota_dark_carnival_gaoler_lamp":             true,
+	"npc_dota_dark_carnival_undying_clown_tombstone": true,
+	"npc_dota_dark_carnival_zealot_mound":            true,
+	"npc_dota_boss_aghanim_crystal":                  true,
+	"npc_dota_lich_ice_spire":                        true,
+	"npc_dota_pugna_nether_ward":                     true,
+	"npc_dota_dark_carnival_shrine":                  true,
+	"npc_dota_dark_carnival_retrieval_object":        true,
+}
+
 func isTimelineCoreItem(shortID string) bool {
 	if shortID == "" || strings.HasPrefix(shortID, "recipe_") || strings.HasPrefix(shortID, "dark_carnival_affix_") || strings.HasPrefix(shortID, "dark_carnival_relic_") || strings.HasPrefix(shortID, "dark_carnival_socket_") || strings.HasPrefix(shortID, "dark_carnival_health_") || strings.HasPrefix(shortID, "dark_carnival_mana_") {
 		return false
@@ -222,6 +243,7 @@ func main() {
 	var ents map[int32]*manta.Entity
 	var dcMode, affixMgr, dataRad, playerRes *manta.Entity
 	var heroDmg, heroBossDmg map[string]int64
+	var heroKills, heroCrates map[string]int
 	var detectedBoss string
 	var currentRound int
 	var heroTimeline map[string][]TimelineBuy
@@ -267,6 +289,8 @@ func main() {
 		ents = make(map[int32]*manta.Entity, 512)
 		heroDmg = make(map[string]int64, 8)
 		heroBossDmg = make(map[string]int64, 8)
+		heroKills = make(map[string]int, 8)
+		heroCrates = make(map[string]int, 8)
 		heroTimeline = make(map[string][]TimelineBuy, 4)
 		heroTimelineSeen = make(map[string]map[string]bool, 4)
 		heroSkillOrder = make(map[int][]string, 4)
@@ -299,6 +323,33 @@ func main() {
 						rnd = 1
 					}
 					heroTimeline[slug] = append(heroTimeline[slug], TimelineBuy{Round: rnd, ID: itemShort})
+				}
+				return nil
+			}
+			if tp == dota.DOTA_COMBATLOG_TYPES_DOTA_COMBATLOG_DEATH {
+				tt := m.GetTargetTeam()
+				if (tt != 3 && tt != 4) || m.GetTargetIsSelf() {
+					return nil
+				}
+				tgt, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetTargetName()))
+				if tgt == "" || strings.HasPrefix(tgt, "npc_dota_hero_") {
+					return nil
+				}
+				src, _ := p.LookupStringByIndex("CombatLogNames", int32(m.GetDamageSourceName()))
+				var att string
+				if strings.HasPrefix(src, "npc_dota_hero_") {
+					att = src
+				} else {
+					att, _ = p.LookupStringByIndex("CombatLogNames", int32(m.GetAttackerName()))
+					if !strings.HasPrefix(att, "npc_dota_hero_") {
+						return nil
+					}
+				}
+				slug := strings.TrimPrefix(att, "npc_dota_hero_")
+				if nonEnemyKillTargets[tgt] {
+					heroCrates[slug]++
+				} else {
+					heroKills[slug]++
 				}
 				return nil
 			}
@@ -524,7 +575,7 @@ func main() {
 	}
 
 	if *full && foundGR && res.RawDiff >= 0 && !streamTruncated {
-		res.Build = extractFullBuild(p, ents, dcMode, affixMgr, dataRad, res.Players, heroDmg, heroBossDmg, detectedBoss, heroSkillOrder, heroTimeline)
+		res.Build = extractFullBuild(p, ents, dcMode, affixMgr, dataRad, res.Players, heroDmg, heroBossDmg, heroKills, heroCrates, detectedBoss, heroSkillOrder, heroTimeline)
 	}
 
 	if foundGR && res.RawDiff >= 0 {
@@ -569,7 +620,7 @@ func main() {
 	}
 }
 
-func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am, dataRad *manta.Entity, demPlayers []DemPlayerIdentity, heroDmg, heroBossDmg map[string]int64, detectedBoss string, heroSkillOrder map[int][]string, heroTimeline map[string][]TimelineBuy) *FullBuild {
+func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am, dataRad *manta.Entity, demPlayers []DemPlayerIdentity, heroDmg, heroBossDmg map[string]int64, heroKills, heroCrates map[string]int, detectedBoss string, heroSkillOrder map[int][]string, heroTimeline map[string][]TimelineBuy) *FullBuild {
 	getName := func(e *manta.Entity) string {
 		if e == nil {
 			return ""
@@ -745,6 +796,8 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 			Timeline:   heroTimeline[heroSlug],
 			Damage:     heroDmg[heroSlug],
 			BossDamage: heroBossDmg[heroSlug],
+			Kills:      heroKills[heroSlug],
+			Crates:     heroCrates[heroSlug],
 		}
 		if dcMode != nil {
 			pb.Lives = toInt(dcMode.Get(fmt.Sprintf("m_vecPlayerData.%04d.m_nLivesPuchased", slotIdx)))
