@@ -2321,28 +2321,24 @@
       </section>
 
       <!-- 1.5. Community & Same-Floor LFG Velvet-Gold Banner -->
-      <section class="theater-frame hm-comm-banner" aria-label="大肥鹅Q 迷乱双微信开黑群与冲层名片大厅">
+      <section class="theater-frame hm-comm-banner" aria-label="大肥鹅Q 迷乱微信开黑群与冲层名片大厅">
         <div class="hm-comm-left">
           <div class="hm-comm-qr-pair">
-            <button type="button" class="hm-comm-qr-btn" data-open-wechat aria-label="点击放大扫码加站长好友邀请进综合2群">
-              <img src="art/wechat_group_qr.jpg?v=395" alt="加站长好友邀请进综合2群二维码" width="54" height="54" loading="lazy">
-              <span class="hm-comm-qr-cap">💬 加站长进2群</span>
-            </button>
-            <button type="button" class="hm-comm-qr-btn is-highdiff" data-open-wechat aria-label="点击放大扫码加入迷乱奇境高难冲层群">
-              <img src="art/wechat_highdiff_qr.jpg?v=415" alt="迷乱奇境高难冲层群二维码" width="54" height="54" loading="lazy">
-              <span class="hm-comm-qr-cap">🔥 高难冲层群</span>
+            <button type="button" class="hm-comm-qr-btn" data-open-wechat aria-label="点击放大扫码加站长个人微信好友邀请进群">
+              <img src="art/wechat_group_qr.jpg?v=420" alt="加站长个人微信好友邀请进群二维码" width="60" height="60" loading="lazy">
+              <span class="hm-comm-qr-cap">💬 加站长拉群</span>
             </button>
           </div>
           <div class="hm-comm-text">
             <div class="hm-comm-title">
-              <span>大肥鹅Q 迷乱双微信群（综合 2 群 + 高难冲层群）& 开黑大厅</span>
-              <span class="patch-badge-new">2群满200人·加站长拉群</span>
+              <span>大肥鹅Q 迷乱微信开黑群 & 开黑大厅</span>
+              <span class="patch-badge-new">群已满200人·仅支持加站长邀请进群</span>
             </div>
-            <p class="hm-comm-sub">综合 2 群也已满 200 人啦！新手日常交流请<strong>扫码加站长好友，由站长邀请进 2 群</strong>；难 10+ / 难 15–50+ 冲层可直接扫<strong>高难冲层专群</strong>，也可去开黑大厅挂名片，搭配 KOOK 25 个 4 人语音房秒组稳车。</p>
+            <p class="hm-comm-sub">目前微信综合群与高难冲层群均已满 200 人，无法直接扫码入群，只能由好友邀请进群！请<strong>扫码加站长个人微信好友</strong>（备注进综合群或高难群），由站长拉你入群；也可去开黑大厅挂名片，搭配 KOOK 25 个 4 人语音房秒组稳车。</p>
           </div>
         </div>
         <div class="hm-comm-actions">
-          <button type="button" class="hm-comm-pill is-emerald" data-open-wechat>💬 放大双群二维码</button>
+          <button type="button" class="hm-comm-pill is-emerald" data-open-wechat>💬 放大站长好友二维码</button>
           <a href="https://discord.gg/HhKQ9VsnXX" target="_blank" rel="noopener" class="hm-comm-pill" style="background:rgba(88,101,242,.24);border-color:rgba(129,140,248,.6);color:#eef2ff">🌐 全球 Discord 语音群</a>
           <a href="https://kook.vip/0sAFQF" target="_blank" rel="noopener" class="hm-comm-pill is-emerald">🎧 KOOK 语音: 43627612</a>
           <button type="button" class="hm-comm-pill" data-copy-steam="359749304">🎮 站长好友码: 359749304</button>

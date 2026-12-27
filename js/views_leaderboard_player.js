@@ -4640,9 +4640,8 @@
 
     DC.toast(isIntl ? '🎨 Rendering 1200×630 Player Card PNG…' : '🎨 正在生成 1200×630 高清战绩名片图…', 'info', 2000);
 
-    const [qrImg, qrHighImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
-      isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_group_qr.jpg?v=395', false),
-      isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_highdiff_qr.jpg?v=415', false),
+    const [qrImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
+      isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_group_qr.jpg?v=420', false),
       loadCardImage('art/brand/emblem_act2.webp', false),
       prof && prof.avatarfull ? loadCardImage(prof.avatarfull, true) : Promise.resolve(null),
       ...top3.map((fh) => {
@@ -4668,15 +4667,15 @@
         top3Title: '⭐ 招牌迷乱冲层英雄（Top 3）',
         wrFmt: (w) => `${w}% 胜率`,
         gwFmt: (g, w) => `${g} 局 · ${w} 胜`,
-        qr1: '💬 加站长进2群', qr2: '🔥 高难冲层群',
-        commTitle: '扫码进双微信群', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 Discord 永久服',
+        qr1: '💬 加站长好友进群',
+        commTitle: '群已满 · 加站长邀请进群', commSub: '综合群/高难群均需好友邀请', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 Discord 永久服',
         foot1: '🎪 迷乱奇境 5 语全百科 & .dem 战绩站 · dota2midway.site',
         foot2: '58,000+ 官方 .dem 实证定级 · 难60+冲层复盘 · 31英雄构筑 · Discord: discord.gg/HhKQ9VsnXX',
         footR: `输入好友码 ${plState.accountId} 查完整战绩 →`,
         mTitle: '📸 我的迷乱奇境战绩名片图 (1200×630)',
         mSub: '桌面端点击下载高清 PNG，手机端直接长按下方图片保存到相册，发群里/贴吧/B站晒战绩！',
         mClose: '✕ 关闭', mGoldOn: '暗金流光专属名片框已点亮', mBadgeOn: '专属赞助徽章已点亮',
-        mNote: '已自动附带你的好友码、最高实证通关、招牌 3 英雄与双微信群码（综合群 + 高难冲层群）',
+        mNote: '已自动附带你的好友码、最高实证通关、招牌 3 英雄与站长微信进群好友码',
         mSponsorBtn: '✨ 赞助解锁暗金名片框', mCopyUrl: '🔗 复制我的战绩页链接', mDownload: '⬇️ 下载高清 PNG 名片',
         mCopied: (u) => `🔗 已复制战绩页链接：${u}`,
       },
@@ -5196,52 +5195,42 @@
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      const qrBox = 94;
-      const qr1X = commX + 12;
-      const qr2X = commX + 114;
-      const qrY = commY + 12;
+      const qrBox = 104;
+      const qr1X = commX + 16;
+      const qrY = commY + 10;
 
       if (qrImg) {
-        drawRoundRect(ctx, qr1X, qrY, qrBox, qrBox, 9);
+        drawRoundRect(ctx, qr1X, qrY, qrBox, qrBox, 10);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.9)';
+        ctx.lineWidth = 1.8;
         ctx.stroke();
         ctx.drawImage(qrImg, qr1X + 4, qrY + 4, qrBox - 8, qrBox - 8);
       }
       ctx.textAlign = 'center';
       ctx.fillStyle = '#6ee7b7';
-      ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       ctx.fillText(T.qr1, qr1X + qrBox / 2, qrY + qrBox + 18);
-
-      if (qrHighImg) {
-        drawRoundRect(ctx, qr2X, qrY, qrBox, qrBox, 9);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.92)';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        ctx.drawImage(qrHighImg, qr2X + 4, qrY + 4, qrBox - 8, qrBox - 8);
-      }
-      ctx.fillStyle = '#fde68a';
-      ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(T.qr2, qr2X + qrBox / 2, qrY + qrBox + 18);
       ctx.textAlign = 'left';
 
-      const infoX = commX + 218;
+      const infoX = commX + 136;
+      const maxInfoW = commW - 148;
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(T.commTitle, infoX, commY + 32);
+      ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.commTitle, infoX, commY + 30, maxInfoW);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.commSub || '', infoX, commY + 52, maxInfoW);
       ctx.fillStyle = '#6ee7b7';
       ctx.font = '700 12.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
-      ctx.fillText(T.kookLbl, infoX, commY + 60);
+      ctx.fillText(T.kookLbl, infoX, commY + 78, maxInfoW);
       ctx.fillStyle = '#a5b4fc';
       ctx.font = '700 11.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
-      ctx.fillText(T.discLbl, infoX, commY + 86);
+      ctx.fillText(T.discLbl, infoX, commY + 102, maxInfoW);
       ctx.fillStyle = '#f3d98b';
       ctx.font = '700 12px ui-monospace, SFMono-Regular, monospace';
-      ctx.fillText('dota2midway.site', infoX, commY + 114);
+      ctx.fillText('dota2midway.site', infoX, commY + 126, maxInfoW);
     }
 
     // 7. Clean Footer Bar

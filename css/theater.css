@@ -2238,6 +2238,15 @@ body.show-en .en-sub {
   gap: 14px;
   width: 100%;
 }
+.wechat-qr-pair.is-single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 390px;
+  margin: 0 auto;
+}
+.wechat-qr-pair.is-single .wechat-qr-img {
+  width: 216px;
+  height: 216px;
+}
 .wechat-qr-card {
   display: flex;
   flex-direction: column;
