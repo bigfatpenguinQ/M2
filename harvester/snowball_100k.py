@@ -1227,9 +1227,14 @@ def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = Non
                             relic_seen.add(kk)
                             relics.append(kk)
 
-            scan_keys(p.get("damage_inflictor"))
-            scan_keys(p.get("ability_uses"))
-            scan_keys(p.get("item_uses"))
+            # Prefer .dem chronological acquisition order (`dp.r`), then OpenDota purchase_log (chronological), then key scans
+            for rk in (dp.get("r") or []):
+                k = str(rk or "")
+                if k:
+                    kk = k if k.startswith("item_") else f"item_dark_carnival_relic_{k}" if not k.startswith("dark_carnival_relic_") else f"item_{k}"
+                    if kk not in relic_seen:
+                        relic_seen.add(kk)
+                        relics.append(kk)
             for pl in p.get("purchase_log") or []:
                 if isinstance(pl, dict):
                     k = str(pl.get("key") or "")
@@ -1238,13 +1243,9 @@ def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = Non
                         if kk not in relic_seen:
                             relic_seen.add(kk)
                             relics.append(kk)
-            for rk in (dp.get("r") or []):
-                k = str(rk or "")
-                if k:
-                    kk = k if k.startswith("item_") else f"item_{k}"
-                    if kk not in relic_seen:
-                        relic_seen.add(kk)
-                        relics.append(kk)
+            scan_keys(p.get("damage_inflictor"))
+            scan_keys(p.get("ability_uses"))
+            scan_keys(p.get("item_uses"))
 
             raw_pname = p.get("personaname") or dp.get("nm")
             pname = sanitize_player_name(raw_pname, f"玩家{idx + 1}")

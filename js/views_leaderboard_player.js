@@ -1663,22 +1663,61 @@
     return demBuild.p[idx] || null;
   }
 
+  const RELIC_ROUND_STAGE = {
+    0: '开局',
+    1: '1-1',
+    2: '1-2',
+    3: '1-3',
+    4: '1-4 Boss',
+    5: '1-5 奖励',
+    6: '2-1',
+    7: '2-2',
+    8: '2-3',
+    9: '2-4 Boss',
+    10: '2-5 奖励',
+    11: '3-1',
+    12: '3-2',
+    13: '3-3',
+    14: '终局',
+    15: '终局',
+    16: '终局',
+  };
+
+  function fmtRelicTimingBadge(rtObj) {
+    if (!rtObj || typeof rtObj !== 'object') return '';
+    const rNum = Number(rtObj.r);
+    const sec = Number(rtObj.t || 0);
+    const stage = Number.isFinite(rNum) && RELIC_ROUND_STAGE[rNum] !== undefined
+      ? RELIC_ROUND_STAGE[rNum]
+      : (rNum > 0 ? `R${rNum}` : '');
+    const mm = Math.floor(Math.max(0, sec) / 60);
+    const ss = Math.floor(Math.max(0, sec) % 60);
+    const timeStr = sec > 0 ? `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : '';
+    const parts = [stage, timeStr].filter(Boolean);
+    if (!parts.length) return '';
+    return `<span style="font-size:10.5px;font-weight:700;color:#6ee7b7;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.34);border-radius:999px;padding:1px 6px;margin-left:3px;white-space:nowrap">${DC.esc(parts.join(' · '))}</span>`;
+  }
+
   function renderDemRelicsBlock(demPlayer) {
     const relics = (demPlayer && Array.isArray(demPlayer.r)) ? demPlayer.r : [];
     if (!relics.length) return '';
+    const relicTimes = (demPlayer && Array.isArray(demPlayer.rt)) ? demPlayer.rt : [];
+    const hasTimes = relicTimes.length > 0;
     return `
       <div style="margin-bottom:12px">
-        <div class="rm-box-title">🏺 本局实装纪念品 / 运气 (${relics.length} 件 · 官方 .dem 实况解包)</div>
+        <div class="rm-box-title">🏺 本局实装纪念品 / 运气 (${relics.length} 件 · ${hasTimes ? '按获得顺序 · ' : ''}官方 .dem 实况解包)</div>
         <div class="flex-wrap">
-          ${relics.map((rawShortId) => {
+          ${relics.map((rawShortId, idx) => {
             const shortId = String(rawShortId || '');
             if (!shortId) return '';
             const fullId = shortId.startsWith('item_') ? shortId : `item_dark_carnival_relic_${shortId}`;
             const ent = DC.entryById[fullId];
-            if (!ent) return `<span class="tag-pill text-gold">${DC.esc(shortId)}</span>`;
+            const timingHtml = hasTimes ? fmtRelicTimingBadge(relicTimes[idx]) : '';
+            const ordHtml = hasTimes ? `<span style="font-size:10px;font-weight:800;color:var(--gold-bright);opacity:.85;margin-right:2px">#${idx + 1}</span>` : '';
+            if (!ent) return `<span class="tag-pill text-gold">${ordHtml}${DC.esc(shortId)}${timingHtml}</span>`;
             return `<span class="item-chip" style="cursor:default;border-color:rgba(229,193,107,0.45)" ${DC.tipAttrs('entry', ent.id)}>
-              ${ent.icon ? `<img src="${DC.esc(ent.icon)}" alt="" style="width:24px;height:24px;border-radius:4px" loading="lazy">` : ''}
-              <span>${DC.nameHtml(ent)}</span>
+              ${ordHtml}${ent.icon ? `<img src="${DC.esc(ent.icon)}" alt="" style="width:24px;height:24px;border-radius:4px" loading="lazy">` : ''}
+              <span>${DC.nameHtml(ent)}</span>${timingHtml}
             </span>`;
           }).join('')}
         </div>

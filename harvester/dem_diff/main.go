@@ -31,12 +31,24 @@ type TimelineBuy struct {
 	ID    string `json:"id"`
 }
 
+type RelicTiming struct {
+	Round int `json:"r"`
+	Sec   int `json:"t,omitempty"`
+}
+
+type relicAcqInfo struct {
+	tick  uint32
+	round int
+	sec   int
+}
+
 type PlayerBuild struct {
 	Slot       int           `json:"s"`
 	Hero       string        `json:"h"`
 	AccountID  int64         `json:"aid,omitempty"`
 	Name       string        `json:"nm,omitempty"`
 	Relics     []string      `json:"r,omitempty"`
+	RelicTimes []RelicTiming `json:"rt,omitempty"`
 	Items      []ItemBuild   `json:"i,omitempty"`
 	Skills     []string      `json:"sk,omitempty"`
 	Timeline   []TimelineBuy `json:"tl,omitempty"`
@@ -246,6 +258,8 @@ func main() {
 	var heroKills, heroCrates map[string]int
 	var detectedBoss string
 	var currentRound int
+	var gameTime, gameStartTime float32
+	var relicAcq map[int]map[string]relicAcqInfo
 	var heroTimeline map[string][]TimelineBuy
 	var heroTimelineSeen map[string]map[string]bool
 	var heroSkillOrder map[int][]string
@@ -291,6 +305,7 @@ func main() {
 		heroBossDmg = make(map[string]int64, 8)
 		heroKills = make(map[string]int, 8)
 		heroCrates = make(map[string]int, 8)
+		relicAcq = make(map[int]map[string]relicAcqInfo, 8)
 		heroTimeline = make(map[string][]TimelineBuy, 4)
 		heroTimelineSeen = make(map[string]map[string]bool, 4)
 		heroSkillOrder = make(map[int][]string, 4)
@@ -442,6 +457,33 @@ func main() {
 				}
 			} else if strings.HasPrefix(cls, "CDOTA_Item_") {
 				ents[idx] = e
+				if strings.Contains(cls, "DarkCarnival_Relic_") {
+					pid := toInt(e.Get("m_iPlayerOwnerID"))
+					if pid >= 0 && pid <= 10 {
+						nm := ""
+						if v := e.Get("m_pEntity.m_nameStringTableIndex"); v != nil {
+							if sName, okS := p.LookupStringByIndex("EntityNames", int32(toInt(v))); okS && sName != "" {
+								nm = strings.TrimPrefix(sName, "item_dark_carnival_relic_")
+							}
+						}
+						if nm != "" {
+							if relicAcq[pid] == nil {
+								relicAcq[pid] = map[string]relicAcqInfo{}
+							}
+							if _, exists := relicAcq[pid][nm]; !exists {
+								sec := int(p.Tick / 30)
+								if gameStartTime > 0 && gameTime >= gameStartTime {
+									sec = int(gameTime - gameStartTime)
+								}
+								relicAcq[pid][nm] = relicAcqInfo{
+									tick:  p.Tick,
+									round: currentRound,
+									sec:   sec,
+								}
+							}
+						}
+					}
+				}
 			} else if strings.HasPrefix(cls, "CDOTA_Ability_") || cls == "CDOTABaseAbility" {
 				lv := toInt(e.Get("m_iLevel"))
 				if op.Flag(manta.EntityOpCreated) {
@@ -506,6 +548,14 @@ func main() {
 			}
 			if gs, ok := e.GetInt32("m_pGameRules.m_nGameState"); ok {
 				res.GameState = gs
+			}
+			if *full {
+				if gt, ok := e.GetFloat32("m_pGameRules.m_fGameTime"); ok && gt > 0 {
+					gameTime = gt
+				}
+				if gst, ok := e.GetFloat32("m_pGameRules.m_flGameStartTime"); ok && gst > 0 {
+					gameStartTime = gst
+				}
 			}
 			if *inspect {
 				grDump = e.Map()
@@ -575,7 +625,7 @@ func main() {
 	}
 
 	if *full && foundGR && res.RawDiff >= 0 && !streamTruncated {
-		res.Build = extractFullBuild(p, ents, dcMode, affixMgr, dataRad, res.Players, heroDmg, heroBossDmg, heroKills, heroCrates, detectedBoss, heroSkillOrder, heroTimeline)
+		res.Build = extractFullBuild(p, ents, dcMode, affixMgr, dataRad, res.Players, heroDmg, heroBossDmg, heroKills, heroCrates, detectedBoss, heroSkillOrder, heroTimeline, relicAcq)
 	}
 
 	if foundGR && res.RawDiff >= 0 {
@@ -620,7 +670,7 @@ func main() {
 	}
 }
 
-func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am, dataRad *manta.Entity, demPlayers []DemPlayerIdentity, heroDmg, heroBossDmg map[string]int64, heroKills, heroCrates map[string]int, detectedBoss string, heroSkillOrder map[int][]string, heroTimeline map[string][]TimelineBuy) *FullBuild {
+func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am, dataRad *manta.Entity, demPlayers []DemPlayerIdentity, heroDmg, heroBossDmg map[string]int64, heroKills, heroCrates map[string]int, detectedBoss string, heroSkillOrder map[int][]string, heroTimeline map[string][]TimelineBuy, relicAcq map[int]map[string]relicAcqInfo) *FullBuild {
 	getName := func(e *manta.Entity) string {
 		if e == nil {
 			return ""
@@ -654,8 +704,9 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 	}
 	sort.Ints(pids)
 
-	// 2. Collect live Relic entities grouped by m_iPlayerOwnerID
+	// 2. Collect live Relic entities grouped by m_iPlayerOwnerID, sorted strictly by acquisition time
 	relicsByPid := map[int][]string{}
+	relicTimesByPid := map[int][]RelicTiming{}
 	relicSeen := map[int]map[string]bool{}
 	for _, e := range ents {
 		if !strings.Contains(e.GetClassName(), "DarkCarnival_Relic_") {
@@ -674,8 +725,30 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 			relicsByPid[pid] = append(relicsByPid[pid], nm)
 		}
 	}
-	for pid := range relicsByPid {
-		sort.Strings(relicsByPid[pid])
+	for pid, list := range relicsByPid {
+		sort.Slice(list, func(i, j int) bool {
+			ai, oki := relicAcq[pid][list[i]]
+			aj, okj := relicAcq[pid][list[j]]
+			if oki && okj && ai.tick != aj.tick {
+				return ai.tick < aj.tick
+			}
+			if oki != okj {
+				return oki
+			}
+			return list[i] < list[j]
+		})
+		relicsByPid[pid] = list
+		times := make([]RelicTiming, len(list))
+		hasAny := false
+		for i, nm := range list {
+			if info, ok := relicAcq[pid][nm]; ok {
+				times[i] = RelicTiming{Round: info.round, Sec: info.sec}
+				hasAny = true
+			}
+		}
+		if hasAny {
+			relicTimesByPid[pid] = times
+		}
 	}
 
 	// 3. Identify stashed (unsocketed) affix entity indices so they are excluded (strict handle serial check!)
@@ -792,6 +865,7 @@ func extractFullBuild(p *manta.Parser, ents map[int32]*manta.Entity, dcMode, am,
 			AccountID:  ident.AccountID,
 			Name:       ident.Name,
 			Relics:     relicsByPid[pid],
+			RelicTimes: relicTimesByPid[pid],
 			Skills:     skCompact,
 			Timeline:   heroTimeline[heroSlug],
 			Damage:     heroDmg[heroSlug],
