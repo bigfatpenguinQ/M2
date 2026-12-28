@@ -3175,3 +3175,134 @@ html:not([lang="zh-CN"]) .sponsor-qr-img {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ===== THE MIDWAY KINGS (TOP-3 PRESTIGE QUICK LOOKUP) ===== */
+.pl-kings-hall {
+  margin-top: 12px;
+  padding: 11px 13px 12px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(229, 193, 107, 0.08), rgba(22, 15, 36, 0.72) 52%, rgba(168, 24, 62, 0.08));
+  border: 1px solid rgba(229, 193, 107, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 158, 0.14);
+}
+.pl-kings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.pl-kings-heading {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #f7dc94;
+}
+.pl-kings-live {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6ee7b7;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+}
+.pl-kings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.pl-king-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgba(14, 10, 26, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.pl-king-row.is-rank-1 {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.13), rgba(18, 12, 32, 0.62) 48%);
+  border-color: rgba(250, 204, 21, 0.34);
+}
+.pl-king-row.is-rank-2 {
+  background: linear-gradient(90deg, rgba(226, 232, 240, 0.1), rgba(18, 12, 32, 0.62) 48%);
+  border-color: rgba(203, 213, 225, 0.26);
+}
+.pl-king-row.is-rank-3 {
+  background: linear-gradient(90deg, rgba(251, 146, 60, 0.11), rgba(18, 12, 32, 0.62) 48%);
+  border-color: rgba(251, 146, 60, 0.26);
+}
+.pl-king-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 192px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 800;
+}
+.pl-king-row.is-rank-1 .pl-king-medal,
+.pl-king-row.is-rank-1 .pl-king-title {
+  color: #facc15;
+}
+.pl-king-row.is-rank-2 .pl-king-medal,
+.pl-king-row.is-rank-2 .pl-king-title {
+  color: #e2e8f0;
+}
+.pl-king-row.is-rank-3 .pl-king-medal,
+.pl-king-row.is-rank-3 .pl-king-title {
+  color: #fb923c;
+}
+.pl-king-diff {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff8e1;
+}
+.pl-king-row.is-rank-1 .pl-king-diff {
+  background: rgba(250, 204, 21, 0.2);
+  color: #fde047;
+}
+.pl-king-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.pl-king-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+}
+.pl-king-pill.is-rank-1 {
+  border-color: rgba(250, 204, 21, 0.36);
+}
+.pl-king-pill.is-rank-2 {
+  border-color: rgba(203, 213, 225, 0.3);
+}
+.pl-king-pill.is-rank-3 {
+  border-color: rgba(251, 146, 60, 0.3);
+}
+.pl-king-pname {
+  font-weight: 700;
+}
+.pl-king-pid {
+  font-size: 11px;
+  opacity: 0.72;
+}
+.pl-king-pill.is-active .pl-king-pid {
+  opacity: 0.9;
+}
+@media (max-width: 720px) {
+  .pl-king-tier {
+    min-width: 100%;
+  }
+}

@@ -3687,11 +3687,110 @@
 
   let plContainer = null;
 
-  const DEMO_PLAYERS = [
-    { id: 855979945, label: '终止 #855979945' },
-    { id: 359749304, label: '大肥鹅Q #359749304 (站长·31局D1收录)' },
-    { id: 177166623, label: '寻找仅存的人类 #177166623' },
+  const MIDWAY_KINGS_FALLBACK = [
+    {
+      rank: 1,
+      diff: 100,
+      matchId: '9173927970',
+      clearTimeStr: '58:39',
+      titleZh: '迷乱之王',
+      members: [
+        { id: 138708457, name: 'qwerty' },
+        { id: 855979945, name: '终止' },
+        { id: 907890343, name: '未想好的新名字' },
+        { id: 182180491, name: '秋风' },
+      ],
+    },
+    {
+      rank: 2,
+      diff: 91,
+      matchId: '9175172527',
+      clearTimeStr: '58:28',
+      titleZh: '迷乱领主',
+      members: [
+        { id: 359749304, name: '大肥鹅Q', enName: 'bigfatpenguinQ' },
+        { id: 215104586, name: '病人' },
+        { id: 1530079426, name: '逆风毅' },
+        { id: 170844276, name: 'easy' },
+      ],
+    },
+    {
+      rank: 3,
+      diff: 89,
+      matchId: '9172293621',
+      clearTimeStr: '54:59',
+      titleZh: '迷乱先锋',
+      members: [
+        { id: 193347301, name: '夏悠' },
+        { id: 386562850, name: '这是何意啊？' },
+        { id: 902534963, name: 'Kimochi' },
+        { id: 353510942, name: '库佩' },
+      ],
+    },
   ];
+
+  const midwayKingsState = {
+    squads: MIDWAY_KINGS_FALLBACK,
+    loaded: false,
+    loading: false,
+  };
+
+  function cleanPrestigeName(rawName, accountId) {
+    const numId = Number(accountId || 0);
+    if (numId === 359749304) return '大肥鹅Q';
+    return DC.cleanName(String(rawName || '')).replace(/\s*\(M2\)\s*/gi, '').trim() || `#${numId}`;
+  }
+
+  async function loadMidwayKingsTop3() {
+    if (midwayKingsState.loaded || midwayKingsState.loading) return;
+    midwayKingsState.loading = true;
+    try {
+      const res = await DC.apiGet('/api/runs?diff_bucket=verified&sort=diff&limit=80', 10000);
+      const runs = Array.isArray(res && res.runs) ? res.runs : [];
+      const titles = ['迷乱之王', '迷乱领主', '迷乱先锋'];
+      const picked = [];
+      for (const r of runs) {
+        if (picked.length >= 3) break;
+        if (!r || r.radiantWin === false || Number(r.difficulty || 0) <= 0) continue;
+        const sq = Array.isArray(r.squad) ? r.squad : [];
+        const validMembers = sq
+          .map((p) => ({
+            id: Number(p && p.account_id || 0),
+            name: cleanPrestigeName(p && p.name, p && p.account_id),
+            enName: Number(p && p.account_id || 0) === 359749304 ? 'bigfatpenguinQ' : '',
+          }))
+          .filter((m) => m.id > 0);
+        if (!validMembers.length) continue;
+        const idSet = new Set(validMembers.map((m) => m.id));
+        const dup = picked.some((ex) => {
+          let overlap = 0;
+          for (const em of ex.members) {
+            if (idSet.has(em.id)) overlap++;
+          }
+          return overlap >= 3;
+        });
+        if (dup) continue;
+        const rank = picked.length + 1;
+        picked.push({
+          rank,
+          diff: Number(r.difficulty || 0),
+          matchId: String(r.match_id || ''),
+          clearTimeStr: String(r.clearTimeStr || ''),
+          titleZh: titles[rank - 1] || '迷乱先锋',
+          members: validMembers.slice(0, 4),
+        });
+      }
+      if (picked.length === 3) {
+        midwayKingsState.squads = picked;
+        midwayKingsState.loaded = true;
+        if (plContainer && DC.state.route === 'player') renderPlayerDOM();
+      }
+    } catch {
+      // keep verified fallback silently
+    } finally {
+      midwayKingsState.loading = false;
+    }
+  }
 
   function convertD1RunToPlayerMatch(run, accountId) {
     if (!run || !run.match_id) return null;
@@ -4321,9 +4420,32 @@
             ${plState.loading || plState.searchingNick ? '⏳ 查询中…' : '🔍 立即查询战绩'}
           </button>
         </div>
-        <div class="flex-wrap" style="margin-top:11px">
-          <span class="text-muted" style="font-size:12px">⚡ 1 键体验真实活跃玩家：</span>
-          ${DEMO_PLAYERS.map((d) => `<button type="button" class="pill-tab${plState.accountId === d.id ? ' is-active' : ''}" data-pl-demo="${d.id}">${DC.esc(d.label)}</button>`).join('')}
+        <div class="pl-kings-hall">
+          <div class="pl-kings-head">
+            <span class="pl-kings-heading">👑 迷乱之王殿堂 · 全球前三车队（一键直查）</span>
+            <span class="pl-kings-live">实时同步天梯前三</span>
+          </div>
+          <div class="pl-kings-rows">
+            ${midwayKingsState.squads.map((sq) => {
+              const rankIco = sq.rank === 1 ? '👑' : sq.rank === 2 ? '🥈' : '🥉';
+              const isNonZh = DC.state && DC.state.lang && DC.state.lang !== 'zh';
+              return `
+                <div class="pl-king-row is-rank-${sq.rank}">
+                  <div class="pl-king-tier">
+                    <span class="pl-king-medal" data-no-i18n>${rankIco} #${sq.rank}</span>
+                    <span class="pl-king-title">${DC.esc(sq.titleZh)}</span>
+                    <span class="pl-king-diff tabular">${isNonZh ? `D${sq.diff}` : `难 ${sq.diff}`}</span>
+                  </div>
+                  <div class="pl-king-pills">
+                    ${sq.members.map((m) => {
+                      const disp = (isNonZh && m.enName) ? m.enName : m.name;
+                      return `<button type="button" class="pill-tab pl-king-pill is-rank-${sq.rank}${plState.accountId === m.id ? ' is-active' : ''}" data-pl-demo="${m.id}" data-no-i18n title="${DC.esc(disp)} #${m.id}"><span class="pl-king-pname">${DC.esc(disp)}</span><span class="pl-king-pid tabular">#${m.id}</span></button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
         </div>
         <div class="flex-wrap" style="margin-top:8px">
           <span class="text-gold" style="font-size:12px;font-weight:700">🏆 热门职业选手 & 主播速查：</span>
@@ -5483,6 +5605,7 @@
   function renderPlayerView(container, params) {
     injectStyles();
     plContainer = container;
+    loadMidwayKingsTop3();
 
     const wantAutoCard = Boolean(params && (params.card === '1' || params.card === 'true' || params.export === '1'));
     const paramId = params && (params.id || params.arg);
