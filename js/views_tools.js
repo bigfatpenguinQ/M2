@@ -1,8 +1,11 @@
 /* ============================================================================
- * Midway of Madness — Carnival Tools Hub (#/tools)
- * 1. Mystery Shuffle Chest Tracker (Local 0.25x Screen-Capture Slow-Mo + Overlay Pins + 12-Chest Interactive Board)
- * 2. "Who to Play?" Dark Carnival 32-Hero Roulette Wheel + 4-Player Squad Randomizer
+ * Midway of Madness — Carnival Toolbox (#/tools)
+ * 1. Mystery Shuffle Chest Tracker (Real 4x6=24 Box Grid, Local 0.25x Screen-Capture
+ *    Slow-Mo with Chrome WebM Duration Fix, 4x6 Zoom, Reveal Snapshot, Overlay Pins,
+ *    Keyboard Hotkeys & Interactive 4x6 Swap Board)
+ * 2. "Who to Play?" Dark Carnival 31-Hero Roulette Wheel + 4P Squad Randomizer
  * 3. Souvenir Collection Checklist & In-Run 3-Slot Target Tracker (localStorage)
+ * Full native ZH / EN bilingualism (zero mixed-language leaks).
  * ============================================================================ */
 (() => {
   'use strict';
@@ -21,22 +24,32 @@
   const DISPEL_SLUGS = new Set(['legion_commander', 'oracle', 'dazzle']);
   const CARRY_SLUGS = new Set(['kez', 'windrunner', 'ursa', 'hoodwink', 'muerta', 'sniper', 'troll_warlord', 'marci', 'snapfire', 'gyrocopter', 'arc_warden']);
 
+  function isZh() {
+    const lang = String((window.DC && window.DC.state && window.DC.state.lang) || 'zh').toLowerCase();
+    return lang.startsWith('zh');
+  }
+
+  function L(zh, en) {
+    return isZh() ? zh : en;
+  }
+
   const PIN_TYPES = [
-    { id: 'gold500', icon: '💰', label: '500金币', short: '500g', color: '#facc15', bg: 'rgba(250, 204, 21, 0.24)' },
-    { id: 'life', icon: '❤️', label: '+1 生命', short: '+1命', color: '#fb7185', bg: 'rgba(251, 113, 133, 0.26)' },
-    { id: 'bomb', icon: '💣', label: '地雷避坑', short: '地雷', color: '#94a3b8', bg: 'rgba(148, 163, 184, 0.24)' },
-    { id: 'p1', icon: '1️⃣', label: '1P负责', short: '1P', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.24)' },
-    { id: 'p2', icon: '2️⃣', label: '2P负责', short: '2P', color: '#4ade80', bg: 'rgba(74, 222, 128, 0.24)' },
-    { id: 'p3', icon: '3️⃣', label: '3P负责', short: '3P', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.24)' },
-    { id: 'p4', icon: '4️⃣', label: '4P负责', short: '4P', color: '#fb923c', bg: 'rgba(251, 146, 60, 0.24)' },
+    { id: 'gold500', icon: '💰', zh: '500金币', en: '500g Coin', shortZh: '500g', shortEn: '500g', color: '#facc15', bg: 'rgba(250, 204, 21, 0.28)' },
+    { id: 'life', icon: '❤️', zh: '+1 生命', en: '+1 Life', shortZh: '+1命', shortEn: 'Life', color: '#fb7185', bg: 'rgba(251, 113, 133, 0.30)' },
+    { id: 'tome', icon: '📘', zh: '属性书', en: 'Stat Tome', shortZh: '书', shortEn: 'Tome', color: '#60a5fa', bg: 'rgba(96, 165, 250, 0.28)' },
+    { id: 'p1', icon: '1️⃣', zh: '1P负责', en: 'P1 Open', shortZh: '1P', shortEn: 'P1', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.28)' },
+    { id: 'p2', icon: '2️⃣', zh: '2P负责', en: 'P2 Open', shortZh: '2P', shortEn: 'P2', color: '#4ade80', bg: 'rgba(74, 222, 128, 0.28)' },
+    { id: 'p3', icon: '3️⃣', zh: '3P负责', en: 'P3 Open', shortZh: '3P', shortEn: 'P3', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.28)' },
+    { id: 'p4', icon: '4️⃣', zh: '4P负责', en: 'P4 Open', shortZh: '4P', shortEn: 'P4', color: '#fb923c', bg: 'rgba(251, 146, 60, 0.28)' },
   ];
 
+  // Real Stage 10 Mystery Shuffle rewards (4 rows x 6 cols = 24 boxes, NO bombs!)
   const CHEST_MARKS = [
-    { id: 'empty', icon: '📦', label: '未标记', short: '空', cls: '' },
-    { id: 'gold500', icon: '💰', label: '500金币', short: '500g', cls: 'is-gold' },
-    { id: 'life', icon: '❤️', label: '+1 生命', short: '+1命', cls: 'is-life' },
-    { id: 'gold150', icon: '🪙', label: '小金币', short: '小币', cls: 'is-small' },
-    { id: 'bomb', icon: '💣', label: '地雷', short: '雷', cls: 'is-bomb' },
+    { id: 'empty', icon: '📦', zh: '空/未标', en: 'Empty', shortZh: '空', shortEn: '—', cls: '' },
+    { id: 'gold500', icon: '💰', zh: '500大金币', en: '500g Big Coin', shortZh: '500g', shortEn: '500g', cls: 'is-gold' },
+    { id: 'life', icon: '❤️', zh: '+1 生命', en: '+1 Life', shortZh: '+1命', shortEn: 'Life', cls: 'is-life' },
+    { id: 'tome', icon: '📘', zh: '属性书', en: 'Stat Tome', shortZh: '属性书', shortEn: 'Tome', cls: 'is-tome' },
+    { id: 'gold150', icon: '🪙', zh: '150小金币', en: '150g Coin', shortZh: '150g', shortEn: '150g', cls: 'is-small' },
   ];
 
   const WHEEL_PALETTE = [
@@ -46,6 +59,7 @@
 
   let stylesInjected = false;
   let toolsContainer = null;
+  let keydownBound = false;
 
   function loadJsonLS(key, fallback) {
     try {
@@ -64,23 +78,36 @@
     }
   }
 
+  function make24Boxes() {
+    const arr = [];
+    for (let r = 1; r <= 4; r++) {
+      for (let c = 1; c <= 6; c++) {
+        arr.push({ row: r, col: c, code: `${r}-${c}`, mark: 'empty' });
+      }
+    }
+    return arr;
+  }
+
   const toolsState = {
     subtab: 'shuffle', // 'shuffle' | 'wheel' | 'souvenirs'
 
-    // Tab 1: Mystery Shuffle
+    // Tab 1: Mystery Shuffle (Real 4x6 = 24 boxes)
     shuffleMode: 'video', // 'video' | 'board'
     captureStream: null,
     mediaRecorder: null,
     recordedChunks: [],
     isRecording: false,
     recStartMs: 0,
+    recDurationSec: 0,
     recTimer: null,
     videoUrl: '',
+    videoZoomGrid: false,
+    revealSnapUrl: '',
     playbackRate: 0.25,
     activePinType: 'gold500',
     pins: [], // { xPct, yPct, typeId }
-    // Interactive 12-chest board
-    chests: Array.from({ length: 12 }, (_, i) => ({ slot: i + 1, mark: 'empty' })),
+    // Interactive 4x6 = 24-box board
+    chests: make24Boxes(),
     boardBrush: 'gold500',
     swapMode: false,
     swapFirstIdx: -1,
@@ -94,13 +121,11 @@
     wheelAngle: 0,
     wheelWinner: null,
     squadResult: null,
-    wheelImgCache: {},
 
     // Tab 3: Souvenirs
     souvCollected: new Set(loadJsonLS(STORAGE_SOUV_COL, [])),
     souvRunTargets: loadJsonLS(STORAGE_SOUV_RUN, []),
     souvFilter: 'all', // 'all' | 'collected' | 'missing'
-    souvHeroFilter: 'all',
     souvSearch: '',
   };
 
@@ -159,7 +184,7 @@
       /* ===== SHUFFLE HELPER ===== */
       .tl-shuffle-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+        grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
         gap: 16px;
         align-items: start;
       }
@@ -184,6 +209,11 @@
         object-fit: contain;
         display: block;
         background: #07050d;
+        transition: transform 0.22s ease;
+      }
+      .tl-video-stage.is-zoomed video {
+        transform: scale(1.42) translateY(9%);
+        transform-origin: 48% 36%;
       }
       .tl-pin-layer {
         position: absolute;
@@ -203,7 +233,7 @@
         font-weight: 800;
         color: #fff;
         border: 2px solid #facc15;
-        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.78);
         pointer-events: auto;
         cursor: pointer;
         user-select: none;
@@ -216,7 +246,7 @@
       .tl-stage-empty {
         text-align: center;
         padding: 28px 20px;
-        max-width: 480px;
+        max-width: 500px;
         z-index: 2;
       }
       .tl-rec-pill {
@@ -281,21 +311,35 @@
         background: rgba(250, 204, 21, 0.18);
         color: #fff8e1;
       }
+      .tl-snap-card {
+        margin-bottom: 12px;
+        padding: 10px;
+        border-radius: 12px;
+        background: rgba(14, 10, 28, 0.88);
+        border: 1px solid rgba(250, 204, 21, 0.36);
+      }
+      .tl-snap-card img {
+        width: 100%;
+        border-radius: 8px;
+        display: block;
+        margin-top: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
 
-      /* Interactive 12-chest grid */
+      /* Interactive 4x6 = 24-box grid */
       .tl-chest-board {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 8px;
         margin-top: 12px;
       }
-      @media (max-width: 560px) {
-        .tl-chest-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      @media (max-width: 680px) {
+        .tl-chest-board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       }
       .tl-chest-cell {
         position: relative;
-        padding: 14px 8px;
-        border-radius: 12px;
+        padding: 12px 6px 9px;
+        border-radius: 11px;
         background: rgba(24, 16, 42, 0.85);
         border: 1.5px solid rgba(229, 193, 107, 0.22);
         text-align: center;
@@ -308,44 +352,44 @@
         border-color: rgba(250, 204, 21, 0.55);
       }
       .tl-chest-cell.is-gold {
-        background: linear-gradient(145deg, rgba(250, 204, 21, 0.18), rgba(28, 19, 44, 0.92));
-        border-color: rgba(250, 204, 21, 0.72);
-        box-shadow: 0 0 14px rgba(250, 204, 21, 0.18);
+        background: linear-gradient(145deg, rgba(250, 204, 21, 0.2), rgba(28, 19, 44, 0.92));
+        border-color: rgba(250, 204, 21, 0.78);
+        box-shadow: 0 0 12px rgba(250, 204, 21, 0.18);
       }
       .tl-chest-cell.is-life {
-        background: linear-gradient(145deg, rgba(251, 113, 133, 0.22), rgba(32, 16, 42, 0.92));
-        border-color: rgba(251, 113, 133, 0.75);
-        box-shadow: 0 0 14px rgba(251, 113, 133, 0.22);
+        background: linear-gradient(145deg, rgba(251, 113, 133, 0.24), rgba(32, 16, 42, 0.92));
+        border-color: rgba(251, 113, 133, 0.8);
+        box-shadow: 0 0 12px rgba(251, 113, 133, 0.22);
+      }
+      .tl-chest-cell.is-tome {
+        background: linear-gradient(145deg, rgba(96, 165, 250, 0.22), rgba(22, 18, 44, 0.92));
+        border-color: rgba(96, 165, 250, 0.75);
       }
       .tl-chest-cell.is-small {
-        border-color: rgba(56, 189, 248, 0.5);
-        background: rgba(56, 189, 248, 0.09);
-      }
-      .tl-chest-cell.is-bomb {
-        border-color: rgba(148, 163, 184, 0.45);
-        background: rgba(30, 34, 48, 0.85);
-        opacity: 0.75;
+        border-color: rgba(52, 211, 153, 0.45);
+        background: rgba(16, 185, 129, 0.08);
       }
       .tl-chest-cell.is-swap-src {
         outline: 2.5px solid #38bdf8;
-        box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.48);
       }
       .tl-chest-num {
         position: absolute;
-        top: 6px;
-        left: 8px;
-        font-size: 11px;
+        top: 4px;
+        left: 6px;
+        font-size: 10px;
         font-weight: 800;
         color: var(--text-muted);
       }
       .tl-chest-ico {
-        font-size: 28px;
+        font-size: 22px;
         line-height: 1.2;
+        margin-top: 4px;
       }
       .tl-chest-lbl {
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 700;
-        margin-top: 4px;
+        margin-top: 2px;
         color: #f8f2ff;
       }
 
@@ -395,7 +439,7 @@
         border: 3px solid #fde68a;
         background: radial-gradient(circle at 35% 30%, #f7dc94, #b45309 85%);
         color: #160c1f;
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 900;
         cursor: pointer;
         box-shadow: 0 0 22px rgba(250, 204, 21, 0.45);
@@ -504,7 +548,7 @@
       }
       .tl-souv-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(226px, 1fr));
         gap: 10px;
       }
       .tl-souv-card {
@@ -586,9 +630,16 @@
     }
   }
 
+  function getHeroDisplayName(h) {
+    if (!h) return '';
+    return isZh() ? (h.cn || h.en || h.slug) : (h.en || h.cn || h.slug);
+  }
+
   function getActiveWheelHeroes() {
-    const all = Object.values(DC.heroBySlug || {}).sort((a, b) => (a.cn || a.slug).localeCompare(b.cn || b.slug, 'zh'));
-    let pool = toolsState.wheelPool === 'highdiff'
+    const all = Object.values(DC.heroBySlug || {}).sort((a, b) =>
+      getHeroDisplayName(a).localeCompare(getHeroDisplayName(b), isZh() ? 'zh' : 'en')
+    );
+    const pool = toolsState.wheelPool === 'highdiff'
       ? all.filter((h) => HIGH_DIFF_SLUGS.has(h.slug))
       : all;
     const filtered = pool.filter((h) => !toolsState.wheelExcluded.has(h.slug));
@@ -618,7 +669,6 @@
     const r = size / 2 - 14;
     const slice = (Math.PI * 2) / n;
 
-    // Outer gold halo ring
     ctx.beginPath();
     ctx.arc(cx, cy, r + 8, 0, Math.PI * 2);
     ctx.fillStyle = '#18102a';
@@ -631,6 +681,7 @@
     ctx.translate(cx, cy);
     ctx.rotate(toolsState.wheelAngle);
 
+    const zh = isZh();
     for (let i = 0; i < n; i++) {
       const h = heroes[i];
       const a0 = i * slice - Math.PI / 2;
@@ -646,18 +697,16 @@
       ctx.strokeStyle = 'rgba(229, 193, 107, 0.35)';
       ctx.stroke();
 
-      // Label along slice radius
       ctx.save();
       ctx.rotate(a0 + slice / 2);
-      const isNonZh = DC.state && DC.state.lang && DC.state.lang !== 'zh';
-      const label = (isNonZh ? (h.en || h.slug) : (h.cn || h.slug)).slice(0, isNonZh ? 11 : 5);
+      const rawName = getHeroDisplayName(h);
+      const label = rawName.length > (zh ? 5 : 13) ? rawName.slice(0, zh ? 5 : 12) + '…' : rawName;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = HIGH_DIFF_SLUGS.has(h.slug) ? '#fde68a' : '#e9e2f8';
-      ctx.font = `700 ${n > 20 ? 11 : 13.5}px system-ui, -apple-system, sans-serif`;
+      ctx.font = `700 ${n > 20 ? (zh ? 11.5 : 10.5) : 13.5}px system-ui, -apple-system, sans-serif`;
       ctx.fillText(label, r - 12, 0);
 
-      // Mini circular dot for high-diff meta heroes
       if (HIGH_DIFF_SLUGS.has(h.slug)) {
         ctx.beginPath();
         ctx.arc(r - 5, 0, 2.5, 0, Math.PI * 2);
@@ -685,7 +734,7 @@
     const extraSpins = (5 + Math.random() * 3) * Math.PI * 2;
     const targetOffset = Math.random() * Math.PI * 2;
     const totalDelta = extraSpins + targetOffset;
-    const duration = 3600;
+    const duration = 3400;
     const t0 = performance.now();
     const slice = (Math.PI * 2) / n;
     let lastSliceIdx = -1;
@@ -693,7 +742,6 @@
     function frame(now) {
       const elapsed = now - t0;
       const p = Math.min(1, elapsed / duration);
-      // easeOutQuart
       const eased = 1 - Math.pow(1 - p, 4);
       toolsState.wheelAngle = startAngle + totalDelta * eased;
 
@@ -721,7 +769,7 @@
   function rollRandomSquad() {
     const heroes = getActiveWheelHeroes().slice();
     if (heroes.length < 4) {
-      DC.toast('候选英雄不足 4 个，请先放开英雄池筛选！', 'info', 2500);
+      DC.toast(L('候选英雄不足 4 个，请先放开英雄池筛选！', 'Need at least 4 heroes in the pool — unexclude some heroes first!'), 'info', 2500);
       return;
     }
     for (let i = heroes.length - 1; i > 0; i--) {
@@ -735,17 +783,35 @@
     const hasCarry = slugs.some((s) => CARRY_SLUGS.has(s));
     const score = (hasTank ? 1 : 0) + (hasDispel ? 1 : 0) + (hasCarry ? 1 : 0) + (slugs.includes('kunkka') || slugs.includes('snapfire') ? 1 : 0);
 
-    let verdict = '🎪 整活娱乐队：能过算我输，但快乐值直接拉满！';
-    if (score >= 4) verdict = '👑 天胡冲层队：前排、驱散、主 C 齐全，直接干高难！';
-    else if (score === 3) verdict = '⚔️ 扎实开黑队：结构很稳，中低难稳推、高难看手法！';
-    else if (score === 2) verdict = '🎲 野生杂耍队：伤害或者生存缺一环，靠神抽纪念品救场！';
+    let verdictZh = '🎪 整活娱乐队：能过算我输，但快乐值直接拉满！';
+    let verdictEn = '🎪 Pure Chaos Comp: Zero guarantees, maximum meme value!';
+    if (score >= 4) {
+      verdictZh = '👑 天胡冲层队：前排、强驱散、主 C 齐全，直接干高难！';
+      verdictEn = '👑 High-Diff Ready: Tank, strong dispel & carry all covered — send it!';
+    } else if (score === 3) {
+      verdictZh = '⚔️ 扎实开黑队：结构很稳，中低难稳推、高难看手法！';
+      verdictEn = '⚔️ Solid 4-Stack: Balanced core — smooth clear up to mid-high Insanity!';
+    } else if (score === 2) {
+      verdictZh = '🎲 野生杂耍队：伤害或者生存缺一环，靠神抽纪念品救场！';
+      verdictEn = '🎲 Wildcard Stack: Missing a key role — pray for god-tier souvenirs!';
+    }
 
-    toolsState.squadResult = { picked, hasTank, hasDispel, hasCarry, verdict };
+    toolsState.squadResult = { picked, hasTank, hasDispel, hasCarry, verdictZh, verdictEn };
     playTick(780, 0.1);
     renderToolsDOM();
   }
 
   // ---- Screen Capture & Local Slow-Mo for Mystery Shuffle ----
+  function getEffectiveDuration(vid) {
+    if (!vid) return toolsState.recDurationSec || 0;
+    if (vid.duration && Number.isFinite(vid.duration) && vid.duration > 0) return vid.duration;
+    if (vid.seekable && vid.seekable.length > 0) {
+      const end = vid.seekable.end(vid.seekable.length - 1);
+      if (Number.isFinite(end) && end > 0) return end;
+    }
+    return toolsState.recDurationSec || 0;
+  }
+
   function stopCaptureStream() {
     if (toolsState.recTimer) {
       clearInterval(toolsState.recTimer);
@@ -765,7 +831,7 @@
 
   async function startShuffleCapture() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-      DC.toast('当前浏览器不支持网页录屏，请使用桌面版 Chrome / Edge，或直接拖入本地录屏视频！', 'info', 3800);
+      DC.toast(L('当前浏览器不支持网页录屏，请使用桌面版 Chrome / Edge，或直接导入本地录屏视频！', 'Screen capture requires desktop Chrome/Edge — or load a local video clip directly!'), 'info', 3800);
       return;
     }
     try {
@@ -785,22 +851,18 @@
         if (ev.data && ev.data.size > 0) toolsState.recordedChunks.push(ev.data);
       };
       rec.onstop = () => {
+        const elapsedSec = Math.max(0.5, (Date.now() - toolsState.recStartMs) / 1000);
         if (toolsState.recordedChunks.length) {
           if (toolsState.videoUrl) URL.revokeObjectURL(toolsState.videoUrl);
           const blob = new Blob(toolsState.recordedChunks, { type: mime || 'video/webm' });
           toolsState.videoUrl = URL.createObjectURL(blob);
+          toolsState.recDurationSec = elapsedSec;
+          toolsState.revealSnapUrl = '';
           toolsState.pins = [];
-          DC.toast('🎬 洗牌片段已录制完成！已自动切换 0.25× 慢放，可点击画面直接插旗标记！', 'info', 3500);
+          DC.toast(L('🎬 洗牌片段已录好！自动进入 0.25× 慢放，支持 Space 暂停 / ←→ 逐帧 / 点击画面插旗！', '🎬 Shuffle clip ready in 0.25× slow-mo! Use Space to pause, ←/→ for ±1 frame, or click boxes to drop pins.'), 'info', 4000);
         }
         stopCaptureStream();
         renderToolsDOM();
-        setTimeout(() => {
-          const v = toolsContainer && toolsContainer.querySelector('#tl-shuffle-video');
-          if (v) {
-            v.playbackRate = toolsState.playbackRate;
-            v.play().catch(() => {});
-          }
-        }, 120);
       };
       stream.getVideoTracks()[0].onended = () => {
         if (toolsState.isRecording && toolsState.mediaRecorder && toolsState.mediaRecorder.state !== 'inactive') {
@@ -813,7 +875,6 @@
       toolsState.recStartMs = Date.now();
       renderToolsDOM();
 
-      // Show live preview while recording
       setTimeout(() => {
         const liveV = toolsContainer && toolsContainer.querySelector('#tl-live-video');
         if (liveV && toolsState.captureStream) {
@@ -830,7 +891,7 @@
         }
       }, 200);
     } catch {
-      DC.toast('已取消窗口捕获。你也可以直接点击「导入本地视频」或切换到「12 格手标板」。', 'info', 2800);
+      DC.toast(L('已取消窗口捕获，可点「导入本地视频」或切换「4×6 手标追踪板」。', 'Window capture cancelled. You can also load a local clip or use the 4×6 Interactive Board.'), 'info', 2800);
     }
   }
 
@@ -843,22 +904,55 @@
     }
   }
 
+  function captureRevealSnapshot() {
+    const vid = toolsContainer && toolsContainer.querySelector('#tl-shuffle-video');
+    if (!vid || !vid.videoWidth || !vid.videoHeight) {
+      DC.toast(L('视频帧尚未加载完毕，请稍等一秒再截！', 'Video frame not ready yet — wait a moment and try again.'), 'info', 2200);
+      return;
+    }
+    const vw = vid.videoWidth;
+    const vh = vid.videoHeight;
+    // Crop tightly onto the 4x6 Mystery Shuffle box area (16:9 proportional box: x=13%, y=7%, w=71%, h=58%)
+    const sx = Math.round(vw * 0.13);
+    const sy = Math.round(vh * 0.07);
+    const sw = Math.round(vw * 0.71);
+    const sh = Math.round(vh * 0.58);
+    const canvas = document.createElement('canvas');
+    canvas.width = 760;
+    canvas.height = Math.round(760 * (sh / sw));
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    toolsState.revealSnapUrl = canvas.toDataURL('image/jpeg', 0.88);
+    DC.toast(L('📸 已锁定亮箱对照图！现在拖动进度条慢慢跟 7 轮洗牌即可！', '📸 Reveal reference frame pinned! Now scrub the 7 shuffles at 0.25× slow-mo.'), 'info', 3000);
+    renderToolsDOM();
+  }
+
   function generateChestCallout() {
-    const lives = toolsState.chests.filter((c) => c.mark === 'life').map((c) => `#${c.slot}`);
-    const g500 = toolsState.chests.filter((c) => c.mark === 'gold500').map((c) => `#${c.slot}`);
-    const bombs = toolsState.chests.filter((c) => c.mark === 'bomb').map((c) => `#${c.slot}`);
-    const prio = [...lives, ...g500];
-    if (!prio.length) return '请先在左侧点选标出 ❤️ 生命 或 💰 500 金币箱子位置，即可自动生成 4 人分工报点！';
+    const lives = toolsState.chests.filter((c) => c.mark === 'life').map((c) => c.code);
+    const g500 = toolsState.chests.filter((c) => c.mark === 'gold500').map((c) => c.code);
+    const tomes = toolsState.chests.filter((c) => c.mark === 'tome').map((c) => c.code);
+    const prio = [...lives, ...g500, ...tomes];
+    if (!prio.length) {
+      return L(
+        '请先在左侧 4×6 箱子格中标出 ❤️ 生命、💰 500大金币 或 📘 属性书位置（格式为 行-列，如 2-4 = 第2行第4列），即可自动生成 4 人分工报点！',
+        'Mark ❤️ Life, 💰 500g Big Coin, or 📘 Stat Tome cells on the 4×6 grid (Row-Col, e.g. 2-4 = Row 2 Col 4) to auto-generate a 4-player callout!'
+      );
+    }
 
     const buckets = [[], [], [], []];
-    prio.forEach((slotStr, idx) => {
-      buckets[idx % 4].push(slotStr);
+    prio.forEach((code, idx) => {
+      buckets[idx % 4].push(code);
     });
-    const lines = [
-      `🎁 盲盒报点 | ❤️生命: ${lives.length ? lives.join(' ') : '未标'} | 💰500金: ${g500.length ? g500.join(' ') : '未标'}${bombs.length ? ` | 💣避雷: ${bombs.join(' ')}` : ''}`,
-      `1P开: ${buckets[0].join(' ') || '补位'} | 2P开: ${buckets[1].join(' ') || '补位'} | 3P开: ${buckets[2].join(' ') || '补位'} | 4P开: ${buckets[3].join(' ') || '补位'}`,
-    ];
-    return lines.join('\n');
+    if (isZh()) {
+      return [
+        `🎁 盲盒坐标(行-列) | ❤️生命: ${lives.length ? lives.join(' ') : '无'} | 💰500金: ${g500.length ? g500.join(' ') : '无'}${tomes.length ? ` | 📘属性书: ${tomes.join(' ')}` : ''}`,
+        `1P开: ${buckets[0].join(' ') || '补位'} | 2P开: ${buckets[1].join(' ') || '补位'} | 3P开: ${buckets[2].join(' ') || '补位'} | 4P开: ${buckets[3].join(' ') || '补位'}`,
+      ].join('\n');
+    }
+    return [
+      `🎁 Mystery Shuffle (Row-Col) | ❤️Life: ${lives.length ? lives.join(' ') : 'none'} | 💰500g: ${g500.length ? g500.join(' ') : 'none'}${tomes.length ? ` | 📘Tome: ${tomes.join(' ')}` : ''}`,
+      `P1: ${buckets[0].join(' ') || 'flex'} | P2: ${buckets[1].join(' ') || 'flex'} | P3: ${buckets[2].join(' ') || 'flex'} | P4: ${buckets[3].join(' ') || 'flex'}`,
+    ].join('\n');
   }
 
   function renderShuffleTab() {
@@ -866,46 +960,53 @@
     const callout = generateChestCallout();
     const g500Cnt = toolsState.chests.filter((c) => c.mark === 'gold500').length;
     const lifeCnt = toolsState.chests.filter((c) => c.mark === 'life').length;
+    const tomeCnt = toolsState.chests.filter((c) => c.mark === 'tome').length;
 
     return `
       <div class="theater-frame card-pad" style="margin-bottom:16px">
         <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-bottom:12px">
           <div>
-            <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">🎁 神秘盲盒派对 · 洗牌开箱助手</h2>
-            <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">第 10 关开箱神器：支持浏览器免安装捕获 Dota 2 窗口 <strong>0.25× 极慢速回放 + 逐帧核对 + 画面直接插旗</strong>，或直接用 12 格手动交换板生成 4 人报点！</p>
+            <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🎁 神秘盲盒派对 · 洗牌开箱助手 (4×6 24箱)', '🎁 Mystery Shuffle · 4×6 Chest Slow-Mo & Pin Tracker')}</h2>
+            <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">${L(
+              '第 10 关开箱神器：浏览器免安装捕获 Dota 2 窗口 <strong>0.25× 慢放 + 逐帧核对 + 亮箱对照图 + 画面直接插旗</strong>，或直接用 4×6 交互追踪板自动生成 4 人分工报点！',
+              'Stage 10 Sideshow helper: capture your Dota 2 window right in the browser with <strong>0.25× slow-mo, frame-stepping, pinned Reveal snapshot & clickable overlay pins</strong> — or use the 4×6 interactive swap board!'
+            )}</p>
           </div>
           <div class="flex-row" style="gap:6px">
-            <button type="button" class="pill-tab${toolsState.shuffleMode === 'video' ? ' is-active' : ''}" data-tl-shufmode="video">🎥 录屏慢放标点</button>
-            <button type="button" class="pill-tab${toolsState.shuffleMode === 'board' ? ' is-active' : ''}" data-tl-shufmode="board">🧩 12 格交互追踪板</button>
+            <button type="button" class="pill-tab${toolsState.shuffleMode === 'video' ? ' is-active' : ''}" data-tl-shufmode="video">${L('🎥 录屏慢放标点', '🎥 Screen-Capture Slow-Mo')}</button>
+            <button type="button" class="pill-tab${toolsState.shuffleMode === 'board' ? ' is-active' : ''}" data-tl-shufmode="board">${L('🧩 4×6 交互追踪板', '🧩 4×6 Interactive Board')}</button>
           </div>
         </div>
 
         ${toolsState.shuffleMode === 'video' ? `
           <div class="tl-shuffle-grid">
             <div>
-              <div class="tl-video-stage" id="tl-video-stage">
+              <div class="tl-video-stage${toolsState.videoZoomGrid ? ' is-zoomed' : ''}" id="tl-video-stage">
                 ${toolsState.isRecording ? `
-                  <div class="tl-rec-pill"><span class="tl-rec-dot"></span> 正在录制洗牌 · <span id="tl-rec-sec">0.0s</span></div>
+                  <div class="tl-rec-pill"><span class="tl-rec-dot"></span> ${L('正在录制洗牌', 'Recording Shuffle')} · <span id="tl-rec-sec">0.0s</span></div>
                   <video id="tl-live-video" muted playsinline></video>
                 ` : toolsState.videoUrl ? `
                   <video id="tl-shuffle-video" src="${DC.esc(toolsState.videoUrl)}" playsinline loop></video>
-                  <div class="tl-pin-layer" id="tl-pin-layer" title="点击视频画面任意箱子插上标记图钉，点击已有图钉可删除">
+                  <div class="tl-pin-layer" id="tl-pin-layer" title="${DC.esc(L('点击视频画面任意箱子插上标记图钉，点击已有图钉可删除', 'Click any box on the video to drop a pin; click a pin to remove it'))}">
                     ${toolsState.pins.map((pin, idx) => {
                       const pt = PIN_TYPES.find((p) => p.id === pin.typeId) || PIN_TYPES[0];
-                      return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="点击移除该标记">${pt.icon} ${DC.esc(pt.short)}</span>`;
+                      return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="${DC.esc(L('点击移除标记', 'Click to remove pin'))}">${pt.icon} ${DC.esc(isZh() ? pt.shortZh : pt.shortEn)}</span>`;
                     }).join('')}
                   </div>
                 ` : `
                   <div class="tl-stage-empty">
                     <div style="font-size:40px;margin-bottom:8px">🎥</div>
-                    <div class="display-title text-gold-bright" style="font-size:17px;margin-bottom:6px">零安装 · 100% 浏览器本地慢放洗牌</div>
+                    <div class="display-title text-gold-bright" style="font-size:17px;margin-bottom:6px">${L('零安装 · 100% 浏览器本地慢放洗牌', 'Zero-Install · 100% Local Browser Slow-Mo')}</div>
                     <p class="text-dim" style="font-size:12.5px;line-height:1.65;margin:0 0 14px">
-                      进第 10 关前点下方「开始捕获 Dota 2 窗口」→ 等 12 个箱子洗完牌后游戏内按 <strong>F9 暂停</strong> → 点「停止录制」立刻 <strong>0.25× 慢放 + 逐帧核对</strong>，全程纯本地内存处理、不上传任何画面！
+                      ${L(
+                        '进第 10 关亮箱前点下方「捕获 Dota 2 窗口」→ 等 7 轮洗牌结束后游戏内按 <strong>F9 暂停</strong> → 点「停止录制」立刻 <strong>0.25× 慢放 + 逐帧核对</strong>，全程纯本地内存运行、不上传任何画面！',
+                        'Click "Capture Dota 2 Window" before the reveal → hit <strong>F9 pause</strong> once the 7 shuffles finish → click Stop for instant <strong>0.25× slow-mo & frame-by-frame review</strong>. 100% local in browser memory — nothing is ever uploaded.'
+                      )}
                     </p>
                     <div class="flex-row" style="justify-content:center;gap:8px;flex-wrap:wrap">
-                      <button type="button" class="btn-gold" id="tl-start-rec">🔴 捕获 Dota 2 窗口开始录制</button>
+                      <button type="button" class="btn-gold" id="tl-start-rec">${L('🔴 捕获 Dota 2 窗口开始录制', '🔴 Capture Dota 2 Window')}</button>
                       <label class="btn-ghost" style="cursor:pointer;display:inline-flex;align-items:center">
-                        📂 导入本地录屏视频
+                        ${L('📂 导入本地录屏视频', '📂 Load Local Video Clip')}
                         <input type="file" id="tl-file-video" accept="video/*" style="display:none">
                       </label>
                     </div>
@@ -915,54 +1016,68 @@
 
               <div class="tl-ctrl-bar">
                 ${toolsState.isRecording ? `
-                  <button type="button" class="btn-gold" id="tl-stop-rec" style="background:linear-gradient(135deg,#fb7185,#be123c);color:#fff">⏹️ 洗完了！停止并立刻 0.25× 慢放</button>
+                  <button type="button" class="btn-gold" id="tl-stop-rec" style="background:linear-gradient(135deg,#fb7185,#be123c);color:#fff">${L('⏹️ 洗完了！停止并立刻 0.25× 慢放', '⏹️ Shuffles Done! Stop & Play 0.25×')}</button>
                 ` : `
-                  <button type="button" class="btn-gold btn-sm" id="tl-start-rec">🔴 ${toolsState.videoUrl ? '重新录制' : '捕获窗口录制'}</button>
+                  <button type="button" class="btn-gold btn-sm" id="tl-start-rec">${toolsState.videoUrl ? L('🔴 重新录制', '🔴 Re-Record') : L('🔴 捕获窗口录制', '🔴 Capture Window')}</button>
                   <label class="btn-ghost btn-sm" style="cursor:pointer;display:inline-flex;align-items:center">
-                    📂 导入视频
+                    ${L('📂 导入视频', '📂 Load Video')}
                     <input type="file" id="tl-file-video" accept="video/*" style="display:none">
                   </label>
                 `}
                 ${toolsState.videoUrl && !toolsState.isRecording ? `
-                  <button type="button" class="btn-ghost btn-sm" id="tl-vid-toggle">⏯ 播放/暂停</button>
+                  <button type="button" class="btn-ghost btn-sm" id="tl-vid-toggle">${L('⏯ 播放/暂停', '⏯ Play/Pause')}</button>
                   <button type="button" class="btn-ghost btn-sm" data-tl-seek="-0.5">-0.5s</button>
-                  <button type="button" class="btn-ghost btn-sm" data-tl-seek="-0.04">-1帧</button>
-                  <button type="button" class="btn-ghost btn-sm" data-tl-seek="0.04">+1帧</button>
+                  <button type="button" class="btn-ghost btn-sm" data-tl-seek="-0.04">${L('-1帧', '-1f')}</button>
+                  <button type="button" class="btn-ghost btn-sm" data-tl-seek="0.04">${L('+1帧', '+1f')}</button>
                   <button type="button" class="btn-ghost btn-sm" data-tl-seek="0.5">+0.5s</button>
                   ${[0.25, 0.5, 1].map((sp) => `
                     <button type="button" class="pill-tab${toolsState.playbackRate === sp ? ' is-active' : ''}" data-tl-speed="${sp}">${sp}×</button>
                   `).join('')}
+                  <button type="button" class="pill-tab${toolsState.videoZoomGrid ? ' is-active' : ''}" id="tl-toggle-zoom">${L('🔍 放大4×6箱区', '🔍 Zoom 4×6 Grid')}</button>
+                  <button type="button" class="btn-ghost btn-sm" id="tl-snap-reveal">${L('📸 锁定亮箱对照图', '📸 Pin Reveal Frame')}</button>
                 ` : ''}
               </div>
 
               ${toolsState.videoUrl && !toolsState.isRecording ? `
                 <div style="margin-top:8px;display:flex;align-items:center;gap:10px">
                   <input type="range" id="tl-vid-scrub" min="0" max="1000" value="0" style="flex:1;accent-color:#facc15;cursor:pointer">
-                  <span class="text-muted tabular" id="tl-vid-time" style="font-size:11.5px;min-width:74px;text-align:right">0.00s</span>
+                  <span class="text-muted tabular" id="tl-vid-time" style="font-size:11.5px;min-width:96px;text-align:right">0.00s</span>
                 </div>
                 <div class="tl-pin-palette">
-                  <span class="text-gold" style="font-size:12px;font-weight:700;align-self:center;margin-right:4px">📌 点击画面插旗：</span>
+                  <span class="text-gold" style="font-size:12px;font-weight:700;align-self:center;margin-right:4px">${L('📌 点击画面插旗：', '📌 Click Video to Pin:')}</span>
                   ${PIN_TYPES.map((pt) => `
-                    <button type="button" class="tl-brush-btn${toolsState.activePinType === pt.id ? ' is-active' : ''}" data-tl-pinbrush="${pt.id}">${pt.icon} ${DC.esc(pt.label)}</button>
+                    <button type="button" class="tl-brush-btn${toolsState.activePinType === pt.id ? ' is-active' : ''}" data-tl-pinbrush="${pt.id}">${pt.icon} ${DC.esc(isZh() ? pt.zh : pt.en)}</button>
                   `).join('')}
-                  ${toolsState.pins.length ? `<button type="button" class="btn-ghost btn-xs" id="tl-clear-pins" style="margin-left:auto">🗑️ 清空图钉 (${toolsState.pins.length})</button>` : ''}
+                  ${toolsState.pins.length ? `<button type="button" class="btn-ghost btn-xs" id="tl-clear-pins" style="margin-left:auto">${L(`🗑️ 清空图钉 (${toolsState.pins.length})`, `🗑️ Clear Pins (${toolsState.pins.length})`)}</button>` : ''}
+                </div>
+                <div class="text-muted" style="font-size:11.5px;margin-top:6px">
+                  ${L('⌨️ 快捷键：Space 播放/暂停 · ← / → 逐帧微调 · A / D ±0.5秒 · 1 / 2 / 3 切换 0.25×/0.5×/1×', '⌨️ Hotkeys: Space Play/Pause · ← / → ±1 frame · A / D ±0.5s · 1 / 2 / 3 speed (0.25×/0.5×/1×)')}
                 </div>
               ` : ''}
             </div>
 
             <div class="velvet-card card-pad" style="padding:14px">
-              <strong class="display-title text-gold-bright" style="font-size:14.5px">⚡ 第 10 关 4 人吃满「11×500金 + 1命」保姆流程</strong>
+              ${toolsState.revealSnapUrl ? `
+                <div class="tl-snap-card">
+                  <div class="flex-between">
+                    <strong class="text-gold-bright" style="font-size:12.5px">${L('📸 亮箱起始对照图（4×6 区域）', '📸 Pinned Reveal Reference (4×6 Grid)')}</strong>
+                    <button type="button" class="btn-ghost btn-xs" id="tl-clear-snap">${L('清除', 'Clear')}</button>
+                  </div>
+                  <img src="${toolsState.revealSnapUrl}" alt="Reveal Snapshot">
+                </div>
+              ` : ''}
+              <strong class="display-title text-gold-bright" style="font-size:14.5px">${L('⚡ 第 10 关 4 人吃满「11×500金 + 1命」保姆流程', '⚡ Stage 10 Team Workflow (Grab All 500g Coins + Life)')}</strong>
               <ol class="text-dim" style="font-size:12.5px;line-height:1.75;padding-left:18px;margin:10px 0 12px">
-                <li><strong>开局亮箱前</strong>：点左侧「捕获 Dota 2 窗口」开始录制（需游戏设为「无边框全屏」或「窗口化」）。</li>
-                <li><strong>洗牌结束后</strong>：队友立刻按 <strong>F9 暂停</strong>，切回网页点「停止录制」，视频自动 <strong>0.25× 慢放</strong>。</li>
-                <li><strong>逐帧盯箱插旗</strong>：先倒回开头确认 <strong>❤️ 生命</strong> 与 <strong>💰 500 金币</strong> 的起始位置，用 <code>+1帧</code> / 拖动进度条跟到终点，直接在画面上点箱子插上 <strong>1P/2P/3P/4P</strong> 分工图钉。</li>
-                <li><strong>取消暂停 4 人同步开</strong>：每人固定开 3 个不重叠的箱子，4 个人刚好拿满全部 12 个最高价值奖励，绝不踩雷！</li>
+                <li>${L('<strong>开局亮箱前</strong>：点左侧「捕获 Dota 2 窗口」开始录制（建议 Dota 2 设为「无边框全屏」或「窗口化」）。', '<strong>Before Reveal</strong>: Click "Capture Dota 2 Window" (use Borderless Windowed or Windowed mode in Dota 2).')}</li>
+                <li>${L('<strong>7 轮洗牌结束后</strong>：队友立刻按 <strong>F9 暂停</strong>，切回网页点「停止录制」，自动 <strong>0.25× 慢放</strong>。', '<strong>After 7 Shuffles</strong>: Have a teammate hit <strong>F9 Pause</strong>, click Stop, and review in <strong>0.25× slow-mo</strong>.')}</li>
+                <li>${L('<strong>亮箱对照 + 逐帧盯箱</strong>：先拖到亮箱瞬间点「📸 锁定亮箱对照图」，再开「🔍 放大 4×6 箱区」用 <code>←/→</code> 跟到终点，直接在最终箱子上插 <strong>1P~4P</strong> 图钉！', '<strong>Pin Reveal + Track</strong>: Scrub to the reveal and click "📸 Pin Reveal Frame", toggle "🔍 Zoom 4×6 Grid", follow swaps with <code>←/→</code>, and drop <strong>P1–P4</strong> pins on the final boxes!')}</li>
+                <li>${L('<strong>取消暂停 4 人同步开</strong>：每人固定开 3 个不重叠的箱子，4 个人稳稳吃满全部 12 个最高价值奖励！', '<strong>Unpause & Collect</strong>: Each player opens 3 assigned boxes (12 total) — zero overlap, maximum gold + life!')}</li>
               </ol>
               <div style="padding:10px 12px;border-radius:10px;background:rgba(250,204,21,0.09);border:1px solid rgba(250,204,21,0.28);font-size:12px;color:#fde68a;line-height:1.55">
-                💡 <strong>隐私与性能说明</strong>：本工具 100% 在你本机浏览器内存中录制与回放，不经过任何服务器、零延迟、关闭标签页即自动销毁内存。
+                💡 ${L('<strong>100% 本地隐私</strong>：所有录屏与截图均只在你的浏览器本地内存中处理，不经过任何服务器、零延迟、关掉页面自动清空。', '<strong>100% Local & Private</strong>: Recording and snapshots run strictly in your local browser memory — zero uploads, zero lag.')}
               </div>
               <div style="margin-top:10px;font-size:12px;color:var(--text-muted)">
-                当前图钉画笔：<strong style="color:${activePin.color}">${activePin.icon} ${DC.esc(activePin.label)}</strong>（点击视频上的箱子即可标注，点击已标图钉可单独移除）
+                ${L('当前画笔：', 'Active Pin: ')}<strong style="color:${activePin.color}">${activePin.icon} ${DC.esc(isZh() ? activePin.zh : activePin.en)}</strong>
               </div>
             </div>
           </div>
@@ -970,11 +1085,11 @@
           <div class="tl-shuffle-grid">
             <div>
               <div class="tl-pin-palette" style="margin-top:0">
-                <span class="text-gold" style="font-size:12px;font-weight:700;align-self:center">1. 标记画笔：</span>
+                <span class="text-gold" style="font-size:12px;font-weight:700;align-self:center">${L('1. 标记内容：', '1. Mark Contents:')}</span>
                 ${CHEST_MARKS.map((m) => `
-                  <button type="button" class="tl-brush-btn${!toolsState.swapMode && toolsState.boardBrush === m.id ? ' is-active' : ''}" data-tl-boardbrush="${m.id}">${m.icon} ${DC.esc(m.label)}</button>
+                  <button type="button" class="tl-brush-btn${!toolsState.swapMode && toolsState.boardBrush === m.id ? ' is-active' : ''}" data-tl-boardbrush="${m.id}">${m.icon} ${DC.esc(isZh() ? m.zh : m.en)}</button>
                 `).join('')}
-                <button type="button" class="tl-brush-btn${toolsState.swapMode ? ' is-active' : ''}" id="tl-toggle-swap" style="border-color:rgba(56,189,248,0.55);color:${toolsState.swapMode ? '#fff' : '#7dd3fc'}">🔀 2. 交换两箱追踪模式${toolsState.swapMode ? ' (开启中)' : ''}</button>
+                <button type="button" class="tl-brush-btn${toolsState.swapMode ? ' is-active' : ''}" id="tl-toggle-swap" style="border-color:rgba(56,189,248,0.55);color:${toolsState.swapMode ? '#fff' : '#7dd3fc'}">${L(`🔀 2. 交换两箱模式${toolsState.swapMode ? ' (开启中)' : ''}`, `🔀 2. Swap Two Boxes${toolsState.swapMode ? ' (ON)' : ''}`)}</button>
               </div>
 
               <div class="tl-chest-board">
@@ -982,27 +1097,30 @@
                   const meta = CHEST_MARKS.find((m) => m.id === c.mark) || CHEST_MARKS[0];
                   return `
                     <div class="tl-chest-cell ${meta.cls}${toolsState.swapFirstIdx === idx ? ' is-swap-src' : ''}" data-tl-chest="${idx}">
-                      <span class="tl-chest-num tabular">#${c.slot}</span>
+                      <span class="tl-chest-num tabular">${c.code}</span>
                       <div class="tl-chest-ico">${meta.icon}</div>
-                      <div class="tl-chest-lbl">${DC.esc(meta.short)}</div>
+                      <div class="tl-chest-lbl">${DC.esc(isZh() ? meta.shortZh : meta.shortEn)}</div>
                     </div>
                   `;
                 }).join('')}
               </div>
 
               <div class="tl-ctrl-bar">
-                <button type="button" class="btn-ghost btn-sm" id="tl-undo-swap"${toolsState.swapHistory.length ? '' : ' disabled'}>↩️ 撤销上次交换 (${toolsState.swapHistory.length})</button>
-                <button type="button" class="btn-ghost btn-sm" id="tl-reset-board">🔄 重置 12 个箱子</button>
-                <span class="text-muted" style="font-size:12px;margin-left:auto">已标：💰 ${g500Cnt} 个 · ❤️ ${lifeCnt} 个</span>
+                <button type="button" class="btn-ghost btn-sm" id="tl-undo-swap"${toolsState.swapHistory.length ? '' : ' disabled'}>${L(`↩️ 撤销交换 (${toolsState.swapHistory.length})`, `↩️ Undo Swap (${toolsState.swapHistory.length})`)}</button>
+                <button type="button" class="btn-ghost btn-sm" id="tl-reset-board">${L('🔄 重置 24 格', '🔄 Reset 24 Boxes')}</button>
+                <span class="text-muted tabular" style="font-size:12px;margin-left:auto">${L(`已标：💰 ${g500Cnt} · ❤️ ${lifeCnt} · 📘 ${tomeCnt}`, `Marked: 💰 ${g500Cnt} · ❤️ ${lifeCnt} · 📘 ${tomeCnt}`)}</span>
               </div>
             </div>
 
             <div class="velvet-card card-pad" style="padding:14px">
-              <strong class="display-title text-gold-bright" style="font-size:14.5px">📢 自动生成 4 人开黑语音/队聊报点</strong>
-              <p class="text-dim" style="font-size:12px;margin:6px 0 10px">先用画笔标出亮箱时的 ❤️ 和 💰，再切「交换模式」依次点被互换的两个箱子即可同步追踪最终落点！</p>
+              <strong class="display-title text-gold-bright" style="font-size:14.5px">${L('📢 自动生成 4 人开黑坐标报点 (行-列)', '📢 Auto 4-Player Callout (Row-Col)')}</strong>
+              <p class="text-dim" style="font-size:12px;margin:6px 0 10px">${L(
+                '与游戏内真实 4 行 × 6 列（24 箱）完全一致！先标出亮箱时的 ❤️ 生命 / 💰 500 金币 / 📘 属性书，再切「交换模式」依次点被互换的两个箱子同步追踪！',
+                'Matches the exact in-game 4×6 (24-box) grid! Mark ❤️ Life / 💰 500g / 📘 Tome during reveal, then switch to Swap Mode and tap exchanged pairs.'
+              )}</p>
               <pre style="margin:0;padding:11px;border-radius:10px;background:rgba(10,7,18,0.85);border:1px solid rgba(229,193,107,0.22);color:#fef3c7;font-size:12px;line-height:1.65;white-space:pre-wrap;font-family:var(--font-mono)">${DC.esc(callout)}</pre>
               <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-                <button type="button" class="btn-gold btn-sm" id="tl-copy-callout">📋 一键复制报点发队聊</button>
+                <button type="button" class="btn-gold btn-sm" id="tl-copy-callout">${L('📋 一键复制报点发队聊', '📋 Copy Team Callout')}</button>
               </div>
             </div>
           </div>
@@ -1015,19 +1133,22 @@
     const heroes = getActiveWheelHeroes();
     const w = toolsState.wheelWinner;
     const sq = toolsState.squadResult;
-    const isNonZh = DC.state && DC.state.lang && DC.state.lang !== 'zh';
+    const totalHeroes = Object.keys(DC.heroBySlug || {}).length;
 
     return `
       <div class="theater-frame card-pad">
         <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-bottom:14px">
           <div>
-            <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">🎡 今天玩谁？奇境命运大转盘</h2>
-            <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">开黑选人困难症救星！支持全 31 英雄混沌大转盘、高难冲层精选池，以及 <strong>4 人整队一键随机摇号 + 阵容体检</strong>！</p>
+            <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🎡 今天玩谁？奇境命运大转盘', '🎡 Who to Play? Dark Carnival Roulette Wheel')}</h2>
+            <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">${L(
+              '开黑选人困难症救星！支持全 31 英雄混沌大转盘、高难冲层精选池，以及 <strong>4 人整队一键随机摇号 + 阵容体检</strong>！',
+              'Can’t decide who to pick? Spin all 31 Midway heroes, filter to the high-Insanity meta pool, or <strong>roll a full 4-player squad with instant synergy check</strong>!'
+            )}</p>
           </div>
           <div class="flex-row" style="gap:6px;flex-wrap:wrap">
-            <button type="button" class="pill-tab${toolsState.wheelPool === 'all' ? ' is-active' : ''}" data-tl-wpool="all">🎪 全英雄大乱斗 (${Object.keys(DC.heroBySlug || {}).length})</button>
-            <button type="button" class="pill-tab${toolsState.wheelPool === 'highdiff' ? ' is-active' : ''}" data-tl-wpool="highdiff">🔥 高难冲层推荐池 (12)</button>
-            <button type="button" class="pill-tab${!toolsState.wheelMuted ? ' is-active' : ''}" id="tl-wheel-mute">${toolsState.wheelMuted ? '🔇 已静音' : '🔊 音效开'}</button>
+            <button type="button" class="pill-tab${toolsState.wheelPool === 'all' ? ' is-active' : ''}" data-tl-wpool="all">${L(`🎪 全英雄大乱斗 (${totalHeroes})`, `🎪 All Heroes (${totalHeroes})`)}</button>
+            <button type="button" class="pill-tab${toolsState.wheelPool === 'highdiff' ? ' is-active' : ''}" data-tl-wpool="highdiff">${L('🔥 高难冲层推荐池 (12)', '🔥 High-Diff Meta Pool (12)')}</button>
+            <button type="button" class="pill-tab${!toolsState.wheelMuted ? ' is-active' : ''}" id="tl-wheel-mute">${toolsState.wheelMuted ? L('🔇 已静音', '🔇 Muted') : L('🔊 音效开', '🔊 Sound ON')}</button>
           </div>
         </div>
 
@@ -1036,56 +1157,61 @@
             <div class="tl-wheel-wrap">
               <div class="tl-wheel-pointer" aria-hidden="true"></div>
               <canvas id="tl-wheel-canvas" class="tl-wheel-canvas"></canvas>
-              <button type="button" class="tl-wheel-center-btn" id="tl-spin-btn"${toolsState.wheelSpinning ? ' disabled' : ''}>${toolsState.wheelSpinning ? '转!' : '开转!'}</button>
+              <button type="button" class="tl-wheel-center-btn" id="tl-spin-btn"${toolsState.wheelSpinning ? ' disabled' : ''}>${toolsState.wheelSpinning ? L('转!', '...') : L('开转!', 'SPIN!')}</button>
             </div>
             <div style="display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap">
-              <button type="button" class="btn-gold" id="tl-spin-btn-2"${toolsState.wheelSpinning ? ' disabled' : ''}>🎡 转动命运转盘</button>
-              <button type="button" class="btn-ghost" id="tl-roll-squad" style="border-color:rgba(52,211,153,0.55);color:#6ee7b7">🤝 4 人整队一键摇阵容</button>
+              <button type="button" class="btn-gold" id="tl-spin-btn-2"${toolsState.wheelSpinning ? ' disabled' : ''}>${L('🎡 转动命运转盘', '🎡 Spin the Wheel')}</button>
+              <button type="button" class="btn-ghost" id="tl-roll-squad" style="border-color:rgba(52,211,153,0.55);color:#6ee7b7">${L('🤝 4 人整队一键摇阵容', '🤝 Roll 4-Player Squad')}</button>
             </div>
           </div>
 
           <div style="display:flex;flex-direction:column;gap:14px">
             ${w ? `
               <div class="tl-winner-card">
-                <img class="tl-winner-av" src="${DC.esc(w.icon)}" alt="${DC.esc(w.cn)}">
+                <img class="tl-winner-av" src="${DC.esc(w.icon)}" alt="${DC.esc(getHeroDisplayName(w))}">
                 <div style="flex:1;min-width:160px">
-                  <div class="text-gold" style="font-size:11.5px;font-weight:800;letter-spacing:0.04em">✨ 命运选中英雄</div>
-                  <div class="display-title" style="font-size:22px;color:#fff8e1;margin:2px 0">${DC.esc(isNonZh ? (w.en || w.cn) : w.cn)} <span class="text-muted" style="font-size:13px;font-weight:600">${DC.esc(isNonZh ? '' : (w.en || ''))}</span></div>
-                  <div class="text-dim" style="font-size:12px">${HIGH_DIFF_SLUGS.has(w.slug) ? '🔥 高难难 50–100 热门实证英雄，冲层放心锁！' : '🎪 娱乐黑科技整活英雄，看看这把能抽到什么离谱纪念品！'}</div>
+                  <div class="text-gold" style="font-size:11.5px;font-weight:800;letter-spacing:0.04em">${L('✨ 命运选中英雄', '✨ FATE HAS CHOSEN')}</div>
+                  <div class="display-title" style="font-size:22px;color:#fff8e1;margin:2px 0">${DC.esc(getHeroDisplayName(w))}${isZh() && w.en ? ` <span class="text-muted" style="font-size:13px;font-weight:600">${DC.esc(w.en)}</span>` : ''}</div>
+                  <div class="text-dim" style="font-size:12px">${HIGH_DIFF_SLUGS.has(w.slug)
+                    ? L('🔥 高难 50–100 热门实证英雄，冲层放心锁！', '🔥 Proven Insanity 50–100 meta hero — safe to lock for pushing!')
+                    : L('🎪 娱乐黑科技整活英雄，看看这把能抽到什么离谱纪念品！', '🎪 Off-meta spice pick — see what wild souvenir combo you can cook!')}</div>
                 </div>
                 <div class="flex-row" style="gap:6px;flex-wrap:wrap">
-                  <a href="#/hero/${DC.esc(w.slug)}" class="btn-gold btn-sm">⚔️ 抄高难作业 →</a>
-                  <a href="#/builder/${DC.esc(w.slug)}" class="btn-ghost btn-sm">🛠️ 去构筑台</a>
+                  <a href="#/hero/${DC.esc(w.slug)}" class="btn-gold btn-sm">${L('⚔️ 抄高难作业 →', '⚔️ Hero Guide →')}</a>
+                  <a href="#/builder/${DC.esc(w.slug)}" class="btn-ghost btn-sm">${L('🛠️ 去构筑台', '🛠️ Builder')}</a>
                 </div>
               </div>
             ` : `
               <div class="velvet-card card-pad" style="padding:16px">
-                <div class="text-gold" style="font-size:13.5px;font-weight:800">👉 点击左侧「开转!」或「4 人整队一键摇阵容」</div>
-                <p class="text-dim" style="font-size:12.5px;margin:6px 0 0;line-height:1.6">当前转盘候选池共 <strong>${heroes.length}</strong> 名英雄（金色圆点代表高难实证强势英雄）。摇完直接跳转该英雄的实证宝石、纪念品和出装攻略！</p>
+                <div class="text-gold" style="font-size:13.5px;font-weight:800">${L('👉 点击左侧「开转!」或「4 人整队一键摇阵容」', '👉 Click "SPIN!" or "Roll 4-Player Squad" on the left')}</div>
+                <p class="text-dim" style="font-size:12.5px;margin:6px 0 0;line-height:1.6">${L(
+                  `当前转盘候选池共 <strong>${heroes.length}</strong> 名英雄（金色圆点代表高难实证强势英雄）。摇完直接跳转该英雄的实证宝石、纪念品和出装攻略！`,
+                  `Currently <strong>${heroes.length}</strong> heroes in the wheel (gold dots mark proven high-diff meta heroes). Jump straight to live .dem builds after spinning!`
+                )}</p>
               </div>
             `}
 
             ${sq ? `
               <div class="velvet-card card-pad" style="padding:14px">
                 <div class="flex-between" style="flex-wrap:wrap;gap:6px">
-                  <strong class="display-title text-emerald" style="font-size:15px">🤝 随机 4 人车队体检结果</strong>
-                  <button type="button" class="btn-ghost btn-xs" id="tl-copy-squad">📋 复制阵容发群里</button>
+                  <strong class="display-title text-emerald" style="font-size:15px">${L('🤝 随机 4 人车队体检结果', '🤝 Random 4-Player Squad Synergy')}</strong>
+                  <button type="button" class="btn-ghost btn-xs" id="tl-copy-squad">${L('📋 复制阵容发群里', '📋 Copy Squad')}</button>
                 </div>
                 <div style="margin-top:8px;padding:8px 11px;border-radius:9px;background:rgba(250,204,21,0.1);border:1px solid rgba(250,204,21,0.3);font-size:12.5px;font-weight:700;color:#fde68a">
-                  ${DC.esc(sq.verdict)}
+                  ${DC.esc(isZh() ? sq.verdictZh : sq.verdictEn)}
                 </div>
                 <div class="flex-wrap" style="gap:6px;margin-top:8px">
-                  <span class="tag-pill ${sq.hasTank ? 'text-emerald' : 'text-crimson'}">${sq.hasTank ? '✅ 有前排/保命' : '⚠️ 缺前排坦度'}</span>
-                  <span class="tag-pill ${sq.hasDispel ? 'text-emerald' : 'text-amber'}">${sq.hasDispel ? '✅ 有强驱散解冻结' : '⚠️ 无强驱散'}</span>
-                  <span class="tag-pill ${sq.hasCarry ? 'text-emerald' : 'text-crimson'}">${sq.hasCarry ? '✅ 有核心大 C' : '⚠️ 缺 Boss 攻坚 DPS'}</span>
+                  <span class="tag-pill ${sq.hasTank ? 'text-emerald' : 'text-crimson'}">${sq.hasTank ? L('✅ 有前排/保命', '✅ Frontline / Save') : L('⚠️ 缺前排坦度', '⚠️ No Frontline')}</span>
+                  <span class="tag-pill ${sq.hasDispel ? 'text-emerald' : 'text-amber'}">${sq.hasDispel ? L('✅ 有强驱散解冻结', '✅ Strong Dispel') : L('⚠️ 无强驱散', '⚠️ No Strong Dispel')}</span>
+                  <span class="tag-pill ${sq.hasCarry ? 'text-emerald' : 'text-crimson'}">${sq.hasCarry ? L('✅ 有核心大 C', '✅ Boss Carry DPS') : L('⚠️ 缺 Boss 攻坚 DPS', '⚠️ Low Boss DPS')}</span>
                 </div>
                 <div class="tl-squad-grid">
                   ${sq.picked.map((h, i) => `
                     <a href="#/hero/${DC.esc(h.slug)}" class="tl-sq-card" ${DC.tipAttrs('hero', h.slug)} style="text-decoration:none">
-                      <img src="${DC.esc(h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">
+                      <img src="${DC.esc(h.icon)}" alt="${DC.esc(getHeroDisplayName(h))}" loading="lazy">
                       <div style="min-width:0">
-                        <div style="font-size:11px;color:var(--gold-bright);font-weight:800">${i + 1} 号位</div>
-                        <div style="font-size:13.5px;font-weight:800;color:#fff8e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(isNonZh ? (h.en || h.cn) : h.cn)}</div>
+                        <div style="font-size:11px;color:var(--gold-bright);font-weight:800">${L(`${i + 1} 号位`, `Player ${i + 1}`)}</div>
+                        <div style="font-size:13.5px;font-weight:800;color:#fff8e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(getHeroDisplayName(h))}</div>
                       </div>
                     </a>
                   `).join('')}
@@ -1094,14 +1220,14 @@
             ` : ''}
 
             <div class="velvet-card card-pad" style="padding:14px">
-              <div class="flex-between" style="margin-bottom:8px">
-                <strong style="font-size:13px;color:var(--gold-bright)">🎯 自定义剔除英雄（点击置灰不参与摇号）</strong>
-                ${toolsState.wheelExcluded.size ? `<button type="button" class="btn-ghost btn-xs" id="tl-wheel-reset-excl">恢复全部 (${toolsState.wheelExcluded.size} 已剔除)</button>` : ''}
+              <div class="flex-between" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
+                <strong style="font-size:13px;color:var(--gold-bright)">${L('🎯 自定义剔除英雄（点击置灰不参与摇号）', '🎯 Exclude Heroes (Click to toggle out of wheel)')}</strong>
+                ${toolsState.wheelExcluded.size ? `<button type="button" class="btn-ghost btn-xs" id="tl-wheel-reset-excl">${L(`恢复全部 (${toolsState.wheelExcluded.size} 已剔除)`, `Restore All (${toolsState.wheelExcluded.size} excluded)`)}</button>` : ''}
               </div>
               <div class="flex-wrap" style="gap:5px">
-                ${Object.values(DC.heroBySlug || {}).sort((a, b) => (a.cn || a.slug).localeCompare(b.cn || b.slug, 'zh')).map((h) => {
+                ${Object.values(DC.heroBySlug || {}).sort((a, b) => getHeroDisplayName(a).localeCompare(getHeroDisplayName(b), isZh() ? 'zh' : 'en')).map((h) => {
                   const ex = toolsState.wheelExcluded.has(h.slug);
-                  return `<button type="button" class="tl-mini-btn${ex ? '' : ' is-on'}" data-tl-toggle-excl="${DC.esc(h.slug)}" data-no-i18n style="${ex ? 'opacity:0.42;text-decoration:line-through' : ''}">${DC.esc(isNonZh ? (h.en || h.cn) : h.cn)}</button>`;
+                  return `<button type="button" class="tl-mini-btn${ex ? '' : ' is-on'}" data-tl-toggle-excl="${DC.esc(h.slug)}" style="${ex ? 'opacity:0.42;text-decoration:line-through' : ''}">${DC.esc(getHeroDisplayName(h))}</button>`;
                 }).join('')}
               </div>
             </div>
@@ -1112,8 +1238,13 @@
   }
 
   function renderSouvenirsTab() {
+    const zh = isZh();
     const allRelics = ((DC.entriesByCategory && DC.entriesByCategory.relic) || []).slice()
-      .sort((a, b) => String(a.title || a.id).localeCompare(String(b.title || b.id), 'zh'));
+      .sort((a, b) => {
+        const na = DC.cleanName(zh ? (a.title || a.en || a.id) : (a.en || a.title || a.id));
+        const nb = DC.cleanName(zh ? (b.title || b.en || b.id) : (b.en || b.title || b.id));
+        return na.localeCompare(nb, zh ? 'zh' : 'en');
+      });
     const total = allRelics.length;
     const colCount = allRelics.filter((r) => toolsState.souvCollected.has(r.id)).length;
     const pct = total ? ((colCount / total) * 100).toFixed(1) : '0.0';
@@ -1130,18 +1261,20 @@
     });
 
     const targets = toolsState.souvRunTargets.slice(0, 3);
-    const isNonZh = DC.state && DC.state.lang && DC.state.lang !== 'zh';
 
     return `
       <div class="theater-frame card-pad">
         <div class="tl-souv-bar">
           <div>
-            <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">🏺 纪念品全收集打卡 & 本局 3 槽追踪器</h2>
-            <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">免登录自动保存在本地浏览器！一边记录全图鉴收集进度，一边把本局准备蹲的 3 件核心纪念品钉在顶部随时核对。</p>
+            <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🏺 纪念品全收集打卡 & 本局 3 槽追踪器', '🏺 Souvenir Collection Checklist & 3-Slot Run Wishlist')}</h2>
+            <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">${L(
+              '免登录自动保存在本地浏览器！一边记录全图鉴收集进度，一边把本局准备蹲的 3 件核心纪念品钉在顶部随时核对。',
+              'Auto-saved locally in your browser (no login needed). Track your full Souvenir codex progress and pin up to 3 target souvenirs for your current run.'
+            )}</p>
           </div>
           <div class="flex-row" style="gap:8px;flex-wrap:wrap">
-            <span class="tag-pill text-gold" style="font-size:13px">已收集 <strong class="tabular">${colCount} / ${total}</strong> (${pct}%)</span>
-            <button type="button" class="btn-ghost btn-xs" id="tl-copy-souv-prog">📋 复制进度炫耀</button>
+            <span class="tag-pill text-gold" style="font-size:13px">${L('已收集', 'Collected')} <strong class="tabular">${colCount} / ${total}</strong> (${pct}%)</span>
+            <button type="button" class="btn-ghost btn-xs" id="tl-copy-souv-prog">${L('📋 复制进度炫耀', '📋 Copy Progress')}</button>
           </div>
         </div>
 
@@ -1149,25 +1282,25 @@
 
         <!-- 3-Slot In-Run Target Scratchpad -->
         <div class="flex-between" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
-          <strong style="font-size:13px;color:#6ee7b7">🎯 本局心愿单（最多钉选 3 个准备凑的纪念品）</strong>
-          ${targets.length ? `<button type="button" class="btn-ghost btn-xs" id="tl-clear-run-targets">清空本局槽位</button>` : ''}
+          <strong style="font-size:13px;color:#6ee7b7">${L('🎯 本局心愿单（最多钉选 3 个准备凑的纪念品）', '🎯 Current Run Wishlist (Pin up to 3 Target Souvenirs)')}</strong>
+          ${targets.length ? `<button type="button" class="btn-ghost btn-xs" id="tl-clear-run-targets">${L('清空本局槽位', 'Clear Slots')}</button>` : ''}
         </div>
         <div class="tl-run-slots">
           ${[0, 1, 2].map((slotIdx) => {
             const rid = targets[slotIdx];
             const ent = rid ? DC.entryById[rid] : null;
             if (!ent) {
-              return `<div class="tl-run-slot"><span class="text-muted" style="font-size:12px">槽位 #${slotIdx + 1} · 在下方点「🎯 钉选」加入本局目标</span></div>`;
+              return `<div class="tl-run-slot"><span class="text-muted" style="font-size:12px">${L(`槽位 #${slotIdx + 1} · 在下方点「🎯 钉选」加入本局目标`, `Slot #${slotIdx + 1} · Click "🎯 Pin" below to add target`)}</span></div>`;
             }
-            const name = DC.cleanName(isNonZh ? (ent.en || ent.title) : (ent.title || ent.en));
+            const name = DC.cleanName(zh ? (ent.title || ent.en) : (ent.en || ent.title));
             return `
               <div class="tl-run-slot is-filled" ${DC.tipAttrs('entry', ent.id)}>
                 <img src="${DC.esc(ent.icon || '')}" alt="${DC.esc(name)}">
                 <div style="flex:1;min-width:0">
-                  <div style="font-size:10.5px;color:#6ee7b7;font-weight:800">本局目标 #${slotIdx + 1}</div>
+                  <div style="font-size:10.5px;color:#6ee7b7;font-weight:800">${L(`本局目标 #${slotIdx + 1}`, `Run Target #${slotIdx + 1}`)}</div>
                   <div style="font-size:13px;font-weight:800;color:#fff8e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(name)}</div>
                 </div>
-                <button type="button" class="tl-mini-btn" data-tl-toggle-target="${DC.esc(ent.id)}" title="移出槽位">✕</button>
+                <button type="button" class="tl-mini-btn" data-tl-toggle-target="${DC.esc(ent.id)}" title="${DC.esc(L('移出槽位', 'Remove'))}">✕</button>
               </div>
             `;
           }).join('')}
@@ -1176,26 +1309,26 @@
         <!-- Filters -->
         <div class="flex-between" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">
           <div class="flex-row" style="gap:6px;flex-wrap:wrap">
-            <button type="button" class="pill-tab${toolsState.souvFilter === 'all' ? ' is-active' : ''}" data-tl-sfilter="all">全部 (${total})</button>
-            <button type="button" class="pill-tab${toolsState.souvFilter === 'collected' ? ' is-active' : ''}" data-tl-sfilter="collected">✅ 已收集 (${colCount})</button>
-            <button type="button" class="pill-tab${toolsState.souvFilter === 'missing' ? ' is-active' : ''}" data-tl-sfilter="missing">⬜ 未收集 (${total - colCount})</button>
+            <button type="button" class="pill-tab${toolsState.souvFilter === 'all' ? ' is-active' : ''}" data-tl-sfilter="all">${L(`全部 (${total})`, `All (${total})`)}</button>
+            <button type="button" class="pill-tab${toolsState.souvFilter === 'collected' ? ' is-active' : ''}" data-tl-sfilter="collected">${L(`✅ 已收集 (${colCount})`, `✅ Collected (${colCount})`)}</button>
+            <button type="button" class="pill-tab${toolsState.souvFilter === 'missing' ? ' is-active' : ''}" data-tl-sfilter="missing">${L(`⬜ 未收集 (${total - colCount})`, `⬜ Missing (${total - colCount})`)}</button>
           </div>
-          <input type="search" id="tl-souv-search" class="dc-input" value="${DC.esc(toolsState.souvSearch)}" placeholder="搜索纪念品中英文名或效果（如 隼影 / 龙鳞 / 月刃）…" style="min-width:240px;height:34px;font-size:12.5px">
+          <input type="search" id="tl-souv-search" class="dc-input" value="${DC.esc(toolsState.souvSearch)}" placeholder="${DC.esc(L('搜索纪念品中英文名或效果（如 隼影 / 龙鳞 / 月刃）…', 'Search souvenir name or effect (e.g. Shadowhawk, Moon Glaive)…'))}" style="min-width:250px;height:34px;font-size:12.5px">
         </div>
 
         <div class="tl-souv-grid">
           ${list.map((r) => {
             const isCol = toolsState.souvCollected.has(r.id);
             const isPinned = toolsState.souvRunTargets.includes(r.id);
-            const title = DC.cleanName(isNonZh ? (r.en || r.title) : (r.title || r.en));
+            const title = DC.cleanName(zh ? (r.title || r.en) : (r.en || r.title));
             return `
               <div class="tl-souv-card${isCol ? ' is-collected' : ''}" ${DC.tipAttrs('entry', r.id)}>
                 <img src="${DC.esc(r.icon || '')}" alt="${DC.esc(title)}" loading="lazy">
                 <div style="flex:1;min-width:0">
                   <div style="font-size:12.5px;font-weight:700;color:${isCol ? '#fef08a' : '#e5dff5'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(title)}</div>
                   <div class="tl-souv-acts">
-                    <button type="button" class="tl-mini-btn${isCol ? ' is-on' : ''}" data-tl-toggle-col="${DC.esc(r.id)}">${isCol ? '✅ 已收' : '⬜ 打卡'}</button>
-                    <button type="button" class="tl-mini-btn${isPinned ? ' is-pin-on' : ''}" data-tl-toggle-target="${DC.esc(r.id)}">${isPinned ? '🎯 已钉' : '🎯 钉选'}</button>
+                    <button type="button" class="tl-mini-btn${isCol ? ' is-on' : ''}" data-tl-toggle-col="${DC.esc(r.id)}">${isCol ? L('✅ 已收', '✅ Owned') : L('⬜ 打卡', '⬜ Check')}</button>
+                    <button type="button" class="tl-mini-btn${isPinned ? ' is-pin-on' : ''}" data-tl-toggle-target="${DC.esc(r.id)}">${isPinned ? L('🎯 已钉', '🎯 Pinned') : L('🎯 钉选', '🎯 Pin')}</button>
                   </div>
                 </div>
               </div>
@@ -1211,33 +1344,43 @@
     const allRelics = (DC.entriesByCategory && DC.entriesByCategory.relic) || [];
     const colCnt = allRelics.filter((r) => toolsState.souvCollected.has(r.id)).length;
 
+    // Preserve video playback time across state re-renders (e.g. when dropping pins or toggling zoom!)
+    const prevVid = toolsContainer.querySelector('#tl-shuffle-video');
+    const savedTime = prevVid ? prevVid.currentTime : null;
+    const wasPaused = prevVid ? prevVid.paused : false;
+
     toolsContainer.innerHTML = `
-      <div class="page-head">
-        <div>
-          <div class="section-kicker">CARNIVAL TOOLBOX · IN-GAME UTILITIES</div>
-          <h1 class="display-title page-title">🎪 游乐场实用小工具</h1>
-          <p class="text-dim" style="margin:4px 0 0;font-size:13px">专为迷乱奇境开黑打造的零安装网页神器：<strong>第 10 关洗牌慢放开箱助手</strong> · <strong>31 英雄命运转盘 & 4 人摇阵容</strong> · <strong>纪念品全收集打卡</strong></p>
+      <div class="tl-root" data-no-i18n>
+        <div class="page-head">
+          <div>
+            <div class="section-kicker">CARNIVAL TOOLBOX · IN-GAME UTILITIES</div>
+            <h1 class="display-title page-title">${L('🎪 游乐场实用小工具', '🎪 Carnival Toolbox')}</h1>
+            <p class="text-dim" style="margin:4px 0 0;font-size:13px">${L(
+              '专为迷乱奇境开黑打造的零安装网页神器：<strong>第 10 关 4×6 洗牌慢放开箱助手</strong> · <strong>31 英雄命运转盘 & 4 人摇阵容</strong> · <strong>184 件纪念品全收集打卡</strong>',
+              'Zero-install browser utilities built for Midway of Madness squads: <strong>Stage 10 Mystery Shuffle 0.25× Slow-Mo Helper</strong> · <strong>31-Hero Roulette & 4P Squad Roller</strong> · <strong>184 Souvenir Checklist</strong>'
+            )}</p>
+          </div>
         </div>
-      </div>
 
-      <div class="tl-tabs-bar" role="tablist">
-        <button type="button" class="tl-tab-btn${toolsState.subtab === 'shuffle' ? ' is-active' : ''}" data-tl-tab="shuffle">
-          <span>🎁 洗牌开箱助手</span>
-          <span class="tl-tab-badge">0.25×慢放</span>
-        </button>
-        <button type="button" class="tl-tab-btn${toolsState.subtab === 'wheel' ? ' is-active' : ''}" data-tl-tab="wheel">
-          <span>🎡 今天玩谁转盘</span>
-          <span class="tl-tab-badge">4人摇阵容</span>
-        </button>
-        <button type="button" class="tl-tab-btn${toolsState.subtab === 'souvenirs' ? ' is-active' : ''}" data-tl-tab="souvenirs">
-          <span>🏺 纪念品记录器</span>
-          <span class="tl-tab-badge tabular">${colCnt}/${allRelics.length}</span>
-        </button>
-      </div>
+        <div class="tl-tabs-bar" role="tablist">
+          <button type="button" class="tl-tab-btn${toolsState.subtab === 'shuffle' ? ' is-active' : ''}" data-tl-tab="shuffle">
+            <span>${L('🎁 洗牌开箱助手', '🎁 Mystery Shuffle Helper')}</span>
+            <span class="tl-tab-badge">${L('0.25×慢放', '0.25× Slow-Mo')}</span>
+          </button>
+          <button type="button" class="tl-tab-btn${toolsState.subtab === 'wheel' ? ' is-active' : ''}" data-tl-tab="wheel">
+            <span>${L('🎡 今天玩谁转盘', '🎡 Who to Play? Wheel')}</span>
+            <span class="tl-tab-badge">${L('4人摇阵容', '4P Roll')}</span>
+          </button>
+          <button type="button" class="tl-tab-btn${toolsState.subtab === 'souvenirs' ? ' is-active' : ''}" data-tl-tab="souvenirs">
+            <span>${L('🏺 纪念品记录器', '🏺 Souvenir Checklist')}</span>
+            <span class="tl-tab-badge tabular">${colCnt}/${allRelics.length}</span>
+          </button>
+        </div>
 
-      ${toolsState.subtab === 'shuffle' ? renderShuffleTab()
-        : toolsState.subtab === 'wheel' ? renderWheelTab()
-        : renderSouvenirsTab()}
+        ${toolsState.subtab === 'shuffle' ? renderShuffleTab()
+          : toolsState.subtab === 'wheel' ? renderWheelTab()
+          : renderSouvenirsTab()}
+      </div>
     `;
 
     bindToolsEvents();
@@ -1245,36 +1388,114 @@
       drawWheelCanvas();
     }
     if (toolsState.subtab === 'shuffle' && toolsState.videoUrl && !toolsState.isRecording) {
-      bindVideoScrubber();
-    }
-    if (window.DC_I18N && typeof window.DC_I18N.apply === 'function') {
-      window.DC_I18N.apply(toolsContainer);
+      bindVideoScrubber(savedTime, wasPaused);
     }
   }
 
-  function bindVideoScrubber() {
+  function bindVideoScrubber(savedTime, wasPaused) {
     const vid = toolsContainer.querySelector('#tl-shuffle-video');
     const scrub = toolsContainer.querySelector('#tl-vid-scrub');
     const tLbl = toolsContainer.querySelector('#tl-vid-time');
     if (!vid) return;
-    vid.playbackRate = toolsState.playbackRate;
-    vid.ontimeupdate = () => {
-      if (scrub && vid.duration && Number.isFinite(vid.duration)) {
-        scrub.value = String(Math.round((vid.currentTime / vid.duration) * 1000));
+
+    const updateTimeUI = () => {
+      const dur = getEffectiveDuration(vid);
+      if (scrub && dur > 0) {
+        scrub.value = String(Math.min(1000, Math.round((vid.currentTime / dur) * 1000)));
       }
       if (tLbl) {
-        tLbl.textContent = `${vid.currentTime.toFixed(2)}s`;
+        tLbl.textContent = dur > 0 ? `${vid.currentTime.toFixed(2)}s / ${dur.toFixed(1)}s` : `${vid.currentTime.toFixed(2)}s`;
       }
     };
+
+    vid.playbackRate = toolsState.playbackRate;
+
+    // Chrome MediaRecorder WebM duration === Infinity workaround
+    vid.onloadedmetadata = () => {
+      vid.playbackRate = toolsState.playbackRate;
+      if (!Number.isFinite(vid.duration)) {
+        const resolveFix = () => {
+          vid.removeEventListener('timeupdate', resolveFix);
+          if (Number.isFinite(vid.duration) && vid.duration > 0) {
+            toolsState.recDurationSec = vid.duration;
+          }
+          vid.currentTime = savedTime != null ? savedTime : 0;
+          updateTimeUI();
+          if (!wasPaused) vid.play().catch(() => {});
+        };
+        vid.addEventListener('timeupdate', resolveFix);
+        try { vid.currentTime = 1e101; } catch {}
+      } else {
+        if (vid.duration > 0) toolsState.recDurationSec = vid.duration;
+        if (savedTime != null && Number.isFinite(savedTime)) {
+          vid.currentTime = Math.min(vid.duration, Math.max(0, savedTime));
+        }
+        updateTimeUI();
+        if (!wasPaused) vid.play().catch(() => {});
+      }
+    };
+
+    vid.ontimeupdate = updateTimeUI;
+    if (vid.readyState >= 1) {
+      if (savedTime != null && Number.isFinite(savedTime)) {
+        vid.currentTime = savedTime;
+      }
+      updateTimeUI();
+    }
+
     if (scrub) {
       scrub.oninput = () => {
-        if (vid.duration && Number.isFinite(vid.duration)) {
+        const dur = getEffectiveDuration(vid);
+        if (dur > 0) {
           vid.pause();
-          vid.currentTime = (Number(scrub.value) / 1000) * vid.duration;
-          if (tLbl) tLbl.textContent = `${vid.currentTime.toFixed(2)}s`;
+          vid.currentTime = (Number(scrub.value) / 1000) * dur;
+          updateTimeUI();
         }
       };
     }
+  }
+
+  function ensureKeyboardHotkeys() {
+    if (keydownBound) return;
+    keydownBound = true;
+    window.addEventListener('keydown', (e) => {
+      if (!toolsContainer || !window.DC || DC.state.route !== 'tools' || toolsState.subtab !== 'shuffle' || toolsState.shuffleMode !== 'video') return;
+      if (!toolsState.videoUrl || toolsState.isRecording) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const vid = toolsContainer.querySelector('#tl-shuffle-video');
+      if (!vid) return;
+
+      const dur = getEffectiveDuration(vid);
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (vid.paused) {
+          vid.playbackRate = toolsState.playbackRate;
+          vid.play().catch(() => {});
+        } else {
+          vid.pause();
+        }
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        vid.pause();
+        vid.currentTime = Math.max(0, vid.currentTime - 0.04);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        vid.pause();
+        vid.currentTime = dur > 0 ? Math.min(dur, vid.currentTime + 0.04) : vid.currentTime + 0.04;
+      } else if (e.key === 'a' || e.key === 'A') {
+        vid.pause();
+        vid.currentTime = Math.max(0, vid.currentTime - 0.5);
+      } else if (e.key === 'd' || e.key === 'D') {
+        vid.pause();
+        vid.currentTime = dur > 0 ? Math.min(dur, vid.currentTime + 0.5) : vid.currentTime + 0.5;
+      } else if (e.key === '1' || e.key === '2' || e.key === '3') {
+        const map = { '1': 0.25, '2': 0.5, '3': 1 };
+        toolsState.playbackRate = map[e.key];
+        vid.playbackRate = toolsState.playbackRate;
+        renderToolsDOM();
+      }
+    });
   }
 
   function bindToolsEvents() {
@@ -1288,8 +1509,10 @@
         stopCaptureStream();
         if (toolsState.videoUrl) URL.revokeObjectURL(toolsState.videoUrl);
         toolsState.videoUrl = URL.createObjectURL(file);
+        toolsState.recDurationSec = 0;
+        toolsState.revealSnapUrl = '';
         toolsState.pins = [];
-        DC.toast(`📂 已载入视频「${file.name}」，已开启 ${toolsState.playbackRate}× 慢放！`, 'info', 2800);
+        DC.toast(L(`📂 已载入视频「${file.name}」，已开启 ${toolsState.playbackRate}× 慢放！`, `📂 Loaded "${file.name}" at ${toolsState.playbackRate}× slow-mo!`), 'info', 2800);
         renderToolsDOM();
       };
     }
@@ -1311,7 +1534,6 @@
       const target = e.target;
       if (!target || !target.closest) return;
 
-      // Top subtab switch
       const tabBtn = target.closest('[data-tl-tab]');
       if (tabBtn) {
         const nextTab = tabBtn.getAttribute('data-tl-tab');
@@ -1323,7 +1545,6 @@
         return;
       }
 
-      // Shuffle mode switch
       const shufMode = target.closest('[data-tl-shufmode]');
       if (shufMode) {
         toolsState.shuffleMode = shufMode.getAttribute('data-tl-shufmode') || 'video';
@@ -1331,7 +1552,6 @@
         return;
       }
 
-      // Video capture controls
       if (target.closest('#tl-start-rec')) {
         startShuffleCapture();
         return;
@@ -1355,10 +1575,12 @@
       const seekBtn = target.closest('[data-tl-seek]');
       if (seekBtn) {
         const vid = toolsContainer.querySelector('#tl-shuffle-video');
-        if (vid && Number.isFinite(vid.duration)) {
+        if (vid) {
           vid.pause();
+          const dur = getEffectiveDuration(vid);
           const delta = Number(seekBtn.getAttribute('data-tl-seek') || 0);
-          vid.currentTime = Math.max(0, Math.min(vid.duration, vid.currentTime + delta));
+          const nextT = Math.max(0, vid.currentTime + delta);
+          vid.currentTime = dur > 0 ? Math.min(dur, nextT) : nextT;
         }
         return;
       }
@@ -1367,6 +1589,20 @@
         toolsState.playbackRate = Number(speedBtn.getAttribute('data-tl-speed') || 0.25);
         const vid = toolsContainer.querySelector('#tl-shuffle-video');
         if (vid) vid.playbackRate = toolsState.playbackRate;
+        renderToolsDOM();
+        return;
+      }
+      if (target.closest('#tl-toggle-zoom')) {
+        toolsState.videoZoomGrid = !toolsState.videoZoomGrid;
+        renderToolsDOM();
+        return;
+      }
+      if (target.closest('#tl-snap-reveal')) {
+        captureRevealSnapshot();
+        return;
+      }
+      if (target.closest('#tl-clear-snap')) {
+        toolsState.revealSnapUrl = '';
         renderToolsDOM();
         return;
       }
@@ -1402,7 +1638,7 @@
         return;
       }
 
-      // 12-chest interactive board
+      // 4x6 interactive board
       const bBrush = target.closest('[data-tl-boardbrush]');
       if (bBrush) {
         toolsState.swapMode = false;
@@ -1451,7 +1687,7 @@
         return;
       }
       if (target.closest('#tl-reset-board')) {
-        toolsState.chests = Array.from({ length: 12 }, (_, i) => ({ slot: i + 1, mark: 'empty' }));
+        toolsState.chests = make24Boxes();
         toolsState.swapFirstIdx = -1;
         toolsState.swapHistory = [];
         renderToolsDOM();
@@ -1460,7 +1696,9 @@
       if (target.closest('#tl-copy-callout')) {
         const txt = generateChestCallout();
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(() => DC.toast('📋 4 人分工报点已复制，快发队聊！', 'info', 2200));
+          navigator.clipboard.writeText(txt).then(() =>
+            DC.toast(L('📋 4 人分工报点已复制，快发队聊！', '📋 4-Player callout copied to clipboard!'), 'info', 2200)
+          );
         }
         return;
       }
@@ -1486,10 +1724,15 @@
         return;
       }
       if (target.closest('#tl-copy-squad') && toolsState.squadResult) {
-        const names = toolsState.squadResult.picked.map((h, i) => `${i + 1}P:${h.cn}`).join(' · ');
-        const txt = `🎡 迷乱奇境命运随机车队：${names}\n${toolsState.squadResult.verdict}\n👉 dota2midway.site/#/tools/wheel`;
+        const names = toolsState.squadResult.picked.map((h, i) => `P${i + 1}: ${getHeroDisplayName(h)}`).join(' · ');
+        const verdict = isZh() ? toolsState.squadResult.verdictZh : toolsState.squadResult.verdictEn;
+        const txt = isZh()
+          ? `🎡 迷乱奇境命运随机车队：${names}\n${verdict}\n👉 dota2midway.site/#/tools/wheel`
+          : `🎡 Midway of Madness Random 4-Stack: ${names}\n${verdict}\n👉 dota2midway.site/#/tools/wheel`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(() => DC.toast('📋 随机车队文案已复制！', 'info', 2200));
+          navigator.clipboard.writeText(txt).then(() =>
+            DC.toast(L('📋 随机车队文案已复制！', '📋 Random squad copied to clipboard!'), 'info', 2200)
+          );
         }
         return;
       }
@@ -1557,9 +1800,13 @@
         const allRelics = (DC.entriesByCategory && DC.entriesByCategory.relic) || [];
         const cnt = allRelics.filter((r) => toolsState.souvCollected.has(r.id)).length;
         const pct = allRelics.length ? ((cnt / allRelics.length) * 100).toFixed(1) : '0.0';
-        const txt = `🏺 我的迷乱奇境纪念品图鉴进度：已收集 ${cnt} / ${allRelics.length} (${pct}%)！\n来打卡查高难作业 👉 dota2midway.site/#/tools/souvenirs`;
+        const txt = isZh()
+          ? `🏺 我的迷乱奇境纪念品图鉴进度：已收集 ${cnt} / ${allRelics.length} (${pct}%)！\n来打卡查高难作业 👉 dota2midway.site/#/tools/souvenirs`
+          : `🏺 My Midway of Madness Souvenir Codex: ${cnt} / ${allRelics.length} (${pct}%) collected!\nTrack yours 👉 dota2midway.site/#/tools/souvenirs`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(() => DC.toast('📋 纪念品收集进度已复制！', 'info', 2200));
+          navigator.clipboard.writeText(txt).then(() =>
+            DC.toast(L('📋 纪念品收集进度已复制！', '📋 Souvenir progress copied!'), 'info', 2200)
+          );
         }
         return;
       }
@@ -1568,6 +1815,7 @@
 
   function renderToolsView(container, params) {
     injectToolsStyles();
+    ensureKeyboardHotkeys();
     toolsContainer = container;
     const sub = String((params && (params.subtab || params.arg)) || '').toLowerCase();
     if (sub === 'shuffle' || sub === 'wheel' || sub === 'souvenirs') {

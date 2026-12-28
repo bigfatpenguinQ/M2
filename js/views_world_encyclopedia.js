@@ -3582,8 +3582,8 @@
               <span class="tag-pill text-crimson">第 10 关 · +400g</span>
             </div>
             <div style="font-size:12.5px;color:var(--text-dim);line-height:1.65">
-              • <strong>计分公式</strong>：记住洗牌后箱子位置，每人开 3 次找<strong>大金币 / 小金币</strong>、躲地雷；开出的金币全部进入全队总分共享。<br>
-              • <strong>开黑无敌技巧</strong>：<strong>4 个人分工每人死盯 1–2 个大金币箱子</strong>，洗完牌语音报点轮流开（绝不抢同一个箱子也不踩雷），轻松吃满全队金币；把大金币多让 1 个给主 C 即可顺便拿 +400g 第一名。
+              • <strong>计分公式</strong>：4 行 × 6 列共 24 个箱子，记住 7 轮洗牌后的位置，每人开 3 次找<strong>大金币 (500g) / 额外生命 (+1命) / 属性书 / 小金币 (150g)</strong>；开出的金币全部进入全队总分共享。<br>
+              • <strong>开黑无敌技巧</strong>：<strong>4 个人分工每人死盯 1–2 个大金币箱子和生命</strong>（也可直接用本站 <a href="#/tools/shuffle">🎁 洗牌开箱助手</a> 录屏 0.25× 慢放插旗），洗完牌语音报点轮流开（绝不抢同一个箱子），轻松吃满全部 12 个最高价值奖励！
             </div>
           </div>
 
