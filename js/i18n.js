@@ -80,7 +80,7 @@
   const INLINE_PHRASES = [
     ['👑 迷乱之王殿堂 · 全球前三车队（一键直查）', '👑 The Midway Kings · Global Top 3 Squads (1-Click Lookup)', '👑 Короли Midway · Топ-3 мировых сквада (в 1 клик)', '👑 Los Reyes de Midway · Top 3 Global (1 clic)', '👑 ราชาแห่ง Midway · 3 ทีมอันดับต้นของโลก (คลิกเดียว)'],
     ['实时同步天梯前三', 'Live Top-3 Ladder', 'Топ-3 в реальном времени', 'Top 3 en vivo', 'อัปเดตสด Top 3'],
-    ['迷乱之王', 'Midway King', 'Король Midway', 'Rey Midway', 'ราชา Midway'],
+    ['迷乱之王', 'The Midway Kings', 'Короли Midway', 'Los Reyes de Midway', 'ราชาแห่ง Midway'],
     ['迷乱领主', 'Midway Lord', 'Лорд Midway', 'Señor Midway', 'จ้าว Midway'],
     ['迷乱先锋', 'Midway Elite', 'Элита Midway', 'Élite Midway', 'ยอดฝีมือ Midway'],
     ['👾 小怪图鉴与机制', '👾 Creeps & Elites Wiki', '👾 Вики мобов и элиты', '👾 Wiki de Enemigos', '👾 วิกิมอนสเตอร์และลูกน้อง'],

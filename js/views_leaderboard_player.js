@@ -3706,7 +3706,7 @@
       diff: 91,
       matchId: '9175172527',
       clearTimeStr: '58:28',
-      titleZh: '迷乱领主',
+      titleZh: '迷乱之王',
       members: [
         { id: 359749304, name: '大肥鹅Q', enName: 'bigfatpenguinQ' },
         { id: 215104586, name: '病人' },
@@ -3719,7 +3719,7 @@
       diff: 89,
       matchId: '9172293621',
       clearTimeStr: '54:59',
-      titleZh: '迷乱先锋',
+      titleZh: '迷乱之王',
       members: [
         { id: 193347301, name: '夏悠' },
         { id: 386562850, name: '这是何意啊？' },
@@ -3747,7 +3747,7 @@
     try {
       const res = await DC.apiGet('/api/runs?diff_bucket=verified&sort=diff&limit=80', 10000);
       const runs = Array.isArray(res && res.runs) ? res.runs : [];
-      const titles = ['迷乱之王', '迷乱领主', '迷乱先锋'];
+      const titles = ['迷乱之王', '迷乱之王', '迷乱之王'];
       const picked = [];
       for (const r of runs) {
         if (picked.length >= 3) break;
@@ -3776,7 +3776,7 @@
           diff: Number(r.difficulty || 0),
           matchId: String(r.match_id || ''),
           clearTimeStr: String(r.clearTimeStr || ''),
-          titleZh: titles[rank - 1] || '迷乱先锋',
+          titleZh: titles[rank - 1] || '迷乱之王',
           members: validMembers.slice(0, 4),
         });
       }

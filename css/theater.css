@@ -3239,7 +3239,7 @@ html:not([lang="zh-CN"]) .sponsor-qr-img {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-width: 192px;
+  min-width: 236px;
   flex-shrink: 0;
   font-size: 12px;
   font-weight: 800;
