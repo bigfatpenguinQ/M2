@@ -4450,6 +4450,7 @@
         <div class="flex-wrap" style="margin-top:8px">
           <span class="text-gold" style="font-size:12px;font-weight:700">🏆 热门职业选手 & 主播速查：</span>
           ${[
+            { id: 359749304, label: '大肥鹅Q #359749304', enLabel: 'bigfatpenguinQ #359749304' },
             { id: 86784524, label: '[OB] 老菜' },
             { id: 90137663, label: '[OB] Zhou' },
             { id: 90892194, label: '[OB] LongDD' },
@@ -4460,7 +4461,11 @@
             { id: 106863163, label: '[OB] Somnus' },
             { id: 94054712, label: 'Topson' },
             { id: 321580662, label: '[TSpirit] Yatoro' },
-          ].map((d) => `<button type="button" class="pill-tab${plState.accountId === d.id ? ' is-active' : ''}" data-pl-demo="${d.id}" data-no-i18n>${DC.esc(d.label)}</button>`).join('')}
+          ].map((d) => {
+            const isNonZh = DC.state && DC.state.lang && DC.state.lang !== 'zh';
+            const lbl = (isNonZh && d.enLabel) ? d.enLabel : d.label;
+            return `<button type="button" class="pill-tab${plState.accountId === d.id ? ' is-active' : ''}" data-pl-demo="${d.id}" data-no-i18n>${DC.esc(lbl)}</button>`;
+          }).join('')}
         </div>
 
         <div class="pl-privacy-tip">
