@@ -889,6 +889,7 @@
     'overlay',
     'comp',
     'lfg',
+    'tools',
     'boss',
     'upgrades',
     'catalog',
@@ -1876,6 +1877,13 @@
         if (arg && !params.subtab) params.subtab = arg;
         return { route: 'lfg', params };
       }
+      if (head === 'tools' || head === 'toolbox') {
+        if (arg && !params.subtab) params.subtab = arg;
+        return { route: 'tools', params };
+      }
+      if (head === 'shuffle' || head === 'chest') return { route: 'tools', params: { ...params, subtab: 'shuffle' } };
+      if (head === 'wheel' || head === 'roulette') return { route: 'tools', params: { ...params, subtab: 'wheel' } };
+      if (head === 'souvenirs' || head === 'checklist') return { route: 'tools', params: { ...params, subtab: 'souvenirs' } };
       if (head === 'hero' || head === 'heroes') {
         if (arg) {
           if (!DC.heroBySlug || !Object.keys(DC.heroBySlug).length || DC.heroBySlug[arg]) {

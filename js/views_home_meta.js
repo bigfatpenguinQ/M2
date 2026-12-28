@@ -2478,6 +2478,18 @@
             </div>
 
             <div class="hm-tool-grid">
+              <a href="#/tools/shuffle" class="hm-tool-link" style="border-color:rgba(250,204,21,0.45);background:linear-gradient(135deg,rgba(250,204,21,0.12),rgba(24,16,42,0.88))">
+                <span class="hm-tool-name" style="color:var(--gold-bright)">🎁 洗牌开箱助手</span>
+                <span class="hm-tool-desc">0.25×本地慢放·插旗找500金</span>
+              </a>
+              <a href="#/tools/wheel" class="hm-tool-link" style="border-color:rgba(244,114,182,0.42);background:linear-gradient(135deg,rgba(244,114,182,0.11),rgba(24,16,42,0.88))">
+                <span class="hm-tool-name" style="color:#f9a8d4">🎡 今天玩谁转盘</span>
+                <span class="hm-tool-desc">31英雄转盘·4人一键摇阵容</span>
+              </a>
+              <a href="#/tools/souvenirs" class="hm-tool-link" style="border-color:rgba(52,211,153,0.42);background:linear-gradient(135deg,rgba(16,185,129,0.11),rgba(24,16,42,0.88))">
+                <span class="hm-tool-name" style="color:#6ee7b7">🏺 纪念品记录器</span>
+                <span class="hm-tool-desc">全收集打卡·本局3槽心愿单</span>
+              </a>
               <a href="#/builder" class="hm-tool-link">
                 <span class="hm-tool-name">🛠️ 构筑台 Pro</span>
                 <span class="hm-tool-desc">6格装备·宝石孔位计算</span>
@@ -2489,10 +2501,6 @@
               <a href="#/stages" class="hm-tool-link">
                 <span class="hm-tool-name">💰 经济星级模拟器</span>
                 <span class="hm-tool-desc">16关金币/经验全途径拆解</span>
-              </a>
-              <a href="#/catalog?subtab=shop" class="hm-tool-link">
-                <span class="hm-tool-name">💎 装备宝石矩阵</span>
-                <span class="hm-tool-desc">149装直出与宝石生效</span>
               </a>
             </div>
 
