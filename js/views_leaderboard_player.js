@@ -997,14 +997,14 @@
       #match-modal .rr-gem-row {
         display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
         padding: 3px 7px; border-radius: 6px; font-size: 11.5px; line-height: 1.35;
-        background: rgba(255, 255, 255, 0.035); border-left: 3px solid #9ca3af;
+        background: rgba(255, 255, 255, 0.035); border-left: 3px solid #4ade80;
       }
-      #match-modal .rr-gem-row.lv-1 { border-left-color: #9ca3af; color: #e5e7eb; }
-      #match-modal .rr-gem-row.lv-2 { border-left-color: #34d399; color: #a7f3d0; background: rgba(16, 185, 129, 0.08); }
-      #match-modal .rr-gem-row.lv-3 { border-left-color: #38bdf8; color: #bae6fd; background: rgba(56, 189, 248, 0.09); }
-      #match-modal .rr-gem-row.lv-4 { border-left-color: #c084fc; color: #e9d5ff; background: rgba(168, 85, 247, 0.12); }
-      #match-modal .rr-gem-row.lv-5 { border-left-color: #fbbf24; color: #fef08a; background: rgba(245, 158, 11, 0.14); }
-      #match-modal .rr-gem-row.lv-6 { border-left-color: #f43f5e; color: #fecdd3; background: rgba(244, 63, 94, 0.16); }
+      #match-modal .rr-gem-row.lv-1 { border-left-color: #4ade80; color: #bbf7d0; background: rgba(74, 222, 128, 0.08); }
+      #match-modal .rr-gem-row.lv-2 { border-left-color: #38bdf8; color: #bae6fd; background: rgba(56, 189, 248, 0.09); }
+      #match-modal .rr-gem-row.lv-3 { border-left-color: #c084fc; color: #e9d5ff; background: rgba(192, 132, 252, 0.12); }
+      #match-modal .rr-gem-row.lv-4 { border-left-color: #fbbf24; color: #fef08a; background: rgba(251, 191, 36, 0.14); }
+      #match-modal .rr-gem-row.lv-5 { border-left-color: #fb7185; color: #fecdd3; background: rgba(251, 113, 133, 0.16); }
+      #match-modal .rr-gem-row.lv-6 { border-left-color: #f43f5e; color: #ffe4e6; background: rgba(244, 63, 94, 0.20); }
       #match-modal .rr-gem-tier {
         font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 4px;
         background: rgba(0, 0, 0, 0.38); flex-shrink: 0;
