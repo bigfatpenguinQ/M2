@@ -1079,7 +1079,7 @@ def parse_verified_match(od_match: dict, replay_diff: int, dem_build: dict = Non
     """
     if not od_match or not od_match.get("match_id"):
         return None
-    if replay_diff < 1 or replay_diff > 99:
+    if replay_diff < 1 or replay_diff > 999:
         return None
     players = od_match.get("players") or []
     if od_match.get("game_mode") != 19 or len(players) != 4:
