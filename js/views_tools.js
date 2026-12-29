@@ -1417,6 +1417,22 @@
                       <button type="button" class="tl-mini-btn${toolsState.autoOverlayFilter === 'off' ? ' is-on' : ''}" data-tl-ovfilter="off">${L('隐藏', 'Hide')}</button>
                     </div>
                   </div>
+                  ${toolsState.autoSolve.lowConfWaves && toolsState.autoSolve.lowConfWaves.length ? `
+                    <div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.52);font-size:11.5px;color:#fde68a;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+                      <span>⚠️ ${L(
+                        `第 ${toolsState.autoSolve.lowConfWaves.map((w) => w.wave).join('、')} 轮局部有英雄遮挡（${toolsState.autoSolve.lowConfWaves.map((w) => w.pair).join(', ')}），建议 0.25× 复核`,
+                        `Hero occlusion on Wave ${toolsState.autoSolve.lowConfWaves.map((w) => w.wave).join(', ')} (${toolsState.autoSolve.lowConfWaves.map((w) => w.pair).join(', ')}) — quick 0.25× verify recommended`
+                      )}</span>
+                      <button type="button" class="tl-mini-btn is-on" data-tl-jump-sec="${Math.max(0, (toolsState.autoSolve.lowConfWaves[0].startSec || 0) - 0.15).toFixed(2)}">${L('⏯ 跳到该轮', '⏯ Jump to Wave')}</button>
+                    </div>
+                  ` : `
+                    <div style="margin-top:5px;font-size:11px;color:#6ee7b7;font-weight:700">
+                      ✅ ${L(
+                        `7/7 轮全高置信度锁定（最低分差 ${toolsState.autoSolve.minWaveMargin ? toolsState.autoSolve.minWaveMargin.toFixed(0) : '—'}）`,
+                        `High-Confidence Lock on 7/7 Waves (min margin ${toolsState.autoSolve.minWaveMargin ? toolsState.autoSolve.minWaveMargin.toFixed(0) : '—'})`
+                      )}
+                    </div>
+                  `}
                   <div class="text-dim" style="font-size:11.5px;margin-top:5px;line-height:1.45">
                     ${toolsState.autoSolve.hasReveal
                       ? L('下方是<strong>开局亮箱</strong>自动识别结果（若英雄挡住某格，点击该格即可一键修正，终点画面和报点会立刻同步更新！）：', '<strong>Starting Reveal</strong> auto-classification below (if a hero stood over a pad, click that cell to cycle its reward — final overlay & callout update instantly!):')
@@ -1982,6 +1998,18 @@
           b.classList.toggle('is-on', b.getAttribute('data-tl-ovfilter') === toolsState.autoOverlayFilter);
         });
         updatePinsDOM();
+        return;
+      }
+      const jumpSec = target.closest('[data-tl-jump-sec]');
+      if (jumpSec) {
+        const vid = toolsContainer.querySelector('#tl-shuffle-video');
+        const ts = Number(jumpSec.getAttribute('data-tl-jump-sec') || 0);
+        if (vid && Number.isFinite(ts)) {
+          vid.currentTime = Math.max(0, ts);
+          vid.playbackRate = 0.25;
+          toolsState.playbackRate = 0.25;
+          vid.play().catch(() => {});
+        }
         return;
       }
       const cycCell = target.closest('[data-tl-cycle-orig]');

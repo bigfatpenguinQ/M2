@@ -500,7 +500,13 @@
           const o = (py * W + px) * 3;
           const r = rgb[o], g = rgb[o + 1], b = rgb[o + 2];
           const cr = canonBox[k++], cg = canonBox[k++], cb = canonBox[k++];
-          const isHeroOverlay = (g > r + 22 && g > 90) || (b > r + 30 && b > 100) || (r > 195 && g > 195 && b > 185);
+          // Mask out all 4 Dota 2 player nameplate/HP-bar colors (green, cyan/blue, purple/magenta, bright yellow, white)
+          const isHeroOverlay =
+            (g > r + 22 && g > 90) ||
+            (b > r + 28 && b > 95) ||
+            (r > g + 26 && b > g + 26 && b > 95) ||
+            (r > 165 && g > 155 && b < 95) ||
+            (r > 195 && g > 195 && b > 185);
           if (isHeroOverlay) continue;
           sum += Math.abs(r - cr) + Math.abs(g - cg) + Math.abs(b - cb);
           used += 3;
@@ -523,16 +529,23 @@
           const px1 = ix1 + dx, px2 = ix2 + dx;
           if (px1 < 0 || px1 >= W || px2 < 0 || px2 >= W) continue;
           const i1 = (py1 * W + px1) * 3, i2 = (py2 * W + px2) * 3;
-          sum += Math.abs(r1[i1] - r2[i2]) + Math.abs(r1[i1 + 1] - r2[i2 + 1]) + Math.abs(r1[i1 + 2] - r2[i2 + 2]);
+          const aR = r1[i1], aG = r1[i1 + 1], aB = r1[i1 + 2];
+          const bR = r2[i2], bG = r2[i2 + 1], bB = r2[i2 + 2];
+          // Ignore all 4 Dota 2 player nameplate/HP-bar colors (green, cyan/blue, purple/magenta, bright yellow, white)
+          const hero1 = (aG > aR + 22 && aG > 90) || (aB > aR + 28 && aB > 95) || (aR > aG + 26 && aB > aG + 26 && aB > 95) || (aR > 165 && aG > 155 && aB < 95) || (aR > 195 && aG > 195 && aB > 185);
+          const hero2 = (bG > bR + 22 && bG > 90) || (bB > bR + 28 && bB > 95) || (bR > bG + 26 && bB > bG + 26 && bB > 95) || (bR > 165 && bG > 155 && bB < 95) || (bR > 195 && bG > 195 && bB > 185);
+          if (hero1 || hero2) continue;
+          sum += Math.abs(aR - bR) + Math.abs(aG - bG) + Math.abs(aB - bB);
           cnt++;
         }
       }
-      return cnt ? sum / (cnt * 3) : 999;
+      return cnt >= 4 ? sum / (cnt * 3) : 12;
     }
 
     // 4. Solve all 7 shuffle waves using exact Valve constant-velocity straight-line physics
     let perm = Array.from({ length: 24 }, function (_, i) { return i; }); // perm[origIdx] = curSlotIdx
     const waveReports = [];
+    const lowConfWaves = [];
 
     for (let wi = 0; wi < 7; wi++) {
       const w = waves[wi];
@@ -550,20 +563,39 @@
 
       const emptyEarly = new Float64Array(24);
       const emptyLate = new Float64Array(24);
+      const boxGoneEarly = new Float64Array(24);
+      const boxGoneLate = new Float64Array(24);
       const earlyFracs = [0.35, 0.50, 0.65];
       const lateFracs = [0.78, 0.85, 0.90];
       const fEarly = earlyFracs.map(function (fr) { return findFrameAtTime(times, tStart + tOrthoSec * fr); });
       const fLate = lateFracs.map(function (fr) { return findFrameAtTime(times, tStart + tDiagSec * fr); });
 
       for (let u = 0; u < 24; u++) {
-        let e1 = 0, e2 = 0;
+        let e1 = 0, e2 = 0, g1 = 0, g2 = 0;
+        const cBefore = canonBoxMAD(fBefore, pts[u].x, pts[u].y);
         for (let k = 0; k < 3; k++) {
           e1 += patchRGBMAD(fBefore, pts[u].x, pts[u].y, fEarly[k], pts[u].x, pts[u].y, pRad6);
           e2 += patchRGBMAD(fBefore, pts[u].x, pts[u].y, fLate[k], pts[u].x, pts[u].y, pRad6);
+          // Positive boxGone = box actually vacated its pad (looks MUCH less like canonBox than before!)
+          g1 += Math.max(0, canonBoxMAD(fEarly[k], pts[u].x, pts[u].y) - Math.min(20, cBefore));
+          g2 += Math.max(0, canonBoxMAD(fLate[k], pts[u].x, pts[u].y) - Math.min(20, cBefore));
         }
         emptyEarly[u] = e1 / 3;
         emptyLate[u] = e2 / 3;
+        boxGoneEarly[u] = g1 / 3;
+        boxGoneLate[u] = g2 / 3;
       }
+
+      // Adaptive stationary detection: in every wave, 20 boxes move and 4 stay still!
+      // Combine hero-masked pixel change AND canonical-box departure so stationary boxes under walking heroes stay rejected,
+      // while a moving box under a static hero nameplate isn't killed by a hard -500 cliff!
+      const moveSignal = new Float64Array(24);
+      for (let u = 0; u < 24; u++) {
+        moveSignal[u] = emptyEarly[u] * 0.65 + boxGoneEarly[u] * 0.85;
+      }
+      const sortedSig = Array.from(moveSignal).sort(function (a, b) { return a - b; });
+      const medMoving = sortedSig[14] || 18;
+      const statThresh = Math.max(4.5, medMoving * 0.34);
 
       const edgeScores = EDGES.map(function (edge) {
         const u = edge.u, v = edge.v, isDiag = edge.isDiag;
@@ -572,8 +604,18 @@
         const dx = vx - ux, dy = vy - uy;
         const edgeDurSec = isDiag ? tDiagSec : tOrthoSec;
 
+        const minSig = Math.min(moveSignal[u], moveSignal[v]);
         const minEarly = Math.min(emptyEarly[u], emptyEarly[v]);
-        if (minEarly < 3.5) return -500 + minEarly * 10;
+        const minGone = Math.min(boxGoneEarly[u], boxGoneEarly[v]);
+        // Smooth adaptive stationary penalty: rejects real stationary boxes cleanly (both low pixel change & box still on pad)
+        // while still allowing midpoint rescue if a static hero nameplate covered a moving box!
+        let statPenalty = 0;
+        if (minSig < statThresh) {
+          statPenalty = -45 - (statThresh - minSig) * 14;
+        }
+        if (minGone < 2.2 && minEarly < 5.2) {
+          statPenalty -= 160;
+        }
 
         const ftMid0 = findFrameAtTime(times, tStart + edgeDurSec * 0.50);
         let bestMidBox = 999, bestMidChg = 0;
@@ -607,10 +649,42 @@
           ? minLate * 2.6 - (minLate < 4.5 ? 36 : 0)
           : -minLate * 2.8 - maxLate * 0.45;
 
-        return midScore + trajBox * 0.65 + minEarly * 0.7 + lateBonus;
+        return midScore + trajBox * 0.65 + Math.min(28, minSig) * 0.9 + lateBonus + statPenalty;
       });
 
       const match = maxWeight10Matching(edgeScores);
+
+      // Compute confidence margin (best matching total vs strongest single-edge perturbation)
+      const scoreLookup = {};
+      for (let ei = 0; ei < EDGES.length; ei++) {
+        const a = EDGES[ei].u, b = EDGES[ei].v;
+        scoreLookup[`${a}_${b}`] = edgeScores[ei];
+        scoreLookup[`${b}_${a}`] = edgeScores[ei];
+      }
+      let bestSum = 0;
+      for (let i = 0; i < match.length; i++) bestSum += scoreLookup[`${match[i][0]}_${match[i][1]}`] || 0;
+      // Check minimum gap across all 10 chosen edges by forbidding each edge one at a time (fast 2-opt check)
+      let minMargin = 999;
+      let weakestPair = '';
+      for (let mi = 0; mi < match.length; mi++) {
+        const a = match[mi][0], b = match[mi][1];
+        const edgeIdx = EDGES.findIndex(function (e) { return (e.u === a && e.v === b) || (e.u === b && e.v === a); });
+        if (edgeIdx < 0) continue;
+        const altScores = edgeScores.slice();
+        altScores[edgeIdx] = -1e6;
+        const altMatch = maxWeight10Matching(altScores);
+        let altSum = 0;
+        for (let j = 0; j < altMatch.length; j++) altSum += scoreLookup[`${altMatch[j][0]}_${altMatch[j][1]}`] || 0;
+        const gap = bestSum - altSum;
+        if (gap < minMargin) {
+          minMargin = gap;
+          weakestPair = a < b ? `${slotCode(a)}<->${slotCode(b)}` : `${slotCode(b)}<->${slotCode(a)}`;
+        }
+      }
+      if (minMargin < 24) {
+        lowConfWaves.push({ wave: wi + 1, startSec: tStart, margin: Math.round(minMargin * 10) / 10, pair: weakestPair });
+      }
+
       const swapMap = Array.from({ length: 24 }, function (_, i) { return i; });
       const pairLabels = [];
       for (let i = 0; i < match.length; i++) {
@@ -620,7 +694,7 @@
         pairLabels.push(a < b ? `${slotCode(a)}<->${slotCode(b)}` : `${slotCode(b)}<->${slotCode(a)}`);
       }
       perm = perm.map(function (cur) { return swapMap[cur]; });
-      waveReports.push({ wave: wi + 1, startSec: tStart, endSec: times[w.e], pairs: pairLabels });
+      waveReports.push({ wave: wi + 1, startSec: tStart, endSec: times[w.e], pairs: pairLabels, margin: Math.round(minMargin * 10) / 10 });
     }
 
     // Build normalized grid coordinates (0..100%) for UI overlay & Reveal classifier
@@ -675,6 +749,8 @@
       ok: true,
       elapsedMs: Date.now() - t0,
       waves: waveReports,
+      lowConfWaves: lowConfWaves,
+      minWaveMargin: waveReports.reduce(function (m, w) { return Math.min(m, w.margin); }, 999),
       gridPts: normPts,
       gridNorm: gridNorm,
       selfSimMAD: simFinal.avgDist,
@@ -756,6 +832,7 @@
    *  Pass 2: 30fps exact extraction ONLY across the shuffle window (~1.8s) + 3 Reveal frames at 640x360.
    */
   async function solveFromVideoElement(videoEl, onProgress) {
+    const tWall0 = Date.now();
     const progress = typeof onProgress === 'function' ? onProgress : function () {};
     const dur = Number.isFinite(videoEl.duration) && videoEl.duration > 0 ? videoEl.duration : 0;
     if (dur < 8) {
@@ -810,7 +887,7 @@
     let winStart = scanStart;
     let winEnd = dur;
     if (dur > 17) {
-      const coarseStep = 0.25;
+      const coarseStep = 0.40;
       const cTimes = [];
       const cEnergy = [];
       let prevG = null;
@@ -929,6 +1006,7 @@
     // Restore player to settled static frame (or previous time on fail)
     await seekTo(res.ok ? res.staticSec : prevTime);
     if (!wasPaused && !res.ok) videoEl.play().catch(function () {});
+    res.totalWallMs = Date.now() - tWall0;
     progress(100, 'done');
     return res;
   }
