@@ -881,73 +881,11 @@
       return rgb;
     }
 
-    // Fast Path: sequential 4x decode via requestVideoFrameCallback (~4-5s total, zero keyframe re-decode!)
-    // Falls back automatically to exact 30fps seekTo if browser drops frames (< 26fps) or doesn't support rVFC.
+    // Exact 30fps two-pass extractor (Pass 1: 0.25s coarse scan -> Pass 2: exact mid-frame 30fps seek, ~12-13s total in Chrome).
     let frames = [];
     let times = [];
     let res = null;
-    const fastStart = Math.max(0, dur - 28);
-    if (typeof videoEl.requestVideoFrameCallback === 'function' && dur <= 32) {
-      progress(8, 'extract');
-      const prevMuted = videoEl.muted;
-      const prevRate = videoEl.playbackRate;
-      const prevLoop = videoEl.loop;
-      videoEl.muted = true;
-      videoEl.loop = false;
-      await seekTo(fastStart);
-      const fastFrames = [];
-      const fastTimes = [];
-      await new Promise(function (resolve) {
-        let finished = false;
-        const done = function () {
-          if (finished) return;
-          finished = true;
-          videoEl.pause();
-          videoEl.removeEventListener('ended', done);
-          resolve();
-        };
-        const onFrame = function (_now, meta) {
-          if (finished) return;
-          const mt = (meta && Number.isFinite(meta.mediaTime)) ? meta.mediaTime : videoEl.currentTime;
-          if (!fastTimes.length || mt - fastTimes[fastTimes.length - 1] >= 0.015) {
-            fastFrames.push(grabRGB(W, H, canvas, ctx));
-            fastTimes.push(mt);
-            if (fastFrames.length % 20 === 0) {
-              const frac = Math.min(1, (mt - fastStart) / Math.max(1, dur - fastStart));
-              progress(8 + Math.round(frac * 74), 'extract');
-            }
-          }
-          if (mt >= dur - 0.06 || videoEl.ended) {
-            done();
-          } else {
-            videoEl.requestVideoFrameCallback(onFrame);
-          }
-        };
-        videoEl.addEventListener('ended', done, { once: true });
-        videoEl.playbackRate = 4.0;
-        videoEl.requestVideoFrameCallback(onFrame);
-        videoEl.play().catch(done);
-        setTimeout(done, Math.max(9000, Math.round((dur - fastStart) * 450)));
-      });
-      videoEl.muted = prevMuted;
-      videoEl.playbackRate = prevRate;
-      videoEl.loop = prevLoop;
-
-      const spanSec = fastTimes.length >= 2 ? (fastTimes[fastTimes.length - 1] - fastTimes[0]) : 0;
-      const effFps = spanSec > 1 ? fastFrames.length / spanSec : 0;
-      if (effFps >= 26 && fastFrames.length >= 240) {
-        progress(85, 'solve');
-        const tryRes = solveFromFrames({ width: W, height: H, frames: fastFrames, times: fastTimes });
-        if (tryRes && tryRes.ok) {
-          frames = fastFrames;
-          times = fastTimes;
-          res = tryRes;
-        }
-      }
-    }
-
-    // Exact Seek Fallback (guaranteed frame-exact 30fps on every browser/codec!)
-    if (!res) {
+    {
       progress(10, 'scan');
       const scanStart = Math.max(0, dur - 45);
       let winStart = scanStart;
