@@ -1038,8 +1038,13 @@
         return;
       }
       toolsState.autoSolve = res;
-      toolsState.videoZoomGrid = true;
-      toolsState.autoOverlayFilter = res.hasReveal ? 'top' : 'all';
+      if (res.isUnreliable) {
+        toolsState.videoZoomGrid = false;
+        toolsState.autoOverlayFilter = 'off';
+      } else {
+        toolsState.videoZoomGrid = true;
+        toolsState.autoOverlayFilter = res.hasReveal ? 'top' : 'all';
+      }
       syncSolvedToChests();
 
       // Auto-capture Reveal Snapshot from res.revealSec if reveal was detected
@@ -1073,15 +1078,20 @@
       const g500 = res.startRewards.filter((x) => x === 'gold500').length;
       const life = res.startRewards.filter((x) => x === 'life').length;
       DC.toast(
-        res.hasReveal
+        res.isUnreliable
           ? L(
-              `🎯 自动追踪完成（${res.elapsedMs}ms）！已锁定全部 7 轮洗牌与 24 箱终点：检出 ${g500} 个 500 金 + ${life} 颗命！`,
-              `🎯 Auto-tracked all 7 shuffles & 24 boxes (${res.elapsedMs}ms): found ${g500}× 500g + ${life}× Life!`
+              '⚠️ 检测到画面晃动 / 手机拍屏或严重遮挡，已自动隐藏不可靠标注！请使用电脑浏览器捕获窗口或 0.25× 慢放手动追踪。',
+              '⚠️ Camera shake / phone filming or heavy occlusion detected — unreliable auto-pins hidden! Use PC Window Capture or manual 0.25× slow-mo.'
             )
-          : L(
-              `🎯 7 轮洗牌 24 箱轨迹已 100% 锁定（${res.elapsedMs}ms）！此片段不含开局亮箱画面，点右侧起始格标出 500 金/生命即可实时映射终点！`,
-              `🎯 Locked all 7 shuffles & 24 box paths (${res.elapsedMs}ms)! Clip starts after Reveal — click starting slots on the right to project their final boxes!`
-            ),
+          : res.hasReveal
+            ? L(
+                `🎯 自动追踪完成（${res.elapsedMs}ms）！已锁定全部 7 轮洗牌与 24 箱终点：检出 ${g500} 个 500 金 + ${life} 颗命！`,
+                `🎯 Auto-tracked all 7 shuffles & 24 boxes (${res.elapsedMs}ms): found ${g500}× 500g + ${life}× Life!`
+              )
+            : L(
+                `🎯 7 轮洗牌 24 箱轨迹已 100% 锁定（${res.elapsedMs}ms）！此片段不含开局亮箱画面，点右侧起始格标出 500 金/生命即可实时映射终点！`,
+                `🎯 Locked all 7 shuffles & 24 box paths (${res.elapsedMs}ms)! Clip starts after Reveal — click starting slots on the right to project their final boxes!`
+              ),
         'info',
         4600
       );
@@ -1168,10 +1178,16 @@
             });
             if (res && res.ok) {
               toolsState.autoSolve = res;
-              toolsState.videoZoomGrid = true;
-              toolsState.autoOverlayFilter = res.hasReveal ? 'top' : 'all';
+              if (res.isUnreliable) {
+                toolsState.videoZoomGrid = false;
+                toolsState.autoOverlayFilter = 'off';
+                DC.toast(L('⚠️ 检测到洗牌期间镜头晃动或严重遮挡，已暂停自动标注；可使用 0.25× 慢放手动核对！', '⚠️ Camera shake or heavy occlusion detected — auto-pins paused. Use 0.25× slow-mo to verify manually.'), 'info', 4600);
+              } else {
+                toolsState.videoZoomGrid = true;
+                toolsState.autoOverlayFilter = res.hasReveal ? 'top' : 'all';
+                DC.toast(L(`🎯 录制完成并已瞬间自动解出全部 24 箱（${res.elapsedMs}ms）！右侧可直接复制 4 人开箱报点！`, `🎯 Clip ready & auto-solved all 24 boxes in ${res.elapsedMs}ms! Copy the 4-player callout on the right!`), 'info', 4600);
+              }
               syncSolvedToChests();
-              DC.toast(L(`🎯 录制完成并已瞬间自动解出全部 24 箱（${res.elapsedMs}ms）！右侧可直接复制 4 人开箱报点！`, `🎯 Clip ready & auto-solved all 24 boxes in ${res.elapsedMs}ms! Copy the 4-player callout on the right!`), 'info', 4600);
             } else {
               DC.toast(L('🎬 洗牌片段已录好！自动进入 0.25× 慢放，可点「🤖 自动追踪 24 箱」或手动逐帧标点！', '🎬 Shuffle clip ready in 0.25× slow-mo! Click "Auto-Track 24 Boxes" or scrub manually.'), 'info', 4000);
             }
@@ -1341,17 +1357,22 @@
                 ` : `
                   <div class="tl-stage-empty">
                     <div style="font-size:40px;margin-bottom:8px">🎥</div>
-                    <div class="display-title text-gold-bright" style="font-size:17px;margin-bottom:6px">${L('零安装 · 100% 浏览器本地慢放洗牌', 'Zero-Install · 100% Local Browser Slow-Mo')}</div>
-                    <p class="text-dim" style="font-size:12.5px;line-height:1.65;margin:0 0 14px">
+                    <div class="display-title text-gold-bright" style="font-size:17px;margin-bottom:6px">${L('零安装 · 100% 浏览器本地自动追踪 + 慢放洗牌', 'Zero-Install · 100% Local Auto-Tracker & Slow-Mo')}</div>
+                    <p class="text-dim" style="font-size:12.5px;line-height:1.65;margin:0 0 10px">
                       ${L(
-                        '进第 10 关亮箱前点下方「捕获 Dota 2 窗口」→ 等 7 轮洗牌结束后游戏内按 <strong>F9 暂停</strong> → 点「停止录制」立刻 <strong>0.25× 慢放 + 逐帧核对</strong>，全程纯本地内存运行、不上传任何画面！',
-                        'Click "Capture Dota 2 Window" before the reveal → hit <strong>F9 pause</strong> once the 7 shuffles finish → click Stop for instant <strong>0.25× slow-mo & frame-by-frame review</strong>. 100% local in browser memory — nothing is ever uploaded.'
+                        '进第 10 关亮箱前点下方「捕获 Dota 2 窗口」→ 等 7 轮洗牌结束后按 <strong>F9 暂停</strong> → 点「停止录制」<strong>0.2 秒自动解出全部 24 箱</strong>！全程纯本地内存运行、不上传任何画面。',
+                        'Click "Capture Dota 2 Window" before the reveal → hit <strong>F9 pause</strong> after the 7 shuffles → click Stop for an <strong>instant ~0.2s auto-solve of all 24 boxes</strong>! 100% local in browser memory.'
                       )}
                     </p>
+                    <div style="margin:0 auto 14px;max-width:520px;padding:7px 11px;border-radius:9px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.42);font-size:11.8px;color:#fde68a;line-height:1.5">
+                      ${(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)
+                        ? L('💻 <strong>请勿用手机拍显示器！</strong>手机拍屏会产生手抖、画面倾斜与屏幕泛蓝反光导致识别失真，请直接用电脑浏览器「捕获窗口」或导入电脑录屏。', '💻 <strong>Do NOT film your monitor with a phone!</strong> Handheld shake, tilt & LCD blue glare break box tracking — use PC "Capture Window" or a PC screen clip.')
+                        : L('📱 <strong>检测到移动端浏览器：</strong>手机拍屏会因手抖与屏幕反光导致自动追踪失真。建议切换上方「🧩 4×6 交互追踪板」手动点选，或在电脑 Chrome/Edge 开启一键窗口捕获！', '📱 <strong>Mobile browser detected:</strong> Filming a PC screen with a phone breaks auto-tracking (shake & glare). Use the "🧩 4×6 Interactive Board" tab above, or open on PC Chrome/Edge for 1-click Window Capture!')}
+                    </div>
                     <div class="flex-row" style="justify-content:center;gap:8px;flex-wrap:wrap">
                       <button type="button" class="btn-gold" id="tl-start-rec">${L('🔴 捕获 Dota 2 窗口开始录制', '🔴 Capture Dota 2 Window')}</button>
                       <label class="btn-ghost" style="cursor:pointer;display:inline-flex;align-items:center">
-                        ${L('📂 导入本地录屏视频', '📂 Load Local Video Clip')}
+                        ${L('📂 导入电脑录屏视频', '📂 Load PC Screen Clip')}
                         <input type="file" id="tl-file-video-empty" class="tl-file-video-input" accept="video/*" style="display:none">
                       </label>
                     </div>
@@ -1407,7 +1428,31 @@
             </div>
 
             <div class="velvet-card card-pad" style="padding:14px">
-              ${toolsState.autoSolve && toolsState.autoSolve.ok ? `
+              ${toolsState.autoSolve && toolsState.autoSolve.ok ? (toolsState.autoSolve.isUnreliable ? `
+                <div class="tl-solve-box" style="background:rgba(190,18,60,0.12);border-color:rgba(251,113,133,0.55)">
+                  <div class="flex-between" style="gap:6px;flex-wrap:wrap">
+                    <strong style="color:#fda4af;font-size:13px">${L('⚠️ 检测到画面晃动 / 手机拍屏 · 已自动隐藏错误标注', '⚠️ Camera Shake / Phone Video Detected · Auto-Pins Suppressed')}</strong>
+                    <div class="flex-row" style="gap:4px">
+                      <button type="button" class="tl-mini-btn${toolsState.autoOverlayFilter === 'top' ? ' is-on' : ''}" data-tl-ovfilter="top">${L('仍显示参考', 'Show Anyway')}</button>
+                      <button type="button" class="tl-mini-btn${toolsState.autoOverlayFilter === 'off' ? ' is-on' : ''}" data-tl-ovfilter="off">${L('隐藏标注', 'Hidden')}</button>
+                    </div>
+                  </div>
+                  <p class="text-dim" style="font-size:12px;line-height:1.58;margin:7px 0 8px">
+                    ${L(
+                      `本视频有 <strong>${toolsState.autoSolve.lowConfWaves.length}/7 轮</strong>未能稳定锁定${toolsState.autoSolve.bgDrift > 10 ? `（背景漂移 ${toolsState.autoSolve.bgDrift}）` : ''}。<strong>手机拍显示器</strong>会带来手抖、镜头倾斜与屏幕泛蓝反光，自动识别无法可靠追踪。`,
+                      `<strong>${toolsState.autoSolve.lowConfWaves.length}/7 waves</strong> failed to lock cleanly${toolsState.autoSolve.bgDrift > 10 ? ` (bg drift ${toolsState.autoSolve.bgDrift})` : ''}. <strong>Filming a monitor with a phone</strong> introduces camera shake, tilt, and blue LCD glare that breaks pixel tracking.`
+                    )}
+                  </p>
+                  <ul class="text-dim" style="font-size:11.8px;line-height:1.6;padding-left:16px;margin:0 0 10px">
+                    <li>${L('<strong>推荐方案</strong>：在电脑浏览器直接点「🔴 捕获 Dota 2 窗口」（无边框全屏，仅 0.2 秒解算，9/9 干净对局 100% 命中）。', '<strong>Recommended</strong>: Use PC browser "🔴 Capture Dota 2 Window" (Borderless Windowed — 0.2s solve, 100% on 9/9 clean replays).')}</li>
+                    <li>${L('<strong>当前视频兜底</strong>：直接用左侧 <code>0.25×</code> 慢放 + <code>←/→</code> 逐帧核对，点击视频里的箱子手动插旗！', '<strong>Use this clip manually</strong>: Scrub on the left at <code>0.25×</code> + <code>←/→</code> frame-step and click boxes directly to drop pins!')}</li>
+                  </ul>
+                  <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+                    ${toolsState.autoSolve.waves && toolsState.autoSolve.waves.length ? `<button type="button" class="btn-gold btn-sm" data-tl-jump-sec="${Math.max(0, (toolsState.autoSolve.waves[0].startSec || 0) - 0.3).toFixed(2)}">${L('⏯ 跳到第 1 轮 0.25× 慢放', '⏯ Jump to Wave 1 (0.25×)')}</button>` : ''}
+                    <button type="button" class="btn-ghost btn-sm" data-tl-shufmode="board">${L('🧩 切到 4×6 手动追踪板', '🧩 Switch to 4×6 Manual Board')}</button>
+                  </div>
+                </div>
+              ` : `
                 <div class="tl-solve-box">
                   <div class="flex-between" style="gap:6px;flex-wrap:wrap">
                     <strong style="color:#6ee7b7;font-size:13px">${L(`🤖 已锁定 7 轮洗牌 · 24 箱精确终点 (${toolsState.autoSolve.elapsedMs}ms)`, `🤖 Locked 7 Shuffles · All 24 Final Boxes (${toolsState.autoSolve.elapsedMs}ms)`)}</strong>
@@ -1450,7 +1495,7 @@
                   <div class="tl-callout-box" style="margin-top:8px;font-size:11.5px" id="tl-auto-callout">${DC.esc(callout)}</div>
                   <button type="button" class="btn-gold btn-sm" id="tl-copy-callout" style="width:100%;margin-top:6px">${L('📋 一键复制 4 人开箱分工报点', '📋 Copy 4-Player Box Callout')}</button>
                 </div>
-              ` : ''}
+              `) : ''}
               ${toolsState.revealSnapUrl ? `
                 <div class="tl-snap-card">
                   <div class="flex-between">
@@ -1460,36 +1505,44 @@
                   <img src="${toolsState.revealSnapUrl}" alt="Reveal Snapshot">
                 </div>
               ` : ''}
-              <!-- Verified Success Rate + 3 Golden Rules Banner -->
-              <div style="padding:10px 12px;border-radius:11px;background:linear-gradient(135deg,rgba(16,185,129,0.14),rgba(250,204,21,0.08));border:1px solid rgba(52,211,153,0.42);margin-bottom:12px">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-                  <strong style="color:#6ee7b7;font-size:13px">${L('🎯 10 场真实录像 .dem 真值实测成功率', '🎯 Verified Success Rate (10 Real .dem Replays)')}</strong>
-                  <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,0.25);color:#a7f3d0;border:1px solid rgba(52,211,153,0.5)">${L('守规 9/9 场 24/24 (100%)', '9/9 Clean Games · 24/24 (100%)')}</span>
-                </div>
-                <div class="text-dim" style="font-size:11.8px;line-height:1.55">
-                  ${L(
-                    '10 场不同对局 / 70 轮洗牌 / 700 对交换实测：<strong>遵循下方 3 条黄金规则时 9/9 场 24/24 全满命中（100%）</strong>；含英雄叠站遮挡综合 <strong>698/700 对（99.7%）</strong>，并自带低置信度告警 + 一键 0.25× 复核！',
-                    'Benchmarked against official <code>.dem</code> ground truth across 10 real matches (70 waves / 700 swaps): <strong>9/9 games (100% · 24/24 boxes)</strong> when following the 3 Golden Rules below; <strong>698/700 swaps (99.7%)</strong> overall even with heavy hero occlusion, plus automatic low-confidence alerts!'
-                  )}
-                </div>
-              </div>
+              <details ${toolsState.autoSolve && toolsState.autoSolve.ok ? '' : 'open'} style="margin-top:${toolsState.autoSolve && toolsState.autoSolve.ok ? '10px' : '0'}">
+                <summary class="display-title text-gold-bright" style="cursor:pointer;font-size:13.5px;padding:6px 2px;list-style:none;display:flex;align-items:center;justify-content:space-between">
+                  <span>${L('📖 实测成功率 · 3 条黄金规则 · 使用教程', '📖 Success Rate · 3 Golden Rules · How to Use')}</span>
+                  <span class="text-muted" style="font-size:11px;font-family:var(--font-sans)">${L('展开/收起 ▾', 'Toggle ▾')}</span>
+                </summary>
+                <div style="margin-top:8px">
+                  <!-- Verified Success Rate + 3 Golden Rules Banner -->
+                  <div style="padding:10px 12px;border-radius:11px;background:linear-gradient(135deg,rgba(16,185,129,0.14),rgba(250,204,21,0.08));border:1px solid rgba(52,211,153,0.42);margin-bottom:12px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+                      <strong style="color:#6ee7b7;font-size:13px">${L('🎯 10 场真实录像 .dem 真值实测成功率', '🎯 Verified Success Rate (10 Real .dem Replays)')}</strong>
+                      <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,0.25);color:#a7f3d0;border:1px solid rgba(52,211,153,0.5)">${L('守规 9/9 场 24/24 (100%)', '9/9 Clean Games · 24/24 (100%)')}</span>
+                    </div>
+                    <div class="text-dim" style="font-size:11.8px;line-height:1.55">
+                      ${L(
+                        '10 场不同对局 / 70 轮洗牌 / 700 对交换实测：<strong>遵循下方 3 条黄金规则时 9/9 场 24/24 全满命中（100%）</strong>；含英雄叠站遮挡综合 <strong>698/700 对（99.7%）</strong>，并自带低置信度告警 + 一键 0.25× 复核！',
+                        'Benchmarked against official <code>.dem</code> ground truth across 10 real matches (70 waves / 700 swaps): <strong>9/9 games (100% · 24/24 boxes)</strong> when following the 3 Golden Rules below; <strong>698/700 swaps (99.7%)</strong> overall even with heavy hero occlusion, plus automatic low-confidence alerts!'
+                      )}
+                    </div>
+                  </div>
 
-              <strong class="display-title text-gold-bright" style="font-size:14px">${L('🛡️ 必看：稳吃 24/24 的 3 条黄金规则', '🛡️ 3 Golden Rules for 100% Accuracy')}</strong>
-              <ul class="text-dim" style="font-size:12px;line-height:1.65;padding-left:18px;margin:6px 0 12px">
-                <li>${L('<strong>规则 1 · 4 人站箱阵外围</strong>：亮箱和 12 秒洗牌期间，全队站在 4×6 箱阵外侧边缘，<strong>不要站箱子上或丢大特效盖箱子</strong>（唯一误差来源就是英雄挡住箱子）。', '<strong>Rule 1 · Stand Outside the 4×6 Grid</strong>: During Reveal & the 12s shuffles, all 4 players should stand outside the box edges — <strong>don\'t stand on top of chests or drop big AoE spells over them</strong>.')}</li>
-                <li>${L('<strong>规则 2 · 12 秒内不动镜头</strong>：洗牌期间保持视角固定不要滚屏；Dota 2 设为「无边框全屏」或「窗口化」并保持 <code>≥25fps</code>。', '<strong>Rule 2 · Keep Camera Still (12s)</strong>: Don\'t pan or edge-scroll during the 7 shuffles. Run Dota 2 in Borderless Windowed or Windowed mode at <code>≥25fps</code>.')}</li>
-                <li>${L('<strong>规则 3 · 扫一眼亮箱格</strong>：自动追踪出结果后，对照亮箱图扫一眼右侧 24 格（若某格被英雄踩错，点 1 下秒修正，终点和报点瞬间同步）。', '<strong>Rule 3 · 2-Second Reveal Check</strong>: Glance at the 4×6 Reveal grid on the right — if a hero stood over a pad, 1 click cycles it and updates the final box & callout instantly.')}</li>
-              </ul>
+                  <strong class="display-title text-gold-bright" style="font-size:14px">${L('🛡️ 必看：稳吃 24/24 的 3 条黄金规则', '🛡️ 3 Golden Rules for 100% Accuracy')}</strong>
+                  <ul class="text-dim" style="font-size:12px;line-height:1.65;padding-left:18px;margin:6px 0 12px">
+                    <li>${L('<strong>规则 1 · 4 人站箱阵外围</strong>：亮箱和 12 秒洗牌期间，全队站在 4×6 箱阵外侧边缘，<strong>不要站箱子上或丢大特效盖箱子</strong>（唯一误差来源就是英雄挡住箱子）。', '<strong>Rule 1 · Stand Outside the 4×6 Grid</strong>: During Reveal & the 12s shuffles, all 4 players should stand outside the box edges — <strong>don\'t stand on top of chests or drop big AoE spells over them</strong>.')}</li>
+                    <li>${L('<strong>规则 2 · 电脑捕获、12 秒不动镜头（勿用手机拍屏）</strong>：请用电脑浏览器「捕获窗口」或电脑录屏（勿用手机拍显示器），Dota 2 设为「无边框全屏」且洗牌期间不滚屏。', '<strong>Rule 2 · PC Capture & Steady Camera (No Phone Filming)</strong>: Use PC Window Capture or PC screen recording (not a handheld phone), Borderless Windowed mode at <code>≥25fps</code>, and don\'t pan the camera for 12s.')}</li>
+                    <li>${L('<strong>规则 3 · 扫一眼亮箱格</strong>：自动追踪出结果后，对照亮箱图扫一眼右侧 24 格（若某格被英雄踩错，点 1 下秒修正，终点和报点瞬间同步）。', '<strong>Rule 3 · 2-Second Reveal Check</strong>: Glance at the 4×6 Reveal grid on the right — if a hero stood over a pad, 1 click cycles it and updates the final box & callout instantly.')}</li>
+                  </ul>
 
-              <strong class="display-title text-gold-bright" style="font-size:14px">${L('⚡ 保姆级使用教程（实战 F9 暂停仅 6–8 秒！）', '⚡ How to Use (Only 6–8s F9 Pause in Live Games!)')}</strong>
-              <ol class="text-dim" style="font-size:12px;line-height:1.7;padding-left:18px;margin:6px 0 12px">
-                <li>${L('<strong>方式 A（实战最快 · 推荐）</strong>：进第 10 关亮箱前点「🔴 捕获 Dota 2 窗口」开始录制 → 正常看 7 轮洗牌 → 洗完队友按 <strong>F9 暂停</strong> → 切回网页点「⏹️ 停止」<strong>0.2 秒瞬间自动解出 24 箱</strong> → 点「📋 复制 4 人报点」贴进队聊取消暂停！（总暂停仅 <strong>6–8 秒</strong>）', '<strong>Method A (Fastest · Live Game)</strong>: Click "🔴 Capture Dota 2 Window" before Reveal → wait out the 7 shuffles → teammate hits <strong>F9 Pause</strong> → click Stop for an <strong>instant ~0.2s auto-solve</strong> → click Copy Callout & paste in team chat! (Total pause: <strong>6–8 seconds</strong>)')}</li>
-                <li>${L('<strong>方式 B（导入本地录屏 / 录像）</strong>：点「📂 导入视频」选 `.mp4`/`.webm` → 点绿色「🤖 自动追踪 24 箱」等待约 <strong>12 秒</strong> 本地解码即可出全部 24 箱终点。', '<strong>Method B (Local Clip / Replay)</strong>: Click "📂 Load Video" (`.mp4`/`.webm`) → click green "🤖 Auto-Track 24 Boxes" (~<strong>12s</strong> local browser decode).')}</li>
-                <li>${L('<strong>手动 0.25× 兜底</strong>：如果某轮弹出 ⚠️ 遮挡警告，点「⏯ 跳到该轮」即可 <code>0.25×</code> 慢放 + <code>←/→</code> 逐帧核对并点击画面自由插旗。', '<strong>Manual 0.25× Backup</strong>: If a wave shows a ⚠️ occlusion warning, click "⏯ Jump to Wave" to verify in <code>0.25×</code> slow-mo with <code>←/→</code> frame-stepping.')}</li>
-              </ol>
-              <div style="padding:10px 12px;border-radius:10px;background:rgba(250,204,21,0.09);border:1px solid rgba(250,204,21,0.28);font-size:12px;color:#fde68a;line-height:1.55">
-                💡 ${L('<strong>100% 本地隐私</strong>：所有录屏与截图均只在你的浏览器本地内存中处理，不经过任何服务器、零延迟、关掉页面自动清空。', '<strong>100% Local & Private</strong>: Recording and snapshots run strictly in your local browser memory — zero uploads, zero lag.')}
-              </div>
+                  <strong class="display-title text-gold-bright" style="font-size:14px">${L('⚡ 保姆级使用教程（实战 F9 暂停仅 6–8 秒！）', '⚡ How to Use (Only 6–8s F9 Pause in Live Games!)')}</strong>
+                  <ol class="text-dim" style="font-size:12px;line-height:1.7;padding-left:18px;margin:6px 0 12px">
+                    <li>${L('<strong>方式 A（实战最快 · 推荐）</strong>：进第 10 关亮箱前点「🔴 捕获 Dota 2 窗口」开始录制 → 正常看 7 轮洗牌 → 洗完队友按 <strong>F9 暂停</strong> → 切回网页点「⏹️ 停止」<strong>0.2 秒瞬间自动解出 24 箱</strong> → 点「📋 复制 4 人报点」贴进队聊取消暂停！（总暂停仅 <strong>6–8 秒</strong>）', '<strong>Method A (Fastest · Live Game)</strong>: Click "🔴 Capture Dota 2 Window" before Reveal → wait out the 7 shuffles → teammate hits <strong>F9 Pause</strong> → click Stop for an <strong>instant ~0.2s auto-solve</strong> → click Copy Callout & paste in team chat! (Total pause: <strong>6–8 seconds</strong>)')}</li>
+                    <li>${L('<strong>方式 B（导入本地录屏 / 录像）</strong>：点「📂 导入视频」选 `.mp4`/`.webm` → 点绿色「🤖 自动追踪 24 箱」等待约 <strong>12 秒</strong> 本地解码即可出全部 24 箱终点。', '<strong>Method B (Local Clip / Replay)</strong>: Click "📂 Load Video" (`.mp4`/`.webm`) → click green "🤖 Auto-Track 24 Boxes" (~<strong>12s</strong> local browser decode).')}</li>
+                    <li>${L('<strong>手动 0.25× 兜底</strong>：如果某轮弹出 ⚠️ 遮挡警告，点「⏯ 跳到该轮」即可 <code>0.25×</code> 慢放 + <code>←/→</code> 逐帧核对并点击画面自由插旗。', '<strong>Manual 0.25× Backup</strong>: If a wave shows a ⚠️ occlusion warning, click "⏯ Jump to Wave" to verify in <code>0.25×</code> slow-mo with <code>←/→</code> frame-stepping.')}</li>
+                  </ol>
+                  <div style="padding:10px 12px;border-radius:10px;background:rgba(250,204,21,0.09);border:1px solid rgba(250,204,21,0.28);font-size:12px;color:#fde68a;line-height:1.55">
+                    💡 ${L('<strong>100% 本地隐私</strong>：所有录屏与截图均只在你的浏览器本地内存中处理，不经过任何服务器、零延迟、关掉页面自动清空。', '<strong>100% Local & Private</strong>: Recording and snapshots run strictly in your local browser memory — zero uploads, zero lag.')}
+                  </div>
+                </div>
+              </details>
               <div style="margin-top:10px;font-size:12px;color:var(--text-muted)">
                 ${L('当前画笔：', 'Active Pin: ')}<strong id="tl-active-pin-label" style="color:${activePin.color}">${activePin.icon} ${DC.esc(isZh() ? activePin.zh : activePin.en)}</strong>
               </div>

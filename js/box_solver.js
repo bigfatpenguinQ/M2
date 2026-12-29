@@ -459,6 +459,37 @@
     const pts = gridPoints(bestP[0], bestP[1], bestP[2], bestP[3], bestP[4], bestP[5]);
     const simFinal = selfSimilarityScore(pts);
 
+    // Measure static-background camera drift between Wave 1 (fStatic) and Wave 7 (fStatic3)
+    // to detect handheld phone filming or mid-shuffle camera panning.
+    let bgDrift = 0;
+    {
+      const diffs = [];
+      const xStep = Math.max(4, Math.round(W / 24));
+      const yStep = Math.max(4, Math.round(H / 16));
+      for (let y = Math.round(H * 0.02); y < H * 0.96; y += yStep) {
+        const inTopBand = y < H * 0.08;
+        const inBotBand = y > H * 0.88;
+        for (let x = Math.round(W * 0.02); x < W * 0.98; x += xStep) {
+          const inSideBand = x < W * 0.07 || x > W * 0.93;
+          if (!inTopBand && !inBotBand && !inSideBand) continue;
+          if (inTopBand && x > W * 0.34 && x < W * 0.66) continue; // skip Dota 2 top game clock
+          if (inBotBand && x > W * 0.18 && x < W * 0.82) continue; // skip bottom hero HUD
+          const o = (y * W + x) * 3;
+          const d = (Math.abs(rgbS[o] - rgbS3[o]) + Math.abs(rgbS[o + 1] - rgbS3[o + 1]) + Math.abs(rgbS[o + 2] - rgbS3[o + 2])) / 3;
+          diffs.push(d);
+        }
+      }
+      if (diffs.length >= 12) {
+        diffs.sort(function (a, b) { return a - b; });
+        // Trimmed mean of middle 60% ignores isolated walking heroes on border while catching global camera drift
+        const lo = Math.floor(diffs.length * 0.2);
+        const hi = Math.ceil(diffs.length * 0.8);
+        let sum = 0;
+        for (let i = lo; i < hi; i++) sum += diffs[i];
+        bgDrift = Math.round((sum / Math.max(1, hi - lo)) * 10) / 10;
+      }
+    }
+
     // 3. Canonical median box patch (rejects walking heroes & HP bars!)
     const T_RAD = Math.max(4, Math.round(7 * sc));
     const T_STEP = sc < 0.75 ? 1 : 2;
@@ -745,12 +776,21 @@
     const invPerm = new Array(24);
     for (let orig = 0; orig < 24; orig++) invPerm[perm[orig]] = orig;
 
+    // Flag shaky / phone-recorded / misaligned clips so UI suppresses broken auto-pins
+    const isUnreliable = lowConfWaves.length >= 3 || simFinal.avgDist > 26 || bgDrift > 10;
+    const unreliableReason = !isUnreliable
+      ? null
+      : (bgDrift > 10 || simFinal.avgDist > 26 || lowConfWaves.length >= 4 ? 'camera_shake' : 'heavy_occlusion');
+
     return {
       ok: true,
       elapsedMs: Date.now() - t0,
       waves: waveReports,
       lowConfWaves: lowConfWaves,
       minWaveMargin: waveReports.reduce(function (m, w) { return Math.min(m, w.margin); }, 999),
+      isUnreliable: isUnreliable,
+      unreliableReason: unreliableReason,
+      bgDrift: bgDrift,
       gridPts: normPts,
       gridNorm: gridNorm,
       selfSimMAD: simFinal.avgDist,
@@ -815,15 +855,30 @@
       }
     }
 
+    // Subtract board-wide median blue-glare baseline (real boards have at most 2-5 Tomes,
+    // so the median cell is never a Tome; prevents cool-tinted LCD glare from turning 20+ cells into Tomes).
+    const sortedBooks = cells.map(function (c) { return c.book; }).sort(function (a, b) { return a - b; });
+    const bookBaseline = sortedBooks[11];
+    const bookThreshold = bookBaseline > 14 ? Math.max(17, Math.round(bookBaseline * 0.5)) : 17;
+
     let heartIdx = 0;
     for (let i = 1; i < 24; i++) if (cells[i].red > cells[heartIdx].red) heartIdx = i;
 
-    return cells.map(function (c, idx) {
+    const out = cells.map(function (c, idx) {
       if (idx === heartIdx && c.red >= 18) return 'life';
       if (c.gold >= 36) return 'gold500';
-      if (c.book >= 17) return 'tome';
+      if (c.book - bookBaseline >= bookThreshold) return 'tome';
       return 'coin150';
     });
+
+    // Hard physical sanity cap: Stage 10 boards never have > 6 Tomes (prevents uneven glare explosion)
+    const tomeIdxs = [];
+    for (let i = 0; i < 24; i++) if (out[i] === 'tome') tomeIdxs.push(i);
+    if (tomeIdxs.length > 6) {
+      tomeIdxs.sort(function (a, b) { return cells[b].book - cells[a].book; });
+      for (let i = 4; i < tomeIdxs.length; i++) out[tomeIdxs[i]] = 'coin150';
+    }
+    return out;
   }
 
   /**
