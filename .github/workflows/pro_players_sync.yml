@@ -2,20 +2,19 @@ name: Liquipedia Pro & Streamers Real-Time Sync (15m Valve Direct)
 
 on:
   schedule:
-    # Every 15 minutes: Valve WebAPI scans all ~186+ active pros/streamers + 80 round-robin roster (0 OpenDota calls)
-    # and resolves all brand-new unverified matches in parallel via Valve GC + .dem!
-    - cron: '*/15 * * * *'
+    # Fallback schedule every 2 hours (Worker cron dispatches every 30m cleanly)
+    - cron: '20 */2 * * *'
   workflow_dispatch:
     inputs:
       max_calls:
         description: 'Fallback OpenDota API call cap (0 OD calls used when STEAM_WEB_API_KEY + GC active)'
         required: false
-        default: '20'
+        default: '15'
         type: string
       max_gc_salts:
         description: 'Max unverified pro/streamer matches to resolve in parallel via Valve GC (12 parallel workers!)'
         required: false
-        default: '320'
+        default: '100'
         type: string
 
 concurrency:

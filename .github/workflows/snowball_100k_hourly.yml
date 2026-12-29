@@ -2,8 +2,8 @@ name: Midway 100k Snowball (Hourly + Global Meta)
 
 on:
   schedule:
-    # Every hour (staggered at :11): harvests ~300-450 verified matches/hr (Valve GC + OpenDota) + refreshes 7d Global Meta
-    - cron: '11 * * * *'
+    # Cost-optimized every 6 hours: keeps global meta & hero guides fresh while staying inside Cloudflare $5/mo D1 tier
+    - cron: '11 */6 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -23,7 +23,7 @@ on:
       max_gc_salts:
         description: 'Max unparsed high-diff matches to resolve in parallel via Valve GC (0 OD calls each!)'
         required: false
-        default: '360'
+        default: '60'
         type: string
       skip_global_refresh:
         description: 'Skip hourly OpenDota 7d global meta SQL refresh on 15-min turbo runs'
