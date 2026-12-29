@@ -1478,30 +1478,55 @@
   function lookupRelicStat(slug, relicId) {
     const td = getActiveHeroGuideTier(slug);
     if (!td) return null;
+    const baseWr = Number(td.wr || 0);
     const shortId = String(relicId || '').replace(/^item_dark_carnival_relic_/, '');
     if (td.rmap && td.rmap[shortId]) {
       const [p, w, n] = td.rmap[shortId];
-      return { p: Number(p), w: Number(w), n: Number(n) };
+      return { p: Number(p), w: Number(w), n: Number(n), baseWr };
     }
     const hit = (td.relics || []).find((r) => r.id === shortId);
-    return hit ? { p: Number(hit.p), w: Number(hit.w), n: Number(hit.n) } : null;
+    return hit ? { p: Number(hit.p), w: Number(hit.w), n: Number(hit.n), baseWr } : null;
   }
 
   function lookupGemStat(slug, affixId) {
     const td = getActiveHeroGuideTier(slug);
     if (!td) return null;
+    const baseWr = Number(td.wr || 0);
     const shortId = String(affixId || '').replace(/^item_dark_carnival_affix_/, '');
     if (td.gmap && td.gmap[shortId]) {
       const [p, w, n, s] = td.gmap[shortId];
-      return { p: Number(p), w: Number(w), n: Number(n), s: Number(s || 0) };
+      return { p: Number(p), w: Number(w), n: Number(n), s: Number(s || 0), baseWr };
     }
     const hit = (td.gems || []).find((g) => g.id === shortId);
-    return hit ? { p: Number(hit.p), w: Number(hit.w), n: Number(hit.n), s: Number(hit.s || 0) } : null;
+    return hit ? { p: Number(hit.p), w: Number(hit.w), n: Number(hit.n), s: Number(hit.s || 0), baseWr } : null;
+  }
+
+  function renderWrDeltaHtml(itemWr, baseWr, n) {
+    const w = Number(itemWr);
+    const b = Number(baseWr);
+    if (!Number.isFinite(w)) return '';
+    if (!Number.isFinite(b) || b <= 0) {
+      return `<span style="color:${diffWrColor(w)};font-weight:700">${w.toFixed(1)}% 胜</span>`;
+    }
+    const rawDelta = Math.round((w - b) * 10) / 10;
+    const delta = Math.abs(rawDelta) < 0.05 ? 0 : rawDelta;
+    const signStr = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}%`;
+    let col = 'var(--text-dim)';
+    if (delta >= 2.0) col = '#34d399';
+    else if (delta >= 0.5) col = '#6ee7b7';
+    else if (delta <= -2.0) col = '#fb7185';
+    else if (delta <= -0.5) col = '#fbbf24';
+    const isNonZh = Boolean(DC.state && DC.state.lang && DC.state.lang !== 'zh');
+    const tip = isNonZh
+      ? `Raw .dem WR: ${w.toFixed(1)}% (Hero tier baseline: ${b.toFixed(1)}%, Δ ${signStr}${n ? ` · ${n} runs` : ''})`
+      : `原始录像胜率 ${w.toFixed(1)}%（该档位英雄均值 ${b.toFixed(1)}%，增益 ${signStr}${n ? ` · ${n} 局` : ''}）`;
+    const suffix = isNonZh ? 'vs avg' : '较均值';
+    return `<span style="color:${col};font-weight:700" title="${DC.esc(tip)}">${signStr} ${suffix}</span>`;
   }
 
   function renderStatPillHtml(st, isGem) {
     if (!st || !st.n) return '';
-    return `<span class="hc-stat-badge"><strong class="${isGem ? 'text-cyan' : 'text-gold-bright'}">${st.p}% 选</strong><span style="color:${diffWrColor(st.w)}">${st.w}% 胜</span><span class="text-muted">· ${st.n} 局</span></span>`;
+    return `<span class="hc-stat-badge"><strong class="${isGem ? 'text-cyan' : 'text-gold-bright'}">${st.p}% 选</strong>${renderWrDeltaHtml(st.w, st.baseWr, st.n)}<span class="text-muted">· ${st.n} 局</span></span>`;
   }
 
   function renderInlineAffixesBox(affixes, heroSlug, headingText) {
@@ -1665,7 +1690,7 @@
           <div>
             <h2 class="display-title" style="font-size:18px;color:var(--gold-bright)">🎯 一键抄作业 · 推荐纪念品 / 天赋强化 / 毕业出装</h2>
             <p class="text-dim" style="margin:4px 0 0;font-size:12px">
-              <strong class="text-gold-bright">${DC.fmtNum(totalAnalyzed)}</strong> 场录像实证（当前档位 <strong class="text-gold-bright">${DC.fmtNum(td.n || 0)}</strong> 局 · 胜率 <strong style="color:${diffWrColor(td.wr)}">${Number(td.wr || 0).toFixed(1)}%</strong>）· 悬停图标看数值
+              <strong class="text-gold-bright">${DC.fmtNum(totalAnalyzed)}</strong> 场录像实证（当前档位 <strong class="text-gold-bright">${DC.fmtNum(td.n || 0)}</strong> 局 · 采样基准 <strong style="color:${diffWrColor(td.wr)}">${Number(td.wr || 0).toFixed(1)}%</strong>）· <code>±较均值</code> = 相对该英雄均值的真实胜率增益（悬停看原始胜率）
             </p>
           </div>
           <div class="hc-cs-tabs" id="hc-cs-tabs">
@@ -1711,7 +1736,7 @@
                         </div>
                         <div class="hc-cs-sub">
                           <strong class="text-gold-bright">${r.p}% 选</strong>
-                          <span style="color:${diffWrColor(r.w)};font-weight:700">${r.w}% 胜</span>
+                          ${renderWrDeltaHtml(r.w, td.wr, r.n)}
                           <span>· ${r.n} 局</span>
                         </div>
                       </div>
@@ -1738,7 +1763,7 @@
                         <div class="hc-cs-name">${info.titleHtml}</div>
                         <div class="hc-cs-sub">
                           <strong class="text-cyan">${g.p}% 选</strong>
-                          <span style="color:${diffWrColor(g.w)};font-weight:700">${g.w}% 胜</span>
+                          ${renderWrDeltaHtml(g.w, td.wr, g.n)}
                           ${g.s ? `<span>· 均带 ${g.s} 颗</span>` : ''}
                         </div>
                       </div>
@@ -1785,7 +1810,7 @@
                         </div>
                         <div class="hc-cs-sub">
                           <strong class="text-gold-bright">${it.p}% 选</strong>
-                          <span style="color:${diffWrColor(it.w)};font-weight:700">${it.w}% 胜</span>
+                          ${renderWrDeltaHtml(it.w, td.wr, it.n)}
                           <span>· ${it.n} 局</span>
                         </div>
                         ${sockGems.length ? `

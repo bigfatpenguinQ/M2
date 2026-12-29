@@ -126,6 +126,14 @@
       th: 'LIQUIPEDIA PROS & STREAMERS · โปร + DOUYU / HUYA / TWITCH',
     },
     '职业选手 & 主播排行榜': { en: 'Pro Players & Streamers', ru: 'Про и стримеры', es: 'Pros y Streamers', th: 'โปรและสตรีมเมอร์' },
+    '±较均值': { en: '± vs avg', ru: '± к сред.', es: '± vs prom.', th: '± เทียบเฉลี่ย' },
+    '采样基准': { en: 'sample baseline', ru: 'база выборки', es: 'base de muestra', th: 'ฐานตัวอย่าง' },
+    '= 相对该英雄均值的真实胜率增益（悬停看原始胜率）': {
+      en: '= true win-rate lift vs hero tier baseline (hover for raw WR)',
+      ru: '= прирост винрейта к среднему по герою (наведите для базового WR)',
+      es: '= mejora real de WR frente al promedio del héroe (hover para WR bruto)',
+      th: '= ส่วนต่างอัตราชนะเทียบค่าเฉลี่ยฮีโร่ (ชี้เพื่อดู WR ดิบ)',
+    },
     '进群': { en: 'Chat', ru: 'Чат', es: 'Chat', th: 'กลุ่ม' },
     '支持': { en: 'Support', ru: 'Поддержка', es: 'Apoyar', th: 'สนับสนุน' },
     '搜索': { en: 'Search', ru: 'Поиск', es: 'Buscar', th: 'ค้นหา' },
@@ -995,6 +1003,7 @@
     s = s.replace(/第\s*(\d+)\s*关/g, stageWord);
     s = s.replace(/(?:第\s*)?(\d+)\s*幕/g, actWord);
     s = s.replace(/位次\s*(\d+)/g, slotWord);
+    s = s.replace(/([+-]?\d+(?:\.\d+)?)%\s*较均值/g, lang === 'en' ? '$1% vs avg' : (lang === 'ru' ? '$1% к сред.' : (lang === 'es' ? '$1% vs prom.' : '$1% เทียบเฉลี่ย')));
     s = s.replace(/难1–难(\d+)\s*全球实证榜/g, lang === 'en' ? 'Diff 1–$1 Global Ranks' : (lang === 'ru' ? 'Топ Сложн. 1–$1' : (lang === 'es' ? 'Top Dif. 1–$1' : 'อันดับความยาก 1–$1')));
     s = s.replace(/🏆\s*难(\d+)\s*全球实证榜\s*&\s*职业榜\s*→/g, lang === 'en' ? '🏆 Diff $1 Global & Pro Ranks →' : (lang === 'ru' ? '🏆 Мировой и Про Топ (Сложн. $1) →' : (lang === 'es' ? '🏆 Top Global y Pros (Dif. $1) →' : '🏆 อันดับโลก & โปร (ระดับ $1) →')));
     s = s.replace(/🏆\s*官方\s*\.dem\s*实证\s*·\s*难1–难(\d+)/g, lang === 'en' ? '🏆 Official .dem · Diff 1–$1' : (lang === 'ru' ? '🏆 Реплеи .dem · Сложн. 1–$1' : (lang === 'es' ? '🏆 Oficial .dem · Dif. 1–$1' : '🏆 ยืนยัน .dem · ระดับ 1–$1')));

@@ -700,6 +700,7 @@ class ValveSteamAPI:
         cur_seq = max(1, latest_seq - pages * 100)
         found = []
         non_meta_found = []
+        loss_found = []
         seen = set()
         consecutive_empty = 0
         for _ in range(pages):
@@ -737,13 +738,18 @@ class ValveSteamAPI:
                         elif dur >= 2880:
                             m["_radar_score"] = 24
                             non_meta_found.append(m)
+                    elif (not m.get("radiant_win")) and dur >= 1500:
+                        seen.add(mid)
+                        m["_radar_score"] = 22
+                        loss_found.append(m)
             last_seq = int(ms[-1].get("match_seq_num") or 0)
             if last_seq <= cur_seq:
                 break
             cur_seq = last_seq + 1
-        # Keep all high-signal meta matches + up to 6 slowest off-meta 48m+ matches (prevents Diff 5 pub flooding!)
+        # Keep all high-signal meta wins + up to 6 slowest off-meta wins + up to 12 deep-run losses (calibrates build winrates!)
         non_meta_found.sort(key=lambda x: -int(x.get("duration") or 0))
-        return found + non_meta_found[:6]
+        loss_found.sort(key=lambda x: -int(x.get("duration") or 0))
+        return found + non_meta_found[:6] + loss_found[:12]
 
 
 def discover_from_valve_seeds(
@@ -851,6 +857,8 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
     if valve.enabled:
         try:
             v_wins = valve.sweep_latest_midway_wins(existing_ids, min_dur=min_dur, pages=40)
+            v_win_cnt = 0
+            v_loss_cnt = 0
             for m in v_wins:
                 mid = str(m.get("match_id") or "")
                 if not mid or mid in seen_local:
@@ -858,12 +866,17 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
                 seen_local.add(mid)
                 dur = int(m.get("duration") or 0)
                 st_t = int(m.get("start_time") or 0)
+                is_w = 1 if m.get("radiant_win") else 0
+                if is_w:
+                    v_win_cnt += 1
+                else:
+                    v_loss_cnt += 1
                 pseudo_seed = int(m.get("_radar_score") or (28 if dur >= 2640 else 24))
-                unparsed_high_queue.append((pseudo_seed, 1, st_t, dur, mid))
+                unparsed_high_queue.append((pseudo_seed, is_w, st_t, dur, mid))
                 added += 1
             print(
                 f"[Valve Global Seq Sweep] Scanned latest 4,000 global matches directly from Valve -> "
-                f"found {len(v_wins)} high-signal {min_dur//60}m+ Midway wins (incl. 4-hidden squads!)",
+                f"found {v_win_cnt} high-signal {min_dur//60}m+ wins + {v_loss_cnt} deep-run losses (incl. 4-hidden squads!)",
                 flush=True,
             )
         except Exception as e:
@@ -877,6 +890,7 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
         (
             "Meta-Comp Global",
             36,
+            1,
             (
                 f"SELECT match_id, start_time, duration, cluster, avg_rank_tier FROM public_matches "
                 f"WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4 "
@@ -892,6 +906,7 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
         (
             "Off-Meta High-Rank",
             32,
+            1,
             (
                 f"SELECT match_id, start_time, duration, cluster, avg_rank_tier FROM public_matches "
                 f"WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4 "
@@ -900,9 +915,21 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
                 f"ORDER BY match_id DESC LIMIT 20"
             ),
         ),
+        (
+            "Deep-Run Losses (Build Calibration)",
+            23,
+            0,
+            (
+                f"SELECT match_id, start_time, duration, cluster, avg_rank_tier FROM public_matches "
+                f"WHERE game_mode = 19 AND array_length(radiant_team, 1) = 4 "
+                f"AND radiant_win = false AND start_time >= {since_ts} "
+                f"AND duration BETWEEN 1320 AND 5400 "
+                f"ORDER BY match_id DESC LIMIT 24"
+            ),
+        ),
     ]
     ex_added = 0
-    for label, base_seed, sql in explorer_sweeps:
+    for label, base_seed, sweep_is_win, sql in explorer_sweeps:
         if not od.can_call():
             break
         data, st = od.get_json("/explorer?sql=" + urllib.parse.quote(sql), timeout=25)
@@ -919,12 +946,12 @@ def discover_global_high_diff_sweep(od, existing_ids: set, unparsed_high_queue: 
             dur = int(r.get("duration") or 0)
             st_t = int(r.get("start_time") or 0)
             rank_bonus = 3 if int(r.get("avg_rank_tier") or 0) >= 70 else 0
-            unparsed_high_queue.append((base_seed + rank_bonus, 1, st_t, dur, mid))
+            unparsed_high_queue.append((base_seed + rank_bonus, sweep_is_win, st_t, dur, mid))
             added += 1
             ex_added += 1
             sub_added += 1
         print(
-            f"[Global Sweep: {label}] Scanned {len(rows)} global wins (last {lookback_hours}h) -> "
+            f"[Global Sweep: {label}] Scanned {len(rows)} global {'wins' if sweep_is_win else 'losses'} (last {lookback_hours}h) -> "
             f"queued +{sub_added} brand-new candidates for Valve GC + .dem unmasking!",
             flush=True,
         )
@@ -2581,7 +2608,7 @@ def main():
                 cand_tuple = (seed_d, is_win, st_t, dur_s, mid)
                 if prev is None or (seed_d, is_win, st_t) > (prev[0], prev[1], prev[2]):
                     dedup_unparsed[mid] = cand_tuple
-            prioritized_gc = sorted(
+            ranked_all = sorted(
                 dedup_unparsed.values(),
                 key=lambda it: (
                     1 if (it[0] >= 20 and it[1] == 1 and it[2] >= now_gc - 48 * 3600) else 0,
@@ -2594,7 +2621,23 @@ def main():
                     it[2],
                 ),
                 reverse=True,
-            )[:gc_budget]
+            )
+            if args.mode == "radar":
+                prioritized_gc = ranked_all[:gc_budget]
+            else:
+                # Reserve up to 25% of hourly mixed/snowball GC slots for deep-run losses (calibrates hero build winrates!)
+                loss_quota = min(max(12, gc_budget // 4), sum(1 for it in ranked_all if it[1] == 0))
+                win_quota = gc_budget - loss_quota
+                wins_pick = [it for it in ranked_all if it[1] == 1][:win_quota]
+                losses_pick = [it for it in ranked_all if it[1] == 0][:loss_quota]
+                prioritized_gc = wins_pick + losses_pick
+                if len(prioritized_gc) < gc_budget:
+                    picked_ids = {it[4] for it in prioritized_gc}
+                    for it in ranked_all:
+                        if it[4] not in picked_ids:
+                            prioritized_gc.append(it)
+                            if len(prioritized_gc) >= gc_budget:
+                                break
         if prioritized_gc:
             gc_lane = "pro" if args.mode == "pro" else ("radar" if args.mode == "radar" else "snowball")
             gc_mids = [it[4] for it in prioritized_gc]
