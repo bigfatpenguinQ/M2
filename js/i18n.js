@@ -78,6 +78,35 @@
 
   // High-priority multi-character inline phrases (always applied before regexes)
   const INLINE_PHRASES = [
+    ['录像实证数据库 · 24h 自动扩库进度条', 'Replay-Verified Database · 24h Auto-Expansion Progress', 'База реплеев · 24ч авто-пополнение', 'Base de Replays Verificados · Progreso 24h', 'ฐานข้อมูลรีเพลย์ · แถบอัปเดตอัตโนมัติ 24 ชม.'],
+    ['目前微信综合群与高难冲层群均已满 200 人，无法直接扫码入群，只能由好友邀请进群！请', 'Both General & High-Diff WeChat groups reached the 200-member cap (invite-only). Please ', 'Оба WeChat-чата достигли лимита 200 чел. (только по инвайту). Пожалуйста, ', 'Ambos grupos de WeChat llegaron al límite de 200 (solo invitación). Por favor, ', 'กลุ่ม WeChat ทั้งสองเต็ม 200 คนแล้ว (ต้องเชิญเข้าเท่านั้น) กรุณา '],
+    ['扫码加站长个人微信好友', 'scan to add the Host on WeChat', 'добавьте админа в WeChat по QR', 'escanea para agregar al admin en WeChat', 'สแกนแอด WeChat แอดมิน'],
+    ['（备注进综合群或高难群），由站长拉你入群；也可去开黑大厅挂名片，搭配 KOOK 25 个 4 人语音房秒组稳车。', ' (note General or High-Diff) for a group invite — or post a card in the LFG Hall & use our 25× 4-player KOOK voice rooms.', ' (укажите чат), чтобы получить инвайт — или зайдите в LFG-лобби и 25 голосовых комнат KOOK.', ' (indica General o Dif. Alta) para la invitación — o publica tu tarjeta en la Sala LFG y usa las 25 salas KOOK.', ' (ระบุกลุ่มที่ต้องการ) เพื่อดึงเข้ากลุ่ม หรือโพสต์หาตี้ที่ล็อบบี้ LFG + ห้องเสียง KOOK 25 ห้อง'],
+    ['目前微信综合群与高难冲层群均已满 200 人，无法直接扫码入群，只能由好友邀请进群。', 'Both General & High-Diff WeChat groups reached the 200-member cap (invite-only).', 'Оба WeChat-чата полны (200 чел., вход только по инвайту).', 'Ambos grupos de WeChat llegaron a 200 miembros (solo invitación).', 'กลุ่ม WeChat เต็ม 200 คนแล้ว ต้องเชิญเข้ากลุ่มเท่านั้น'],
+    ['请扫码添加', 'Scan to add ', 'Сканируйте, чтобы добавить ', 'Escanea para agregar a ', 'สแกนเพื่อเพิ่ม '],
+    ['站长个人微信好友', 'the Host on WeChat', 'админа в WeChat', 'al admin en WeChat', 'เพื่อน WeChat แอดมิน'],
+    ['，备注「迷乱进群 / 高难群」即可拉你入群！', ' and note "Midway / High-Diff" for an invite!', ' и укажите «Midway» для инвайта!', ' y escribe «Midway» para recibir invitación!', ' และระบุ "Midway" เพื่อรับคำเชิญเข้ากลุ่ม!'],
+    ['支持全 31 英雄逐孔宝石品质调节、邪异诅咒 +50% 词缀倍率、齿轮树联动、Boss 难 1–难 100 实战 TTK 木桩与 1200×630 高清分享卡导出。', 'Full 31-hero per-socket Gem quality tuning, Eldritch Curse +50% multiplier, Gear Tree sync, Boss Diff 1–100 live TTK dummy & 1200×630 HD share card export.', 'Настройка самоцветов для всех 31 героя, +50% жутких аффиксов, дерево шестерён, TTK-манекен Boss Сложн. 1–100 и экспорт карточек 1200×630.', 'Ajuste de gemas para los 31 héroes, multiplicador +50% Eldritch, árbol de engranajes, muñeco TTK de Jefe Dif. 1–100 y tarjeta HD 1200×630.', 'ปรับจูนอัญมณีครบ 31 ฮีโร่ ตัวคูณคำสาป +50% เชื่อมต้นไม้เฟือง จำลอง TTK บอสระดับ 1–100 และส่งออกการ์ด HD 1200×630'],
+    ['点击槽位挑选「', 'Click a slot to pick "', 'Нажмите на слот, чтобы выбрать «', 'Haz clic en una ranura para elegir "', 'คลิกช่องเพื่อเลือก "'],
+    ['」专属或通用纪念品', '" Exclusive or General Souvenirs', '» — эксклюзивные или общие сувениры', '" (Souvenirs exclusivos o generales)', '" ของที่ระลึกเฉพาะตัวหรือทั่วไป'],
+    ['Boss 缩放生命值', 'Boss Scaled HP', 'Масштаб. HP босса', 'HP escalado del Jefe', 'HP บอสตามระดับ'],
+    [' (已封顶)', ' (Capped)', ' (Макс.)', ' (Tope)', ' (ตันแล้ว)'],
+    ['（已封顶）', ' (Capped)', ' (Макс.)', ' (Tope)', ' (ตันแล้ว)'],
+    ['单局 hero_healing', 'Max Single-Match Healing', 'Макс. лечение за матч', 'Curación máx. en partida', 'ฮีลสูงสุดต่อเกม'],
+    ['💡 当前为自定义 4 人组合（未落入全服热度前 20 固定阵容）。', '💡 Custom 4-player comp (outside the top 20 global meta stacks).', '💡 Пользовательский состав из 4 героев (вне топ-20 меты).', '💡 Composición personalizada de 4 héroes (fuera del top 20 global).', '💡 ทีมกำหนดเอง 4 ฮีโร่ (อยู่นอก Top 20 เมต้ายอดนิยม)'],
+    ['实时扫描 4 人商店直出、合成散件带出与打折升级池 · 点击装备可查合成树与宝石规则', 'Live scan of 4-player shop direct buys, component pickups & discounted upgrades · Click any item for Recipe Tree & Gem rules', 'Анализ прямых покупок, сборки и скидок для 4 игроков · Нажмите на предмет для дерева рецептов', 'Escaneo en vivo de compras directas, componentes y mejoras con descuento · Haz clic para ver receta y gemas', 'สแกนร้านค้า 4 คนแบบสด ทั้งซื้อตรง ชิ้นส่วนผสม และส่วนลดอัปเกรด · คลิกไอเทมเพื่อดูสูตรผสม'],
+    ['金色：打折升级', 'Gold: Discounted Upgrade', 'Золотой: апгрейд со скидкой', 'Dorado: mejora con descuento', 'สีทอง: อัปเกรดลดราคา'],
+    ['伤害触发阈值（%最大血量）', 'DMG Trigger Threshold (% Max HP)', 'Порог урона (% макс. HP)', 'Umbral de daño (% HP máx.)', 'เกณฑ์ดาเมจกระตุ้น (% HP สูงสุด)'],
+    ['📐 录像实测官方公式（已用难 5 / 19 / 41 / 44 / 50 官方 .dem 校验 ±2 血精度）：Boss 随难度自动升级，', '📐 Replay-Verified Formula (validated to ±2 HP against official Diff 5 / 19 / 41 / 44 / 50 .dem files): Bosses scale automatically with Difficulty; ', '📐 Формула из реплеев (точность ±2 HP по .dem Сложн. 5/19/41/44/50): боссы растут со сложностью; ', '📐 Fórmula verificada en replays (±2 HP en .dem Dif. 5/19/41/44/50): los jefes escalan con la dificultad; ', '📐 สูตรยืนยันจากรีเพลย์จริง (แม่นยำ ±2 HP จาก .dem ระดับ 5/19/41/44/50): บอสเติบโตตามความยาก; '],
+    ['魔抗上限 90%', 'Magic Resist Cap 90%', 'Лимит маг. сопротивления 90%', 'Tope de Res. Mágica 90%', 'ต้านเวทสูงสุด 90%'],
+    ['（木偶王难 11 封顶、幕间 Boss 难 20–21 封顶）、', ' (Cogliacci caps at Diff 11, Mini-Bosses at Diff 20–21), ', ' (Кольяччи на Сложн. 11, мини-боссы на 20–21), ', ' (Cogliacci llega al tope en Dif. 11, mini-jefes en 20–21), ', ' (Cogliacci ตันที่ระดับ 11, มินิบอสที่ 20–21), '],
+    ['护甲上限 150', 'Armor Cap 150', 'Лимит брони 150', 'Tope de Armadura 150', 'เกราะสูงสุด 150'],
+    ['（木偶王难 44 封顶，90.0% 物理减伤）；难 6 起每级额外叠加 +3% 血量倍率。', ' (Cogliacci caps at Diff 44 for 90.0% physical mitigation); from Diff 6+, each level adds +3% HP scaling.', ' (Кольяччи на Сложн. 44 — 90.0% физ. снижения); со Сложн. 6+ каждый уровень даёт +3% к HP.', ' (Cogliacci en Dif. 44 para 90.0% mitigación física); desde Dif. 6+, cada nivel suma +3% HP.', ' (Cogliacci ตันที่ระดับ 44 ลดดาเมจกายภาพ 90.0%); ตั้งแต่ระดับ 6+ บวก HP +3% ต่อระดับ'],
+    ['最高冲层 难', 'Highest Clear Diff ', 'Макс. сложность ', 'Máx. Dif. ', 'ระดับสูงสุด '],
+    [' 车队（国服）', ' Squad (CN)', ' Сквад (CN)', ' Escuadrón (CN)', ' ทีม (CN)'],
+    [' 车队', ' Squad', ' Сквад', ' Escuadrón', ' ทีม'],
+    ['·凯', '·Kez', '·Kez', '·Kez', '·Kez'],
+    ['风行·', 'Windranger·', 'Windranger·', 'Windranger·', 'Windranger·'],
     ['小工具', 'Tools', 'Утилиты', 'Herramientas', 'เครื่องมือ'],
     ['🎪 小工具 · 开箱慢放/转盘/纪念品打卡', '🎪 Tools · Chest Tracker / Wheel / Souvenirs', '🎪 Утилиты · Сундуки / Колесо / Сувениры', '🎪 Herramientas · Cofres / Ruleta / Souvenirs', '🎪 เครื่องมือ · กล่อง / วงล้อ / ของที่ระลึก'],
     ['实用神器', 'Utilities', 'Утилиты', 'Útiles', 'ตัวช่วย'],
@@ -762,6 +791,7 @@
     s = s.replace(/\s*场官方\s*\.dem\s*完整录像提取[（(]含\s*/g, deepSubMid);
     s = s.replace(/🔥\s*难10\+\s*高难\s*\(([\d,]+)\)/g, deepTab10);
     s = s.replace(/👑\s*难20\+\s*冲层\s*\(([\d,]+)\)/g, deepTab20);
+    s = s.replace(/显示\s*(\d+)\s*\/\s*(\d+)\s*位活跃迷乱职业选手/g, showingProsWord);
     s = s.replace(/显示\s*(\d+)\s*\/\s*(\d+)\s*位/g, showNpcRatio);
     s = s.replace(/队长\/精英计入叠层:\s*无\s*→\s*1/g, captainStacksOv);
     s = s.replace(/终极Boss翻车\s*([\d,]+)\s*场\s*·\s*路上翻车\s*([\d,]+)\s*场/g, deepWipeSummary);
@@ -819,7 +849,6 @@
     s = s.replace(/录像实证胜负数据/g, verifiedWlData);
     s = s.replace(/录像实证胜负出装/g, verifiedWlBuild);
     s = s.replace(/(\d[\d,]*)\s*局样本/g, sampleRunsWord);
-    s = s.replace(/显示\s*(\d+)\s*\/\s*(\d+)\s*位活跃迷乱职业选手/g, showingProsWord);
     s = s.replace(/🏅\s*职业选手排名榜\s*\((\d+)\)/g, proTabRankCnt);
     s = s.replace(/🎬\s*职业选手高难实证对局榜\s*\((\d+)\)/g, proTabRunsCnt);
     s = s.replace(/🐟\s*斗鱼\/虎牙主播\s*\((\d+)\)/g, cnLiveFilterCnt);
@@ -933,7 +962,12 @@
       .replace(/、/g, ', ')
       .replace(/[「」]/g, '"')
       .replace(/Active Gem✅/g, 'Active Gem ✅')
-      .replace(/(\d+(?:\.\d+)?[KMB])(runs|partidas|игр|матчей|เกม)/g, '$1 $2')
+      .replace(/(\d+(?:\.\d+)?[KMB])(runs|matches|partidas|игр|матчей|เกม)/g, '$1 $2')
+      .replace(/\b1 matches\b/g, '1 match')
+      .replace(/([a-z])Branch\b/g, '$1 Branch')
+      .replace(/\baPermanent\b/g, 'a Permanent')
+      .replace(/within±(\d+)\s*Diffsof/g, 'within ±$1 Diffs of')
+      .replace(/clear\?Make/g, 'clear? Make')
       .replace(/(Before|After|Scope|Rango de estadísticas):([^\s])/g, '$1: $2')
       .replace(/\(\s+/g, '(')
       .replace(/\s+\)/g, ')')
@@ -968,7 +1002,17 @@
     let s = raw;
     const li = LANG_IDX[lang];
 
-    // 2. Numeric, time, difficulty, W/L, sockets, stage & full-sentence regex rules FIRST (on untouched Chinese!)
+    // 1.5 High-priority full/inline phrases BEFORE regexes (so "200 人" / "4 人" / "难 1" don't fragment full sentences!)
+    if (/[\u4e00-\u9fff]/.test(s)) {
+      for (let i = 0; i < INLINE_PHRASES.length; i++) {
+        const row = INLINE_PHRASES[i];
+        if (s.includes(row[0])) {
+          s = s.split(row[0]).join(row[li]);
+        }
+      }
+    }
+
+    // 2. Numeric, time, difficulty, W/L, sockets, stage & full-sentence regex rules (on remaining Chinese)
     if (/[\u4e00-\u9fff]/.test(s)) {
       s = applyRegexPatterns(s, lang);
     }

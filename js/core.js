@@ -1869,6 +1869,10 @@
 
       // Route Aliases
       if (head === 'tier') return { route: 'meta', params: { ...params, subtab: 'tier' } };
+      if (head === 'build') { if (arg) params.slug = arg; return { route: 'builder', params }; }
+      if (head === 'pros') return { route: 'pro', params };
+      if (head === 'gears' || head === 'gear') return { route: 'upgrades', params };
+      if (head === 'wiki') { if (arg && !params.subtab) params.subtab = arg; return { route: 'catalog', params }; }
       if (head === 'stages') return { route: 'boss', params: { ...params, subtab: 'stages' } };
       if (head === 'creeps' || head === 'enemies' || head === 'mobs') return { route: 'boss', params: { ...params, subtab: 'creeps' } };
       if (head === 'shop') return { route: 'catalog', params: { ...params, subtab: 'shop' } };
