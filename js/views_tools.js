@@ -115,8 +115,12 @@
     // Auto-Tracker CV solver state (DCBoxSolver)
     liveFrames: [],
     liveTimes: [],
+    liveWidth: 320,
+    liveHeight: 180,
     savedLiveFrames: [],
     savedLiveTimes: [],
+    savedLiveWidth: 320,
+    savedLiveHeight: 180,
     liveCapTimer: null,
     liveTrackReader: null,
     autoSolving: false,
@@ -1037,8 +1041,8 @@
         toolsState.autoSolveStage = 'solve';
         updateSolveProgressUI();
         res = window.DCBoxSolver.solveFromFrames({
-          width: 320,
-          height: 180,
+          width: toolsState.savedLiveWidth || 320,
+          height: toolsState.savedLiveHeight || 180,
           frames: toolsState.savedLiveFrames,
           times: toolsState.savedLiveTimes,
         });
@@ -1198,14 +1202,18 @@
           toolsState.autoSolve = null;
 
           // Keep lossless 30fps live frames in RAM so user can re-solve in 0.2s without WebM seeking!
+          const capW = toolsState.liveWidth || 320;
+          const capH = toolsState.liveHeight || 180;
           toolsState.savedLiveFrames = capturedFrames;
           toolsState.savedLiveTimes = capturedTimes;
+          toolsState.savedLiveWidth = capW;
+          toolsState.savedLiveHeight = capH;
 
           // Instant 0.2s Auto-Solve directly from our background-safe 30fps live RAM ring buffer!
           if (window.DCBoxSolver && capturedFrames.length >= 120) {
             const res = window.DCBoxSolver.solveFromFrames({
-              width: 320,
-              height: 180,
+              width: capW,
+              height: capH,
               frames: capturedFrames,
               times: capturedTimes,
             });
@@ -1228,7 +1236,7 @@
                     }
                     const rgb = capturedFrames[bestRi];
                     const gn = res.gridNorm;
-                    const RW = 320, RH = 180;
+                    const RW = capW, RH = capH;
                     const fullCv = document.createElement('canvas');
                     fullCv.width = RW; fullCv.height = RH;
                     const fCtx = fullCv.getContext('2d');
@@ -1274,18 +1282,25 @@
       toolsState.recStartMs = Date.now();
       renderToolsDOM();
 
-      // Capture lightweight 320x180 @ 30fps ring buffer (max 40s = 1200 frames) for instant solve on Stop!
+      // Capture square-pixel 180p @ 30fps ring buffer (preserves 16:9, 16:10 MacBook & 21:9 Ultrawide!)
       // Primary: MediaStreamTrackProcessor — 100% immune to Chrome background-tab setInterval throttling when Alt-Tabbed into Dota 2!
+      const vTrack = stream.getVideoTracks()[0];
+      const trSet = vTrack && typeof vTrack.getSettings === 'function' ? vTrack.getSettings() : {};
+      const srcAR = (trSet.width && trSet.height) ? (trSet.width / trSet.height) : (16 / 9);
+      const capH = 180;
+      const capW = Math.max(240, Math.min(480, Math.round(capH * srcAR)));
+      toolsState.liveWidth = capW;
+      toolsState.liveHeight = capH;
       const capCan = document.createElement('canvas');
-      capCan.width = 320;
-      capCan.height = 180;
+      capCan.width = capW;
+      capCan.height = capH;
       const capCtx = capCan.getContext('2d', { willReadFrequently: true });
       const t0Live = performance.now();
 
       const pushFrameFromSource = (src, nowMs) => {
-        capCtx.drawImage(src, 0, 0, 320, 180);
-        const rgba = capCtx.getImageData(0, 0, 320, 180).data;
-        const rgb = new Uint8Array(320 * 180 * 3);
+        capCtx.drawImage(src, 0, 0, capW, capH);
+        const rgba = capCtx.getImageData(0, 0, capW, capH).data;
+        const rgb = new Uint8Array(capW * capH * 3);
         for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
           rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2];
         }
@@ -1297,7 +1312,6 @@
         }
       };
 
-      const vTrack = stream.getVideoTracks()[0];
       const useTrackProcessor = typeof window.MediaStreamTrackProcessor === 'function' && vTrack;
       if (useTrackProcessor) {
         try {
@@ -1547,9 +1561,10 @@
                   </div>
                   <p class="text-dim" style="font-size:12px;line-height:1.58;margin:7px 0 8px">
                     ${L(
-                      `本视频有 <strong>${toolsState.autoSolve.lowConfWaves.length}/7 轮</strong>未能稳定锁定${toolsState.autoSolve.bgDrift > 10 ? `（背景漂移 ${toolsState.autoSolve.bgDrift}）` : ''}。<strong>手机拍显示器</strong>会带来手抖、镜头倾斜与屏幕泛蓝反光，自动识别无法可靠追踪。`,
-                      `<strong>${toolsState.autoSolve.lowConfWaves.length}/7 waves</strong> failed to lock cleanly${toolsState.autoSolve.bgDrift > 10 ? ` (bg drift ${toolsState.autoSolve.bgDrift})` : ''}. <strong>Filming a monitor with a phone</strong> introduces camera shake, tilt, and blue LCD glare that breaks pixel tracking.`
+                      `本视频有 <strong>${toolsState.autoSolve.lowConfWaves.length}/7 轮</strong>未能稳定锁定${toolsState.autoSolve.bgDrift > 16 ? `（背景漂移 ${toolsState.autoSolve.bgDrift}）` : ''}。常见原因：洗牌期间镜头滚屏/手机拍屏晃动，或大范围技能特效/多位英雄叠站挡住箱阵。`,
+                      `<strong>${toolsState.autoSolve.lowConfWaves.length}/7 waves</strong> failed to lock cleanly${toolsState.autoSolve.bgDrift > 16 ? ` (bg drift ${toolsState.autoSolve.bgDrift})` : ''}. Common causes: camera panning/phone shake during shuffles, or heavy hero/spell overlap covering the chests.`
                     )}
+                    <span class="text-muted" style="display:block;font-size:10.5px;margin-top:4px;font-family:var(--font-mono)">diag: ${toolsState.autoSolve.solveWidth || 320}×${toolsState.autoSolve.solveHeight || 180} · ${toolsState.autoSolve.frameCount || 0}f · drift=${toolsState.autoSolve.bgDrift} · sim=${toolsState.autoSolve.selfSimMAD ? toolsState.autoSolve.selfSimMAD.toFixed(1) : '-'} · lowConf=${toolsState.autoSolve.lowConfWaves.length}/7</span>
                   </p>
                   <ul class="text-dim" style="font-size:11.8px;line-height:1.6;padding-left:16px;margin:0 0 10px">
                     <li>${L('<strong>推荐方案</strong>：在电脑浏览器直接点「🔴 捕获 Dota 2 窗口」（无边框全屏，仅 0.2 秒解算，9/9 干净对局 100% 命中）。', '<strong>Recommended</strong>: Use PC browser "🔴 Capture Dota 2 Window" (Borderless Windowed — 0.2s solve, 100% on 9/9 clean replays).')}</li>

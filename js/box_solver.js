@@ -204,7 +204,7 @@
       return { ok: false, reason: 'too_short', detail: `Only ${N} frames captured` };
     }
 
-    const sc = W / 480;
+    const sc = H / 270;
     const grays = new Array(N);
     for (let f = 0; f < N; f++) {
       const rgb = frames[f];
@@ -464,8 +464,8 @@
     const pts = gridPoints(bestP[0], bestP[1], bestP[2], bestP[3], bestP[4], bestP[5]);
     const simFinal = selfSimilarityScore(pts);
 
-    // Measure static-background camera drift between Wave 1 (fStatic) and Wave 7 (fStatic3)
-    // to detect handheld phone filming or mid-shuffle camera panning.
+    // Measure static-background camera drift between W1-W2 pause (fStatic3) and W2-W3 pause (fStatic2)
+    // (both are mid-shuffle, so post-Wave-7 F9 Pause dimming or Alt-Tabbing never causes false positives!)
     let bgDrift = 0;
     {
       const diffs = [];
@@ -480,13 +480,12 @@
           if (inTopBand && x > W * 0.34 && x < W * 0.66) continue; // skip Dota 2 top game clock
           if (inBotBand && x > W * 0.18 && x < W * 0.82) continue; // skip bottom hero HUD
           const o = (y * W + x) * 3;
-          const d = (Math.abs(rgbS[o] - rgbS3[o]) + Math.abs(rgbS[o + 1] - rgbS3[o + 1]) + Math.abs(rgbS[o + 2] - rgbS3[o + 2])) / 3;
+          const d = (Math.abs(rgbS2[o] - rgbS3[o]) + Math.abs(rgbS2[o + 1] - rgbS3[o + 1]) + Math.abs(rgbS2[o + 2] - rgbS3[o + 2])) / 3;
           diffs.push(d);
         }
       }
       if (diffs.length >= 12) {
         diffs.sort(function (a, b) { return a - b; });
-        // Trimmed mean of middle 60% ignores isolated walking heroes on border while catching global camera drift
         const lo = Math.floor(diffs.length * 0.2);
         const hi = Math.ceil(diffs.length * 0.8);
         let sum = 0;
@@ -781,15 +780,22 @@
     const invPerm = new Array(24);
     for (let orig = 0; orig < 24; orig++) invPerm[perm[orig]] = orig;
 
-    // Flag shaky / phone-recorded / misaligned clips so UI suppresses broken auto-pins
-    const isUnreliable = lowConfWaves.length >= 3 || simFinal.avgDist > 26 || bgDrift > 10;
+    // Flag genuinely shaky / phone-recorded / severely misaligned clips without false positives on clean PC captures
+    const isUnreliable =
+      lowConfWaves.length >= 4 ||
+      (lowConfWaves.length >= 2 && (bgDrift > 16 || simFinal.avgDist > 26)) ||
+      bgDrift > 24 ||
+      simFinal.avgDist > 30;
     const unreliableReason = !isUnreliable
       ? null
-      : (bgDrift > 10 || simFinal.avgDist > 26 || lowConfWaves.length >= 4 ? 'camera_shake' : 'heavy_occlusion');
+      : (bgDrift > 16 || simFinal.avgDist > 26 || lowConfWaves.length >= 4 ? 'camera_shake' : 'heavy_occlusion');
 
     return {
       ok: true,
       elapsedMs: Date.now() - t0,
+      frameCount: N,
+      solveWidth: W,
+      solveHeight: H,
       waves: waveReports,
       lowConfWaves: lowConfWaves,
       minWaveMargin: waveReports.reduce(function (m, w) { return Math.min(m, w.margin); }, 999),
@@ -949,11 +955,14 @@
         };
         videoEl.addEventListener('seeked', finish, { once: true });
         videoEl.currentTime = target;
-        setTimeout(finish, 260);
+        setTimeout(finish, 1200);
       });
     };
 
-    const W = 320, H = 180;
+    // Preserve native square-pixel aspect ratio (supports 16:9, 16:10 MacBook, 21:9 Ultrawide & window crops!)
+    const H = 180;
+    const srcAR = (videoEl.videoWidth && videoEl.videoHeight) ? (videoEl.videoWidth / videoEl.videoHeight) : (16 / 9);
+    const W = Math.max(240, Math.min(480, Math.round(H * srcAR)));
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -971,7 +980,10 @@
       return rgb;
     }
 
-    // Exact 30fps two-pass extractor (Pass 1: 0.25s coarse scan -> Pass 2: exact mid-frame 30fps seek, ~12-13s total in Chrome).
+    // Two-pass extractor:
+    //  Pass 1: 0.25s coarse scan to localize the ~15s shuffle window
+    //  Pass 2: Hardware sequential 1.5x requestVideoFrameCallback (45Hz < 60Hz cap -> ZERO stale seek frames on WebM/OBS/QuickTime!),
+    //          with automatic exact-30fps seek fallback if rVFC is unavailable or sparse.
     let frames = [];
     let times = [];
     let res = null;
@@ -1026,35 +1038,103 @@
         winEnd = Math.min(dur - 0.04, bestT0 + 14.5);
       }
 
-      frames = [];
-      times = [];
-      const step = 1 / 30;
-      const totalSteps = Math.max(1, Math.ceil((winEnd - winStart) / step));
-      let k = 0;
-      const startIdx = Math.max(0, Math.floor(winStart * 30));
-      const endIdx = Math.ceil(winEnd * 30);
-      for (let fi = startIdx; fi <= endIdx; fi++) {
-        const t = fi / 30 + 0.005;
-        if (t >= dur - 0.02) break;
-        await seekTo(t);
-        const actualT = videoEl.currentTime;
-        if (times.length && Math.abs(actualT - times[times.length - 1]) < 0.010) continue;
-        frames.push(grabRGB(W, H, canvas, ctx));
-        times.push(actualT);
-        k++;
-        if (k % 15 === 0) progress(28 + Math.round((k / totalSteps) * 56), 'extract');
+      // Pass 2A: Sequential 1.5x rVFC capture (eliminates seekless WebM & keyframe-stall stale frames!)
+      let usedRVFC = false;
+      if (typeof videoEl.requestVideoFrameCallback === 'function') {
+        const prevMuted = videoEl.muted;
+        const prevRate = videoEl.playbackRate;
+        const prevLoop = videoEl.loop;
+        try {
+          videoEl.muted = true;
+          videoEl.loop = false;
+          await seekTo(winStart);
+          videoEl.playbackRate = 1.5;
+          const spanSec = Math.max(1, winEnd - winStart);
+          await new Promise(function (resolve) {
+            let finished = false;
+            let lastMt = -1;
+            const doneAll = function () {
+              if (finished) return;
+              finished = true;
+              try { videoEl.pause(); } catch {}
+              videoEl.removeEventListener('ended', doneAll);
+              resolve();
+            };
+            const safetyMs = Math.min(28000, Math.round((spanSec / 1.5) * 1000) + 5000);
+            const safetyTimer = setTimeout(doneAll, safetyMs);
+            videoEl.addEventListener('ended', function () { clearTimeout(safetyTimer); doneAll(); }, { once: true });
+            const onFrame = function (_now, meta) {
+              if (finished) return;
+              const mt = (meta && Number.isFinite(meta.mediaTime)) ? meta.mediaTime : videoEl.currentTime;
+              if (mt >= winStart - 0.05 && mt <= winEnd + 0.08) {
+                if (mt - lastMt >= 0.028) {
+                  lastMt = mt;
+                  frames.push(grabRGB(W, H, canvas, ctx));
+                  times.push(mt);
+                  if (frames.length % 15 === 0) {
+                    const pFrac = Math.min(1, Math.max(0, (mt - winStart) / spanSec));
+                    progress(28 + Math.round(pFrac * 56), 'extract');
+                  }
+                }
+              }
+              if (mt >= winEnd || videoEl.ended) {
+                clearTimeout(safetyTimer);
+                doneAll();
+                return;
+              }
+              videoEl.requestVideoFrameCallback(onFrame);
+            };
+            videoEl.requestVideoFrameCallback(onFrame);
+            videoEl.play().catch(function () { clearTimeout(safetyTimer); doneAll(); });
+          });
+          if (frames.length >= 180) {
+            progress(86, 'solve');
+            res = solveFromFrames({ width: W, height: H, frames: frames, times: times });
+            if (res && res.ok && !res.isUnreliable) usedRVFC = true;
+          }
+        } catch {}
+        videoEl.muted = prevMuted;
+        videoEl.playbackRate = prevRate;
+        videoEl.loop = prevLoop;
       }
 
-      progress(86, 'solve');
-      res = solveFromFrames({ width: W, height: H, frames: frames, times: times });
+      // Pass 2B: Fallback to exact 30fps seek if rVFC wasn't available or had sparse frames
+      if (!usedRVFC) {
+        const seekFrames = [];
+        const seekTimes = [];
+        const step = 1 / 30;
+        const totalSteps = Math.max(1, Math.ceil((winEnd - winStart) / step));
+        let k = 0;
+        const startIdx = Math.max(0, Math.floor(winStart * 30));
+        const endIdx = Math.ceil(winEnd * 30);
+        for (let fi = startIdx; fi <= endIdx; fi++) {
+          const t = fi / 30 + 0.005;
+          if (t >= dur - 0.02) break;
+          await seekTo(t);
+          const actualT = videoEl.currentTime;
+          if (seekTimes.length && Math.abs(actualT - seekTimes[seekTimes.length - 1]) < 0.010) continue;
+          seekFrames.push(grabRGB(W, H, canvas, ctx));
+          seekTimes.push(actualT);
+          k++;
+          if (k % 15 === 0) progress(28 + Math.round((k / totalSteps) * 56), 'extract');
+        }
+        progress(86, 'solve');
+        const seekRes = solveFromFrames({ width: W, height: H, frames: seekFrames, times: seekTimes });
+        if (!res || !res.ok || (seekRes && seekRes.ok && (seekRes.lowConfWaves.length < res.lowConfWaves.length || !seekRes.isUnreliable))) {
+          res = seekRes;
+          frames = seekFrames;
+          times = seekTimes;
+        }
+      }
     }
 
-    // Pass 3: If waves succeeded & clip has >= 3s before Wave 1, grab 3 high-res 640x360 Reveal frames for 96% reward classification!
+    // Pass 3: If waves succeeded & clip has >= 3s before Wave 1, grab 3 high-res Reveal frames for 96% reward classification!
     if (res.ok && res.waves && res.waves.length === 7) {
       const tW1 = res.waves[0].startSec;
       if (tW1 >= 3.0) {
         progress(92, 'reveal');
-        const RW = 640, RH = 360;
+        const RH = 360;
+        const RW = Math.max(480, Math.min(960, Math.round(RH * srcAR)));
         const rCan = document.createElement('canvas');
         rCan.width = RW;
         rCan.height = RH;
