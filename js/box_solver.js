@@ -275,8 +275,13 @@
       for (let i = 0; i <= bursts.length - 7; i++) {
         const sub = bursts.slice(i, i + 7);
         const span = times[sub[6].e] - times[sub[0].s];
-        if (span < 7.8 || span > 15.0) continue;
+        if (span < 7.5 || span > 15.5) continue;
         let score = 0;
+        for (let k = 0; k < 7; k++) {
+          // Penalize full-screen Alt-Tab scene-cut spikes or long camera pans
+          if (sub[k].pk > 28) score -= 35;
+          if (sub[k].durSec > 2.2) score -= 25;
+        }
         for (let k = 0; k < 3; k++) {
           const gap = times[sub[k + 1].s] - times[sub[k].s];
           score -= Math.abs(gap - 2.45) * 4;
@@ -886,12 +891,42 @@
    *  Pass 1: 5fps coarse scan to find the ~12.5s shuffle cluster (~0.6s).
    *  Pass 2: 30fps exact extraction ONLY across the shuffle window (~1.8s) + 3 Reveal frames at 640x360.
    */
-  async function solveFromVideoElement(videoEl, onProgress) {
+  async function solveFromVideoElement(videoEl, onProgress, opts) {
     const tWall0 = Date.now();
     const progress = typeof onProgress === 'function' ? onProgress : function () {};
-    const dur = Number.isFinite(videoEl.duration) && videoEl.duration > 0 ? videoEl.duration : 0;
+    const fallbackDur = opts && Number.isFinite(opts.fallbackDur) ? opts.fallbackDur : 0;
+
+    // Chrome MediaRecorder WebM blobs report videoEl.duration === Infinity until seeked to end!
+    let dur = Number.isFinite(videoEl.duration) && videoEl.duration > 0 ? videoEl.duration : 0;
+    if (!dur) {
+      await new Promise(function (resolve) {
+        let settled = false;
+        const finish = function () {
+          if (settled) return;
+          settled = true;
+          videoEl.removeEventListener('timeupdate', finish);
+          videoEl.removeEventListener('seeked', finish);
+          videoEl.removeEventListener('durationchange', finish);
+          resolve();
+        };
+        videoEl.addEventListener('durationchange', finish, { once: true });
+        videoEl.addEventListener('seeked', finish, { once: true });
+        videoEl.addEventListener('timeupdate', finish, { once: true });
+        try { videoEl.currentTime = 1e7; } catch {}
+        setTimeout(finish, 900);
+      });
+      if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+        dur = videoEl.duration;
+      } else if (videoEl.seekable && videoEl.seekable.length > 0) {
+        const sEnd = videoEl.seekable.end(videoEl.seekable.length - 1);
+        if (Number.isFinite(sEnd) && sEnd > 0) dur = sEnd;
+      }
+      if (!dur && fallbackDur > 0) dur = fallbackDur;
+      try { videoEl.currentTime = 0; } catch {}
+    }
+
     if (dur < 8) {
-      return { ok: false, reason: 'too_short', detail: 'Video must be at least 8 seconds long' };
+      return { ok: false, reason: 'too_short', detail: `Video duration ${dur.toFixed(1)}s (< 8s)` };
     }
 
     const wasPaused = videoEl.paused;
@@ -942,7 +977,7 @@
     let res = null;
     {
       progress(10, 'scan');
-      const scanStart = Math.max(0, dur - 45);
+      const scanStart = Math.max(0, dur - 75);
       let winStart = scanStart;
       let winEnd = dur;
       if (dur > 17) {

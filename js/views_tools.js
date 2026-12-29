@@ -115,7 +115,10 @@
     // Auto-Tracker CV solver state (DCBoxSolver)
     liveFrames: [],
     liveTimes: [],
+    savedLiveFrames: [],
+    savedLiveTimes: [],
     liveCapTimer: null,
+    liveTrackReader: null,
     autoSolving: false,
     autoSolvePct: 0,
     autoSolveStage: '',
@@ -911,6 +914,10 @@
       clearInterval(toolsState.liveCapTimer);
       toolsState.liveCapTimer = null;
     }
+    if (toolsState.liveTrackReader) {
+      try { toolsState.liveTrackReader.cancel(); } catch {}
+      toolsState.liveTrackReader = null;
+    }
     if (toolsState.mediaRecorder && toolsState.mediaRecorder.state !== 'inactive') {
       try { toolsState.mediaRecorder.stop(); } catch {}
     }
@@ -1023,17 +1030,37 @@
     updateSolveProgressUI();
 
     try {
-      const res = await window.DCBoxSolver.solveFromVideoElement(vid, (pct, stage) => {
-        toolsState.autoSolvePct = pct;
-        toolsState.autoSolveStage = stage;
+      let res = null;
+      // If we have lossless 30fps live RAM frames from MediaStreamTrackProcessor, solve in 0.2s without WebM seeking!
+      if (toolsState.savedLiveFrames && toolsState.savedLiveFrames.length >= 120) {
+        toolsState.autoSolvePct = 85;
+        toolsState.autoSolveStage = 'solve';
         updateSolveProgressUI();
-      });
+        res = window.DCBoxSolver.solveFromFrames({
+          width: 320,
+          height: 180,
+          frames: toolsState.savedLiveFrames,
+          times: toolsState.savedLiveTimes,
+        });
+      }
+      if (!res || !res.ok) {
+        res = await window.DCBoxSolver.solveFromVideoElement(vid, (pct, stage) => {
+          toolsState.autoSolvePct = pct;
+          toolsState.autoSolveStage = stage;
+          updateSolveProgressUI();
+        }, { fallbackDur: toolsState.recDurationSec || 0 });
+      }
       toolsState.autoSolving = false;
       if (!res || !res.ok) {
+        const diag = res && res.reason === 'waves_not_found'
+          ? L(`（仅检测到 ${res.burstsCount || 0}/7 轮洗牌波动）`, ` (detected only ${res.burstsCount || 0}/7 shuffle waves)`)
+          : (res && res.reason === 'too_short'
+            ? L(`（视频有效时长不足 8 秒）`, ` (clip duration under 8s)`)
+            : '');
         DC.toast(L(
-          '⚠️ 未在视频中检测到完整的 7 轮洗牌（请确保视频包含完整 7 轮洗牌且洗牌期间镜头保持静止）。你仍可使用 0.25× 慢放手动追踪！',
-          '⚠️ Could not detect all 7 shuffle waves (make sure the clip covers all 7 shuffles with a steady camera). You can still scrub manually in 0.25× slow-mo!'
-        ), 'info', 4600);
+          `⚠️ 未在视频中检测到完整的 7 轮洗牌${diag}：请确保录制覆盖完整 7 轮洗牌且洗牌期间镜头保持静止（切回浏览器前请等第 7 轮彻底停稳）。你仍可使用 0.25× 慢放手动追踪！`,
+          `⚠️ Could not detect all 7 shuffle waves${diag} — make sure the capture covers all 7 shuffles with a steady camera before switching back. You can still scrub manually in 0.25× slow-mo!`
+        ), 'info', 5400);
         updateSolveProgressUI();
         return;
       }
@@ -1144,6 +1171,8 @@
       toolsState.recordedChunks = [];
       toolsState.liveFrames = [];
       toolsState.liveTimes = [];
+      toolsState.savedLiveFrames = [];
+      toolsState.savedLiveTimes = [];
       toolsState.autoSolve = null;
       const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
         ? 'video/webm;codecs=vp9'
@@ -1168,8 +1197,12 @@
           toolsState.pins = [];
           toolsState.autoSolve = null;
 
-          // Instant 0.15s Auto-Solve directly from our 30fps live RAM ring buffer (ZERO seeking wait!)
-          if (window.DCBoxSolver && capturedFrames.length >= 240) {
+          // Keep lossless 30fps live frames in RAM so user can re-solve in 0.2s without WebM seeking!
+          toolsState.savedLiveFrames = capturedFrames;
+          toolsState.savedLiveTimes = capturedTimes;
+
+          // Instant 0.2s Auto-Solve directly from our background-safe 30fps live RAM ring buffer!
+          if (window.DCBoxSolver && capturedFrames.length >= 120) {
             const res = window.DCBoxSolver.solveFromFrames({
               width: 320,
               height: 180,
@@ -1185,14 +1218,46 @@
               } else {
                 toolsState.videoZoomGrid = true;
                 toolsState.autoOverlayFilter = res.hasReveal ? 'top' : 'all';
+                // Auto-build Reveal Snapshot straight from our RAM reveal frame!
+                if (res.hasReveal && Number.isFinite(res.revealSec) && capturedTimes.length) {
+                  try {
+                    let bestRi = 0, bestD = 1e9;
+                    for (let i = 0; i < capturedTimes.length; i++) {
+                      const d = Math.abs(capturedTimes[i] - res.revealSec);
+                      if (d < bestD) { bestD = d; bestRi = i; }
+                    }
+                    const rgb = capturedFrames[bestRi];
+                    const gn = res.gridNorm;
+                    const RW = 320, RH = 180;
+                    const fullCv = document.createElement('canvas');
+                    fullCv.width = RW; fullCv.height = RH;
+                    const fCtx = fullCv.getContext('2d');
+                    const imgData = fCtx.createImageData(RW, RH);
+                    for (let i = 0, j = 0; j < rgb.length; i += 4, j += 3) {
+                      imgData.data[i] = rgb[j]; imgData.data[i + 1] = rgb[j + 1]; imgData.data[i + 2] = rgb[j + 2]; imgData.data[i + 3] = 255;
+                    }
+                    fCtx.putImageData(imgData, 0, 0);
+                    const sx = Math.max(0, Math.round(RW * (gn.cx - gn.hwBot - 0.08)));
+                    const sy = Math.max(0, Math.round(RH * Math.max(0, gn.yTop - 0.06)));
+                    const sw = Math.min(RW - sx, Math.round(RW * (gn.hwBot * 2 + 0.16)));
+                    const sh = Math.min(RH - sy, Math.round(RH * (gn.yBot - gn.yTop + 0.18)));
+                    const cropCv = document.createElement('canvas');
+                    cropCv.width = 640; cropCv.height = Math.round(640 * (sh / Math.max(1, sw)));
+                    cropCv.getContext('2d').drawImage(fullCv, sx, sy, sw, sh, 0, 0, cropCv.width, cropCv.height);
+                    toolsState.revealSnapUrl = cropCv.toDataURL('image/jpeg', 0.88);
+                  } catch {}
+                }
                 DC.toast(L(`🎯 录制完成并已瞬间自动解出全部 24 箱（${res.elapsedMs}ms）！右侧可直接复制 4 人开箱报点！`, `🎯 Clip ready & auto-solved all 24 boxes in ${res.elapsedMs}ms! Copy the 4-player callout on the right!`), 'info', 4600);
               }
               syncSolvedToChests();
             } else {
-              DC.toast(L('🎬 洗牌片段已录好！自动进入 0.25× 慢放，可点「🤖 自动追踪 24 箱」或手动逐帧标点！', '🎬 Shuffle clip ready in 0.25× slow-mo! Click "Auto-Track 24 Boxes" or scrub manually.'), 'info', 4000);
+              const diag = res && res.reason === 'waves_not_found'
+                ? L(`（捕获 ${capturedFrames.length} 帧 / 仅检出 ${res.burstsCount || 0}/7 轮）`, ` (${capturedFrames.length} frames / ${res.burstsCount || 0}/7 waves)`)
+                : '';
+              DC.toast(L(`🎬 洗牌片段已录好${diag}！可点「🤖 自动追踪 24 箱」重试，或用 0.25× 慢放手动追踪！`, `🎬 Shuffle clip ready${diag}! Click "Auto-Track 24 Boxes" or scrub manually in 0.25× slow-mo.`), 'info', 4400);
             }
           } else {
-            DC.toast(L('🎬 洗牌片段已录好！自动进入 0.25× 慢放，支持 Space 暂停 / ←→ 逐帧 / 点击画面插旗！', '🎬 Shuffle clip ready in 0.25× slow-mo! Use Space to pause, ←/→ for ±1 frame, or click boxes to drop pins.'), 'info', 4000);
+            DC.toast(L('🎬 洗牌片段已录好！自动进入 0.25× 慢放，可点「🤖 自动追踪 24 箱」或手动逐帧标点！', '🎬 Shuffle clip ready in 0.25× slow-mo! Click "Auto-Track 24 Boxes" or scrub manually.'), 'info', 4000);
           }
         }
         stopCaptureStream();
@@ -1209,35 +1274,70 @@
       toolsState.recStartMs = Date.now();
       renderToolsDOM();
 
-      // Capture lightweight 320x180 @ 30fps ring buffer in background (max 28s = 840 frames) for instant solve on Stop!
+      // Capture lightweight 320x180 @ 30fps ring buffer (max 40s = 1200 frames) for instant solve on Stop!
+      // Primary: MediaStreamTrackProcessor — 100% immune to Chrome background-tab setInterval throttling when Alt-Tabbed into Dota 2!
       const capCan = document.createElement('canvas');
       capCan.width = 320;
       capCan.height = 180;
       const capCtx = capCan.getContext('2d', { willReadFrequently: true });
       const t0Live = performance.now();
 
+      const pushFrameFromSource = (src, nowMs) => {
+        capCtx.drawImage(src, 0, 0, 320, 180);
+        const rgba = capCtx.getImageData(0, 0, 320, 180).data;
+        const rgb = new Uint8Array(320 * 180 * 3);
+        for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+          rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2];
+        }
+        toolsState.liveFrames.push(rgb);
+        toolsState.liveTimes.push((nowMs - t0Live) / 1000);
+        if (toolsState.liveFrames.length > 1200) {
+          toolsState.liveFrames.shift();
+          toolsState.liveTimes.shift();
+        }
+      };
+
+      const vTrack = stream.getVideoTracks()[0];
+      const useTrackProcessor = typeof window.MediaStreamTrackProcessor === 'function' && vTrack;
+      if (useTrackProcessor) {
+        try {
+          const proc = new window.MediaStreamTrackProcessor({ track: vTrack });
+          const reader = proc.readable.getReader();
+          toolsState.liveTrackReader = reader;
+          let lastCapMs = -100;
+          (async () => {
+            try {
+              while (toolsState.isRecording) {
+                const { value: frame, done } = await reader.read();
+                if (done || !frame) break;
+                try {
+                  const nowMs = performance.now();
+                  if (nowMs - lastCapMs >= 30) {
+                    lastCapMs = nowMs;
+                    pushFrameFromSource(frame, nowMs);
+                  }
+                } finally {
+                  frame.close();
+                }
+              }
+            } catch {}
+          })();
+        } catch {}
+      }
+
       setTimeout(() => {
         const liveV = toolsContainer && toolsContainer.querySelector('#tl-live-video');
         if (liveV && toolsState.captureStream) {
           liveV.srcObject = toolsState.captureStream;
           liveV.play().catch(() => {});
-          toolsState.liveCapTimer = setInterval(() => {
-            if (!toolsState.isRecording || !liveV.videoWidth) return;
-            try {
-              capCtx.drawImage(liveV, 0, 0, 320, 180);
-              const rgba = capCtx.getImageData(0, 0, 320, 180).data;
-              const rgb = new Uint8Array(320 * 180 * 3);
-              for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
-                rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2];
-              }
-              toolsState.liveFrames.push(rgb);
-              toolsState.liveTimes.push((performance.now() - t0Live) / 1000);
-              if (toolsState.liveFrames.length > 840) {
-                toolsState.liveFrames.shift();
-                toolsState.liveTimes.shift();
-              }
-            } catch {}
-          }, 33);
+          if (!useTrackProcessor) {
+            toolsState.liveCapTimer = setInterval(() => {
+              if (!toolsState.isRecording || !liveV.videoWidth) return;
+              try {
+                pushFrameFromSource(liveV, performance.now());
+              } catch {}
+            }, 33);
+          }
         }
       }, 60);
 
@@ -2018,6 +2118,8 @@
       if (toolsState.videoUrl) URL.revokeObjectURL(toolsState.videoUrl);
       toolsState.videoUrl = URL.createObjectURL(file);
       toolsState.recDurationSec = 0;
+      toolsState.savedLiveFrames = [];
+      toolsState.savedLiveTimes = [];
       toolsState.revealSnapUrl = '';
       toolsState.pins = [];
       toolsState.autoSolve = null;
