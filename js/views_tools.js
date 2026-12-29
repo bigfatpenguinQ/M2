@@ -112,6 +112,15 @@
     swapMode: false,
     swapFirstIdx: -1,
     swapHistory: [],
+    // Auto-Tracker CV solver state (DCBoxSolver)
+    liveFrames: [],
+    liveTimes: [],
+    liveCapTimer: null,
+    autoSolving: false,
+    autoSolvePct: 0,
+    autoSolveStage: '',
+    autoSolve: null,
+    autoOverlayFilter: 'top', // 'top' | 'all' | 'off'
 
     // Tab 2: Roulette Wheel
     wheelPool: 'all', // 'all' | 'highdiff'
@@ -247,6 +256,78 @@
       }
       .tl-video-stage.is-zoomed .tl-pin-dot {
         transform: translate(-50%, -50%) scale(0.74);
+      }
+      .tl-auto-pin {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        padding: 2px 6px;
+        border-radius: 8px;
+        font-size: 10.5px;
+        font-weight: 800;
+        line-height: 1.15;
+        color: #fff;
+        border: 1.5px solid #facc15;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+        pointer-events: none;
+        user-select: none;
+        white-space: nowrap;
+        z-index: 3;
+      }
+      .tl-video-stage.is-zoomed .tl-auto-pin {
+        transform: translate(-50%, -50%) scale(0.76);
+      }
+      .tl-auto-pin .tl-ap-sub {
+        font-size: 9px;
+        opacity: 0.92;
+        letter-spacing: 0.02em;
+      }
+      .tl-solve-box {
+        padding: 11px 12px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(250, 204, 21, 0.08));
+        border: 1px solid rgba(52, 211, 153, 0.42);
+        margin-bottom: 12px;
+      }
+      .tl-rev-mini-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 4px;
+        margin-top: 8px;
+      }
+      .tl-rev-cell {
+        position: relative;
+        padding: 5px 2px 4px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(16, 11, 28, 0.9);
+        color: #e5dff5;
+        font-size: 11px;
+        font-weight: 800;
+        text-align: center;
+        cursor: pointer;
+        transition: transform 0.1s ease, border-color 0.12s ease;
+        line-height: 1.15;
+      }
+      .tl-rev-cell:hover { transform: translateY(-1px); border-color: #facc15; }
+      .tl-rev-cell.is-gold { border-color: rgba(250, 204, 21, 0.72); background: rgba(250, 204, 21, 0.18); color: #fef08a; }
+      .tl-rev-cell.is-life { border-color: rgba(251, 113, 133, 0.85); background: rgba(251, 113, 133, 0.24); color: #fecdd3; }
+      .tl-rev-cell.is-tome { border-color: rgba(96, 165, 250, 0.78); background: rgba(96, 165, 250, 0.20); color: #bfdbfe; }
+      .tl-rev-cell .tl-rc-code { display: block; font-size: 8.5px; opacity: 0.7; font-weight: 700; }
+      .tl-solve-prog {
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        margin-top: 6px;
+      }
+      .tl-solve-prog-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #34d399, #facc15);
+        transition: width 0.15s ease;
       }
       @keyframes tlPinPop {
         from { transform: translate(-50%, -50%) scale(0.5); opacity: 0.4; }
@@ -826,6 +907,10 @@
       clearInterval(toolsState.recTimer);
       toolsState.recTimer = null;
     }
+    if (toolsState.liveCapTimer) {
+      clearInterval(toolsState.liveCapTimer);
+      toolsState.liveCapTimer = null;
+    }
     if (toolsState.mediaRecorder && toolsState.mediaRecorder.state !== 'inactive') {
       try { toolsState.mediaRecorder.stop(); } catch {}
     }
@@ -836,6 +921,202 @@
       toolsState.captureStream = null;
     }
     toolsState.isRecording = false;
+  }
+
+  function mapSolverRewardToMark(r) {
+    if (r === 'gold500') return 'gold500';
+    if (r === 'life') return 'life';
+    if (r === 'tome') return 'tome';
+    if (r === 'coin150') return 'gold150';
+    return 'empty';
+  }
+
+  function syncSolvedToChests() {
+    const sol = toolsState.autoSolve;
+    if (!sol || !sol.ok) return;
+    const nextChests = make24Boxes();
+    for (let orig = 0; orig < 24; orig++) {
+      const fin = sol.perm[orig];
+      nextChests[fin].mark = mapSolverRewardToMark(sol.startRewards[orig]);
+    }
+    toolsState.chests = nextChests;
+  }
+
+  function buildSolvedOverlayHtml() {
+    const sol = toolsState.autoSolve;
+    if (!sol || !sol.ok || toolsState.autoOverlayFilter === 'off') return '';
+
+    // Build priority order for P1..P4 auto-assignment (up to 3 boxes per player = 12 total)
+    const prioRank = { life: 0, gold500: 1, tome: 2, coin150: 3, empty: 4 };
+    const entries = [];
+    for (let orig = 0; orig < 24; orig++) {
+      const r = sol.startRewards[orig] || 'empty';
+      const fin = sol.perm[orig];
+      entries.push({ orig, fin, reward: r, rank: prioRank[r] ?? 4 });
+    }
+    const topOrdered = entries
+      .filter((e) => e.reward === 'life' || e.reward === 'gold500' || e.reward === 'tome')
+      .sort((a, b) => a.rank - b.rank || a.fin - b.fin);
+
+    const playerOfFinal = {};
+    topOrdered.slice(0, 12).forEach((e, idx) => {
+      playerOfFinal[e.fin] = (idx % 4) + 1;
+    });
+
+    const metaByR = {
+      life:    { icon: '❤️', zh: '+1命', en: 'Life',  color: '#fb7185', bg: 'rgba(190, 18, 60, 0.88)' },
+      gold500: { icon: '💰', zh: '500g', en: '500g',  color: '#facc15', bg: 'rgba(133, 77, 14, 0.88)' },
+      tome:    { icon: '📘', zh: '书',   en: 'Tome',  color: '#60a5fa', bg: 'rgba(30, 64, 175, 0.86)' },
+      coin150: { icon: '🪙', zh: '150g', en: '150g',  color: '#94a3b8', bg: 'rgba(30, 41, 59, 0.78)' },
+      empty:   { icon: '📦', zh: '箱',   en: 'Box',   color: '#94a3b8', bg: 'rgba(30, 41, 59, 0.72)' },
+    };
+
+    const showAll = toolsState.autoOverlayFilter === 'all';
+    const zh = isZh();
+    return entries.map((e) => {
+      const isTop = e.reward === 'life' || e.reward === 'gold500' || e.reward === 'tome';
+      if (!showAll && !isTop) return '';
+      const pt = sol.gridPts[e.fin];
+      if (!pt) return '';
+      const m = metaByR[e.reward] || metaByR.empty;
+      const pNum = playerOfFinal[e.fin];
+      const pTag = pNum ? (zh ? `${pNum}P · ${pt.code}` : `P${pNum} · ${pt.code}`) : pt.code;
+      return `<div class="tl-auto-pin" style="left:${pt.xPct.toFixed(2)}%;top:${pt.yPct.toFixed(2)}%;border-color:${m.color};background:${m.bg}">
+        <span>${m.icon} ${DC.esc(zh ? m.zh : m.en)}</span>
+        <span class="tl-ap-sub">${DC.esc(pTag)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function getZoomViewportStyle() {
+    if (!toolsState.videoZoomGrid) return '';
+    const sol = toolsState.autoSolve;
+    if (sol && sol.ok && sol.gridNorm) {
+      // Dynamically center the 4x6 grid based on the detected replay camera position!
+      const gn = sol.gridNorm;
+      const midY = (gn.yTop + gn.yBot) * 0.5;
+      const ox = (gn.cx * 100).toFixed(1);
+      const oy = (midY * 100).toFixed(1);
+      const gridW = Math.max(0.45, (gn.hwBot * 2) + 0.14);
+      const scale = Math.min(1.55, Math.max(1.28, 0.94 / gridW));
+      const shiftY = ((0.50 - midY) * 100 * 0.72).toFixed(1);
+      const shiftX = ((0.50 - gn.cx) * 100 * 0.72).toFixed(1);
+      return `transform-origin:${ox}% ${oy}%;transform:scale(${scale.toFixed(3)}) translate(${shiftX}%,${shiftY}%);`;
+    }
+    return '';
+  }
+
+  async function runAutoSolveOnVideo() {
+    if (toolsState.autoSolving) return;
+    if (!window.DCBoxSolver) {
+      DC.toast(L('自动追踪引擎加载中，请刷新页面重试。', 'Auto-tracker module not loaded yet — please refresh.'), 'info', 2500);
+      return;
+    }
+    const vid = toolsContainer && toolsContainer.querySelector('#tl-shuffle-video');
+    if (!vid || !vid.videoWidth) {
+      DC.toast(L('请先录制或导入第 10 关洗牌视频！', 'Record or load a Stage 10 Mystery Shuffle clip first!'), 'info', 2600);
+      return;
+    }
+    toolsState.autoSolving = true;
+    toolsState.autoSolvePct = 4;
+    toolsState.autoSolveStage = 'scan';
+    updateSolveProgressUI();
+
+    try {
+      const res = await window.DCBoxSolver.solveFromVideoElement(vid, (pct, stage) => {
+        toolsState.autoSolvePct = pct;
+        toolsState.autoSolveStage = stage;
+        updateSolveProgressUI();
+      });
+      toolsState.autoSolving = false;
+      if (!res || !res.ok) {
+        DC.toast(L(
+          '⚠️ 未在视频中检测到完整的 7 轮洗牌（请确保视频包含完整 7 轮洗牌且洗牌期间镜头保持静止）。你仍可使用 0.25× 慢放手动追踪！',
+          '⚠️ Could not detect all 7 shuffle waves (make sure the clip covers all 7 shuffles with a steady camera). You can still scrub manually in 0.25× slow-mo!'
+        ), 'info', 4600);
+        updateSolveProgressUI();
+        return;
+      }
+      toolsState.autoSolve = res;
+      toolsState.videoZoomGrid = true;
+      toolsState.autoOverlayFilter = res.hasReveal ? 'top' : 'all';
+      syncSolvedToChests();
+
+      // Auto-capture Reveal Snapshot from res.revealSec if reveal was detected
+      if (res.hasReveal && Number.isFinite(res.revealSec)) {
+        const snapDone = await new Promise((resolve) => {
+          const prevT = vid.currentTime;
+          const onSeek = () => {
+            try {
+              const vw = vid.videoWidth, vh = vid.videoHeight;
+              const gn = res.gridNorm;
+              const sx = Math.max(0, Math.round(vw * (gn.cx - gn.hwBot - 0.08)));
+              const sy = Math.max(0, Math.round(vh * Math.max(0, gn.yTop - 0.06)));
+              const sw = Math.min(vw - sx, Math.round(vw * (gn.hwBot * 2 + 0.16)));
+              const sh = Math.min(vh - sy, Math.round(vh * (gn.yBot - gn.yTop + 0.18)));
+              const cv = document.createElement('canvas');
+              cv.width = 760;
+              cv.height = Math.round(760 * (sh / Math.max(1, sw)));
+              cv.getContext('2d').drawImage(vid, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+              toolsState.revealSnapUrl = cv.toDataURL('image/jpeg', 0.88);
+            } catch {}
+            vid.currentTime = prevT;
+            resolve(true);
+          };
+          vid.addEventListener('seeked', onSeek, { once: true });
+          vid.currentTime = res.revealSec;
+          setTimeout(() => resolve(false), 600);
+        });
+        void snapDone;
+      }
+
+      const g500 = res.startRewards.filter((x) => x === 'gold500').length;
+      const life = res.startRewards.filter((x) => x === 'life').length;
+      DC.toast(
+        res.hasReveal
+          ? L(
+              `🎯 自动追踪完成（${res.elapsedMs}ms）！已锁定全部 7 轮洗牌与 24 箱终点：检出 ${g500} 个 500 金 + ${life} 颗命！`,
+              `🎯 Auto-tracked all 7 shuffles & 24 boxes (${res.elapsedMs}ms): found ${g500}× 500g + ${life}× Life!`
+            )
+          : L(
+              `🎯 7 轮洗牌 24 箱轨迹已 100% 锁定（${res.elapsedMs}ms）！此片段不含开局亮箱画面，点右侧起始格标出 500 金/生命即可实时映射终点！`,
+              `🎯 Locked all 7 shuffles & 24 box paths (${res.elapsedMs}ms)! Clip starts after Reveal — click starting slots on the right to project their final boxes!`
+            ),
+        'info',
+        4600
+      );
+      renderToolsDOM();
+    } catch (err) {
+      toolsState.autoSolving = false;
+      DC.toast(L('自动追踪出现异常，可继续使用 0.25× 慢放逐帧功能。', 'Auto-track encountered an error — manual 0.25× slow-mo still works.'), 'info', 3000);
+      updateSolveProgressUI();
+    }
+  }
+
+  function updateSolveProgressUI() {
+    if (!toolsContainer) return;
+    const btn = toolsContainer.querySelector('#tl-auto-solve');
+    const bar = toolsContainer.querySelector('#tl-solve-progress-wrap');
+    const fill = toolsContainer.querySelector('#tl-solve-progress-fill');
+    const txt = toolsContainer.querySelector('#tl-solve-progress-txt');
+    if (btn) {
+      btn.disabled = toolsState.autoSolving;
+      btn.textContent = toolsState.autoSolving
+        ? L(`🤖 追踪中 ${toolsState.autoSolvePct}%…`, `🤖 Tracking ${toolsState.autoSolvePct}%…`)
+        : L('🤖 自动追踪 24 箱', '🤖 Auto-Track 24 Boxes');
+    }
+    if (bar) bar.style.display = toolsState.autoSolving ? '' : 'none';
+    if (fill) fill.style.width = `${toolsState.autoSolvePct}%`;
+    if (txt) {
+      const stageLabel = toolsState.autoSolveStage === 'scan'
+        ? L('正在扫描 7 轮洗牌区间…', 'Scanning 7 shuffle waves…')
+        : toolsState.autoSolveStage === 'extract'
+          ? L('正在按 30fps 提取洗牌关键帧…', 'Sampling 30fps shuffle frames…')
+          : toolsState.autoSolveStage === 'reveal'
+            ? L('正在识别亮箱奖励（500金 / +1命 / 属性书）…', 'Classifying Reveal rewards (500g / Life / Tome)…')
+            : L('正在解算 7 轮洗牌 24 箱精确轨迹…', 'Solving exact 7-wave 24-box permutation…');
+      txt.textContent = `${stageLabel} (${toolsState.autoSolvePct}%)`;
+    }
   }
 
   async function startShuffleCapture() {
@@ -851,6 +1132,9 @@
       });
       toolsState.captureStream = stream;
       toolsState.recordedChunks = [];
+      toolsState.liveFrames = [];
+      toolsState.liveTimes = [];
+      toolsState.autoSolve = null;
       const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
         ? 'video/webm;codecs=vp9'
         : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
@@ -861,6 +1145,10 @@
       };
       rec.onstop = () => {
         const elapsedSec = Math.max(0.5, (Date.now() - toolsState.recStartMs) / 1000);
+        const capturedFrames = toolsState.liveFrames;
+        const capturedTimes = toolsState.liveTimes;
+        toolsState.liveFrames = [];
+        toolsState.liveTimes = [];
         if (toolsState.recordedChunks.length) {
           if (toolsState.videoUrl) URL.revokeObjectURL(toolsState.videoUrl);
           const blob = new Blob(toolsState.recordedChunks, { type: mime || 'video/webm' });
@@ -868,7 +1156,28 @@
           toolsState.recDurationSec = elapsedSec;
           toolsState.revealSnapUrl = '';
           toolsState.pins = [];
-          DC.toast(L('🎬 洗牌片段已录好！自动进入 0.25× 慢放，支持 Space 暂停 / ←→ 逐帧 / 点击画面插旗！', '🎬 Shuffle clip ready in 0.25× slow-mo! Use Space to pause, ←/→ for ±1 frame, or click boxes to drop pins.'), 'info', 4000);
+          toolsState.autoSolve = null;
+
+          // Instant 0.15s Auto-Solve directly from our 30fps live RAM ring buffer (ZERO seeking wait!)
+          if (window.DCBoxSolver && capturedFrames.length >= 240) {
+            const res = window.DCBoxSolver.solveFromFrames({
+              width: 320,
+              height: 180,
+              frames: capturedFrames,
+              times: capturedTimes,
+            });
+            if (res && res.ok) {
+              toolsState.autoSolve = res;
+              toolsState.videoZoomGrid = true;
+              toolsState.autoOverlayFilter = res.hasReveal ? 'top' : 'all';
+              syncSolvedToChests();
+              DC.toast(L(`🎯 录制完成并已瞬间自动解出全部 24 箱（${res.elapsedMs}ms）！右侧可直接复制 4 人开箱报点！`, `🎯 Clip ready & auto-solved all 24 boxes in ${res.elapsedMs}ms! Copy the 4-player callout on the right!`), 'info', 4600);
+            } else {
+              DC.toast(L('🎬 洗牌片段已录好！自动进入 0.25× 慢放，可点「🤖 自动追踪 24 箱」或手动逐帧标点！', '🎬 Shuffle clip ready in 0.25× slow-mo! Click "Auto-Track 24 Boxes" or scrub manually.'), 'info', 4000);
+            }
+          } else {
+            DC.toast(L('🎬 洗牌片段已录好！自动进入 0.25× 慢放，支持 Space 暂停 / ←→ 逐帧 / 点击画面插旗！', '🎬 Shuffle clip ready in 0.25× slow-mo! Use Space to pause, ←/→ for ±1 frame, or click boxes to drop pins.'), 'info', 4000);
+          }
         }
         stopCaptureStream();
         renderToolsDOM();
@@ -884,11 +1193,35 @@
       toolsState.recStartMs = Date.now();
       renderToolsDOM();
 
+      // Capture lightweight 320x180 @ 30fps ring buffer in background (max 28s = 840 frames) for instant solve on Stop!
+      const capCan = document.createElement('canvas');
+      capCan.width = 320;
+      capCan.height = 180;
+      const capCtx = capCan.getContext('2d', { willReadFrequently: true });
+      const t0Live = performance.now();
+
       setTimeout(() => {
         const liveV = toolsContainer && toolsContainer.querySelector('#tl-live-video');
         if (liveV && toolsState.captureStream) {
           liveV.srcObject = toolsState.captureStream;
           liveV.play().catch(() => {});
+          toolsState.liveCapTimer = setInterval(() => {
+            if (!toolsState.isRecording || !liveV.videoWidth) return;
+            try {
+              capCtx.drawImage(liveV, 0, 0, 320, 180);
+              const rgba = capCtx.getImageData(0, 0, 320, 180).data;
+              const rgb = new Uint8Array(320 * 180 * 3);
+              for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+                rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2];
+              }
+              toolsState.liveFrames.push(rgb);
+              toolsState.liveTimes.push((performance.now() - t0Live) / 1000);
+              if (toolsState.liveFrames.length > 840) {
+                toolsState.liveFrames.shift();
+                toolsState.liveTimes.shift();
+              }
+            } catch {}
+          }, 33);
         }
       }, 60);
 
@@ -995,9 +1328,10 @@
                   <div class="tl-rec-pill"><span class="tl-rec-dot"></span> ${L('正在录制洗牌', 'Recording Shuffle')} · <span id="tl-rec-sec">0.0s</span></div>
                   <video id="tl-live-video" muted playsinline></video>
                 ` : toolsState.videoUrl ? `
-                  <div class="tl-video-viewport" id="tl-video-viewport">
+                  <div class="tl-video-viewport" id="tl-video-viewport" style="${getZoomViewportStyle()}">
                     <video id="tl-shuffle-video" src="${DC.esc(toolsState.videoUrl)}" playsinline loop></video>
                     <div class="tl-pin-layer" id="tl-pin-layer" title="${DC.esc(L('点击视频画面任意箱子插上标记图钉，点击已有图钉可删除', 'Click any box on the video to drop a pin; click a pin to remove it'))}">
+                      ${buildSolvedOverlayHtml()}
                       ${toolsState.pins.map((pin, idx) => {
                         const pt = PIN_TYPES.find((p) => p.id === pin.typeId) || PIN_TYPES[0];
                         return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="${DC.esc(L('点击移除标记', 'Click to remove pin'))}">${pt.icon} ${DC.esc(isZh() ? pt.shortZh : pt.shortEn)}</span>`;
@@ -1027,7 +1361,7 @@
 
               <div class="tl-ctrl-bar">
                 ${toolsState.isRecording ? `
-                  <button type="button" class="btn-gold" id="tl-stop-rec" style="background:linear-gradient(135deg,#fb7185,#be123c);color:#fff">${L('⏹️ 洗完了！停止并立刻 0.25× 慢放', '⏹️ Shuffles Done! Stop & Play 0.25×')}</button>
+                  <button type="button" class="btn-gold" id="tl-stop-rec" style="background:linear-gradient(135deg,#fb7185,#be123c);color:#fff">${L('⏹️ 洗完了！停止并立刻自动追踪 24 箱', '⏹️ Shuffles Done! Stop & Auto-Track')}</button>
                 ` : `
                   <button type="button" class="btn-gold btn-sm" id="tl-start-rec">${toolsState.videoUrl ? L('🔴 重新录制', '🔴 Re-Record') : L('🔴 捕获窗口录制', '🔴 Capture Window')}</button>
                   <label class="btn-ghost btn-sm" style="cursor:pointer;display:inline-flex;align-items:center">
@@ -1036,6 +1370,7 @@
                   </label>
                 `}
                 ${toolsState.videoUrl && !toolsState.isRecording ? `
+                  <button type="button" class="btn-gold btn-sm" id="tl-auto-solve" style="background:linear-gradient(135deg,#34d399,#059669);color:#042f2e;font-weight:800" ${toolsState.autoSolving ? 'disabled' : ''}>${toolsState.autoSolving ? L(`🤖 追踪中 ${toolsState.autoSolvePct}%…`, `🤖 Tracking ${toolsState.autoSolvePct}%…`) : L('🤖 自动追踪 24 箱', '🤖 Auto-Track 24 Boxes')}</button>
                   <button type="button" class="btn-ghost btn-sm" id="tl-vid-toggle">${L('⏯ 播放/暂停', '⏯ Play/Pause')}</button>
                   <button type="button" class="btn-ghost btn-sm" data-tl-seek="-0.5">-0.5s</button>
                   <button type="button" class="btn-ghost btn-sm" data-tl-seek="-0.04">${L('-1帧', '-1f')}</button>
@@ -1050,6 +1385,10 @@
               </div>
 
               ${toolsState.videoUrl && !toolsState.isRecording ? `
+                <div id="tl-solve-progress-wrap" style="margin-top:8px;${toolsState.autoSolving ? '' : 'display:none'}">
+                  <div class="text-gold" id="tl-solve-progress-txt" style="font-size:12px;font-weight:700">${L('正在分析洗牌轨迹…', 'Analyzing shuffle paths…')}</div>
+                  <div class="tl-solve-prog"><div class="tl-solve-prog-fill" id="tl-solve-progress-fill" style="width:${toolsState.autoSolvePct}%"></div></div>
+                </div>
                 <div style="margin-top:8px;display:flex;align-items:center;gap:10px">
                   <input type="range" id="tl-vid-scrub" min="0" max="1000" value="0" style="flex:1;accent-color:#facc15;cursor:pointer">
                   <span class="text-muted tabular" id="tl-vid-time" style="font-size:11.5px;min-width:96px;text-align:right">0.00s</span>
@@ -1068,6 +1407,34 @@
             </div>
 
             <div class="velvet-card card-pad" style="padding:14px">
+              ${toolsState.autoSolve && toolsState.autoSolve.ok ? `
+                <div class="tl-solve-box">
+                  <div class="flex-between" style="gap:6px;flex-wrap:wrap">
+                    <strong style="color:#6ee7b7;font-size:13px">${L(`🤖 已锁定 7 轮洗牌 · 24 箱精确终点 (${toolsState.autoSolve.elapsedMs}ms)`, `🤖 Locked 7 Shuffles · All 24 Final Boxes (${toolsState.autoSolve.elapsedMs}ms)`)}</strong>
+                    <div class="flex-row" style="gap:4px">
+                      <button type="button" class="tl-mini-btn${toolsState.autoOverlayFilter === 'top' ? ' is-on' : ''}" data-tl-ovfilter="top">${L('高价值', 'Top Loot')}</button>
+                      <button type="button" class="tl-mini-btn${toolsState.autoOverlayFilter === 'all' ? ' is-on' : ''}" data-tl-ovfilter="all">${L('全24箱', 'All 24')}</button>
+                      <button type="button" class="tl-mini-btn${toolsState.autoOverlayFilter === 'off' ? ' is-on' : ''}" data-tl-ovfilter="off">${L('隐藏', 'Hide')}</button>
+                    </div>
+                  </div>
+                  <div class="text-dim" style="font-size:11.5px;margin-top:5px;line-height:1.45">
+                    ${toolsState.autoSolve.hasReveal
+                      ? L('下方是<strong>开局亮箱</strong>自动识别结果（若英雄挡住某格，点击该格即可一键修正，终点画面和报点会立刻同步更新！）：', '<strong>Starting Reveal</strong> auto-classification below (if a hero stood over a pad, click that cell to cycle its reward — final overlay & callout update instantly!):')
+                      : L('此片段不含开局亮箱画面，但 7 轮轨迹已 100% 锁定！点击下方<strong>起始格</strong>标出 500 金/红心，左侧画面会立刻高亮它的终点箱：', 'Clip starts after Reveal, but all 7 shuffle paths are 100% locked! Click any <strong>starting cell</strong> below to project its exact final box on the video:')}
+                  </div>
+                  <div class="tl-rev-mini-grid">
+                    ${toolsState.autoSolve.startRewards.map((rw, origIdx) => {
+                      const finCode = window.DCBoxSolver ? window.DCBoxSolver.slotCode(toolsState.autoSolve.perm[origIdx]) : '';
+                      const origCode = window.DCBoxSolver ? window.DCBoxSolver.slotCode(origIdx) : '';
+                      const ico = rw === 'life' ? '❤️' : rw === 'gold500' ? '💰' : rw === 'tome' ? '📘' : '🪙';
+                      const cls = rw === 'life' ? ' is-life' : rw === 'gold500' ? ' is-gold' : rw === 'tome' ? ' is-tome' : '';
+                      return `<button type="button" class="tl-rev-cell${cls}" data-tl-cycle-orig="${origIdx}" title="${DC.esc(L(`起始 ${origCode} → 终点 ${finCode}（点击切换奖励类型）`, `Start ${origCode} → Final ${finCode} (click to cycle)`))}"><span>${ico}</span><span class="tl-rc-code">${origCode}→${finCode}</span></button>`;
+                    }).join('')}
+                  </div>
+                  <div class="tl-callout-box" style="margin-top:8px;font-size:11.5px" id="tl-auto-callout">${DC.esc(callout)}</div>
+                  <button type="button" class="btn-gold btn-sm" id="tl-copy-callout" style="width:100%;margin-top:6px">${L('📋 一键复制 4 人开箱分工报点', '📋 Copy 4-Player Box Callout')}</button>
+                </div>
+              ` : ''}
               ${toolsState.revealSnapUrl ? `
                 <div class="tl-snap-card">
                   <div class="flex-between">
@@ -1513,7 +1880,7 @@
     if (!toolsContainer) return;
     const pinLayer = toolsContainer.querySelector('#tl-pin-layer');
     if (pinLayer) {
-      pinLayer.innerHTML = toolsState.pins.map((pin, idx) => {
+      pinLayer.innerHTML = buildSolvedOverlayHtml() + toolsState.pins.map((pin, idx) => {
         const pt = PIN_TYPES.find((p) => p.id === pin.typeId) || PIN_TYPES[0];
         return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="${DC.esc(L('点击移除标记', 'Click to remove pin'))}">${pt.icon} ${DC.esc(isZh() ? pt.shortZh : pt.shortEn)}</span>`;
       }).join('');
@@ -1537,7 +1904,9 @@
       toolsState.recDurationSec = 0;
       toolsState.revealSnapUrl = '';
       toolsState.pins = [];
-      DC.toast(L(`📂 已载入视频「${file.name}」，已开启 ${toolsState.playbackRate}× 慢放！`, `📂 Loaded "${file.name}" at ${toolsState.playbackRate}× slow-mo!`), 'info', 2800);
+      toolsState.autoSolve = null;
+      toolsState.autoSolving = false;
+      DC.toast(L(`📂 已载入视频「${file.name}」，点「🤖 自动追踪 24 箱」即可自动解算全部 7 轮洗牌！`, `📂 Loaded "${file.name}" — click "Auto-Track 24 Boxes" to solve all 7 shuffles!`), 'info', 3000);
       renderToolsDOM();
     };
     toolsContainer.querySelectorAll('.tl-file-video-input').forEach((inp) => {
@@ -1587,6 +1956,41 @@
         finishShuffleRecording();
         return;
       }
+      if (target.closest('#tl-auto-solve')) {
+        runAutoSolveOnVideo();
+        return;
+      }
+      const ovFilter = target.closest('[data-tl-ovfilter]');
+      if (ovFilter) {
+        toolsState.autoOverlayFilter = ovFilter.getAttribute('data-tl-ovfilter') || 'top';
+        toolsContainer.querySelectorAll('[data-tl-ovfilter]').forEach((b) => {
+          b.classList.toggle('is-on', b.getAttribute('data-tl-ovfilter') === toolsState.autoOverlayFilter);
+        });
+        updatePinsDOM();
+        return;
+      }
+      const cycCell = target.closest('[data-tl-cycle-orig]');
+      if (cycCell && toolsState.autoSolve && toolsState.autoSolve.ok) {
+        const origIdx = Number(cycCell.getAttribute('data-tl-cycle-orig'));
+        if (origIdx >= 0 && origIdx < 24) {
+          const order = ['coin150', 'gold500', 'life', 'tome'];
+          const cur = toolsState.autoSolve.startRewards[origIdx] || 'coin150';
+          const next = order[(order.indexOf(cur) + 1) % order.length];
+          toolsState.autoSolve.startRewards[origIdx] = next;
+          syncSolvedToChests();
+          // Update cell visual + callout + overlay pins in-place with ZERO video flicker!
+          cycCell.classList.remove('is-gold', 'is-life', 'is-tome');
+          if (next === 'gold500') cycCell.classList.add('is-gold');
+          else if (next === 'life') cycCell.classList.add('is-life');
+          else if (next === 'tome') cycCell.classList.add('is-tome');
+          const icoSpan = cycCell.querySelector('span');
+          if (icoSpan) icoSpan.textContent = next === 'life' ? '❤️' : next === 'gold500' ? '💰' : next === 'tome' ? '📘' : '🪙';
+          const coEl = toolsContainer.querySelector('#tl-auto-callout');
+          if (coEl) coEl.textContent = generateChestCallout();
+          updatePinsDOM();
+        }
+        return;
+      }
       if (target.closest('#tl-vid-toggle')) {
         const vid = toolsContainer.querySelector('#tl-shuffle-video');
         if (vid) {
@@ -1625,6 +2029,8 @@
         toolsState.videoZoomGrid = !toolsState.videoZoomGrid;
         const stage = toolsContainer.querySelector('#tl-video-stage');
         if (stage) stage.classList.toggle('is-zoomed', toolsState.videoZoomGrid);
+        const vp = toolsContainer.querySelector('#tl-video-viewport');
+        if (vp) vp.setAttribute('style', getZoomViewportStyle());
         const zBtn = toolsContainer.querySelector('#tl-toggle-zoom');
         if (zBtn) zBtn.classList.toggle('is-active', toolsState.videoZoomGrid);
         return;
