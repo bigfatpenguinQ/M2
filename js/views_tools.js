@@ -1615,7 +1615,7 @@
                       return `<button type="button" class="tl-rev-cell${cls}" data-tl-cycle-orig="${origIdx}" title="${DC.esc(L(`起始 ${origCode} → 终点 ${finCode}（点击切换奖励类型）`, `Start ${origCode} → Final ${finCode} (click to cycle)`))}"><span>${ico}</span><span class="tl-rc-code">${origCode}→${finCode}</span></button>`;
                     }).join('')}
                   </div>
-                  <div class="tl-callout-box" style="margin-top:8px;font-size:11.5px" id="tl-auto-callout">${DC.esc(callout)}</div>
+                  <div class="tl-callout-box" data-no-i18n style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(10,7,18,0.78);border:1px solid rgba(229,193,107,0.24);font-size:11.5px;line-height:1.65;white-space:pre-wrap;font-family:var(--font-mono);color:#fef3c7" id="tl-auto-callout">${DC.esc(callout)}</div>
                   <button type="button" class="btn-gold btn-sm" id="tl-copy-callout" style="width:100%;margin-top:6px">${L('📋 一键复制 4 人开箱分工报点', '📋 Copy 4-Player Box Callout')}</button>
                   <div class="gratitude-strip">
                     <span>${L('🎁 刚帮你多吃好几个 500 金？请站长喝杯奶茶解锁暗金名片框', '🎁 Just scored extra 500g boxes? Support the free tracker & unlock the Gold Card Frame')}</span>
