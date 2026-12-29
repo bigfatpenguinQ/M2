@@ -1083,7 +1083,7 @@
         <div class="theater-frame lfg-comm-box">
           <div class="lfg-comm-qr-pair">
             <button type="button" class="lfg-comm-qr" data-open-wechat aria-label="放大站长个人微信二维码邀请进群" title="微信群已满 200 人 · 只能邀请进群，扫码加站长好友拉群">
-              <img src="art/wechat_group_qr.jpg?v=420" alt="加站长个人微信好友邀请进群二维码">
+              <img src="art/wechat_group_qr.jpg?v=444" alt="加站长个人微信好友邀请进群二维码">
             </button>
           </div>
           <div style="min-width:0">

@@ -4821,7 +4821,7 @@
     DC.toast(isIntl ? '🎨 Rendering 1200×630 Player Card PNG…' : '🎨 正在生成 1200×630 高清战绩名片图…', 'info', 2000);
 
     const [qrImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
-      isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_group_qr.jpg?v=420', false),
+      isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_group_qr.jpg?v=444', false),
       loadCardImage('art/brand/emblem_act2.webp', false),
       prof && prof.avatarfull ? loadCardImage(prof.avatarfull, true) : Promise.resolve(null),
       ...top3.map((fh) => {

@@ -2818,7 +2818,7 @@
         <div class="hm-comm-left">
           <div class="hm-comm-qr-pair">
             <button type="button" class="hm-comm-qr-btn" data-open-wechat aria-label="点击放大扫码加站长个人微信好友邀请进群">
-              <img src="art/wechat_group_qr.jpg?v=420" alt="加站长个人微信好友邀请进群二维码" width="60" height="60" loading="lazy">
+              <img src="art/wechat_group_qr.jpg?v=444" alt="加站长个人微信好友邀请进群二维码" width="60" height="60" loading="lazy">
               <span class="hm-comm-qr-cap">💬 加站长拉群</span>
             </button>
           </div>
