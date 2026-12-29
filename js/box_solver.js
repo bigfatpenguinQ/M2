@@ -215,8 +215,9 @@
       grays[f] = g;
     }
 
-    // 1. Frame-to-frame motion energy inside arena (normalized to per-33ms step so VFR works!)
-    const rx0 = Math.floor(W * 0.10), rx1 = Math.floor(W * 0.90);
+    // 1. Frame-to-frame motion energy inside central 16:9 arena (invariant across 16:9, 16:10 & 21:9 ultrawide!)
+    const arenaW = Math.min(W * 0.80, H * 1.45);
+    const rx0 = Math.floor((W - arenaW) * 0.5), rx1 = Math.floor((W + arenaW) * 0.5);
     const ry0 = Math.floor(H * 0.05), ry1 = Math.floor(H * 0.72);
     const area = (rx1 - rx0) * (ry1 - ry0);
     const energy = new Float32Array(N);
