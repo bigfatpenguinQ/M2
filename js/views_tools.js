@@ -203,17 +203,22 @@
         align-items: center;
         justify-content: center;
       }
+      .tl-video-viewport {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transition: transform 0.22s ease;
+        transform-origin: 48% 36%;
+      }
+      .tl-video-stage.is-zoomed .tl-video-viewport {
+        transform: scale(1.42) translateY(9%);
+      }
       .tl-video-stage video {
         width: 100%;
         height: 100%;
         object-fit: contain;
         display: block;
         background: #07050d;
-        transition: transform 0.22s ease;
-      }
-      .tl-video-stage.is-zoomed video {
-        transform: scale(1.42) translateY(9%);
-        transform-origin: 48% 36%;
       }
       .tl-pin-layer {
         position: absolute;
@@ -237,7 +242,11 @@
         pointer-events: auto;
         cursor: pointer;
         user-select: none;
+        white-space: nowrap;
         animation: tlPinPop 0.16s ease-out;
+      }
+      .tl-video-stage.is-zoomed .tl-pin-dot {
+        transform: translate(-50%, -50%) scale(0.74);
       }
       @keyframes tlPinPop {
         from { transform: translate(-50%, -50%) scale(0.5); opacity: 0.4; }
@@ -986,12 +995,14 @@
                   <div class="tl-rec-pill"><span class="tl-rec-dot"></span> ${L('正在录制洗牌', 'Recording Shuffle')} · <span id="tl-rec-sec">0.0s</span></div>
                   <video id="tl-live-video" muted playsinline></video>
                 ` : toolsState.videoUrl ? `
-                  <video id="tl-shuffle-video" src="${DC.esc(toolsState.videoUrl)}" playsinline loop></video>
-                  <div class="tl-pin-layer" id="tl-pin-layer" title="${DC.esc(L('点击视频画面任意箱子插上标记图钉，点击已有图钉可删除', 'Click any box on the video to drop a pin; click a pin to remove it'))}">
-                    ${toolsState.pins.map((pin, idx) => {
-                      const pt = PIN_TYPES.find((p) => p.id === pin.typeId) || PIN_TYPES[0];
-                      return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="${DC.esc(L('点击移除标记', 'Click to remove pin'))}">${pt.icon} ${DC.esc(isZh() ? pt.shortZh : pt.shortEn)}</span>`;
-                    }).join('')}
+                  <div class="tl-video-viewport" id="tl-video-viewport">
+                    <video id="tl-shuffle-video" src="${DC.esc(toolsState.videoUrl)}" playsinline loop></video>
+                    <div class="tl-pin-layer" id="tl-pin-layer" title="${DC.esc(L('点击视频画面任意箱子插上标记图钉，点击已有图钉可删除', 'Click any box on the video to drop a pin; click a pin to remove it'))}">
+                      ${toolsState.pins.map((pin, idx) => {
+                        const pt = PIN_TYPES.find((p) => p.id === pin.typeId) || PIN_TYPES[0];
+                        return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="${DC.esc(L('点击移除标记', 'Click to remove pin'))}">${pt.icon} ${DC.esc(isZh() ? pt.shortZh : pt.shortEn)}</span>`;
+                      }).join('')}
+                    </div>
                   </div>
                 ` : `
                   <div class="tl-stage-empty">
@@ -1007,7 +1018,7 @@
                       <button type="button" class="btn-gold" id="tl-start-rec">${L('🔴 捕获 Dota 2 窗口开始录制', '🔴 Capture Dota 2 Window')}</button>
                       <label class="btn-ghost" style="cursor:pointer;display:inline-flex;align-items:center">
                         ${L('📂 导入本地录屏视频', '📂 Load Local Video Clip')}
-                        <input type="file" id="tl-file-video" accept="video/*" style="display:none">
+                        <input type="file" id="tl-file-video-empty" class="tl-file-video-input" accept="video/*" style="display:none">
                       </label>
                     </div>
                   </div>
@@ -1021,7 +1032,7 @@
                   <button type="button" class="btn-gold btn-sm" id="tl-start-rec">${toolsState.videoUrl ? L('🔴 重新录制', '🔴 Re-Record') : L('🔴 捕获窗口录制', '🔴 Capture Window')}</button>
                   <label class="btn-ghost btn-sm" style="cursor:pointer;display:inline-flex;align-items:center">
                     ${L('📂 导入视频', '📂 Load Video')}
-                    <input type="file" id="tl-file-video" accept="video/*" style="display:none">
+                    <input type="file" id="tl-file-video" class="tl-file-video-input" accept="video/*" style="display:none">
                   </label>
                 `}
                 ${toolsState.videoUrl && !toolsState.isRecording ? `
@@ -1048,7 +1059,7 @@
                   ${PIN_TYPES.map((pt) => `
                     <button type="button" class="tl-brush-btn${toolsState.activePinType === pt.id ? ' is-active' : ''}" data-tl-pinbrush="${pt.id}">${pt.icon} ${DC.esc(isZh() ? pt.zh : pt.en)}</button>
                   `).join('')}
-                  ${toolsState.pins.length ? `<button type="button" class="btn-ghost btn-xs" id="tl-clear-pins" style="margin-left:auto">${L(`🗑️ 清空图钉 (${toolsState.pins.length})`, `🗑️ Clear Pins (${toolsState.pins.length})`)}</button>` : ''}
+                  <button type="button" class="btn-ghost btn-xs" id="tl-clear-pins" style="margin-left:auto;${toolsState.pins.length ? '' : 'display:none'}">${L(`🗑️ 清空图钉 (${toolsState.pins.length})`, `🗑️ Clear Pins (${toolsState.pins.length})`)}</button>
                 </div>
                 <div class="text-muted" style="font-size:11.5px;margin-top:6px">
                   ${L('⌨️ 快捷键：Space 播放/暂停 · ← / → 逐帧微调 · A / D ±0.5秒 · 1 / 2 / 3 切换 0.25×/0.5×/1×', '⌨️ Hotkeys: Space Play/Pause · ← / → ±1 frame · A / D ±0.5s · 1 / 2 / 3 speed (0.25×/0.5×/1×)')}
@@ -1077,7 +1088,7 @@
                 💡 ${L('<strong>100% 本地隐私</strong>：所有录屏与截图均只在你的浏览器本地内存中处理，不经过任何服务器、零延迟、关掉页面自动清空。', '<strong>100% Local & Private</strong>: Recording and snapshots run strictly in your local browser memory — zero uploads, zero lag.')}
               </div>
               <div style="margin-top:10px;font-size:12px;color:var(--text-muted)">
-                ${L('当前画笔：', 'Active Pin: ')}<strong style="color:${activePin.color}">${activePin.icon} ${DC.esc(isZh() ? activePin.zh : activePin.en)}</strong>
+                ${L('当前画笔：', 'Active Pin: ')}<strong id="tl-active-pin-label" style="color:${activePin.color}">${activePin.icon} ${DC.esc(isZh() ? activePin.zh : activePin.en)}</strong>
               </div>
             </div>
           </div>
@@ -1323,7 +1334,7 @@
             const title = DC.cleanName(zh ? (r.title || r.en) : (r.en || r.title));
             return `
               <div class="tl-souv-card${isCol ? ' is-collected' : ''}" ${DC.tipAttrs('entry', r.id)}>
-                <img src="${DC.esc(r.icon || '')}" alt="${DC.esc(title)}" loading="lazy">
+                <img src="${DC.esc(r.icon || '')}" alt="${DC.esc(title)}" decoding="async">
                 <div style="flex:1;min-width:0">
                   <div style="font-size:12.5px;font-weight:700;color:${isCol ? '#fef08a' : '#e5dff5'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(title)}</div>
                   <div class="tl-souv-acts">
@@ -1498,24 +1509,40 @@
     });
   }
 
+  function updatePinsDOM() {
+    if (!toolsContainer) return;
+    const pinLayer = toolsContainer.querySelector('#tl-pin-layer');
+    if (pinLayer) {
+      pinLayer.innerHTML = toolsState.pins.map((pin, idx) => {
+        const pt = PIN_TYPES.find((p) => p.id === pin.typeId) || PIN_TYPES[0];
+        return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="${DC.esc(L('点击移除标记', 'Click to remove pin'))}">${pt.icon} ${DC.esc(isZh() ? pt.shortZh : pt.shortEn)}</span>`;
+      }).join('');
+    }
+    const clearBtn = toolsContainer.querySelector('#tl-clear-pins');
+    if (clearBtn) {
+      clearBtn.style.display = toolsState.pins.length ? '' : 'none';
+      clearBtn.textContent = L(`🗑️ 清空图钉 (${toolsState.pins.length})`, `🗑️ Clear Pins (${toolsState.pins.length})`);
+    }
+  }
+
   function bindToolsEvents() {
     if (!toolsContainer) return;
 
-    const fileInput = toolsContainer.querySelector('#tl-file-video');
-    if (fileInput) {
-      fileInput.onchange = (e) => {
-        const file = e.target && e.target.files && e.target.files[0];
-        if (!file) return;
-        stopCaptureStream();
-        if (toolsState.videoUrl) URL.revokeObjectURL(toolsState.videoUrl);
-        toolsState.videoUrl = URL.createObjectURL(file);
-        toolsState.recDurationSec = 0;
-        toolsState.revealSnapUrl = '';
-        toolsState.pins = [];
-        DC.toast(L(`📂 已载入视频「${file.name}」，已开启 ${toolsState.playbackRate}× 慢放！`, `📂 Loaded "${file.name}" at ${toolsState.playbackRate}× slow-mo!`), 'info', 2800);
-        renderToolsDOM();
-      };
-    }
+    const handleVideoFile = (e) => {
+      const file = e.target && e.target.files && e.target.files[0];
+      if (!file) return;
+      stopCaptureStream();
+      if (toolsState.videoUrl) URL.revokeObjectURL(toolsState.videoUrl);
+      toolsState.videoUrl = URL.createObjectURL(file);
+      toolsState.recDurationSec = 0;
+      toolsState.revealSnapUrl = '';
+      toolsState.pins = [];
+      DC.toast(L(`📂 已载入视频「${file.name}」，已开启 ${toolsState.playbackRate}× 慢放！`, `📂 Loaded "${file.name}" at ${toolsState.playbackRate}× slow-mo!`), 'info', 2800);
+      renderToolsDOM();
+    };
+    toolsContainer.querySelectorAll('.tl-file-video-input').forEach((inp) => {
+      inp.onchange = handleVideoFile;
+    });
 
     const souvSearch = toolsContainer.querySelector('#tl-souv-search');
     if (souvSearch) {
@@ -1589,12 +1616,17 @@
         toolsState.playbackRate = Number(speedBtn.getAttribute('data-tl-speed') || 0.25);
         const vid = toolsContainer.querySelector('#tl-shuffle-video');
         if (vid) vid.playbackRate = toolsState.playbackRate;
-        renderToolsDOM();
+        toolsContainer.querySelectorAll('[data-tl-speed]').forEach((b) => {
+          b.classList.toggle('is-active', Number(b.getAttribute('data-tl-speed')) === toolsState.playbackRate);
+        });
         return;
       }
       if (target.closest('#tl-toggle-zoom')) {
         toolsState.videoZoomGrid = !toolsState.videoZoomGrid;
-        renderToolsDOM();
+        const stage = toolsContainer.querySelector('#tl-video-stage');
+        if (stage) stage.classList.toggle('is-zoomed', toolsState.videoZoomGrid);
+        const zBtn = toolsContainer.querySelector('#tl-toggle-zoom');
+        if (zBtn) zBtn.classList.toggle('is-active', toolsState.videoZoomGrid);
         return;
       }
       if (target.closest('#tl-snap-reveal')) {
@@ -1609,12 +1641,20 @@
       const pinBrush = target.closest('[data-tl-pinbrush]');
       if (pinBrush) {
         toolsState.activePinType = pinBrush.getAttribute('data-tl-pinbrush') || 'gold500';
-        renderToolsDOM();
+        toolsContainer.querySelectorAll('[data-tl-pinbrush]').forEach((b) => {
+          b.classList.toggle('is-active', b.getAttribute('data-tl-pinbrush') === toolsState.activePinType);
+        });
+        const lbl = toolsContainer.querySelector('#tl-active-pin-label');
+        const ap = PIN_TYPES.find((p) => p.id === toolsState.activePinType) || PIN_TYPES[0];
+        if (lbl && ap) {
+          lbl.style.color = ap.color;
+          lbl.textContent = `${ap.icon} ${isZh() ? ap.zh : ap.en}`;
+        }
         return;
       }
       if (target.closest('#tl-clear-pins')) {
         toolsState.pins = [];
-        renderToolsDOM();
+        updatePinsDOM();
         return;
       }
       const delPin = target.closest('[data-tl-delpin]');
@@ -1622,7 +1662,7 @@
         const idx = Number(delPin.getAttribute('data-tl-delpin'));
         if (idx >= 0 && idx < toolsState.pins.length) {
           toolsState.pins.splice(idx, 1);
-          renderToolsDOM();
+          updatePinsDOM();
         }
         return;
       }
@@ -1633,7 +1673,7 @@
           const xPct = ((e.clientX - rect.left) / rect.width) * 100;
           const yPct = ((e.clientY - rect.top) / rect.height) * 100;
           toolsState.pins.push({ xPct, yPct, typeId: toolsState.activePinType });
-          renderToolsDOM();
+          updatePinsDOM();
         }
         return;
       }
