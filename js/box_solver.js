@@ -845,7 +845,7 @@
       const hw = (gridNorm.hwTop + (gridNorm.hwBot - gridNorm.hwTop) * t) * W;
       for (let c = 0; c < 6; c++) {
         const x = gridNorm.cx * W + hw * ((c / 5) * 2 - 1);
-        let redPx = 0, goldPx = 0, bookLightPx = 0, blueBodyPx = 0;
+        let redPx = 0, goldPx = 0, satGoldPx = 0, trueBluePx = 0, bookLightPx = 0;
         for (let dy = -radY; dy <= radY; dy++) {
           const py = Math.max(0, Math.min(H - 1, Math.round(y + dy)));
           for (let dx = -radX; dx <= radX; dx++) {
@@ -854,32 +854,39 @@
             const R = med[o], G = med[o + 1], B = med[o + 2];
             if (R > 110 && R > G * 1.95 && R > B * 1.95) redPx++;
             if (R > 105 && G > 80 && B < 80 && (R - B) > 48 && (G - B) > 25 && R >= G - 12) goldPx++;
-            if (B > 65 && B < 145 && R > 50 && R < 120 && G > 50 && G < 115 && B >= R - 5) blueBodyPx++;
-            if (B > 115 && G > 115 && R > 95 && Math.abs(G - B) < 40 && !(G > R + 35 && B < 90)) bookLightPx++;
+            if (R > 130 && G > 96 && B < 78 && (R - B) > 58 && (G - B) > 32 && R >= G - 12) satGoldPx++;
+            if (B > 82 && (B - R) >= 10 && (B - G) >= -18 && !(G > B + 18)) trueBluePx++;
+            if (B > 118 && G > 118 && R > 95 && B >= R + 5 && Math.abs(G - B) < 35 && !(G > R + 35 && B < 90)) bookLightPx++;
           }
         }
         const boost = rowAreaBoost[r] * areaScale;
         cells[r * 6 + c] = {
           red: Math.round(redPx * boost),
           gold: Math.round(goldPx * boost),
-          book: Math.round((blueBodyPx + bookLightPx * 1.5) * boost),
+          satGold: Math.round(satGoldPx * boost),
+          tb: Math.round((trueBluePx + bookLightPx * 0.6) * boost),
         };
       }
     }
 
-    // Subtract board-wide median blue-glare baseline (real boards have at most 2-5 Tomes,
-    // so the median cell is never a Tome; prevents cool-tinted LCD glare from turning 20+ cells into Tomes).
-    const sortedBooks = cells.map(function (c) { return c.book; }).sort(function (a, b) { return a - b; });
-    const bookBaseline = sortedBooks[11];
-    const bookThreshold = bookBaseline > 14 ? Math.max(17, Math.round(bookBaseline * 0.5)) : 17;
+    // Subtract board-wide baselines: median blue (cancels LCD blue glare) & 25th-pct gold (cancels warm/bright floor glow).
+    const sortedTB = cells.map(function (c) { return c.tb; }).sort(function (a, b) { return a - b; });
+    const tbBaseline = sortedTB[11];
+    const tbThreshold = tbBaseline > 14 ? Math.max(20, Math.round(tbBaseline * 0.55)) : 20;
+    const sortedG = cells.map(function (c) { return c.gold; }).sort(function (a, b) { return a - b; });
+    const gBaseline = Math.min(20, sortedG[5]);
 
     let heartIdx = 0;
     for (let i = 1; i < 24; i++) if (cells[i].red > cells[heartIdx].red) heartIdx = i;
 
     const out = cells.map(function (c, idx) {
       if (idx === heartIdx && c.red >= 18) return 'life';
-      if (c.gold >= 36) return 'gold500';
-      if (c.book - bookBaseline >= bookThreshold) return 'tome';
+      const adjTB = Math.max(0, c.tb - tbBaseline);
+      const adjG = Math.max(0, c.gold - gBaseline);
+      // Check Tome BEFORE 500g when blue cover clearly dominates saturated gold (prevents Tome's golden pages/clasp from becoming 500g!)
+      if (adjTB >= Math.max(24, tbThreshold) && adjTB > c.satGold * 1.4 && c.satGold < 18) return 'tome';
+      if (adjG >= 26 || c.satGold >= 15) return 'gold500';
+      if (adjTB >= tbThreshold) return 'tome';
       return 'coin150';
     });
 
@@ -887,7 +894,7 @@
     const tomeIdxs = [];
     for (let i = 0; i < 24; i++) if (out[i] === 'tome') tomeIdxs.push(i);
     if (tomeIdxs.length > 6) {
-      tomeIdxs.sort(function (a, b) { return cells[b].book - cells[a].book; });
+      tomeIdxs.sort(function (a, b) { return cells[b].tb - cells[a].tb; });
       for (let i = 4; i < tomeIdxs.length; i++) out[tomeIdxs[i]] = 'coin150';
     }
     return out;
