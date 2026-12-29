@@ -881,82 +881,145 @@
       return rgb;
     }
 
-    // Pass 1: Fast 5fps scan over last 45s to pinpoint the shuffle window!
-    progress(5, 'scan');
-    const scanStart = Math.max(0, dur - 45);
-    let winStart = scanStart;
-    let winEnd = dur;
-    if (dur > 17) {
-      const coarseStep = 0.40;
-      const cTimes = [];
-      const cEnergy = [];
-      let prevG = null;
-      const rx0 = Math.floor(W * 0.12), rx1 = Math.floor(W * 0.88);
-      const ry0 = Math.floor(H * 0.06), ry1 = Math.floor(H * 0.70);
-      const cArea = (rx1 - rx0) * (ry1 - ry0);
-      const totalCoarse = Math.ceil((dur - scanStart) / coarseStep);
-      let ci = 0;
-      for (let t = scanStart; t < dur - 0.05; t += coarseStep) {
-        await seekTo(t);
-        const rgb = grabRGB(W, H, canvas, ctx);
-        const g = new Uint8Array(W * H);
-        for (let i = 0, p = 0; p < W * H; i += 3, p++) g[p] = (rgb[i] * 77 + rgb[i + 1] * 150 + rgb[i + 2] * 29) >> 8;
-        let e = 0;
-        if (prevG) {
-          let sum = 0;
-          for (let y = ry0; y < ry1; y++) {
-            let idx = y * W + rx0;
-            for (let x = rx0; x < rx1; x++, idx++) {
-              const d = g[idx] - prevG[idx];
-              sum += d < 0 ? -d : d;
+    // Fast Path: sequential 4x decode via requestVideoFrameCallback (~4-5s total, zero keyframe re-decode!)
+    // Falls back automatically to exact 30fps seekTo if browser drops frames (< 26fps) or doesn't support rVFC.
+    let frames = [];
+    let times = [];
+    let res = null;
+    const fastStart = Math.max(0, dur - 28);
+    if (typeof videoEl.requestVideoFrameCallback === 'function' && dur <= 32) {
+      progress(8, 'extract');
+      const prevMuted = videoEl.muted;
+      const prevRate = videoEl.playbackRate;
+      const prevLoop = videoEl.loop;
+      videoEl.muted = true;
+      videoEl.loop = false;
+      await seekTo(fastStart);
+      const fastFrames = [];
+      const fastTimes = [];
+      await new Promise(function (resolve) {
+        let finished = false;
+        const done = function () {
+          if (finished) return;
+          finished = true;
+          videoEl.pause();
+          videoEl.removeEventListener('ended', done);
+          resolve();
+        };
+        const onFrame = function (_now, meta) {
+          if (finished) return;
+          const mt = (meta && Number.isFinite(meta.mediaTime)) ? meta.mediaTime : videoEl.currentTime;
+          if (!fastTimes.length || mt - fastTimes[fastTimes.length - 1] >= 0.015) {
+            fastFrames.push(grabRGB(W, H, canvas, ctx));
+            fastTimes.push(mt);
+            if (fastFrames.length % 20 === 0) {
+              const frac = Math.min(1, (mt - fastStart) / Math.max(1, dur - fastStart));
+              progress(8 + Math.round(frac * 74), 'extract');
             }
           }
-          e = sum / cArea;
+          if (mt >= dur - 0.06 || videoEl.ended) {
+            done();
+          } else {
+            videoEl.requestVideoFrameCallback(onFrame);
+          }
+        };
+        videoEl.addEventListener('ended', done, { once: true });
+        videoEl.playbackRate = 4.0;
+        videoEl.requestVideoFrameCallback(onFrame);
+        videoEl.play().catch(done);
+        setTimeout(done, Math.max(9000, Math.round((dur - fastStart) * 450)));
+      });
+      videoEl.muted = prevMuted;
+      videoEl.playbackRate = prevRate;
+      videoEl.loop = prevLoop;
+
+      const spanSec = fastTimes.length >= 2 ? (fastTimes[fastTimes.length - 1] - fastTimes[0]) : 0;
+      const effFps = spanSec > 1 ? fastFrames.length / spanSec : 0;
+      if (effFps >= 26 && fastFrames.length >= 240) {
+        progress(85, 'solve');
+        const tryRes = solveFromFrames({ width: W, height: H, frames: fastFrames, times: fastTimes });
+        if (tryRes && tryRes.ok) {
+          frames = fastFrames;
+          times = fastTimes;
+          res = tryRes;
         }
-        prevG = g;
-        cTimes.push(t);
-        cEnergy.push(e);
-        ci++;
-        if (ci % 8 === 0) progress(5 + Math.round((ci / Math.max(1, totalCoarse)) * 20), 'scan');
       }
-      // Find the 13.5-second window with highest active shuffle density (3 < e < 26)
-      let bestSum = -1, bestT0 = scanStart;
-      for (let i = 0; i < cTimes.length; i++) {
-        const t0c = cTimes[i];
-        let s = 0;
-        for (let j = i; j < cTimes.length && cTimes[j] <= t0c + 13.5; j++) {
-          if (cEnergy[j] > 3.0 && cEnergy[j] < 28) s += cEnergy[j];
-        }
-        if (s > bestSum) { bestSum = s; bestT0 = t0c; }
-      }
-      winStart = Math.max(0, bestT0 - 1.5);
-      winEnd = Math.min(dur - 0.04, bestT0 + 14.5);
     }
 
-    // Pass 2: Extract crisp 30fps frames inside [winStart, winEnd]
-    // Snap targets to mid-frame PTS (+0.005s) and skip duplicate PTS so Chrome matches ffmpeg frame-for-frame!
-    const frames = [];
-    const times = [];
-    const step = 1 / 30;
-    const totalSteps = Math.max(1, Math.ceil((winEnd - winStart) / step));
-    let k = 0;
-    const startIdx = Math.max(0, Math.floor(winStart * 30));
-    const endIdx = Math.ceil(winEnd * 30);
-    for (let fi = startIdx; fi <= endIdx; fi++) {
-      const t = fi / 30 + 0.005;
-      if (t >= dur - 0.02) break;
-      await seekTo(t);
-      const actualT = videoEl.currentTime;
-      if (times.length && Math.abs(actualT - times[times.length - 1]) < 0.010) continue;
-      frames.push(grabRGB(W, H, canvas, ctx));
-      times.push(actualT);
-      k++;
-      if (k % 15 === 0) progress(25 + Math.round((k / totalSteps) * 58), 'extract');
-    }
+    // Exact Seek Fallback (guaranteed frame-exact 30fps on every browser/codec!)
+    if (!res) {
+      progress(10, 'scan');
+      const scanStart = Math.max(0, dur - 45);
+      let winStart = scanStart;
+      let winEnd = dur;
+      if (dur > 17) {
+        const coarseStep = 0.25;
+        const cTimes = [];
+        const cEnergy = [];
+        let prevG = null;
+        const rx0 = Math.floor(W * 0.12), rx1 = Math.floor(W * 0.88);
+        const ry0 = Math.floor(H * 0.06), ry1 = Math.floor(H * 0.70);
+        const cArea = (rx1 - rx0) * (ry1 - ry0);
+        const totalCoarse = Math.ceil((dur - scanStart) / coarseStep);
+        let ci = 0;
+        for (let t = scanStart; t < dur - 0.05; t += coarseStep) {
+          await seekTo(t);
+          const rgb = grabRGB(W, H, canvas, ctx);
+          const g = new Uint8Array(W * H);
+          for (let i = 0, p = 0; p < W * H; i += 3, p++) g[p] = (rgb[i] * 77 + rgb[i + 1] * 150 + rgb[i + 2] * 29) >> 8;
+          let e = 0;
+          if (prevG) {
+            let sum = 0;
+            for (let y = ry0; y < ry1; y++) {
+              let idx = y * W + rx0;
+              for (let x = rx0; x < rx1; x++, idx++) {
+                const d = g[idx] - prevG[idx];
+                sum += d < 0 ? -d : d;
+              }
+            }
+            e = sum / cArea;
+          }
+          prevG = g;
+          cTimes.push(t);
+          cEnergy.push(e);
+          ci++;
+          if (ci % 8 === 0) progress(10 + Math.round((ci / Math.max(1, totalCoarse)) * 18), 'scan');
+        }
+        let bestSum = -1, bestT0 = scanStart;
+        for (let i = 0; i < cTimes.length; i++) {
+          const t0c = cTimes[i];
+          let s = 0;
+          for (let j = i; j < cTimes.length && cTimes[j] <= t0c + 13.5; j++) {
+            if (cEnergy[j] > 3.0 && cEnergy[j] < 28) s += cEnergy[j];
+          }
+          if (s > bestSum) { bestSum = s; bestT0 = t0c; }
+        }
+        winStart = Math.max(0, bestT0 - 1.5);
+        winEnd = Math.min(dur - 0.04, bestT0 + 14.5);
+      }
 
-    // Solve shuffle waves first so we know exact Wave 1 start timestamp!
-    progress(86, 'solve');
-    const res = solveFromFrames({ width: W, height: H, frames: frames, times: times });
+      frames = [];
+      times = [];
+      const step = 1 / 30;
+      const totalSteps = Math.max(1, Math.ceil((winEnd - winStart) / step));
+      let k = 0;
+      const startIdx = Math.max(0, Math.floor(winStart * 30));
+      const endIdx = Math.ceil(winEnd * 30);
+      for (let fi = startIdx; fi <= endIdx; fi++) {
+        const t = fi / 30 + 0.005;
+        if (t >= dur - 0.02) break;
+        await seekTo(t);
+        const actualT = videoEl.currentTime;
+        if (times.length && Math.abs(actualT - times[times.length - 1]) < 0.010) continue;
+        frames.push(grabRGB(W, H, canvas, ctx));
+        times.push(actualT);
+        k++;
+        if (k % 15 === 0) progress(28 + Math.round((k / totalSteps) * 56), 'extract');
+      }
+
+      progress(86, 'solve');
+      res = solveFromFrames({ width: W, height: H, frames: frames, times: times });
+    }
 
     // Pass 3: If waves succeeded & clip has >= 3s before Wave 1, grab 3 high-res 640x360 Reveal frames for 96% reward classification!
     if (res.ok && res.waves && res.waves.length === 7) {
