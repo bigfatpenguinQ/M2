@@ -2798,7 +2798,7 @@
         flag: 'art/ui/flag_gold.png',
         kicker: '难 25 世界纪录基准',
         val: '难 25',
-        subHtml: `<span data-no-i18n>${DC.esc(topBench.author)}</span> · ${DC.esc(topBench.clearTimeStr)} · 木偶王 ${DC.esc(topBench.bossTimeStr)}`,
+        subHtml: `<span data-no-i18n>${DC.esc(String((DC.state && DC.state.lang) || 'zh').toLowerCase().startsWith('zh') ? topBench.author : String(topBench.author || '').replace(/\s*车队[（(]国服[）)]/g, ' Squad (CN)').replace(/\s*车队/g, ' Squad'))}</span> · ${DC.esc(topBench.clearTimeStr)} · 木偶王 ${DC.esc(topBench.bossTimeStr)}`,
         heroes: topBench.squad,
         cls: 'is-gold',
         openId: topBench.id,
