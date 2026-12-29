@@ -1964,10 +1964,24 @@
         sec.classList.toggle('active', sec.dataset.view === parsed.route);
       });
 
-      // Highlight nav items (desktop + mobile) — Pros shares the unified Ranks section
-      const navRoute = parsed.route === 'pro' ? 'leaderboard' : parsed.route;
-      document.querySelectorAll('[data-route]').forEach((el) => {
-        el.classList.toggle('is-active', el.dataset.route === navRoute);
+      // Highlight nav items (desktop + mobile) — Pros shares Ranks, Comp shares Build, Boss/Gears/Catalog share Wiki; Updates stays standalone
+      const desktopRouteMap = {
+        pro: 'leaderboard',
+        comp: 'builder',
+        catalog: 'wiki',
+        boss: 'wiki',
+        upgrades: 'wiki',
+      };
+      const desktopNavRoute = desktopRouteMap[parsed.route] || parsed.route;
+      const mobileNavRoute = parsed.route === 'pro' ? 'leaderboard' : parsed.route;
+      document.querySelectorAll('.main-nav [data-route], .brand-link[data-route]').forEach((el) => {
+        el.classList.toggle('is-active', el.dataset.route === desktopNavRoute);
+      });
+      document.querySelectorAll('.main-nav [data-subroute]').forEach((el) => {
+        el.classList.toggle('is-active', el.dataset.subroute === parsed.route);
+      });
+      document.querySelectorAll('.mobile-nav-list [data-route]').forEach((el) => {
+        el.classList.toggle('is-active', el.dataset.route === mobileNavRoute);
       });
 
       DC._renderActiveView();

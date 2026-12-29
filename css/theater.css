@@ -286,18 +286,135 @@ body.show-en .en-sub {
 .main-nav {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
   flex: 1 1 auto;
   justify-content: safe center;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  overflow: visible;
   padding: 0 4px;
 }
-.main-nav::-webkit-scrollbar {
-  display: none;
+
+.nav-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.nav-caret {
+  width: 11px;
+  height: 11px;
+  opacity: 0.68;
+  margin-left: -2px;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+.nav-dropdown:hover .nav-caret,
+.nav-dropdown:focus-within .nav-caret {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+.nav-drop-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  min-width: 224px;
+  padding: 6px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(26, 17, 42, 0.98), rgba(14, 9, 24, 0.99));
+  border: 1px solid rgba(229, 193, 107, 0.42);
+  box-shadow: 0 18px 42px rgba(4, 2, 10, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.nav-dropdown::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+}
+.nav-dropdown:hover .nav-drop-menu,
+.nav-dropdown:focus-within .nav-drop-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+.nav-drop-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: var(--text);
+  transition: background 0.14s ease, color 0.14s ease;
+  text-decoration: none;
+}
+.nav-drop-item:hover,
+.nav-drop-item.is-active {
+  background: rgba(229, 193, 107, 0.14);
+  color: var(--gold-bright);
+}
+.ndi-ico {
+  font-size: 16px;
+  width: 24px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.ndi-title {
+  font-size: 12.8px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ndi-sub {
+  font-size: 10.8px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.2;
+}
+
+/* Peak-Gratitude Subtle Support Micro-Banner */
+.gratitude-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(229, 193, 107, 0.12), rgba(185, 28, 60, 0.1));
+  border: 1px solid rgba(243, 217, 139, 0.34);
+  font-size: 12px;
+  color: #fde68a;
+  line-height: 1.45;
+}
+.gratitude-strip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(185, 28, 60, 0.22));
+  color: #fffbeb;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.gratitude-strip-btn:hover {
+  border-color: #fde68a;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.38), rgba(185, 28, 60, 0.32));
+  transform: translateY(-1px);
 }
 
 .nav-link {

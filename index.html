@@ -35,7 +35,7 @@
   }
   </script>
   <link rel="icon" type="image/webp" href="art/brand/emblem_act2.webp">
-  <link rel="stylesheet" href="css/theater.css?v=423">
+  <link rel="stylesheet" href="css/theater.css?v=439">
 </head>
 <body>
   <!-- Architectural Scalloped Circus Tent Canopy -->
@@ -61,10 +61,29 @@
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 5 6 1-4.5 4.2L18 18l-6-3-6 3 1.5-5.8L3 8l6-1z"/></svg>
           <span>英雄</span>
         </a>
-        <a href="#/builder" class="nav-link" data-route="builder">
-          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.7 3.7z"/></svg>
-          <span>构筑</span>
-        </a>
+        <div class="nav-dropdown">
+          <a href="#/builder" class="nav-link nav-drop-trigger" data-route="builder">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.7 3.7z"/></svg>
+            <span>构筑</span>
+            <svg class="nav-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+          </a>
+          <div class="nav-drop-menu" role="menu">
+            <a href="#/builder" class="nav-drop-item" data-subroute="builder" role="menuitem">
+              <span class="ndi-ico">🛠️</span>
+              <div>
+                <div class="ndi-title">单英雄构筑台</div>
+                <div class="ndi-sub">6格装备 · 宝石孔位实算</div>
+              </div>
+            </a>
+            <a href="#/comp" class="nav-drop-item" data-subroute="comp" role="menuitem">
+              <span class="ndi-ico">🤝</span>
+              <div>
+                <div class="ndi-title">4人阵容配阵器</div>
+                <div class="ndi-sub">商店池联动 · 协同分析</div>
+              </div>
+            </a>
+          </div>
+        </div>
         <a href="#/leaderboard" class="nav-link" data-route="leaderboard">
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4z"/><path d="M12 16v5"/><path d="M8 21h8"/></svg>
           <span>榜单</span>
@@ -72,10 +91,6 @@
         <a href="#/player" class="nav-link" data-route="player">
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
           <span>查战绩</span>
-        </a>
-        <a href="#/comp" class="nav-link" data-route="comp">
-          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c2.8.3 5 2.6 5 5.5"/></svg>
-          <span>配阵</span>
         </a>
         <a href="#/lfg" class="nav-link nav-link-lfg" data-route="lfg">
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>
@@ -85,18 +100,36 @@
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
           <span>小工具</span>
         </a>
-        <a href="#/boss" class="nav-link" data-route="boss">
-          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4.4 0 8 3.2 8 7.5 0 2.6-1.3 4.8-3 6V20H7v-3.5c-1.7-1.2-3-3.4-3-6C4 6.2 7.6 3 12 3z"/><circle cx="9.2" cy="11" r="1.2" fill="currentColor"/><circle cx="14.8" cy="11" r="1.2" fill="currentColor"/></svg>
-          <span>Boss</span>
-        </a>
-        <a href="#/upgrades" class="nav-link" data-route="upgrades">
-          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
-          <span>齿轮树</span>
-        </a>
-        <a href="#/catalog" class="nav-link" data-route="catalog">
-          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
-          <span>图鉴</span>
-        </a>
+        <div class="nav-dropdown">
+          <a href="#/catalog" class="nav-link nav-drop-trigger" data-route="wiki">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+            <span>百科</span>
+            <svg class="nav-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+          </a>
+          <div class="nav-drop-menu" role="menu">
+            <a href="#/catalog" class="nav-drop-item" data-subroute="catalog" role="menuitem">
+              <span class="ndi-ico">📚</span>
+              <div>
+                <div class="ndi-title">全图鉴百科</div>
+                <div class="ndi-sub">古董 · 纪念品 · 宝石 · 成就</div>
+              </div>
+            </a>
+            <a href="#/boss" class="nav-drop-item" data-subroute="boss" role="menuitem">
+              <span class="ndi-ico">👹</span>
+              <div>
+                <div class="ndi-title">Boss 与小怪机制</div>
+                <div class="ndi-sub">阶段技能 · 难度倍率缩放</div>
+              </div>
+            </a>
+            <a href="#/upgrades" class="nav-drop-item" data-subroute="upgrades" role="menuitem">
+              <span class="ndi-ico">⚙️</span>
+              <div>
+                <div class="ndi-title">64 节点齿轮树</div>
+                <div class="ndi-sub">永久星盘加点模拟器</div>
+              </div>
+            </a>
+          </div>
+        </div>
         <a href="#/updates" class="nav-link" data-route="updates">
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           <span>更新</span>
@@ -481,15 +514,15 @@
   <div id="dc-toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Core, 5-Language i18n & 7 Modular Views -->
-  <script defer src="js/core.js?v=437"></script>
-  <script defer src="js/i18n.js?v=437"></script>
-  <script defer src="js/views_home_meta.js?v=426"></script>
+  <script defer src="js/core.js?v=439"></script>
+  <script defer src="js/i18n.js?v=439"></script>
+  <script defer src="js/views_home_meta.js?v=439"></script>
   <script defer src="js/views_heroes_comp.js?v=417"></script>
   <script defer src="js/views_builder.js?v=417"></script>
-  <script defer src="js/views_leaderboard_player.js?v=436"></script>
+  <script defer src="js/views_leaderboard_player.js?v=439"></script>
   <script defer src="js/views_world_encyclopedia.js?v=427"></script>
   <script defer src="js/views_lfg.js?v=420"></script>
   <script defer src="js/box_solver.js?v=438"></script>
-  <script defer src="js/views_tools.js?v=438"></script>
+  <script defer src="js/views_tools.js?v=439"></script>
 </body>
 </html>

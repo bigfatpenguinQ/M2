@@ -628,37 +628,109 @@
         color: #fcd34d;
       }
 
+      /* Mobile-First Quick-Action Dock (hidden on desktop, prioritized on phones) */
+      .hm-mobile-dock {
+        display: none;
+      }
+      @media (max-width: 768px) {
+        .hm-mobile-dock {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 6px;
+          margin-bottom: 14px;
+        }
+        .hm-mob-tile {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          padding: 9px 4px;
+          border-radius: 11px;
+          background: linear-gradient(165deg, rgba(31, 21, 50, 0.94), rgba(16, 10, 28, 0.96));
+          border: 1px solid rgba(229, 193, 107, 0.3);
+          color: var(--text);
+          text-align: center;
+          font-size: 11px;
+          font-weight: 700;
+          line-height: 1.2;
+          text-decoration: none;
+        }
+        .hm-mob-tile img {
+          width: 26px;
+          height: 26px;
+          object-fit: contain;
+          border-radius: 6px;
+        }
+        .hm-mob-tile.is-gold {
+          border-color: rgba(250, 204, 21, 0.55);
+          background: linear-gradient(165deg, rgba(64, 42, 16, 0.65), rgba(22, 14, 38, 0.96));
+          color: var(--gold-bright);
+        }
+      }
+
       /* Home Tools + Speedrun Spotlight */
       .hm-tool-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: 9px;
         margin-bottom: 12px;
       }
       .hm-tool-link {
         display: flex;
-        flex-direction: column;
-        gap: 3px;
+        align-items: center;
+        gap: 9px;
         padding: 9px 10px;
         border-radius: var(--radius-sm);
-        background: rgba(255, 255, 255, 0.035);
+        background: linear-gradient(165deg, rgba(30, 20, 48, 0.88), rgba(16, 10, 28, 0.94));
         border: 1px solid var(--border);
         color: var(--text);
         transition: all 0.16s ease;
+        text-decoration: none;
       }
       .hm-tool-link:hover {
         border-color: var(--gold);
-        background: rgba(229, 193, 107, 0.11);
+        background: rgba(229, 193, 107, 0.13);
         transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(4, 2, 10, 0.55);
+      }
+      .hm-tool-thumb {
+        width: 38px;
+        height: 38px;
+        border-radius: 9px;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at 50% 35%, rgba(250, 204, 21, 0.2), rgba(12, 8, 22, 0.92));
+        border: 1px solid rgba(229, 193, 107, 0.34);
+        overflow: hidden;
+        padding: 4px;
+      }
+      .hm-tool-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+      }
+      .hm-tool-body {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
       }
       .hm-tool-name {
         font-size: 12.5px;
         font-weight: 700;
         color: var(--gold-bright);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .hm-tool-desc {
-        font-size: 11px;
+        font-size: 10.8px;
         color: var(--text-muted);
+        line-height: 1.3;
       }
       .hm-sr-spot {
         margin-top: auto;
@@ -2295,6 +2367,30 @@
         </div>
       </section>
 
+      <!-- 1.1. Mobile-First Quick-Action Dock (5 top mobile tools above the fold) -->
+      <nav class="hm-mobile-dock" aria-label="手机端高频快捷入口">
+        <a href="#/player" class="hm-mob-tile is-gold">
+          <img src="art/brand/emblem_act2.webp" alt="" loading="lazy">
+          <span>查战绩</span>
+        </a>
+        <a href="#/leaderboard" class="hm-mob-tile">
+          <img src="art/antiques/dark_carnival_aghanims_tome.png" alt="" loading="lazy">
+          <span>全球榜</span>
+        </a>
+        <a href="#/heroes" class="hm-mob-tile">
+          <img src="art/antiques/dark_carnival_kazurai_katana.png" alt="" loading="lazy">
+          <span>英雄攻略</span>
+        </a>
+        <a href="#/tools/shuffle" class="hm-mob-tile">
+          <img src="art/antiques/dark_carnival_gold_bag_pickup.png" alt="" loading="lazy">
+          <span>4×6箱子</span>
+        </a>
+        <a href="#/tools/wheel" class="hm-mob-tile">
+          <img src="art/antiques/dark_carnival_souvenir_upgrader.png" alt="" loading="lazy">
+          <span>选人转盘</span>
+        </a>
+      </nav>
+
       <!-- 1.2. Beginner & High-Diff One-Click Build Guide Entry -->
       <section class="hm-guide-strip" aria-label="新手一键抄作业：推荐纪念品、天赋强化与毕业出装">
         <div class="hm-guide-head">
@@ -2478,29 +2574,47 @@
             </div>
 
             <div class="hm-tool-grid">
-              <a href="#/tools/shuffle" class="hm-tool-link" style="border-color:rgba(250,204,21,0.45);background:linear-gradient(135deg,rgba(250,204,21,0.12),rgba(24,16,42,0.88))">
-                <span class="hm-tool-name" style="color:var(--gold-bright)">🎁 洗牌开箱助手</span>
-                <span class="hm-tool-desc">0.25×本地慢放·插旗找500金</span>
+              <a href="#/tools/shuffle" class="hm-tool-link" style="border-color:rgba(250,204,21,0.48);background:linear-gradient(135deg,rgba(250,204,21,0.14),rgba(24,16,42,0.92))">
+                <span class="hm-tool-thumb" style="border-color:rgba(250,204,21,0.55)"><img src="art/antiques/dark_carnival_gold_bag_pickup.png" alt="洗牌开箱助手" loading="lazy"></span>
+                <span class="hm-tool-body">
+                  <span class="hm-tool-name" style="color:var(--gold-bright)">洗牌开箱助手</span>
+                  <span class="hm-tool-desc">0.2秒自动追踪 · 稳拿500金</span>
+                </span>
               </a>
-              <a href="#/tools/wheel" class="hm-tool-link" style="border-color:rgba(244,114,182,0.42);background:linear-gradient(135deg,rgba(244,114,182,0.11),rgba(24,16,42,0.88))">
-                <span class="hm-tool-name" style="color:#f9a8d4">🎡 今天玩谁转盘</span>
-                <span class="hm-tool-desc">31英雄转盘·4人一键摇阵容</span>
+              <a href="#/tools/wheel" class="hm-tool-link" style="border-color:rgba(244,114,182,0.44);background:linear-gradient(135deg,rgba(244,114,182,0.12),rgba(24,16,42,0.92))">
+                <span class="hm-tool-thumb" style="border-color:rgba(244,114,182,0.5)"><img src="art/brand/emblem_act2.webp" alt="今天玩谁转盘" loading="lazy"></span>
+                <span class="hm-tool-body">
+                  <span class="hm-tool-name" style="color:#f9a8d4">今天玩谁转盘</span>
+                  <span class="hm-tool-desc">31英雄转盘 · 4人一键摇车</span>
+                </span>
               </a>
-              <a href="#/tools/souvenirs" class="hm-tool-link" style="border-color:rgba(52,211,153,0.42);background:linear-gradient(135deg,rgba(16,185,129,0.11),rgba(24,16,42,0.88))">
-                <span class="hm-tool-name" style="color:#6ee7b7">🏺 纪念品记录器</span>
-                <span class="hm-tool-desc">全收集打卡·本局3槽心愿单</span>
+              <a href="#/tools/souvenirs" class="hm-tool-link" style="border-color:rgba(52,211,153,0.44);background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(24,16,42,0.92))">
+                <span class="hm-tool-thumb" style="border-color:rgba(52,211,153,0.5)"><img src="art/antiques/dark_carnival_souvenir_upgrader.png" alt="纪念品记录器" loading="lazy"></span>
+                <span class="hm-tool-body">
+                  <span class="hm-tool-name" style="color:#6ee7b7">纪念品记录器</span>
+                  <span class="hm-tool-desc">全收集打卡 · 本局3槽心愿单</span>
+                </span>
               </a>
               <a href="#/builder" class="hm-tool-link">
-                <span class="hm-tool-name">🛠️ 构筑台 Pro</span>
-                <span class="hm-tool-desc">6格装备·宝石孔位计算</span>
+                <span class="hm-tool-thumb"><img src="art/antiques/dark_carnival_socket_tool_upgrade.png" alt="构筑台 Pro" loading="lazy"></span>
+                <span class="hm-tool-body">
+                  <span class="hm-tool-name">构筑台 Pro</span>
+                  <span class="hm-tool-desc">6格装备 · 宝石孔位实算</span>
+                </span>
               </a>
               <a href="#/upgrades" class="hm-tool-link">
-                <span class="hm-tool-name">⚙️ 64节点齿轮树</span>
-                <span class="hm-tool-desc">星座星盘永久加点</span>
+                <span class="hm-tool-thumb"><img src="art/antiques/dark_carnival_curiosity_pickup.png" alt="64节点齿轮树" loading="lazy"></span>
+                <span class="hm-tool-body">
+                  <span class="hm-tool-name">64节点齿轮树</span>
+                  <span class="hm-tool-desc">星座星盘永久加点模拟</span>
+                </span>
               </a>
               <a href="#/stages" class="hm-tool-link">
-                <span class="hm-tool-name">💰 经济星级模拟器</span>
-                <span class="hm-tool-desc">16关金币/经验全途径拆解</span>
+                <span class="hm-tool-thumb"><img src="art/antiques/bag_of_gold.png" alt="经济星级模拟器" loading="lazy"></span>
+                <span class="hm-tool-body">
+                  <span class="hm-tool-name">经济星级模拟器</span>
+                  <span class="hm-tool-desc">16关金币/经验全拆解</span>
+                </span>
               </a>
             </div>
 

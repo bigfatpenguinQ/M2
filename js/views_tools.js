@@ -1392,16 +1392,8 @@
                 `}
                 ${toolsState.videoUrl && !toolsState.isRecording ? `
                   <button type="button" class="btn-gold btn-sm" id="tl-auto-solve" style="background:linear-gradient(135deg,#34d399,#059669);color:#042f2e;font-weight:800" ${toolsState.autoSolving ? 'disabled' : ''}>${toolsState.autoSolving ? L(`🤖 追踪中 ${toolsState.autoSolvePct}%…`, `🤖 Tracking ${toolsState.autoSolvePct}%…`) : L('🤖 自动追踪 24 箱', '🤖 Auto-Track 24 Boxes')}</button>
-                  <button type="button" class="btn-ghost btn-sm" id="tl-vid-toggle">${L('⏯ 播放/暂停', '⏯ Play/Pause')}</button>
-                  <button type="button" class="btn-ghost btn-sm" data-tl-seek="-0.5">-0.5s</button>
-                  <button type="button" class="btn-ghost btn-sm" data-tl-seek="-0.04">${L('-1帧', '-1f')}</button>
-                  <button type="button" class="btn-ghost btn-sm" data-tl-seek="0.04">${L('+1帧', '+1f')}</button>
-                  <button type="button" class="btn-ghost btn-sm" data-tl-seek="0.5">+0.5s</button>
-                  ${[0.25, 0.5, 1].map((sp) => `
-                    <button type="button" class="pill-tab${toolsState.playbackRate === sp ? ' is-active' : ''}" data-tl-speed="${sp}">${sp}×</button>
-                  `).join('')}
-                  <button type="button" class="pill-tab${toolsState.videoZoomGrid ? ' is-active' : ''}" id="tl-toggle-zoom">${L('🔍 放大4×6箱区', '🔍 Zoom 4×6 Grid')}</button>
-                  <button type="button" class="btn-ghost btn-sm" id="tl-snap-reveal">${L('📸 锁定亮箱对照图', '📸 Pin Reveal Frame')}</button>
+                  <button type="button" class="pill-tab${toolsState.videoZoomGrid ? ' is-active' : ''}" id="tl-toggle-zoom" style="margin-left:auto">${L('🔍 放大4×6', '🔍 Zoom 4×6')}</button>
+                  <button type="button" class="btn-ghost btn-sm" id="tl-snap-reveal">${L('📸 亮箱图', '📸 Reveal Snap')}</button>
                 ` : ''}
               </div>
 
@@ -1410,9 +1402,25 @@
                   <div class="text-gold" id="tl-solve-progress-txt" style="font-size:12px;font-weight:700">${L('正在分析洗牌轨迹…', 'Analyzing shuffle paths…')}</div>
                   <div class="tl-solve-prog"><div class="tl-solve-prog-fill" id="tl-solve-progress-fill" style="width:${toolsState.autoSolvePct}%"></div></div>
                 </div>
-                <div style="margin-top:8px;display:flex;align-items:center;gap:10px">
-                  <input type="range" id="tl-vid-scrub" min="0" max="1000" value="0" style="flex:1;accent-color:#facc15;cursor:pointer">
-                  <span class="text-muted tabular" id="tl-vid-time" style="font-size:11.5px;min-width:96px;text-align:right">0.00s</span>
+                <div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(14,9,24,0.68);border:1px solid rgba(229,193,107,0.18)">
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <button type="button" class="btn-ghost btn-xs" id="tl-vid-toggle">${L('⏯ 播放/暂停', '⏯ Play')}</button>
+                    <input type="range" id="tl-vid-scrub" min="0" max="1000" value="0" style="flex:1;accent-color:#facc15;cursor:pointer">
+                    <span class="text-muted tabular" id="tl-vid-time" style="font-size:11.5px;min-width:86px;text-align:right">0.00s</span>
+                  </div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06)">
+                    <div class="flex-row" style="gap:4px">
+                      <button type="button" class="btn-ghost btn-xs" data-tl-seek="-0.5">-0.5s</button>
+                      <button type="button" class="btn-ghost btn-xs" data-tl-seek="-0.04">${L('-1帧', '-1f')}</button>
+                      <button type="button" class="btn-ghost btn-xs" data-tl-seek="0.04">${L('+1帧', '+1f')}</button>
+                      <button type="button" class="btn-ghost btn-xs" data-tl-seek="0.5">+0.5s</button>
+                    </div>
+                    <div class="flex-row" style="gap:4px">
+                      ${[0.25, 0.5, 1].map((sp) => `
+                        <button type="button" class="tl-mini-btn${toolsState.playbackRate === sp ? ' is-on' : ''}" data-tl-speed="${sp}">${sp}×</button>
+                      `).join('')}
+                    </div>
+                  </div>
                 </div>
                 <div class="tl-pin-palette">
                   <span class="text-gold" style="font-size:12px;font-weight:700;align-self:center;margin-right:4px">${L('📌 点击画面插旗：', '📌 Click Video to Pin:')}</span>
@@ -1494,6 +1502,10 @@
                   </div>
                   <div class="tl-callout-box" style="margin-top:8px;font-size:11.5px" id="tl-auto-callout">${DC.esc(callout)}</div>
                   <button type="button" class="btn-gold btn-sm" id="tl-copy-callout" style="width:100%;margin-top:6px">${L('📋 一键复制 4 人开箱分工报点', '📋 Copy 4-Player Box Callout')}</button>
+                  <div class="gratitude-strip">
+                    <span>${L('🎁 刚帮你多吃好几个 500 金？请站长喝杯奶茶解锁暗金名片框', '🎁 Just scored extra 500g boxes? Support the free tracker & unlock the Gold Card Frame')}</span>
+                    <button type="button" class="gratitude-strip-btn" data-open-sponsor>${L('☕ 请喝奶茶', '☕ Support')}</button>
+                  </div>
                 </div>
               `) : ''}
               ${toolsState.revealSnapUrl ? `

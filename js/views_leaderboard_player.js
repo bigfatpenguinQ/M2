@@ -3165,6 +3165,12 @@
           ${lbState.lastAnalyzedRun ? `<button type="button" class="btn-ghost btn-sm" id="lb-imp-reopen">📊 打开 #${DC.esc(lbState.lastAnalyzedRun.match_id)} 战报</button>` : ''}
         </div>
         ${lbState.importStatus ? `<div class="text-cyan" style="font-size:12.5px;margin-top:8px;line-height:1.5">${DC.esc(lbState.importStatus)}</div>` : ''}
+        ${lbState.lastAnalyzedRun ? `
+          <div class="gratitude-strip">
+            <span>🏆 录像 .dem 解析完成！如果这个免费自动上榜工具帮到了你，欢迎请站长喝杯奶茶支持服务器与解析器持续运行</span>
+            <button type="button" class="gratitude-strip-btn" data-open-sponsor>☕ 支持共建 · 解锁暗金框</button>
+          </div>
+        ` : ''}
       </div>
 
       <!-- 2-Row Prominent Difficulty Classification Filter Bar -->
@@ -4604,6 +4610,12 @@
             <span class="kpi-sub">${st.maxAnyVerifiedDiff > st.maxVerifiedDiff ? `最高冲层 难${st.maxAnyVerifiedDiff} · ` : ''}D1 收录 ${DC.fmtNum(st.d1Count)} 局${st.unverifiedRecentWins > 0 ? ` · ${st.unverifiedRecentWins} 场新胜局云端解析中` : ''}</span>
           </div>
         </div>
+        ${st.total > 0 && !(typeof DC.getSponsor === 'function' && DC.getSponsor(plState.accountId)) ? `
+          <div class="gratitude-strip" style="margin-bottom:14px">
+            <span>✨ 喜欢你的个人战绩主页与 1200×630 高清名片？请站长喝杯奶茶，永久点亮「暗金流光名片框 + 专属赞助徽章」</span>
+            <button type="button" class="gratitude-strip-btn" data-open-sponsor>☕ 解锁暗金名片框</button>
+          </div>
+        ` : ''}
 
         <!-- Favorite Midway Heroes Strip -->
         ${st.favHeroes.length ? `
