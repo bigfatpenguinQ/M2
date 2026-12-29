@@ -318,17 +318,17 @@
         object-fit: cover;
         object-position: center 22%;
         transition: transform 0.5s var(--ease-out), filter 0.35s ease;
-        filter: saturate(1.08) brightness(0.76);
+        filter: saturate(1.12) brightness(0.92) contrast(1.06);
       }
       .hm-bento-card:hover .hm-bento-bg {
         transform: scale(1.07);
-        filter: saturate(1.18) brightness(0.88);
+        filter: saturate(1.22) brightness(1.04) contrast(1.08);
       }
       .hm-bento-scrim {
         position: absolute;
         inset: 0;
         background:
-          linear-gradient(180deg, rgba(7, 6, 11, 0.12) 0%, rgba(7, 6, 11, 0.45) 45%, rgba(7, 6, 11, 0.94) 100%);
+          linear-gradient(180deg, rgba(7, 6, 11, 0.04) 0%, rgba(7, 6, 11, 0.30) 46%, rgba(7, 6, 11, 0.90) 100%);
         pointer-events: none;
       }
       .hm-bento-top {
@@ -2719,14 +2719,14 @@
       <!-- 1.15. Above-the-Fold Full-Art Bento Feature Showcase -->
       <section class="hm-bento-grid" aria-label="核心王牌功能橱窗">
         <a href="#/tools/shuffle" class="hm-bento-card is-wide">
-          <img class="hm-bento-bg" src="art/loading/oracle.webp" alt="第10关洗牌开箱神器" loading="lazy">
+          <img class="hm-bento-bg" src="art/loading/oracle.webp" alt="第10关洗牌开箱神器">
           <div class="hm-bento-scrim" aria-hidden="true"></div>
           <div class="hm-bento-top">
             <span class="hm-bento-pill is-emerald">🎯 9/9 实测 100% · 0.2秒解算</span>
             <span class="hm-bento-loot-row">
-              <img src="art/antiques/dark_carnival_gold_bag_pickup.png" alt="500金" loading="lazy">
-              <img src="art/antiques/dark_carnival_life_pickup.png" alt="生命" loading="lazy">
-              <img src="art/antiques/dark_carnival_attribute_tome_pickup.png" alt="属性书" loading="lazy">
+              <img src="art/antiques/dark_carnival_gold_bag_pickup.png" alt="500金">
+              <img src="art/antiques/dark_carnival_life_pickup.png" alt="生命">
+              <img src="art/antiques/dark_carnival_attribute_tome_pickup.png" alt="属性书">
             </span>
           </div>
           <div class="hm-bento-content">
@@ -2736,7 +2736,7 @@
         </a>
 
         <a href="#/leaderboard" class="hm-bento-card is-wide">
-          <img class="hm-bento-bg" src="art/loading/legioncommander.webp" alt="全球难100+实证排行榜" loading="lazy">
+          <img class="hm-bento-bg" src="art/loading/legioncommander.webp" alt="全球难100+实证排行榜">
           <div class="hm-bento-scrim" aria-hidden="true"></div>
           <div class="hm-bento-top">
             <span class="hm-bento-pill">🏆 官方 .dem 实证 · 难1–难${vpMaxDiff}</span>
@@ -2748,7 +2748,7 @@
         </a>
 
         <a href="#/tools/wheel" class="hm-bento-card">
-          <img class="hm-bento-bg" src="art/loading/morphling.webp" alt="今天玩谁命运转盘" loading="lazy">
+          <img class="hm-bento-bg" src="art/loading/morphling.webp" alt="今天玩谁命运转盘">
           <div class="hm-bento-scrim" aria-hidden="true"></div>
           <div class="hm-bento-top"><span class="hm-bento-pill">🎡 31 英雄</span></div>
           <div class="hm-bento-content">
@@ -2758,7 +2758,7 @@
         </a>
 
         <a href="#/heroes" class="hm-bento-card">
-          <img class="hm-bento-bg" src="art/loading/axe.webp" alt="31英雄高难抄作业" loading="lazy">
+          <img class="hm-bento-bg" src="art/loading/axe.webp" alt="31英雄高难抄作业" style="object-position:center 15%">
           <div class="hm-bento-scrim" aria-hidden="true"></div>
           <div class="hm-bento-top"><span class="hm-bento-pill">⚔️ 高难实证</span></div>
           <div class="hm-bento-content">
@@ -2768,7 +2768,7 @@
         </a>
 
         <a href="#/builder" class="hm-bento-card">
-          <img class="hm-bento-bg" src="art/loading/sven.webp" alt="6格装备宝石构筑台" loading="lazy">
+          <img class="hm-bento-bg" src="art/loading/sven.webp" alt="6格装备宝石构筑台" style="object-position:center 18%">
           <div class="hm-bento-scrim" aria-hidden="true"></div>
           <div class="hm-bento-top"><span class="hm-bento-pill">🛠️ 实时演算</span></div>
           <div class="hm-bento-content">
@@ -2778,7 +2778,7 @@
         </a>
 
         <a href="#/tools/souvenirs" class="hm-bento-card">
-          <img class="hm-bento-bg" src="art/loading/pugna.webp" alt="纪念品全收集打卡" loading="lazy">
+          <img class="hm-bento-bg" src="art/loading/pugna.webp" alt="纪念品全收集打卡" style="object-position:center 18%">
           <div class="hm-bento-scrim" aria-hidden="true"></div>
           <div class="hm-bento-top"><span class="hm-bento-pill is-emerald">🏺 收藏打卡</span></div>
           <div class="hm-bento-content">

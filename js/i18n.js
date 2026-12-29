@@ -117,6 +117,15 @@
     '全收集进度 · 本局 3 槽心愿单': { en: 'Full checklist & 3-slot run wishlist', ru: 'Чеклист коллекции и 3 слота', es: 'Progreso total y lista de 3 slots', th: 'เช็กลิสต์ครบชุดและ 3 ช่องหลัก' },
     '🔄 刷新排名': { en: '🔄 Refresh', ru: '🔄 Обновить', es: '🔄 Actualizar', th: '🔄 รีเฟรช' },
     '🏆 全球总榜': { en: '🏆 Global Ranks', ru: '🏆 Мировой топ', es: '🏆 Ranking Global', th: '🏆 อันดับโลก' },
+    '今天玩谁转盘': { en: 'Hero Roulette Wheel', ru: 'Рулетка героев', es: 'Ruleta de Héroes', th: 'วงล้อสุ่มฮีโร่' },
+    '纪念品记录器': { en: 'Souvenir Tracker', ru: 'Трекер сувениров', es: 'Rastreador de Souvenirs', th: 'บันทึกของที่ระลึก' },
+    'LIQUIPEDIA PROS & STREAMERS · 职业选手 + 斗鱼 / 虎牙 / Twitch 实证榜': {
+      en: 'LIQUIPEDIA PROS & STREAMERS · PROS + DOUYU / HUYA / TWITCH VERIFIED',
+      ru: 'LIQUIPEDIA PROS & STREAMERS · ПРО + DOUYU / HUYA / TWITCH',
+      es: 'LIQUIPEDIA PROS & STREAMERS · PROS + DOUYU / HUYA / TWITCH',
+      th: 'LIQUIPEDIA PROS & STREAMERS · โปร + DOUYU / HUYA / TWITCH',
+    },
+    '职业选手 & 主播排行榜': { en: 'Pro Players & Streamers', ru: 'Про и стримеры', es: 'Pros y Streamers', th: 'โปรและสตรีมเมอร์' },
     '进群': { en: 'Chat', ru: 'Чат', es: 'Chat', th: 'กลุ่ม' },
     '支持': { en: 'Support', ru: 'Поддержка', es: 'Apoyar', th: 'สนับสนุน' },
     '搜索': { en: 'Search', ru: 'Поиск', es: 'Buscar', th: 'ค้นหา' },
@@ -991,7 +1000,8 @@
     s = s.replace(/🏆\s*官方\s*\.dem\s*实证\s*·\s*难1–难(\d+)/g, lang === 'en' ? '🏆 Official .dem · Diff 1–$1' : (lang === 'ru' ? '🏆 Реплеи .dem · Сложн. 1–$1' : (lang === 'es' ? '🏆 Oficial .dem · Dif. 1–$1' : '🏆 ยืนยัน .dem · ระดับ 1–$1')));
     s = s.replace(/\((\d+)难度\)/g, lang === 'en' ? '($1 Diffs)' : (lang === 'ru' ? '($1 уровн.)' : (lang === 'es' ? '($1 Difs)' : '($1 ระดับ)')));
     s = s.replace(/([\d,]+)\s*零缺图/g, lang === 'en' ? '$1 Entries' : (lang === 'ru' ? '$1 записей' : (lang === 'es' ? '$1 Entradas' : '$1 รายการ')));
-    s = s.replace(/🌟\s*职业选手\s*&\s*主播排行榜\s*·\s*([\d,]+)\s*位实证上榜/g, lang === 'en' ? '🌟 Pro Players & Streamers · $1 Verified' : (lang === 'ru' ? '🌟 Про и стримеры · $1 проверено' : (lang === 'es' ? '🌟 Pros y Streamers · $1 verificados' : '🌟 โปรและสตรีมเมอร์ · ยืนยัน $1 คน')));
+    s = s.replace(/🌟\s*职业选手\s*&\s*主播排行榜\s*·\s*([\d,]+)\s*(?:位实证上榜|Verified)/g, lang === 'en' ? '🌟 Pro Players & Streamers · $1 Verified' : (lang === 'ru' ? '🌟 Про и стримеры · $1 проверено' : (lang === 'es' ? '🌟 Pros y Streamers · $1 verificados' : '🌟 โปรและสตรีมเมอร์ · ยืนยัน $1 คน')));
+    s = s.replace(/🌟\s*Pro Players\s*&\s*主播\s*Leaderboard\s*·\s*([\d,]+)\s*Verified/g, '🌟 Pro Players & Streamers · $1 Verified');
     s = s.replace(/覆盖\s*([\d,]+)\s*位\s*Liquipedia\s*职业选手与\s*OB\s*\/\s*斗鱼\s*\/\s*虎牙\s*\/\s*Twitch\s*主播，自动解包官方\s*\.dem\s*与全球总榜数据互通。/g, lang === 'en' ? 'Tracking $1 Liquipedia pros & OB / Douyu / Huya / Twitch streamers via official .dem replays — unified with Global Ranks.' : (lang === 'ru' ? 'Отслеживание $1 про-игроков и стримеров через .dem реплеи — синхронизировано с мировым топом.' : (lang === 'es' ? 'Rastreando $1 pros de Liquipedia y streamers vía replays .dem oficiales — unido al Top Global.' : 'ติดตามโปรและสตรีมเมอร์ $1 คนผ่านรีเพลย์ .dem เชื่อมกับอันดับโลก')));
     s = s.replace(/覆盖\s*(\d+)\s*个难度/g, coverDiffs);
     s = s.replace(/最高\s*(?:难|Diff|Сложн\.|Dif\.|ระดับ)\s*(\d+)/g, maxDiffLbl);
