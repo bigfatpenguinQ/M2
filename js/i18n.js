@@ -78,6 +78,7 @@
 
   // High-priority multi-character inline phrases (always applied before regexes)
   const INLINE_PHRASES = [
+    ['🏆 排行榜 · 全球榜 / 职业榜', '🏆 Ranks · Global / Pro Players', '🏆 Топ · Мировой / Про-игроки', '🏆 Ranking · Global / Jugadores Pro', '🏆 อันดับ · โลก / โปรเพลเยอร์'],
     ['录像实证数据库 · 24h 自动扩库进度条', 'Replay-Verified Database · 24h Auto-Expansion Progress', 'База реплеев · 24ч авто-пополнение', 'Base de Replays Verificados · Progreso 24h', 'ฐานข้อมูลรีเพลย์ · แถบอัปเดตอัตโนมัติ 24 ชม.'],
     ['目前微信综合群与高难冲层群均已满 200 人，无法直接扫码入群，只能由好友邀请进群！请', 'Both General & High-Diff WeChat groups reached the 200-member cap (invite-only). Please ', 'Оба WeChat-чата достигли лимита 200 чел. (только по инвайту). Пожалуйста, ', 'Ambos grupos de WeChat llegaron al límite de 200 (solo invitación). Por favor, ', 'กลุ่ม WeChat ทั้งสองเต็ม 200 คนแล้ว (ต้องเชิญเข้าเท่านั้น) กรุณา '],
     ['扫码加站长个人微信好友', 'scan to add the Host on WeChat', 'добавьте админа в WeChat по QR', 'escanea para agregar al admin en WeChat', 'สแกนแอด WeChat แอดมิน'],

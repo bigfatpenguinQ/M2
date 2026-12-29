@@ -1964,9 +1964,10 @@
         sec.classList.toggle('active', sec.dataset.view === parsed.route);
       });
 
-      // Highlight nav items (desktop + mobile)
+      // Highlight nav items (desktop + mobile) — Pros shares the unified Ranks section
+      const navRoute = parsed.route === 'pro' ? 'leaderboard' : parsed.route;
       document.querySelectorAll('[data-route]').forEach((el) => {
-        el.classList.toggle('is-active', el.dataset.route === parsed.route);
+        el.classList.toggle('is-active', el.dataset.route === navRoute);
       });
 
       DC._renderActiveView();
