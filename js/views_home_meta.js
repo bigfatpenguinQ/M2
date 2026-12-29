@@ -14,22 +14,26 @@
     const style = document.createElement('style');
     style.id = 'dc-style-hm';
     style.textContent = `
-      /* ===== HOME: Full-Bleed Dark Carnival Hero Stage ===== */
+      /* ===== HOME: AAA Cinematic Obsidian Dark Carnival Hero Stage ===== */
       .hm-hero-stage {
         position: relative;
-        padding: 32px 28px 26px;
+        padding: 30px 28px 0;
+        overflow: hidden;
         background:
-          radial-gradient(ellipse 85% 75% at 50% 0%, rgba(111, 21, 38, 0.52) 0%, rgba(28, 16, 46, 0.72) 55%, rgba(13, 8, 22, 0.96) 100%),
-          url('art/brand/hero_banner_bg.webp') center/cover no-repeat;
-        border: 1px solid rgba(229, 193, 107, 0.36);
-        box-shadow: var(--shadow-elev), inset 0 0 60px rgba(0, 0, 0, 0.45);
+          url('art/brand/hero_banner_bg.webp') center 28%/cover no-repeat,
+          #07060b;
+        border: 1px solid rgba(234, 185, 92, 0.28);
+        border-radius: var(--radius-lg);
+        box-shadow: 0 24px 64px rgba(2, 1, 6, 0.85), inset 0 1px 0 rgba(252, 227, 157, 0.14);
+        margin-bottom: 18px;
       }
       .hm-hero-stage .hm-stage-scrim {
         position: absolute;
         inset: 0;
         background:
-          linear-gradient(180deg, rgba(11, 7, 18, 0.56) 0%, rgba(13, 8, 23, 0.72) 48%, rgba(11, 7, 18, 0.94) 100%),
-          radial-gradient(circle 420px at 50% 18%, rgba(229, 193, 107, 0.12), transparent 72%);
+          linear-gradient(102deg, rgba(7, 6, 11, 0.93) 0%, rgba(10, 8, 16, 0.78) 48%, rgba(12, 8, 18, 0.42) 100%),
+          linear-gradient(180deg, rgba(7, 6, 11, 0.22) 0%, rgba(7, 6, 11, 0.12) 48%, rgba(7, 6, 11, 0.94) 100%),
+          radial-gradient(ellipse 64% 62% at 72% 28%, rgba(234, 185, 92, 0.16), transparent 68%);
         pointer-events: none;
       }
       .hm-stage-inner {
@@ -37,45 +41,35 @@
         z-index: 1;
         display: flex;
         flex-direction: column;
-        gap: 20px;
+        gap: 22px;
       }
-      .hm-hero-top {
-        display: flex;
-        align-items: center;
-        gap: 20px;
-        flex-wrap: wrap;
-      }
-      .hm-emblem-wrap {
-        width: 78px;
-        height: 78px;
-        flex-shrink: 0;
-        border-radius: 50%;
-        padding: 6px;
-        background: radial-gradient(circle, rgba(229, 193, 107, 0.24), rgba(19, 13, 30, 0.85));
-        border: 1px solid rgba(229, 193, 107, 0.48);
-        box-shadow: 0 0 28px rgba(229, 193, 107, 0.24);
+      .hm-hero-grid-2 {
         display: grid;
-        place-items: center;
-      }
-      .hm-emblem-wrap img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
+        grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.85fr);
+        gap: 24px;
+        align-items: center;
       }
       .hm-headline-col {
-        flex: 1 1 320px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
         min-width: 0;
       }
       .hm-kicker {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        font-size: 11.5px;
+        align-self: flex-start;
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: rgba(13, 11, 20, 0.72);
+        border: 1px solid rgba(234, 185, 92, 0.34);
+        backdrop-filter: blur(8px);
+        font-size: 11px;
         font-weight: 700;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: var(--gold);
-        margin-bottom: 6px;
+        color: var(--gold-bright);
       }
       .hm-live-dot {
         width: 7px;
@@ -92,40 +86,344 @@
       }
       .hm-title {
         font-family: var(--font-display);
-        font-size: clamp(22px, 3vw, 34px);
+        font-size: clamp(26px, 3.3vw, 42px);
         font-weight: 800;
-        line-height: 1.2;
+        line-height: 1.16;
+        letter-spacing: 0.02em;
         text-wrap: balance;
-        background: linear-gradient(180deg, #fff6dd 0%, var(--gold-bright) 52%, var(--gold) 100%);
+        background: linear-gradient(180deg, #fffdf5 0%, #fce39d 54%, #d99f3c 100%);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
-        text-shadow: 0 4px 22px rgba(229, 193, 107, 0.16);
+        filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.75));
       }
       .hm-value-prop {
-        margin: 8px 0 0;
-        font-size: 13.5px;
-        color: var(--text-dim);
+        margin: 0;
+        font-size: 13.8px;
+        color: #d6cee4;
+        line-height: 1.55;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
       }
       .hm-value-prop .vp-sep {
-        color: var(--gold-dim);
+        color: rgba(234, 185, 92, 0.55);
+      }
+      .hm-hero-ctas {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .hm-cta-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 15px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.18s var(--ease-out);
+      }
+      .hm-cta-pill.is-emerald {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(5, 150, 105, 0.14));
+        border: 1px solid rgba(52, 211, 153, 0.55);
+        color: #a7f3d0;
+      }
+      .hm-cta-pill.is-emerald:hover {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.38), rgba(5, 150, 105, 0.24));
+        color: #ecfdf5;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(16, 185, 129, 0.25);
+      }
+      .hm-cta-pill.is-crimson {
+        background: linear-gradient(135deg, rgba(230, 57, 86, 0.24), rgba(234, 185, 92, 0.14));
+        border: 1px solid rgba(252, 227, 157, 0.44);
+        color: #fce39d;
+      }
+      .hm-cta-pill.is-crimson:hover {
+        background: linear-gradient(135deg, rgba(230, 57, 86, 0.38), rgba(234, 185, 92, 0.26));
+        color: #fffbeb;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(230, 57, 86, 0.25);
+      }
+
+      /* Right Hero Prestige Spotlight Card */
+      .hm-hero-prestige {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        background: rgba(11, 9, 18, 0.82);
+        border: 1px solid rgba(234, 185, 92, 0.36);
+        box-shadow: 0 20px 44px rgba(2, 1, 6, 0.72);
+        backdrop-filter: blur(14px);
+        display: flex;
+        flex-direction: column;
+        text-decoration: none;
+        color: var(--text);
+        transition: transform 0.22s var(--ease-out), border-color 0.22s ease, box-shadow 0.22s ease;
+      }
+      .hm-hero-prestige:hover {
+        transform: translateY(-3px);
+        border-color: var(--gold-bright);
+        box-shadow: 0 24px 52px rgba(2, 1, 6, 0.85), 0 0 28px rgba(234, 185, 92, 0.22);
+      }
+      .hm-prestige-art {
+        position: relative;
+        height: 118px;
+        overflow: hidden;
+      }
+      .hm-prestige-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 22%;
+        transition: transform 0.45s var(--ease-out);
+      }
+      .hm-hero-prestige:hover .hm-prestige-art img {
+        transform: scale(1.06);
+      }
+      .hm-prestige-art::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(7, 6, 11, 0.1) 0%, rgba(11, 9, 18, 0.96) 100%);
+      }
+      .hm-prestige-badge {
+        position: absolute;
+        top: 10px;
+        left: 12px;
+        z-index: 2;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 800;
+        background: rgba(7, 6, 11, 0.76);
+        border: 1px solid rgba(252, 227, 157, 0.48);
+        color: #fce39d;
+        backdrop-filter: blur(6px);
+      }
+      .hm-prestige-body {
+        padding: 4px 15px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .hm-prestige-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .hm-prestige-diff {
+        font-family: var(--font-display);
+        font-size: 26px;
+        font-weight: 800;
+        color: var(--gold-bright);
+        line-height: 1.05;
+      }
+
+      /* Slim Single-Row Live Telemetry Ribbon */
+      .hm-telemetry-strip {
+        position: relative;
+        margin: 0 -28px;
+        padding: 11px 28px 13px;
+        background: rgba(7, 6, 11, 0.78);
+        border-top: 1px solid rgba(234, 185, 92, 0.16);
+        backdrop-filter: blur(12px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .hm-tel-item {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 7px;
+        text-decoration: none;
+        color: var(--text);
+        font-size: 12.5px;
+      }
+      .hm-tel-item:hover .hm-tel-val {
+        color: var(--gold-bright);
+      }
+      .hm-tel-lbl {
+        color: var(--text-muted);
+        font-size: 11.5px;
+      }
+      .hm-tel-val {
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 14.5px;
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+        transition: color 0.15s ease;
+      }
+      .hm-tel-prog {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .hm-tel-prog-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #10b981, #eab95c, #fce39d);
+        box-shadow: 0 0 10px rgba(234, 185, 92, 0.5);
+      }
+
+      /* ===== HOME: Above-the-Fold Full-Art Bento Feature Showcase ===== */
+      .hm-bento-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .hm-bento-card {
+        position: relative;
+        min-height: 158px;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #0d0b14;
+        border: 1px solid rgba(234, 185, 92, 0.18);
+        box-shadow: 0 14px 34px rgba(2, 1, 6, 0.62);
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 15px 16px;
+        text-decoration: none;
+        color: var(--text);
+        transition: transform 0.22s var(--ease-out), border-color 0.22s ease, box-shadow 0.22s ease;
+      }
+      .hm-bento-card.is-wide {
+        grid-column: span 2;
+        min-height: 194px;
+        padding: 18px 20px;
+      }
+      .hm-bento-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(252, 227, 157, 0.62);
+        box-shadow: 0 22px 48px rgba(2, 1, 6, 0.82), 0 0 26px rgba(234, 185, 92, 0.18);
+      }
+      .hm-bento-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 22%;
+        transition: transform 0.5s var(--ease-out), filter 0.35s ease;
+        filter: saturate(1.08) brightness(0.76);
+      }
+      .hm-bento-card:hover .hm-bento-bg {
+        transform: scale(1.07);
+        filter: saturate(1.18) brightness(0.88);
+      }
+      .hm-bento-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(7, 6, 11, 0.12) 0%, rgba(7, 6, 11, 0.45) 45%, rgba(7, 6, 11, 0.94) 100%);
+        pointer-events: none;
+      }
+      .hm-bento-top {
+        position: absolute;
+        top: 12px;
+        left: 14px;
+        right: 14px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .hm-bento-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 800;
+        background: rgba(7, 6, 11, 0.74);
+        border: 1px solid rgba(234, 185, 92, 0.42);
+        color: #fce39d;
+        backdrop-filter: blur(8px);
+      }
+      .hm-bento-pill.is-emerald {
+        border-color: rgba(52, 211, 153, 0.55);
+        color: #a7f3d0;
+      }
+      .hm-bento-loot-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .hm-bento-loot-row img {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        padding: 2px;
+        background: rgba(7, 6, 11, 0.76);
+        border: 1px solid rgba(252, 227, 157, 0.36);
+        object-fit: contain;
+      }
+      .hm-bento-content {
+        position: relative;
+        z-index: 2;
+      }
+      .hm-bento-title {
+        font-family: var(--font-display);
+        font-size: 16px;
+        font-weight: 800;
+        color: #fffdf5;
+        line-height: 1.25;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+      }
+      .hm-bento-card.is-wide .hm-bento-title {
+        font-size: 20px;
+      }
+      .hm-bento-desc {
+        margin-top: 4px;
+        font-size: 12px;
+        color: #cfc7de;
+        line-height: 1.45;
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+      }
+
+      @media (max-width: 1024px) {
+        .hm-hero-grid-2 { grid-template-columns: minmax(0, 1fr); }
+        .hm-hero-prestige { display: none; }
+        .hm-bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .hm-bento-card.is-wide { grid-column: span 2; }
+      }
+      @media (max-width: 640px) {
+        .hm-hero-stage { padding: 20px 16px 0; }
+        .hm-telemetry-strip { margin: 0 -16px; padding: 10px 16px 12px; gap: 10px; }
+        .hm-bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+        .hm-bento-card.is-wide { grid-column: span 2; min-height: 162px; padding: 14px 15px; }
+        .hm-bento-card { min-height: 138px; padding: 12px; }
+        .hm-bento-title { font-size: 14px; }
+        .hm-bento-card.is-wide .hm-bento-title { font-size: 16.5px; }
       }
 
       /* Quick Dual Action Bar */
       .hm-action-bar {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
-        padding: 10px 12px;
-        border-radius: var(--radius-md);
-        background: rgba(11, 7, 18, 0.72);
-        border: 1px solid rgba(229, 193, 107, 0.28);
-        backdrop-filter: blur(10px);
+        padding: 7px 8px;
+        border-radius: 13px;
+        background: rgba(7, 6, 11, 0.78);
+        border: 1px solid rgba(234, 185, 92, 0.34);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
       }
       .hm-action-input-wrap {
         flex: 1 1 260px;
@@ -2288,82 +2586,109 @@
     // Highlight 3: Fastest Speedrun
     const fastestRun = meta && Array.isArray(meta.speedruns) && meta.speedruns.length ? meta.speedruns[0] : null;
 
+    const vpTarget = vpTotal >= 100000 ? Math.ceil(vpTotal / 100000) * 100000 : 100000;
+    const vpPct = Math.min(100, (vpTotal / Math.max(1, vpTarget)) * 100).toFixed(1);
+
     container.innerHTML = `
-      <!-- 1. Full-Bleed Dark Carnival Hero Stage -->
-      <section class="theater-frame hm-hero-stage">
+      <!-- 1. AAA Cinematic Obsidian Dark Carnival Hero Stage -->
+      <section class="hm-hero-stage">
         <div class="hm-stage-scrim" aria-hidden="true"></div>
         <div class="hm-stage-inner">
-          <div class="hm-hero-top">
-            <div class="hm-emblem-wrap">
-              <img src="art/brand/emblem_act2.webp" alt="迷乱奇境纹章" width="66" height="66">
-            </div>
+          <div class="hm-hero-grid-2">
             <div class="hm-headline-col">
               <div class="hm-kicker">
                 <span class="hm-live-dot" aria-hidden="true"></span>
-                <span>DOTA 2 MIDWAY OF MADNESS · LIVE TELEMETRY</span>
+                <span>DOTA 2 MIDWAY OF MADNESS · CLIENT ${DC.esc(ver)} · LIVE .DEM</span>
               </div>
-              <h1 class="hm-title">迷乱奇境 · 暗黑狂欢全能数据中心</h1>
+              <h1 class="hm-title">迷乱奇境 · 暗黑狂欢数据殿堂</h1>
               <p class="hm-value-prop">
-                <span>Valve 客户端 ${DC.esc(ver)} 底层解包</span>
+                <span>官方 .dem 底层解包</span>
                 <span class="vp-sep">◆</span>
-                <span>按 难1–难${vpMaxDiff} 录像精确分层 + 真胜率统计</span>
+                <span>难1–难${vpMaxDiff} 全球实证榜</span>
                 <span class="vp-sep">◆</span>
-                <span>免费开源无广 · 中英双语图鉴</span>
+                <span>0.2秒洗牌开箱神器</span>
+                <span class="vp-sep">◆</span>
+                <span>全 31 英雄构筑攻略</span>
               </p>
+
+              <!-- Quick Dual Action Bar -->
+              <form class="hm-action-bar" id="hm-quick-form" autocomplete="off">
+                <div class="hm-action-input-wrap">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+                  </svg>
+                  <input type="text" id="hm-quick-input" class="hm-action-input"
+                    placeholder="输入 Steam 好友码 / 昵称 / 对局号..."
+                    aria-label="输入 Steam 好友码、昵称或对局号">
+                </div>
+                <div class="hm-action-btns">
+                  <button type="submit" class="btn-gold">查个人战绩 →</button>
+                  <button type="button" class="btn-ghost" id="hm-open-search">搜全站 <kbd style="margin-left:3px;padding:1px 5px;border-radius:4px;border:1px solid var(--border);color:var(--gold);font-family:var(--font-mono);font-size:11px">/</kbd></button>
+                </div>
+              </form>
+
+              <div class="hm-hero-ctas">
+                <a href="#/tools/shuffle" class="hm-cta-pill is-emerald">🎁 0.2秒洗牌开箱神器 →</a>
+                <a href="#/leaderboard" class="hm-cta-pill is-crimson">🏆 难${vpMaxDiff} 全球实证榜 & 职业榜 →</a>
+              </div>
             </div>
+
+            <!-- Right Prestige Spotlight Card -->
+            <a href="#/leaderboard" class="hm-hero-prestige">
+              <div class="hm-prestige-art">
+                <img src="art/loading/legioncommander.webp" alt="暗黑狂欢全球榜单" width="440" height="220">
+                <span class="hm-prestige-badge">👑 实时 .dem 实证巅峰</span>
+              </div>
+              <div class="hm-prestige-body">
+                <div class="hm-prestige-row">
+                  <div>
+                    <div class="text-muted" style="font-size:11px">全球最高已定级通关</div>
+                    <div class="hm-prestige-diff tabular">难 ${vpMaxDiff} ✓</div>
+                  </div>
+                  ${fastestRun ? `
+                    <div style="text-align:right">
+                      <div class="text-muted" style="font-size:11px">全服最快速通</div>
+                      <div class="tabular" style="font-size:18px;font-weight:800;color:var(--emerald)">${DC.esc(fastestRun.duration_str || DC.fmtTime(fastestRun.duration_sec))}</div>
+                    </div>
+                  ` : ''}
+                </div>
+                ${fastestRun ? `
+                  <div class="flex-between" style="padding-top:6px;border-top:1px solid rgba(255,255,255,0.07)">
+                    <div class="hm-comp-avatars">
+                      ${(fastestRun.slugs || []).filter((s) => DC.heroBySlug[s]).map((s) => {
+                        const h = DC.heroBySlug[s];
+                        return `<img class="hm-comp-av" style="width:28px;height:28px" src="${DC.esc(h.icon)}" alt="${DC.esc(h.cn)}" loading="lazy">`;
+                      }).join('')}
+                    </div>
+                    <span class="text-gold" style="font-size:11.5px;font-weight:700">查看完整榜单 →</span>
+                  </div>
+                ` : ''}
+              </div>
+            </a>
           </div>
 
-          <!-- Live 4-KPI Pulse Strip (Explicit Data Scopes) -->
-          <div class="kpi-grid">
-            <a href="#/meta?bucket=global_mixed" class="kpi-card hm-kpi-card">
-              <span class="kpi-label">7日全服对局</span>
-              <span class="kpi-value">${DC.esc(kpiMatches)}</span>
-              <div class="hm-kpi-sub-row">
-                <span class="hm-live-dot" style="width:6px;height:6px"></span>
-                <span class="text-emerald">${DC.esc(kpiMatchesSub)}</span>
-              </div>
+          <!-- Slim Single-Row Live Telemetry Strip -->
+          <div class="hm-telemetry-strip">
+            <a href="#/meta?bucket=global_mixed" class="hm-tel-item">
+              <span class="hm-live-dot" style="width:6px;height:6px"></span>
+              <span class="hm-tel-lbl">7日全服</span>
+              <span class="hm-tel-val">${DC.esc(kpiMatches)}</span>
             </a>
-            <a href="#/meta?bucket=verified_all" class="kpi-card hm-kpi-card">
-              <span class="kpi-label">录像实证定级（含胜负）</span>
-              <span class="kpi-value">${DC.esc(kpiVerified)}</span>
-              <div class="hm-kpi-sub-row">
-                <span class="text-cyan">${DC.esc(kpiVerifiedSub)}</span>
-              </div>
+            <a href="#/meta?bucket=verified_all" class="hm-tel-item">
+              <span class="hm-tel-lbl">实证定级</span>
+              <span class="hm-tel-val text-cyan">${DC.esc(kpiVerified)}</span>
+              <span class="hm-tel-lbl">(${vpDiffCount}难度)</span>
             </a>
-            <a href="#/meta?bucket=6-9" class="kpi-card hm-kpi-card">
-              <span class="kpi-label">英雄出装样本</span>
-              <span class="kpi-value">${DC.esc(kpiItems)}</span>
-              <div class="hm-kpi-sub-row">
-                <span class="text-gold">31/31 全覆盖</span>
-              </div>
+            <a href="#/meta?bucket=6-9" class="hm-tel-item">
+              <span class="hm-tel-lbl">出装样本</span>
+              <span class="hm-tel-val text-gold-bright">${DC.esc(kpiItems)}</span>
             </a>
-            <a href="#/catalog" class="kpi-card hm-kpi-card">
-              <span class="kpi-label">底层图鉴同步</span>
-              <span class="kpi-value">${DC.esc(kpiCatalog)}</span>
-              <div class="hm-kpi-sub-row">
-                <span class="text-emerald">${DC.fmtNum(entryCount)} 零缺图</span>
-              </div>
+            <a href="#/catalog" class="hm-tel-item">
+              <span class="hm-tel-lbl">底层图鉴</span>
+              <span class="hm-tel-val text-emerald">${DC.fmtNum(entryCount)} 零缺图</span>
             </a>
+            <div class="hm-tel-prog" aria-hidden="true"><div class="hm-tel-prog-fill" style="width:${vpPct}%"></div></div>
           </div>
-
-          <!-- 100k Replay-Verified Database 24h Auto-Growth Progress Bar -->
-          ${render100kProgressBar(meta, false)}
-
-          <!-- Quick Dual Action Bar -->
-          <form class="hm-action-bar" id="hm-quick-form" autocomplete="off">
-            <div class="hm-action-input-wrap">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
-              </svg>
-              <input type="text" id="hm-quick-input" class="hm-action-input"
-                placeholder="输入 Steam 好友码 / 昵称 / 对局号..."
-                aria-label="输入 Steam 好友码、昵称或对局号">
-            </div>
-            <div class="hm-action-btns">
-              <button type="submit" class="btn-gold">查个人战绩 →</button>
-              <button type="button" class="btn-ghost" id="hm-open-search">搜全站 <kbd style="margin-left:3px;padding:1px 5px;border-radius:4px;border:1px solid var(--border);color:var(--gold);font-family:var(--font-mono);font-size:11px">/</kbd></button>
-            </div>
-          </form>
         </div>
       </section>
 
@@ -2390,6 +2715,78 @@
           <span>选人转盘</span>
         </a>
       </nav>
+
+      <!-- 1.15. Above-the-Fold Full-Art Bento Feature Showcase -->
+      <section class="hm-bento-grid" aria-label="核心王牌功能橱窗">
+        <a href="#/tools/shuffle" class="hm-bento-card is-wide">
+          <img class="hm-bento-bg" src="art/loading/oracle.webp" alt="第10关洗牌开箱神器" loading="lazy">
+          <div class="hm-bento-scrim" aria-hidden="true"></div>
+          <div class="hm-bento-top">
+            <span class="hm-bento-pill is-emerald">🎯 9/9 实测 100% · 0.2秒解算</span>
+            <span class="hm-bento-loot-row">
+              <img src="art/antiques/dark_carnival_gold_bag_pickup.png" alt="500金" loading="lazy">
+              <img src="art/antiques/dark_carnival_life_pickup.png" alt="生命" loading="lazy">
+              <img src="art/antiques/dark_carnival_attribute_tome_pickup.png" alt="属性书" loading="lazy">
+            </span>
+          </div>
+          <div class="hm-bento-content">
+            <div class="hm-bento-title">🎁 洗牌开箱神器 · 自动追踪 24 箱</div>
+            <div class="hm-bento-desc">零安装浏览器本地捕获 Dota 2 窗口，0.2 秒自动锁定 7 轮洗牌终点并生成 4 人 500 金报点</div>
+          </div>
+        </a>
+
+        <a href="#/leaderboard" class="hm-bento-card is-wide">
+          <img class="hm-bento-bg" src="art/loading/legioncommander.webp" alt="全球难100+实证排行榜" loading="lazy">
+          <div class="hm-bento-scrim" aria-hidden="true"></div>
+          <div class="hm-bento-top">
+            <span class="hm-bento-pill">🏆 官方 .dem 实证 · 难1–难${vpMaxDiff}</span>
+          </div>
+          <div class="hm-bento-content">
+            <div class="hm-bento-title">🏆 全球难度榜 & 职业选手榜</div>
+            <div class="hm-bento-desc">粘贴 10 位录像编号 20 秒解包 4 人全伤害与宝石构筑，支持全球冲层榜与 580+ 职业主播同台追踪</div>
+          </div>
+        </a>
+
+        <a href="#/tools/wheel" class="hm-bento-card">
+          <img class="hm-bento-bg" src="art/loading/morphling.webp" alt="今天玩谁命运转盘" loading="lazy">
+          <div class="hm-bento-scrim" aria-hidden="true"></div>
+          <div class="hm-bento-top"><span class="hm-bento-pill">🎡 31 英雄</span></div>
+          <div class="hm-bento-content">
+            <div class="hm-bento-title">今天玩谁转盘</div>
+            <div class="hm-bento-desc">一键随机摇 4 人车队 + 阵容体检</div>
+          </div>
+        </a>
+
+        <a href="#/heroes" class="hm-bento-card">
+          <img class="hm-bento-bg" src="art/loading/axe.webp" alt="31英雄高难抄作业" loading="lazy">
+          <div class="hm-bento-scrim" aria-hidden="true"></div>
+          <div class="hm-bento-top"><span class="hm-bento-pill">⚔️ 高难实证</span></div>
+          <div class="hm-bento-content">
+            <div class="hm-bento-title">31 英雄抄作业</div>
+            <div class="hm-bento-desc">必拿纪念品 · 宝石强化 · 毕业出装</div>
+          </div>
+        </a>
+
+        <a href="#/builder" class="hm-bento-card">
+          <img class="hm-bento-bg" src="art/loading/sven.webp" alt="6格装备宝石构筑台" loading="lazy">
+          <div class="hm-bento-scrim" aria-hidden="true"></div>
+          <div class="hm-bento-top"><span class="hm-bento-pill">🛠️ 实时演算</span></div>
+          <div class="hm-bento-content">
+            <div class="hm-bento-title">装备宝石构筑台</div>
+            <div class="hm-bento-desc">6 格孔位联动 + 4 人商店池配阵</div>
+          </div>
+        </a>
+
+        <a href="#/tools/souvenirs" class="hm-bento-card">
+          <img class="hm-bento-bg" src="art/loading/pugna.webp" alt="纪念品全收集打卡" loading="lazy">
+          <div class="hm-bento-scrim" aria-hidden="true"></div>
+          <div class="hm-bento-top"><span class="hm-bento-pill is-emerald">🏺 收藏打卡</span></div>
+          <div class="hm-bento-content">
+            <div class="hm-bento-title">纪念品记录器</div>
+            <div class="hm-bento-desc">全收集进度 · 本局 3 槽心愿单</div>
+          </div>
+        </a>
+      </section>
 
       <!-- 1.2. Beginner & High-Diff One-Click Build Guide Entry -->
       <section class="hm-guide-strip" aria-label="新手一键抄作业：推荐纪念品、天赋强化与毕业出装">

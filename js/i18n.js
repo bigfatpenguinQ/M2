@@ -77,6 +77,46 @@
       th: '✨ ชอบหน้าสถิติและการ์ด 1200×630 ไหม? สนับสนุนผู้พัฒนาเพื่อปลดล็อกกรอบทองถาวร',
     },
     '☕ 解锁暗金名片框': { en: '☕ Unlock Gold Frame', ru: '☕ Золотая рамка', es: '☕ Marco Dorado', th: '☕ ปลดล็อกกรอบทอง' },
+    '迷乱奇境 · 暗黑狂欢数据殿堂': { en: 'Midway of Madness · Dark Carnival Hub', ru: 'Midway of Madness · Центр данных', es: 'Midway of Madness · Centro de Datos', th: 'Midway of Madness · ศูนย์ข้อมูล' },
+    '官方 .dem 底层解包': { en: 'Official .dem Parsing', ru: 'Разбор .dem реплеев', es: 'Análisis .dem Oficial', th: 'ถอดรหัส .dem ทางการ' },
+    '0.2秒洗牌开箱神器': { en: '0.2s Box Auto-Tracker', ru: 'Авто-трекер ящиков 0.2с', es: 'Auto-Tracker Cajas 0.2s', th: 'ติดตามกล่อง 0.2 วิ' },
+    '全 31 英雄构筑攻略': { en: 'All 31 Hero Guides', ru: 'Гайды на 31 героя', es: 'Guías de 31 Héroes', th: 'ไกด์ครบ 31 ฮีโร่' },
+    '🎁 0.2秒洗牌开箱神器 →': { en: '🎁 0.2s Box Auto-Tracker →', ru: '🎁 Авто-трекер ящиков →', es: '🎁 Auto-Tracker Cajas →', th: '🎁 ติดตามกล่อง 0.2 วิ →' },
+    '👑 实时 .dem 实证巅峰': { en: '👑 Live .dem Peak Record', ru: '👑 Рекорд .dem', es: '👑 Récord .dem en Vivo', th: '👑 สถิติสูงสุด .dem' },
+    '全球最高已定级通关': { en: 'Highest Verified Clear', ru: 'Макс. пройденная сложность', es: 'Máx. Dificultad Superada', th: 'ความยากสูงสุดที่ผ่าน' },
+    '全服最快速通': { en: 'Fastest Clear', ru: 'Рекорд скорости', es: 'Récord de Velocidad', th: 'เคลียร์เร็วที่สุด' },
+    '查看完整榜单 →': { en: 'View Full Ranks →', ru: 'Все рейтинги →', es: 'Ver Ranking →', th: 'ดูอันดับทั้งหมด →' },
+    '7日全服': { en: '7d Matches', ru: 'Матчи 7д', es: 'Partidas 7d', th: 'แมตช์ 7 วัน' },
+    '实证定级': { en: '.dem Verified', ru: 'Проверено .dem', es: 'Verificado .dem', th: 'ยืนยัน .dem' },
+    '出装样本': { en: 'Item Builds', ru: 'Сборки', es: 'Builds', th: 'ตัวอย่างไอเทม' },
+    '底层图鉴': { en: 'Wiki Assets', ru: 'База вики', es: 'Enciclopedia', th: 'ฐานข้อมูลวิกิ' },
+    '🎯 9/9 实测 100% · 0.2秒解算': { en: '🎯 9/9 Verified 100% · 0.2s Solve', ru: '🎯 9/9 — 100% · 0.2с', es: '🎯 9/9 Verificado 100% · 0.2s', th: '🎯 แม่นยำ 100% · 0.2 วิ' },
+    '🎁 洗牌开箱神器 · 自动追踪 24 箱': { en: '🎁 Stage 10 Box Auto-Tracker (All 24 Boxes)', ru: '🎁 Авто-трекер 24 ящиков (Этап 10)', es: '🎁 Auto-Tracker de 24 Cajas (Fase 10)', th: '🎁 ติดตาม 24 กล่องอัตโนมัติ (ด่าน 10)' },
+    '零安装浏览器本地捕获 Dota 2 窗口，0.2 秒自动锁定 7 轮洗牌终点并生成 4 人 500 金报点': {
+      en: 'Zero-install local browser window capture — locks all 7 shuffle waves in 0.2s & generates a 4-player 500g callout',
+      ru: 'Захват окна в браузере без установки: фиксирует 7 волн за 0.2с и даёт разметку 500з на 4 игроков',
+      es: 'Captura local sin instalar: resuelve las 7 rondas en 0.2s y genera reparto de 500g para 4 jugadores',
+      th: 'จับภาพหน้าต่างบนเบราว์เซอร์โดยไม่ต้องลงโปรแกรม ล็อก 7 รอบใน 0.2 วิ พร้อมแบ่งกล่อง 500g 4 คน',
+    },
+    '🏆 全球难度榜 & 职业选手榜': { en: '🏆 Global Difficulty Ranks & Pro Tracker', ru: '🏆 Мировой топ и Про-игроки', es: '🏆 Ranking Global y Pros', th: '🏆 อันดับโลก & โปรเพลเยอร์' },
+    '粘贴 10 位录像编号 20 秒解包 4 人全伤害与宝石构筑，支持全球冲层榜与 580+ 职业主播同台追踪': {
+      en: 'Paste any 10-digit Match ID for 20s .dem parsing of 4-player DPS & gems, plus global ranks & 580+ tracked pros',
+      ru: 'Вставьте ID матча — за 20с разберём урон и самоцветы всех 4 игроков, мировой топ и 580+ про',
+      es: 'Pega cualquier Match ID para analizar DPS y gemas en 20s, ranking global y 580+ pros',
+      th: 'วาง Match ID เพื่อถอดรหัส .dem ใน 20 วิ ดูดาเมจ อัญมณี และอันดับโปรกว่า 580 คน',
+    },
+    '🎡 31 英雄': { en: '🎡 31 Heroes', ru: '🎡 31 герой', es: '🎡 31 Héroes', th: '🎡 31 ฮีโร่' },
+    '一键随机摇 4 人车队 + 阵容体检': { en: '1-click 4-player squad roll & synergy check', ru: 'Случайный отряд 4P + проверка синергии', es: 'Equipo aleatorio 4P + sinergia', th: 'สุ่มทีม 4 คนพร้อมเช็กซินเนอร์จี' },
+    '⚔️ 高难实证': { en: '⚔️ High-Diff Meta', ru: '⚔️ Высокая мета', es: '⚔️ Meta Alto', th: '⚔️ เมต้าระดับสูง' },
+    '31 英雄抄作业': { en: '31 Hero Build Guides', ru: 'Гайды 31 героя', es: 'Guías 31 Héroes', th: 'ไกด์ 31 ฮีโร่' },
+    '必拿纪念品 · 宝石强化 · 毕业出装': { en: 'Core souvenirs · Gems · Endgame builds', ru: 'Сувениры · Самоцветы · Сборки', es: 'Souvenirs · Gemas · Builds', th: 'ของที่ระลึก · อัญมณี · ไอเทม' },
+    '🛠️ 实时演算': { en: '🛠️ Live Math', ru: '🛠️ Расчёт', es: '🛠️ Cálculo', th: '🛠️ คำนวณสด' },
+    '装备宝石构筑台': { en: 'Gear & Gem Builder', ru: 'Билдер и самоцветы', es: 'Builder de Equipo', th: 'จัดไอเทมและอัญมณี' },
+    '6 格孔位联动 + 4 人商店池配阵': { en: '6-slot gem sockets & 4-hero shop pool', ru: '6 слотов и пул магазина 4 героев', es: '6 slots y pool de tienda 4P', th: '6 ช่องอัญมณีและพูลร้าน 4 คน' },
+    '🏺 收藏打卡': { en: '🏺 Collection', ru: '🏺 Коллекция', es: '🏺 Colección', th: '🏺 สะสม' },
+    '全收集进度 · 本局 3 槽心愿单': { en: 'Full checklist & 3-slot run wishlist', ru: 'Чеклист коллекции и 3 слота', es: 'Progreso total y lista de 3 slots', th: 'เช็กลิสต์ครบชุดและ 3 ช่องหลัก' },
+    '🔄 刷新排名': { en: '🔄 Refresh', ru: '🔄 Обновить', es: '🔄 Actualizar', th: '🔄 รีเฟรช' },
+    '🏆 全球总榜': { en: '🏆 Global Ranks', ru: '🏆 Мировой топ', es: '🏆 Ranking Global', th: '🏆 อันดับโลก' },
     '进群': { en: 'Chat', ru: 'Чат', es: 'Chat', th: 'กลุ่ม' },
     '支持': { en: 'Support', ru: 'Поддержка', es: 'Apoyar', th: 'สนับสนุน' },
     '搜索': { en: 'Search', ru: 'Поиск', es: 'Buscar', th: 'ค้นหา' },
@@ -946,6 +986,13 @@
     s = s.replace(/第\s*(\d+)\s*关/g, stageWord);
     s = s.replace(/(?:第\s*)?(\d+)\s*幕/g, actWord);
     s = s.replace(/位次\s*(\d+)/g, slotWord);
+    s = s.replace(/难1–难(\d+)\s*全球实证榜/g, lang === 'en' ? 'Diff 1–$1 Global Ranks' : (lang === 'ru' ? 'Топ Сложн. 1–$1' : (lang === 'es' ? 'Top Dif. 1–$1' : 'อันดับความยาก 1–$1')));
+    s = s.replace(/🏆\s*难(\d+)\s*全球实证榜\s*&\s*职业榜\s*→/g, lang === 'en' ? '🏆 Diff $1 Global & Pro Ranks →' : (lang === 'ru' ? '🏆 Мировой и Про Топ (Сложн. $1) →' : (lang === 'es' ? '🏆 Top Global y Pros (Dif. $1) →' : '🏆 อันดับโลก & โปร (ระดับ $1) →')));
+    s = s.replace(/🏆\s*官方\s*\.dem\s*实证\s*·\s*难1–难(\d+)/g, lang === 'en' ? '🏆 Official .dem · Diff 1–$1' : (lang === 'ru' ? '🏆 Реплеи .dem · Сложн. 1–$1' : (lang === 'es' ? '🏆 Oficial .dem · Dif. 1–$1' : '🏆 ยืนยัน .dem · ระดับ 1–$1')));
+    s = s.replace(/\((\d+)难度\)/g, lang === 'en' ? '($1 Diffs)' : (lang === 'ru' ? '($1 уровн.)' : (lang === 'es' ? '($1 Difs)' : '($1 ระดับ)')));
+    s = s.replace(/([\d,]+)\s*零缺图/g, lang === 'en' ? '$1 Entries' : (lang === 'ru' ? '$1 записей' : (lang === 'es' ? '$1 Entradas' : '$1 รายการ')));
+    s = s.replace(/🌟\s*职业选手\s*&\s*主播排行榜\s*·\s*([\d,]+)\s*位实证上榜/g, lang === 'en' ? '🌟 Pro Players & Streamers · $1 Verified' : (lang === 'ru' ? '🌟 Про и стримеры · $1 проверено' : (lang === 'es' ? '🌟 Pros y Streamers · $1 verificados' : '🌟 โปรและสตรีมเมอร์ · ยืนยัน $1 คน')));
+    s = s.replace(/覆盖\s*([\d,]+)\s*位\s*Liquipedia\s*职业选手与\s*OB\s*\/\s*斗鱼\s*\/\s*虎牙\s*\/\s*Twitch\s*主播，自动解包官方\s*\.dem\s*与全球总榜数据互通。/g, lang === 'en' ? 'Tracking $1 Liquipedia pros & OB / Douyu / Huya / Twitch streamers via official .dem replays — unified with Global Ranks.' : (lang === 'ru' ? 'Отслеживание $1 про-игроков и стримеров через .dem реплеи — синхронизировано с мировым топом.' : (lang === 'es' ? 'Rastreando $1 pros de Liquipedia y streamers vía replays .dem oficiales — unido al Top Global.' : 'ติดตามโปรและสตรีมเมอร์ $1 คนผ่านรีเพลย์ .dem เชื่อมกับอันดับโลก')));
     s = s.replace(/覆盖\s*(\d+)\s*个难度/g, coverDiffs);
     s = s.replace(/最高\s*(?:难|Diff|Сложн\.|Dif\.|ระดับ)\s*(\d+)/g, maxDiffLbl);
     s = s.replace(/难\s*(\d+\s*[–\-]\s*\d+|\d+\+?)/g, diffWord + '$1');

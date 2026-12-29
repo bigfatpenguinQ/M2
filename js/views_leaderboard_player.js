@@ -6212,25 +6212,17 @@
     proContainer.innerHTML = `
       ${renderLeaderboardModeSwitcher('pro')}
 
-      <div class="section-head">
+      <div class="section-head" style="margin-bottom:12px">
         <div>
-          <div class="section-kicker">LIQUIPEDIA PROS & STREAMERS · 职业选手 + 斗鱼 / 虎牙 / Twitch 主播实证榜</div>
-          <h1 class="section-title">🌟 职业选手 & 主播迷乱排行榜 · ${DC.fmtNum(verifiedPros)} 位实证上榜</h1>
-          <p class="section-sub">覆盖 Liquipedia 职业选手 + OB / 斗鱼 / 虎牙 / Twitch 等 ${DC.fmtNum(totalPros)} 位知名 Dota 2 选手与顶流主播（Zhou、YYF、LongDD、DD、820、430、B神、ZSMJ、Sccc、PIS、Axx、Gorgc、SingSing、BSJ、Wagamama、Arteezy、NS 等），每 30 分钟雷达 + 每 6 小时专场持续自动抓包官方 .dem 核验。</p>
+          <div class="section-kicker">LIQUIPEDIA PROS & STREAMERS · 职业选手 + 斗鱼 / 虎牙 / Twitch 实证榜</div>
+          <h1 class="section-title">🌟 职业选手 & 主播排行榜 · ${DC.fmtNum(verifiedPros)} 位实证上榜</h1>
+          <p class="section-sub">覆盖 ${DC.fmtNum(totalPros)} 位 Liquipedia 职业选手与 OB / 斗鱼 / 虎牙 / Twitch 主播，自动解包官方 .dem 与全球总榜数据互通。</p>
         </div>
         <div class="flex-wrap">
-          <span class="stat-chip text-gold">🕒 更新于 ${DC.esc(updatedStr)}</span>
-          <a href="#/leaderboard" class="btn-ghost btn-sm">🏆 返回全球难度总榜</a>
-          <a href="#/meta" class="btn-ghost btn-sm">📊 查看全服大数据</a>
+          <span class="stat-chip text-gold">🕒 ${DC.esc(updatedStr)}</span>
+          <button type="button" class="btn-ghost btn-sm" id="pro-refresh-btn">🔄 刷新排名</button>
+          <a href="#/leaderboard" class="btn-ghost btn-sm">🏆 全球总榜</a>
         </div>
-      </div>
-
-      <div class="pro-sync-note">
-        <div>
-          <strong class="text-emerald">✅ 数据完全互通：</strong>所有职业选手与主播的 .dem 实证胜局与败局均直接写入全服统一数据库（<code>verified_matches</code> / <code>runs</code> / <code>player_items</code>），<strong>同时计入「全球难度总榜」与「大数据胜率/出装」</strong>，本页仅额外按职业/主播视角单独排行。<br>
-          <span style="color:#fde68a;font-size:11.5px">🔒 提示：若某位选手/主播在游戏内关闭了「<strong>公开比赛数据</strong>」，可能无法直接拉取其最新单人战况，需等其与公开战绩队友同局或在 <a href="#/leaderboard" style="color:var(--gold-bright);text-decoration:underline">榜单页</a> 粘贴 10 位录像编号触发 .dem 穿透识别。</span>
-        </div>
-        <button type="button" class="btn-ghost btn-xs" id="pro-refresh-btn">🔄 刷新最新排名</button>
       </div>
 
       <div class="pro-kpi-grid">

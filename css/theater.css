@@ -4,24 +4,24 @@
    ============================================================================ */
 
 :root {
-  /* Core Velvet & Void Surfaces */
-  --bg-void: #0b0712;
-  --bg-velvet: #130d1e;
-  --bg-card: #1a1228;
-  --bg-elev: #231836;
-  --bg-elev-2: #2d1f44;
-  --bg-glass: rgba(19, 13, 30, 0.86);
-  --bg-glass-strong: rgba(15, 10, 25, 0.94);
+  /* Core Obsidian & Luxury Dark Velvet Surfaces */
+  --bg-void: #07060b;
+  --bg-velvet: #0d0b14;
+  --bg-card: #13101d;
+  --bg-elev: #1b1628;
+  --bg-elev-2: #241d36;
+  --bg-glass: rgba(11, 9, 18, 0.82);
+  --bg-glass-strong: rgba(8, 7, 13, 0.90);
 
-  /* Signature Theater Accents */
-  --gold: #e5c16b;
-  --gold-bright: #f7dc94;
+  /* Signature Champagne Gold & Theater Crimson Accents */
+  --gold: #eab95c;
+  --gold-bright: #fce39d;
   --gold-dim: #9c7938;
-  --gold-soft: rgba(229, 193, 107, 0.14);
-  --crimson: #e03e52;
-  --crimson-bright: #ff5c70;
-  --crimson-deep: #6f1526;
-  --crimson-soft: rgba(224, 62, 82, 0.14);
+  --gold-soft: rgba(234, 185, 92, 0.14);
+  --crimson: #e63956;
+  --crimson-bright: #ff5e78;
+  --crimson-deep: #6b1024;
+  --crimson-soft: rgba(230, 57, 86, 0.14);
 
   /* Semantic Gameplay Accents */
   --cyan: #38d9f5;       /* Midway-specific balance overrides */
@@ -45,23 +45,23 @@
   --attr-str: #ef5350;
   --attr-agi: #4ade80;
   --attr-int: #38bdf8;
-  --attr-all: #e5c16b;
+  --attr-all: #eab95c;
 
-  /* Typography & Borders */
-  --text: #f3edf8;
-  --text-dim: #b4a7c5;
-  --text-muted: #7c6f91;
-  --border: rgba(229, 193, 107, 0.16);
-  --border-strong: rgba(229, 193, 107, 0.38);
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  /* Typography & Refined Borders */
+  --text: #f5f1fa;
+  --text-dim: #b6acc6;
+  --text-muted: #7c728f;
+  --border: rgba(234, 185, 92, 0.13);
+  --border-strong: rgba(234, 185, 92, 0.36);
+  --border-subtle: rgba(255, 255, 255, 0.07);
 
   /* Typography Families */
-  --font-display: 'Cinzel', 'Noto Serif SC', Georgia, serif;
-  --font-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Cinzel', 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
 
   /* Layout & Radius */
-  --canopy-h: 8px;
+  --canopy-h: 3px;
   --header-h: 62px;
   --container-max: 1380px;
   --radius-xs: 6px;
@@ -71,10 +71,10 @@
   --radius-xl: 24px;
 
   /* Elevation Shadows */
-  --shadow-card: 0 10px 30px rgba(4, 2, 10, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --shadow-elev: 0 18px 48px rgba(3, 1, 8, 0.68), 0 0 0 1px rgba(229, 193, 107, 0.14);
-  --shadow-gold-glow: 0 0 24px rgba(229, 193, 107, 0.22);
-  --shadow-crimson-glow: 0 0 24px rgba(224, 62, 82, 0.24);
+  --shadow-card: 0 12px 34px rgba(2, 1, 6, 0.56), inset 0 1px 0 rgba(255, 240, 200, 0.055);
+  --shadow-elev: 0 22px 54px rgba(2, 1, 6, 0.78), 0 0 0 1px rgba(234, 185, 92, 0.14);
+  --shadow-gold-glow: 0 0 28px rgba(234, 185, 92, 0.24);
+  --shadow-crimson-glow: 0 0 28px rgba(230, 57, 86, 0.26);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -105,10 +105,10 @@ body {
   -webkit-font-smoothing: antialiased;
   background-color: var(--bg-void);
   background-image:
-    radial-gradient(ellipse 90% 480px at 50% -120px, rgba(111, 21, 38, 0.42) 0%, rgba(45, 22, 68, 0.22) 45%, transparent 78%),
-    radial-gradient(circle 680px at 8% 32%, rgba(229, 193, 107, 0.055) 0%, transparent 65%),
-    radial-gradient(circle 720px at 92% 68%, rgba(124, 58, 237, 0.065) 0%, transparent 68%),
-    linear-gradient(180deg, #0f0919 0%, #0b0712 45%, #090610 100%);
+    radial-gradient(ellipse 85% 440px at 50% -110px, rgba(136, 18, 42, 0.36) 0%, rgba(32, 14, 48, 0.14) 48%, transparent 78%),
+    radial-gradient(circle 640px at 10% 24%, rgba(234, 185, 92, 0.045) 0%, transparent 65%),
+    radial-gradient(circle 680px at 90% 62%, rgba(230, 57, 86, 0.04) 0%, transparent 68%),
+    linear-gradient(180deg, #0b0912 0%, #07060b 45%, #060509 100%);
   background-attachment: fixed;
 }
 
@@ -186,7 +186,7 @@ body.show-en .en-sub {
 }
 
 /* ============================================================================
-   1. Architectural Scalloped Circus Tent Canopy (8px)
+   1. Luxury Crimson-Gold Theater Marquee Trim (3px)
    ============================================================================ */
 .carnival-canopy {
   position: fixed;
@@ -196,31 +196,8 @@ body.show-en .en-sub {
   height: var(--canopy-h);
   z-index: 60;
   pointer-events: none;
-  background-color: var(--crimson-deep);
-  background-image:
-    repeating-linear-gradient(
-      90deg,
-      #a81f35 0px,
-      #a81f35 18px,
-      #e8d5ae 18px,
-      #e8d5ae 36px
-    );
-  box-shadow:
-    inset 0 -2px 3px rgba(0, 0, 0, 0.55),
-    0 2px 10px rgba(0, 0, 0, 0.72);
-  border-bottom: 1px solid rgba(229, 193, 107, 0.45);
-}
-
-.carnival-canopy::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -4px;
-  height: 4px;
-  background-image: radial-gradient(circle at 9px 0, rgba(229, 193, 107, 0.35) 5px, transparent 5.5px);
-  background-size: 18px 4px;
-  opacity: 0.55;
+  background: linear-gradient(90deg, #4c0b1a 0%, #c8243f 22%, #fce39d 50%, #c8243f 78%, #4c0b1a 100%);
+  box-shadow: 0 1px 12px rgba(234, 185, 92, 0.38);
 }
 
 /* ============================================================================
