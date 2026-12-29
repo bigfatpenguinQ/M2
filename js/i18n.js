@@ -968,6 +968,8 @@
       .replace(/\baPermanent\b/g, 'a Permanent')
       .replace(/within±(\d+)\s*Diffsof/g, 'within ±$1 Diffs of')
       .replace(/clear\?Make/g, 'clear? Make')
+      .replace(/SynergySynergy/g, 'Synergy')
+      .replace(/HeroesGuide/g, 'Heroes Guide')
       .replace(/(Before|After|Scope|Rango de estadísticas):([^\s])/g, '$1: $2')
       .replace(/\(\s+/g, '(')
       .replace(/\s+\)/g, ')')
@@ -1002,11 +1004,11 @@
     let s = raw;
     const li = LANG_IDX[lang];
 
-    // 1.5 High-priority full/inline phrases BEFORE regexes (so "200 人" / "4 人" / "难 1" don't fragment full sentences!)
+    // 1.5 Long full-sentence phrases ONLY (>= 16 chars) BEFORE regexes so short terms never preempt Step 2 regexes!
     if (/[\u4e00-\u9fff]/.test(s)) {
       for (let i = 0; i < INLINE_PHRASES.length; i++) {
         const row = INLINE_PHRASES[i];
-        if (s.includes(row[0])) {
+        if (row[0].length >= 16 && s.includes(row[0])) {
           s = s.split(row[0]).join(row[li]);
         }
       }

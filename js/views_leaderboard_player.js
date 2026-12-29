@@ -3247,7 +3247,9 @@
                 else if (absRank === 2) rankHtml = '<span class="lb-rank-cell" style="color:#e2e8f0"><img class="lb-flag-ico" src="art/ui/flag_silver.png" alt="#2" style="width:18px;height:18px">#2</span>';
                 else if (absRank === 3) rankHtml = '<span class="lb-rank-cell" style="color:#f59e0b"><img class="lb-flag-ico" src="art/ui/flag_bronze.png" alt="#3" style="width:18px;height:18px">#3</span>';
 
-                const authorClean = DC.cleanName(r.author) || '匿名车队';
+                const isZhLang = String((DC.state && DC.state.lang) || 'zh').toLowerCase().startsWith('zh');
+                const rawAuthor = DC.cleanName(r.author) || (isZhLang ? '匿名车队' : 'Anonymous Squad');
+                const authorClean = isZhLang ? rawAuthor : rawAuthor.replace(/\s*车队[（(]国服[）)]/g, ' Squad (CN)').replace(/\s*车队/g, ' Squad');
                 const squadPros = (r.squad || []).map((sq) => DC.getPro(sq && sq.account_id)).filter(Boolean);
                 const proBadgesHtml = squadPros.slice(0, 2).map((pp) => DC.renderProBadge(pp, { compact: true })).join(' ');
                 const hasDmg = r.parsed && Number(r.totalDmgM) > 0;
