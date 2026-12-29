@@ -857,15 +857,22 @@
     }
 
     // Pass 2: Extract crisp 30fps frames inside [winStart, winEnd]
+    // Snap targets to mid-frame PTS (+0.005s) and skip duplicate PTS so Chrome matches ffmpeg frame-for-frame!
     const frames = [];
     const times = [];
     const step = 1 / 30;
     const totalSteps = Math.max(1, Math.ceil((winEnd - winStart) / step));
     let k = 0;
-    for (let t = winStart; t <= winEnd; t += step) {
+    const startIdx = Math.max(0, Math.floor(winStart * 30));
+    const endIdx = Math.ceil(winEnd * 30);
+    for (let fi = startIdx; fi <= endIdx; fi++) {
+      const t = fi / 30 + 0.005;
+      if (t >= dur - 0.02) break;
       await seekTo(t);
+      const actualT = videoEl.currentTime;
+      if (times.length && Math.abs(actualT - times[times.length - 1]) < 0.010) continue;
       frames.push(grabRGB(W, H, canvas, ctx));
-      times.push(videoEl.currentTime);
+      times.push(actualT);
       k++;
       if (k % 15 === 0) progress(25 + Math.round((k / totalSteps) * 58), 'extract');
     }

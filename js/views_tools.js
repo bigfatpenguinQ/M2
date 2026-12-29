@@ -997,10 +997,10 @@
       const midY = (gn.yTop + gn.yBot) * 0.5;
       const ox = (gn.cx * 100).toFixed(1);
       const oy = (midY * 100).toFixed(1);
-      const gridW = Math.max(0.45, (gn.hwBot * 2) + 0.14);
-      const scale = Math.min(1.55, Math.max(1.28, 0.94 / gridW));
-      const shiftY = ((0.50 - midY) * 100 * 0.72).toFixed(1);
-      const shiftX = ((0.50 - gn.cx) * 100 * 0.72).toFixed(1);
+      const gridW = Math.max(0.45, (gn.hwBot * 2) + 0.16);
+      const scale = Math.min(1.36, Math.max(1.22, 0.88 / gridW));
+      const shiftY = ((0.48 - midY) * 100 * 0.55).toFixed(1);
+      const shiftX = ((0.50 - gn.cx) * 100 * 0.55).toFixed(1);
       return `transform-origin:${ox}% ${oy}%;transform:scale(${scale.toFixed(3)}) translate(${shiftX}%,${shiftY}%);`;
     }
     return '';
@@ -1329,7 +1329,7 @@
                   <video id="tl-live-video" muted playsinline></video>
                 ` : toolsState.videoUrl ? `
                   <div class="tl-video-viewport" id="tl-video-viewport" style="${getZoomViewportStyle()}">
-                    <video id="tl-shuffle-video" src="${DC.esc(toolsState.videoUrl)}" playsinline loop></video>
+                    <video id="tl-shuffle-video" src="${DC.esc(toolsState.videoUrl)}" preload="auto" playsinline loop></video>
                     <div class="tl-pin-layer" id="tl-pin-layer" title="${DC.esc(L('点击视频画面任意箱子插上标记图钉，点击已有图钉可删除', 'Click any box on the video to drop a pin; click a pin to remove it'))}">
                       ${buildSolvedOverlayHtml()}
                       ${toolsState.pins.map((pin, idx) => {
@@ -1743,7 +1743,7 @@
         <div class="tl-tabs-bar" role="tablist">
           <button type="button" class="tl-tab-btn${toolsState.subtab === 'shuffle' ? ' is-active' : ''}" data-tl-tab="shuffle">
             <span>${L('🎁 洗牌开箱助手', '🎁 Mystery Shuffle Helper')}</span>
-            <span class="tl-tab-badge">${L('0.25×慢放', '0.25× Slow-Mo')}</span>
+            <span class="tl-tab-badge">${L('自动追踪', 'Auto-Track')}</span>
           </button>
           <button type="button" class="tl-tab-btn${toolsState.subtab === 'wheel' ? ' is-active' : ''}" data-tl-tab="wheel">
             <span>${L('🎡 今天玩谁转盘', '🎡 Who to Play? Wheel')}</span>
@@ -1788,7 +1788,14 @@
 
     vid.playbackRate = toolsState.playbackRate;
 
-    // Chrome MediaRecorder WebM duration === Infinity workaround
+    const targetRestore = (savedTime != null && Number.isFinite(savedTime) && savedTime > 0.05)
+      ? savedTime
+      : (toolsState.autoSolve && toolsState.autoSolve.ok && Number.isFinite(toolsState.autoSolve.staticSec)
+        ? toolsState.autoSolve.staticSec
+        : (savedTime != null && Number.isFinite(savedTime) ? savedTime : null));
+    const shouldPause = wasPaused || (toolsState.autoSolve && toolsState.autoSolve.ok);
+
+    // Chrome MediaRecorder WebM duration === Infinity workaround + guaranteed frame paint on paused restore
     vid.onloadedmetadata = () => {
       vid.playbackRate = toolsState.playbackRate;
       if (!Number.isFinite(vid.duration)) {
@@ -1797,26 +1804,34 @@
           if (Number.isFinite(vid.duration) && vid.duration > 0) {
             toolsState.recDurationSec = vid.duration;
           }
-          vid.currentTime = savedTime != null ? savedTime : 0;
+          vid.currentTime = targetRestore != null ? targetRestore : 0;
           updateTimeUI();
-          if (!wasPaused) vid.play().catch(() => {});
+          if (!shouldPause) vid.play().catch(() => {});
         };
         vid.addEventListener('timeupdate', resolveFix);
         try { vid.currentTime = 1e101; } catch {}
       } else {
         if (vid.duration > 0) toolsState.recDurationSec = vid.duration;
-        if (savedTime != null && Number.isFinite(savedTime)) {
-          vid.currentTime = Math.min(vid.duration, Math.max(0, savedTime));
+        if (targetRestore != null && Number.isFinite(targetRestore)) {
+          vid.currentTime = Math.min(Math.max(0, vid.duration - 0.05), Math.max(0, targetRestore));
         }
         updateTimeUI();
-        if (!wasPaused) vid.play().catch(() => {});
+        if (!shouldPause) vid.play().catch(() => {});
       }
+    };
+    vid.onloadeddata = () => {
+      if (targetRestore != null && Number.isFinite(targetRestore) && Math.abs(vid.currentTime - targetRestore) > 0.12) {
+        const dur = getEffectiveDuration(vid);
+        vid.currentTime = dur > 0 ? Math.min(Math.max(0, dur - 0.05), Math.max(0, targetRestore)) : targetRestore;
+      }
+      updateTimeUI();
     };
 
     vid.ontimeupdate = updateTimeUI;
+    vid.onseeked = updateTimeUI;
     if (vid.readyState >= 1) {
-      if (savedTime != null && Number.isFinite(savedTime)) {
-        vid.currentTime = savedTime;
+      if (targetRestore != null && Number.isFinite(targetRestore)) {
+        vid.currentTime = targetRestore;
       }
       updateTimeUI();
     }
