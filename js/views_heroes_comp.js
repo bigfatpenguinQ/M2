@@ -1163,6 +1163,102 @@
         color: var(--text);
       }
       .hc-cs-row:hover {
+        border-color: rgba(229, 193, 107, 0.36);
+        background: rgba(229, 193, 107, 0.06);
+      }
+
+      /* ===== PER-HERO DIFFICULTY COGWHEEL UPGRADE GUIDE ===== */
+      .hc-cog-card {
+        border: 1px solid rgba(56, 189, 248, 0.36);
+        background: linear-gradient(160deg, rgba(18, 24, 44, 0.94), rgba(13, 10, 26, 0.97));
+        box-shadow: 0 10px 28px rgba(4, 2, 12, 0.42), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+      }
+      .hc-cog-tip-bar {
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.09);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: #e0f2fe;
+        margin-bottom: 12px;
+      }
+      .hc-cog-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (max-width: 1120px) {
+        .hc-cog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 600px) {
+        .hc-cog-grid { grid-template-columns: 1fr; }
+      }
+      .hc-cog-br {
+        padding: 10px 11px;
+        border-radius: 11px;
+        background: rgba(10, 7, 20, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .hc-cog-br.is-core {
+        border-color: rgba(250, 204, 21, 0.42);
+        background: linear-gradient(145deg, rgba(250, 204, 21, 0.09), rgba(14, 10, 26, 0.88));
+      }
+      .hc-cog-br.is-skip {
+        opacity: 0.62;
+      }
+      .hc-cog-br-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .hc-cog-rank {
+        font-size: 10.5px;
+        font-weight: 800;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(250, 204, 21, 0.18);
+        color: #fde68a;
+        white-space: nowrap;
+      }
+      .hc-cog-rank.is-mid {
+        background: rgba(56, 189, 248, 0.18);
+        color: #7dd3fc;
+      }
+      .hc-cog-rank.is-low {
+        background: rgba(148, 163, 184, 0.16);
+        color: #94a3b8;
+      }
+      .hc-cog-bar-track {
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .hc-cog-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.2s ease;
+      }
+      .hc-cog-miles {
+        font-size: 11px;
+        color: var(--text-dim);
+        line-height: 1.4;
+      }
+      .hc-cog-foot {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
         border-color: rgba(229, 193, 107, 0.45);
         background: rgba(229, 193, 107, 0.08);
       }
@@ -1462,11 +1558,335 @@
     railAttr: 'all', // all | str | agi | int | universal
     railQuery: '',
     guideTier: 'all', // 'all' | 'd10' | 'd20'
+    cogTier: 'starter', // 'starter' (Diff 1-5) | 'mid' (Diff 6-20) | 'high' (Diff 30-100+)
     itemDiffTab: '6-9', // '6-9' | '1-5' | 'mixed'
     shopTab: 'all',  // all | core | antique | lto | stat_gem | active_gem
     relicTab: 'exclusive', // exclusive | shared | skill_affix | relic_affix
     relicSort: 'pick', // 'pick' | 'win' | 'default'
   };
+
+  // ==========================================================================
+  // Per-Hero Difficulty-Split Cogwheel Upgrade Tree Recommendations (64 Nodes)
+  // Branches: 1=商店(Shop), 2=相关资源(Resources), 3=强化(Reinforce), 4=折扣(Discount),
+  //           5=运气(Luck), 6=生存(Survival), 7=进攻(Offense), 8=技能(Skill)
+  // ==========================================================================
+  const HERO_COG_ARCHETYPE = {
+    // Physical / Attack-Speed Carries
+    kez: 'phys_carry',
+    ursa: 'phys_carry',
+    troll_warlord: 'phys_carry',
+    sniper: 'phys_carry',
+    windrunner: 'phys_carry',
+    muerta: 'phys_carry',
+    marci: 'phys_carry',
+    gyrocopter: 'phys_carry',
+    arc_warden: 'phys_carry',
+    mirana: 'phys_carry',
+    // Spell Nukers / Cooldown Casters
+    lina: 'spell_nuker',
+    invoker: 'spell_nuker',
+    snapfire: 'spell_nuker',
+    hoodwink: 'spell_nuker',
+    techies: 'spell_nuker',
+    venomancer: 'spell_nuker',
+    void_spirit: 'spell_nuker',
+    crystal_maiden: 'spell_nuker',
+    keeper_of_the_light: 'spell_nuker',
+    bex: 'spell_nuker',
+    // Frontline Tanks / Bruisers
+    kunkka: 'tank_frontline',
+    mars: 'tank_frontline',
+    axe: 'tank_frontline',
+    shredder: 'tank_frontline',
+    spirit_breaker: 'tank_frontline',
+    dawnbreaker: 'tank_frontline',
+    dark_seer: 'tank_frontline',
+    // Dispel / Aura / Healing Supports
+    legion_commander: 'support_aura',
+    oracle: 'support_aura',
+    dazzle: 'support_aura',
+    largo: 'support_aura',
+  };
+
+  const COG_BRANCH_META = {
+    1: { zh: '商店', en: 'Shop', color: '#facc15', k3zh: '限时特惠槽 · 免费刷新', k7zh: '+1 商店物品格', k3en: 'LTO Slot · Free Reroll', k7en: '+1 Shop Item Slot' },
+    2: { zh: '相关资源', en: 'Resources', color: '#34d399', k3zh: '+1 起始命 · 药水效率', k7zh: '+1 起始与最大生命', k3en: '+1 Starting Life · Potion%', k7en: '+1 Max & Starting Life' },
+    3: { zh: '强化', en: 'Reinforce', color: '#a78bfa', k3zh: '开局附魔卷轴 · 属性', k7zh: '开局卷轴品质+2', k3en: 'Start Enchant Scroll · Stats', k7en: 'Start Scroll Quality +2' },
+    4: { zh: '折扣', en: 'Discount', color: '#fb923c', k3zh: '宝石降价 · 买命-15%', k7zh: '更多折扣 +50%', k3en: 'Gem Cost- · Life -15%', k7en: 'More Discounts +50%' },
+    5: { zh: '运气', en: 'Luck', color: '#f472b6', k3zh: '传奇强化概率提升', k7zh: '额外强化掉率', k3en: 'Legendary Augment Chance', k7en: 'Extra Augment Frequency' },
+    6: { zh: '生存', en: 'Survival', color: '#38bdf8', k3zh: '移速 · 护甲 · 闪避4%', k7zh: '移速 +5% · 魔抗', k3en: 'MS · Armor · 4% Evasion', k7en: '+5% Move Speed · MR' },
+    7: { zh: '进攻', en: 'Offense', color: '#fb7185', k3zh: '攻击力 · 攻速 · 射程+80', k7zh: '8% 物理吸血 · 攻速%', k3en: 'DMG · AS · +80 Range', k7en: '8% Lifesteal · AS%' },
+    8: { zh: '技能', en: 'Skill', color: '#818cf8', k3zh: '施法距离 · 5% 冷却缩减', k7zh: 'AoE+50 · 8% 技能吸血', k3en: 'Cast Range · 5% CDR', k7en: '+50 AoE · 8% Spell Lifesteal' },
+  };
+
+  // Ordered branch plans: [branchId, maxTier (-1 = skip)] in exact investment priority order!
+  const COG_PLANS = {
+    phys_carry: {
+      roleZh: '物理/平A大核', roleEn: 'Physical Attack Carry',
+      starter: {
+        // ~38 pts: Full Offense (18) + Shop T3 (6) + Resource T3 (6) + Reinforce T3 (6) + Survival T1 (2)
+        order: [[7, 7], [1, 3], [2, 3], [3, 3], [6, 1], [5, -1], [4, -1], [8, -1]],
+        tipZh: '难1–5 开荒优先点满「进攻」拿 8% 物理吸血，站撸续航直接质变；再补「商店 T3（限时特惠）」+「相关资源 T3（+1 命）」稳过木偶王。',
+        tipEn: 'For Diff 1–5, max Offense (T7) first for 8% physical lifesteal sustain, then grab Shop T3 (LTO deal slot) and Resources T3 (+1 Life) for safe Puppet King clears.',
+      },
+      mid: {
+        // ~88 pts: Offense T7(18) + Shop T7(18) + Luck T7(18) + Discount T6(12) + Survival T3(6) + Reinforce T3(6) + Resource T3(6) + Skill T2(3)
+        order: [[7, 7], [1, 7], [5, 7], [4, 6], [6, 3], [3, 3], [2, 3], [8, 2]],
+        tipZh: '难6–20 经济与宝石成型决定上限：必须拉满「商店 T7（+1 格 & 免费刷新）」和「运气 T7（传奇+额外强化）」，配「折扣 T6」省下数千金币滚雪球。',
+        tipEn: 'In Diff 6–20, economy and gem scaling take over: max Shop (T7) and Luck (T7) for extra slots & legendary augments, paired with Discount T6 to snowball gems.',
+      },
+      high: {
+        // 136 pts (near-max priority order): Luck > Shop > Discount > Survival > Skill(CDR) > Offense > Resource > Reinforce
+        order: [[5, 7], [1, 7], [4, 7], [6, 7], [8, 3], [7, 7], [2, 7], [3, 7]],
+        tipZh: '难30–100+ 极限冲层：平A基础数值被高难倍率稀释，核心优先级反转为「运气 = 商店 = 折扣 > 生存（满移速躲鞭子/激光）> 技能 T3（5% 冷却缩减减大招/BKB真空）」。',
+        tipEn: 'At Diff 30–100+, flat attack stats get diluted — prioritize Luck = Shop = Discount > Survival (full MS to dodge Cogliacci) > Skill T3 (5% CDR) > Offense.',
+      },
+    },
+    spell_nuker: {
+      roleZh: '法系爆发/技能核', roleEn: 'Spell Nuker / Caster',
+      starter: {
+        // ~40 pts: Skill T7(20) + Shop T3(6) + Resource T3(6) + Reinforce T3(6) + Survival T1(2)
+        order: [[8, 7], [1, 3], [2, 3], [3, 3], [6, 1], [5, -1], [4, -1], [7, -1]],
+        tipZh: '难1–5 开荒优先拉满「技能 T7」拿下 5% CDR + 50 作用范围 + 8% 技能吸血，清怪与 Boss 续航一步到位，再点商店 T3 与 +1 起始命。',
+        tipEn: 'For Diff 1–5, rush Skill T7 for 5% CDR, +50 AoE & 8% spell lifesteal — turning AoE spells into full sustain — then add Shop T3 and Resources T3 (+1 Life).',
+      },
+      mid: {
+        // ~90 pts: Skill T7(20) + Luck T7(18) + Shop T7(18) + Discount T6(12) + Survival T3(6) + Reinforce T3(6) + Resource T3(6) + Offense T2(3)
+        order: [[8, 7], [5, 7], [1, 7], [4, 6], [6, 3], [3, 3], [2, 3], [7, 2]],
+        tipZh: '难6–20 法核极度吃技能词缀数量与品质：「技能 T7 + 运气 T7 + 商店 T7 + 折扣 T6」四件套成型后每关稳定刷出核心紫/橙宝石。',
+        tipEn: 'In Diff 6–20, casters scale hardest off gem count & tier: max Skill T7 + Luck T7 + Shop T7 + Discount T6 to flood your slots with core skill augments.',
+      },
+      high: {
+        // 136 pts: Luck > Skill > Shop > Discount > Survival > Resource > Reinforce > Offense(T5)
+        order: [[5, 7], [8, 7], [1, 7], [4, 7], [6, 7], [2, 7], [3, 7], [7, 5]],
+        tipZh: '难30–100+ 极限冲层：优先满点「运气 + 技能（施法距离/AoE/CDR）+ 商店 + 折扣 + 生存（移速拉扯）」，进攻分支（物理吸血）最后补即可。',
+        tipEn: 'At Diff 30–100+, max Luck + Skill (cast range/AoE/CDR) + Shop + Discount + Survival (move speed) first; Offense branch is lowest priority.',
+      },
+    },
+    tank_frontline: {
+      roleZh: '前排主坦/控制', roleEn: 'Frontline Tank / Bruiser',
+      starter: {
+        // ~38 pts: Survival T3(6) + Resource T3(6) + Skill T3(6) + Shop T4(8) + Reinforce T3(6) + Discount T3(6)
+        order: [[6, 3], [2, 3], [8, 3], [1, 4], [3, 3], [4, 3], [5, -1], [7, -1]],
+        tipZh: '难1–5 前排开荒不必硬冲 T7 节点，均衡点出「生存 T3（甲/魔抗/闪避）+ 资源 T3（+1命）+ 技能 T3（5% CDR）+ 商店 T4（免费刷新）」性价比最高！',
+        tipEn: 'For Diff 1–5 tanks, spread early points across Survival T3 (armor/MR/evasion), Resources T3 (+1 Life), Skill T3 (5% CDR) & Shop T4 (free reroll) for peak value.',
+      },
+      mid: {
+        // ~88 pts: Survival T7(18) + Skill T7(20) + Shop T7(18) + Luck T7(18) + Resource T3(6) + Discount T4(8)
+        order: [[6, 7], [8, 7], [1, 7], [5, 7], [4, 4], [2, 3], [3, 3], [7, -1]],
+        tipZh: '难6–20 坦克既要扛得住又要跑得快：「生存 T7（满移速拉怪走位）+ 技能 T7（AoE/CDR/技能吸血）+ 商店/运气 T7」让保命装与核心减伤词缀无缝衔接。',
+        tipEn: 'In Diff 6–20, max Survival T7 (move speed for kiting/pulling) + Skill T7 (CDR/AoE/spell lifesteal) + Shop/Luck T7 to guarantee defensive gems & items.',
+      },
+      high: {
+        // 136 pts: Survival = Skill = Shop = Luck = Discount = Resource > Reinforce > Offense(T4)
+        order: [[6, 7], [8, 7], [5, 7], [1, 7], [4, 7], [2, 7], [3, 7], [7, 4]],
+        tipZh: '难30–100+ 极限冲层：高难前排靠技能减伤链（船油/护身甲盾/风杖）+ 极限移速风筝存活，「生存 T7 + 技能 T7 + 运气/商店/折扣/双命 T7」必满，进攻最末。',
+        tipEn: 'At Diff 30–100+, tanks survive via mitigation loops & kiting speed: max Survival, Skill, Luck, Shop, Discount & Resources (+1 Max Life) before touching Offense.',
+      },
+    },
+    support_aura: {
+      roleZh: '驱散/光环/保命辅', roleEn: 'Dispel / Aura / Save Support',
+      starter: {
+        // ~38 pts: Skill T3(6) + Shop T4(8) + Resource T3(6) + Survival T3(6) + Discount T3(6) + Reinforce T3(6)
+        order: [[8, 3], [1, 4], [2, 3], [6, 3], [4, 3], [3, 3], [5, -1], [7, -1]],
+        tipZh: '难1–5 辅助开荒第一优先级是「技能 T3（施法距离 + 5% CDR）」保队友不断档，配合「商店 T4 + 折扣 T3」快速做出圣洁吊坠/卫士胫甲等团队装。',
+        tipEn: 'For Diff 1–5 supports, prioritize Skill T3 (cast range + 5% CDR) for reliable saves/dispels, plus Shop T4 & Discount T3 to rush team aura/heal items.',
+      },
+      mid: {
+        // ~88 pts: Skill T7(20) + Shop T7(18) + Discount T7(18) + Luck T7(18) + Survival T4(8) + Resource T3(6)
+        order: [[8, 7], [1, 7], [4, 7], [5, 7], [6, 4], [2, 3], [3, 3], [7, -1]],
+        tipZh: '难6–20 辅助最缺钱买刷新球与团队大件：「技能 T7 + 商店 T7 + 折扣 T7（更多折扣+买命降价）+ 运气 T7」让你轻松养出全队光环 + 满级强驱散/回血宝石。',
+        tipEn: 'In Diff 6–20, supports need gold for Refresher & team auras: max Skill T7 + Shop T7 + Discount T7 + Luck T7 to afford endgame utility and stack CD/heal gems.',
+      },
+      high: {
+        // 136 pts: Skill = Survival = Luck = Shop = Discount = Resource > Reinforce > Offense(T4)
+        order: [[8, 7], [6, 7], [5, 7], [1, 7], [4, 7], [2, 7], [3, 7], [7, 4]],
+        tipZh: '难30–100+ 极限冲层：辅助铁则「零阵亡 + 极限低 CD」——「技能 T7 + 生存 T7（满移速保命）+ 运气/商店/折扣/双命 T7」全部拉满，进攻分支最后补。',
+        tipEn: 'At Diff 30–100+, zero deaths & max CDR win runs: max Skill, Survival (full MS), Luck, Shop, Discount & Resources (+1 Max Life) first; Offense last.',
+      },
+    },
+  };
+
+  const HERO_COG_SPECIAL_NOTE = {
+    kez: {
+      zh: '凯专属提示：隼影护符双大招循环极度依赖「技能 T3 (5% 冷却)」与「运气 T7 (额外/传奇强化)」刷三技能与大招词缀，冲高难必满！',
+      en: 'Kez Tip: Shadowhawk dual-ult loops love Skill T3 (5% CDR) + Luck T7 (extra/legendary augments) for Kazurai Katana & ult gems!',
+    },
+    legion_commander: {
+      zh: '军团专属提示：强攻驱散与战鼓光环吃「技能 T3/T5 (施法距离+CDR+AoE)」和「折扣 T7」买刷新球，冲难80–100 必满生存移速防暴毙。',
+      en: 'LC Tip: Press the Attack & aura scaling rely on Skill (cast range/CDR/AoE) + Discount T7 for Refresher; max Survival MS at Diff 80+.',
+    },
+    kunkka: {
+      zh: '昆卡专属提示：船油 50% 延迟减伤 + 洪流控制高度吃「技能 T7 (CDR+AoE)」与「生存 T7 (移速拉怪)」，物理分支在高难可最后补。',
+      en: 'Kunkka Tip: Ghostship rum mitigation & Torrent CC scale massively with Skill T7 (CDR/AoE) + Survival T7; Offense can wait.',
+    },
+    snapfire: {
+      zh: '老奶奶专属提示：蜥蜴绝吻/霹雳铁手极吃「技能 T7 (AoE+技能吸血)」与「运气 T7」叠加多重强化，难10+ 起务必拉满运气。',
+      en: 'Snapfire Tip: Mortimer Kisses & Lil\' Shredder scale insanely with Skill T7 (AoE/spell lifesteal) + Luck T7 extra augments.',
+    },
+    ursa: {
+      zh: '拍拍熊专属提示：前期开荒「进攻 T7 (8% 物理吸血)」配合激怒直接无伤打怪；难30+ 起转重「生存移速 + 运气 + 商店/折扣」刷满愤怒词缀。',
+      en: 'Ursa Tip: Offense T7 (8% lifesteal) + Enrage crushes early diffs; at Diff 30+, prioritize Survival MS, Luck & Shop/Discount for Fury gems.',
+    },
+    windrunner: {
+      zh: '风行专属提示：集中火力射程与走A极吃「进攻 T3 (+80 射程) + 生存 T7 (移速%) + 运气 T7」，风筝木偶王容错拉满。',
+      en: 'WR Tip: Focus Fire kiting shines with Offense T3 (+80 range) + Survival T7 (% MS) + Luck T7 for high-diff Cogliacci.',
+    },
+    hoodwink: {
+      zh: '松鼠专属提示：橡果弹射/一箭穿心同时吃「技能 T7 (施法距离/CDR/技能吸血)」和「进攻 T3 (+80 射程)」，高难务必优先满运气与商店。',
+      en: 'Hoodwink Tip: Acorn Shot & Sharpshooter benefit from both Skill T7 (CDR/cast range) and Offense T3 (+80 range); max Luck & Shop early.',
+    },
+    dazzle: {
+      zh: '戴泽专属提示：薄葬 + 暗影波无缝奶全靠「技能 T7 (CDR+AoE+施法距离)」与「折扣 T7」速出圣洁吊坠/刷新球。',
+      en: 'Dazzle Tip: Shallow Grave & Shadow Wave loops hinge on Skill T7 (CDR/AoE/cast range) + Discount T7 for Holy Locket & Refresher.',
+    },
+    oracle: {
+      zh: '神谕专属提示：虚妄之诺保核与气运之末驱散极度吃「技能 T7 (施法距离+5% CDR)」与「生存 T7 (移速站位)」。',
+      en: 'Oracle Tip: False Promise saves & Fortune\'s End dispels depend on Skill T7 (cast range + 5% CDR) and Survival T7 positioning.',
+    },
+    largo: {
+      zh: '朗戈专属提示：乐章范围光环与治疗共振吃满「技能 T7 (AoE+50 & CDR)」与「运气 T7」叠满乐章强化宝石。',
+      en: 'Largo Tip: Song auras & healing scale hugely with Skill T7 (+50 AoE & CDR) and Luck T7 to stack Song augments.',
+    },
+    mars: {
+      zh: '玛尔斯专属提示：护身甲盾格挡 + 竞技场控场优先「生存 T7 (移速/闪避)」与「技能 T7 (AoE/CDR)」，站桩稳如泰山。',
+      en: 'Mars Tip: Bulwark & Arena control shine with Survival T7 (MS/evasion) + Skill T7 (AoE/CDR) for rock-solid frontline uptime.',
+    },
+  };
+
+  function buildHeroCogPlan(slug, tierKey) {
+    const graph = DC.data && DC.data.blessings_graph;
+    const archKey = HERO_COG_ARCHETYPE[slug] || 'phys_carry';
+    const arch = COG_PLANS[archKey] || COG_PLANS.phys_carry;
+    const tier = arch[tierKey] || arch.starter;
+    const nodes = (graph && graph.nodes) || [];
+
+    const selectedIds = [];
+    let totalPts = 0;
+    const branches = tier.order.map(([bid, maxT], rankIdx) => {
+      const brNodes = nodes.filter((n) => n.branch_id === bid).sort((a, b) => a.tier - b.tier);
+      const picked = maxT >= 0 ? brNodes.filter((n) => n.tier <= maxT) : [];
+      const brPts = picked.reduce((s, n) => s + Number(n.cost || 1), 0);
+      const brMaxPts = brNodes.reduce((s, n) => s + Number(n.cost || 1), 0) || (bid === 8 ? 20 : 18);
+      picked.forEach((n) => selectedIds.push(n.id));
+      totalPts += brPts;
+      return {
+        bid,
+        rank: rankIdx + 1,
+        maxTier: maxT,
+        pickedCount: picked.length,
+        totalCount: brNodes.length || 8,
+        pts: brPts,
+        maxPts: brMaxPts,
+        meta: COG_BRANCH_META[bid] || { zh: `分支${bid}`, en: `Branch ${bid}`, color: '#e5c16b' },
+      };
+    });
+
+    const cogCost = totalPts * (19 + totalPts);
+    return {
+      archKey,
+      arch,
+      tierKey,
+      tier,
+      branches,
+      selectedIds,
+      totalPts,
+      cogCost,
+      special: HERO_COG_SPECIAL_NOTE[slug] || null,
+    };
+  }
+
+  function renderHeroCogGuide(hero) {
+    const graph = DC.data && DC.data.blessings_graph;
+    if (!graph || !Array.isArray(graph.nodes) || !graph.nodes.length) return '';
+    const isZh = !DC.state || !DC.state.lang || DC.state.lang === 'zh';
+    const L = (zh, en) => (isZh ? zh : en);
+    const tierKey = heroViewState.cogTier || 'starter';
+    const plan = buildHeroCogPlan(hero.slug, tierKey);
+    const heroName = isZh ? (hero.cn || hero.en) : (hero.en || hero.cn);
+
+    return `
+      <section class="velvet-card card-pad hc-cog-card" id="hc-cog-guide" data-no-i18n>
+        <div class="hc-cs-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <h2 class="display-title" style="font-size:17.5px;color:#7dd3fc;margin:0">⚙️ ${DC.esc(heroName)} · ${L('推荐齿轮升级加点（分难度）', 'Recommended Cogwheel Tree (By Difficulty)')}</h2>
+              <span class="tag-pill" style="border-color:rgba(125,211,252,0.42);color:#bae6fd;font-size:11px">${DC.esc(isZh ? plan.arch.roleZh : plan.arch.roleEn)}</span>
+            </div>
+            <p class="text-dim" style="margin:4px 0 0;font-size:12px">
+              ${L(
+                '按 64 节点永久星盘（满级 146 点）与不同难度齿轮预算给出优先点法，点击下方按钮可直接一键载入「齿轮树模拟器」。',
+                'Priority path across the 64-node permanent Cogwheel Tree (146 pts max) tailored by difficulty & cog budget. Click below to load straight into the interactive Cog Tree.'
+              )}
+            </p>
+          </div>
+          <div class="hc-cs-tabs" id="hc-cog-tabs">
+            <button type="button" class="hc-cs-tab${tierKey === 'starter' ? ' is-active' : ''}" data-cogtier="starter">
+              🌱 ${L('难1–5 开荒', 'Diff 1–5 Starter')}
+            </button>
+            <button type="button" class="hc-cs-tab${tierKey === 'mid' ? ' is-active' : ''}" data-cogtier="mid">
+              🔥 ${L('难6–20 进阶', 'Diff 6–20 Mid')}
+            </button>
+            <button type="button" class="hc-cs-tab${tierKey === 'high' ? ' is-active' : ''}" data-cogtier="high">
+              👑 ${L('难30–100+ 冲层', 'Diff 30–100+ Push')}
+            </button>
+          </div>
+        </div>
+
+        <div class="hc-cog-tip-bar">
+          <div><strong style="color:#fde68a">💡 ${L('本档位核心思路：', 'Core Strategy:')}</strong> ${DC.esc(isZh ? plan.tier.tipZh : plan.tier.tipEn)}</div>
+          ${plan.special ? `<div style="margin-top:4px;color:#a7f3d0">✨ ${DC.esc(isZh ? plan.special.zh : plan.special.en)}</div>` : ''}
+        </div>
+
+        <div class="hc-cog-grid">
+          ${plan.branches.map((br) => {
+            const pct = br.maxPts ? Math.round((br.pts / br.maxPts) * 100) : 0;
+            const isFull = br.maxTier >= 7;
+            const isSkip = br.maxTier < 0;
+            const isCore = !isSkip && br.rank <= 4;
+            const rankCls = isSkip ? ' is-low' : (br.rank <= 3 ? '' : (br.rank <= 5 ? ' is-mid' : ' is-low'));
+            const statusText = isSkip
+              ? L('暂缓', 'Skip')
+              : isFull
+                ? L(`①②③④⑤⑥⑦⑧`[br.rank - 1] + ' 必满', `#${br.rank} Max`)
+                : L(`①②③④⑤⑥⑦⑧`[br.rank - 1] + ` 到 T${br.maxTier}`, `#${br.rank} to T${br.maxTier}`);
+            const milestoneTxt = isSkip
+              ? L('本档位齿轮优先投给前排核心分支', 'Save cogs for higher-priority branches')
+              : isFull
+                ? `${DC.esc(isZh ? br.meta.k3zh : br.meta.k3en)} · <strong style="color:#fef08a">${DC.esc(isZh ? br.meta.k7zh : br.meta.k7en)}</strong>`
+                : br.maxTier >= 3
+                  ? `<strong style="color:#e2e8f0">${DC.esc(isZh ? br.meta.k3zh : br.meta.k3en)}</strong>`
+                  : L(`点前 ${br.pickedCount} 个过渡基础节点`, `Take first ${br.pickedCount} base nodes`);
+            return `
+              <div class="hc-cog-br${isCore ? ' is-core' : ''}${isSkip ? ' is-skip' : ''}">
+                <div class="hc-cog-br-top">
+                  <strong style="font-size:13px;color:${br.meta.color}">${DC.esc(isZh ? br.meta.zh : br.meta.en)}</strong>
+                  <span class="hc-cog-rank${rankCls}">${DC.esc(statusText)}</span>
+                </div>
+                <div class="hc-cog-bar-track">
+                  <div class="hc-cog-bar-fill" style="width:${pct}%;background:${br.meta.color}"></div>
+                </div>
+                <div class="flex-between" style="font-size:11px;color:var(--text-muted)">
+                  <span class="tabular">${br.pickedCount}/${br.totalCount} ${L('节点', 'nodes')}</span>
+                  <span class="tabular" style="color:${isSkip ? 'var(--text-muted)' : '#fde68a'};font-weight:700">${br.pts} ${L('点', 'pts')}</span>
+                </div>
+                <div class="hc-cog-miles">${milestoneTxt}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="hc-cog-foot">
+          <div class="flex-row" style="gap:10px;flex-wrap:wrap;font-size:12px">
+            <span class="tag-pill text-gold tabular">⚙️ ${L(`共 ${plan.totalPts} / 146 点`, `${plan.totalPts} / 146 pts`)}</span>
+            <span class="tag-pill text-cyan tabular">🪙 ${L(`预估总耗 ${DC.fmtNum(plan.cogCost)} 齿轮`, `Est. ${DC.fmtNum(plan.cogCost)} Cogs`)}</span>
+            <span class="text-muted">${L('（官方公式：第 n 点消耗 20 + 2(n-1) 齿轮）', '(Official cost: 20 + 2(n-1) cogs per point)')}</span>
+          </div>
+          <button type="button" class="btn-gold btn-sm" id="hc-apply-cog-build">⚙️ ${L('一键套用到 64 节点齿轮树 →', 'Load into 64-Node Cog Tree →')}</button>
+        </div>
+      </section>
+    `;
+  }
 
   function getActiveHeroGuideTier(slug) {
     const hData = DC.heroGuides && DC.heroGuides.heroes ? DC.heroGuides.heroes[slug] : null;
@@ -2445,6 +2865,9 @@
           <!-- 1.5. Data-Driven One-Click Build Cheat Sheet (Souvenirs + Skill Augments/Talents + Core Items) -->
           ${renderHeroCheatSheet(hero)}
 
+          <!-- 1.6. Per-Difficulty Recommended Cogwheel Upgrade Tree -->
+          ${renderHeroCogGuide(hero)}
+
           <!-- 2. "选前必看" Curated Guidance Card -->
           ${guide ? `
             <section class="velvet-card card-pad">
@@ -2763,7 +3186,41 @@
         const btn = e.target.closest('[data-gtier]');
         if (!btn) return;
         heroViewState.guideTier = btn.getAttribute('data-gtier') || 'all';
+        const syncMap = { all: 'starter', d10: 'mid', d20: 'high' };
+        if (syncMap[heroViewState.guideTier]) heroViewState.cogTier = syncMap[heroViewState.guideTier];
         renderHeroes(container, { slug: hero.slug });
+      });
+    }
+
+    const cogTabs = container.querySelector('#hc-cog-tabs');
+    if (cogTabs) {
+      cogTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cogtier]');
+        if (!btn) return;
+        heroViewState.cogTier = btn.getAttribute('data-cogtier') || 'starter';
+        renderHeroes(container, { slug: hero.slug });
+      });
+    }
+
+    const applyCogBtn = container.querySelector('#hc-apply-cog-build');
+    if (applyCogBtn) {
+      applyCogBtn.addEventListener('click', () => {
+        const plan = buildHeroCogPlan(hero.slug, heroViewState.cogTier || 'starter');
+        DC.state.cogNodes = Array.from(new Set(plan.selectedIds));
+        if (typeof DC.saveState === 'function') DC.saveState();
+        const isZh = !DC.state || !DC.state.lang || DC.state.lang === 'zh';
+        const hName = isZh ? (hero.cn || hero.en) : (hero.en || hero.cn);
+        const tLbl = isZh
+          ? ({ starter: '难1–5开荒', mid: '难6–20进阶', high: '难30–100+冲层' }[plan.tierKey] || '')
+          : ({ starter: 'Diff 1–5 Starter', mid: 'Diff 6–20 Mid', high: 'Diff 30–100+ Push' }[plan.tierKey] || '');
+        DC.toast(
+          isZh
+            ? `⚙️ 已为【${hName} · ${tLbl}】一键载入 ${plan.totalPts} 点齿轮方案！`
+            : `⚙️ Loaded ${plan.totalPts}-pt Cogwheel build for ${hName} (${tLbl})!`,
+          'success',
+          3200
+        );
+        window.location.hash = '#/upgrades';
       });
     }
 
