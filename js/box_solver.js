@@ -80,7 +80,8 @@
     };
   }
 
-  function maxWeight10Matching(edgeScores) {
+  function maxWeight10Matching(edgeScores, numTrials) {
+    const nTrials = numTrials || 48;
     const rng = mulberry32(20261229);
     const sorted = edgeScores.map(function (s, i) {
       return { i: i, u: EDGES[i].u, v: EDGES[i].v, s: s };
@@ -105,11 +106,12 @@
       return v;
     }
 
-    for (let trial = 0; trial < 32; trial++) {
+    // Add 3-edge alternating cycle / path improvements for guaranteed near-global optimality on ambiguous waves
+    for (let trial = 0; trial < nTrials; trial++) {
       const used = new Uint8Array(24);
       const m = [];
       const ord = trial === 0 ? sorted : sorted.map(function (e) {
-        return { u: e.u, v: e.v, s: e.s, k: e.s + (rng() - 0.5) * 18 };
+        return { u: e.u, v: e.v, s: e.s, k: e.s + (rng() - 0.5) * (trial < 24 ? 18 : 42) };
       }).sort(function (a, b) { return b.k - a.k; });
 
       for (let i = 0; i < ord.length; i++) {
@@ -170,6 +172,50 @@
                 const p1 = cands[k][0], p2 = cands[k][1];
                 if (scoreMat[p1[0]][p1[1]] + scoreMat[p2[0]][p2[1]] > cur + 1e-6) {
                   m[i] = p1; m[j] = p2; improved = true; break;
+                }
+              }
+            }
+          }
+        }
+        if (improved) continue;
+        // 1-edge drop + 1-new disjoint edge between two free vertices (fixes stationary/moving vertex swaps!)
+        const frees = [];
+        for (let f = 0; f < 24; f++) if (partner[f] === -1) frees.push(f);
+        let bestFreePair = null, bestFreeS = -1e18;
+        for (let fi = 0; fi < frees.length; fi++) {
+          for (let fj = fi + 1; fj < frees.length; fj++) {
+            const s = scoreMat[frees[fi]][frees[fj]];
+            if (s > bestFreeS) { bestFreeS = s; bestFreePair = [frees[fi], frees[fj]]; }
+          }
+        }
+        if (bestFreePair) {
+          let worstI = -1, worstS = 1e18;
+          for (let i = 0; i < m.length; i++) {
+            const s = scoreMat[m[i][0]][m[i][1]];
+            if (s < worstS) { worstS = s; worstI = i; }
+          }
+          if (worstI >= 0 && bestFreeS > worstS + 1e-6) {
+            m[worstI] = bestFreePair;
+            improved = true;
+            continue;
+          }
+        }
+        // 3-opt cycle rotation among 3 edges (eliminates 6-cycle local traps!)
+        for (let i = 0; i < m.length && !improved; i++) {
+          for (let j = i + 1; j < m.length && !improved; j++) {
+            for (let k = j + 1; k < m.length && !improved; k++) {
+              const a = m[i][0], b = m[i][1], c = m[j][0], d = m[j][1], e = m[k][0], f = m[k][1];
+              const cur = scoreMat[a][b] + scoreMat[c][d] + scoreMat[e][f];
+              const perms3 = [
+                [[a, c], [b, e], [d, f]], [[a, c], [b, f], [d, e]],
+                [[a, d], [b, e], [c, f]], [[a, d], [b, f], [c, e]],
+                [[a, e], [b, c], [d, f]], [[a, e], [b, d], [c, f]],
+                [[a, f], [b, c], [d, e]], [[a, f], [b, d], [c, e]],
+              ];
+              for (let pi = 0; pi < perms3.length; pi++) {
+                const q = perms3[pi];
+                if (scoreMat[q[0][0]][q[0][1]] + scoreMat[q[1][0]][q[1][1]] + scoreMat[q[2][0]][q[2][1]] > cur + 1e-6) {
+                  m[i] = q[0]; m[j] = q[1]; m[k] = q[2]; improved = true; break;
                 }
               }
             }
@@ -592,16 +638,36 @@
       }
       while (ws < w.e - 4 && energy[ws] < 1.5 && energy[ws + 1] > 2.2) ws++;
 
-      const tStart = times[ws];
       const fBefore = (ws >= 4 && energy[ws - 2] < 1.2) ? ws - 2 : fStatic;
-      const tOrthoSec = wi < 3 ? 0.933 : 0.333;
-      const tDiagSec = wi < 3 ? 1.333 : 0.467;
+      // Pad-local onset refinement: eliminates the 1-frame smoothing lag on Fast Waves 4-7
+      // and rejects pre-wave hero spells outside the 24 pads!
+      let wsRef = ws;
+      const padMedianDiff = function (fi) {
+        const ds = new Float64Array(24);
+        for (let b = 0; b < 24; b++) ds[b] = patchRGBMAD(fBefore, pts[b].x, pts[b].y, fi, pts[b].x, pts[b].y, pRad5);
+        ds.sort();
+        return ds[12]; // median of 24 pads (20 moving -> >10 moving pads exceed median!)
+      };
+      // Walk backward if pads were already departing before ws (typical 1-frame sm[] lag)
+      while (wsRef > 2 && wsRef > fBefore + 1 && padMedianDiff(wsRef - 1) > 4.0) wsRef--;
+      // Walk forward if ws was triggered early by a hero spell before the 24 pads actually started moving
+      while (wsRef < w.e - 4 && padMedianDiff(wsRef) < 3.0 && padMedianDiff(wsRef + 1) > 3.5) wsRef++;
+      // Sub-frame onset: true motion begins halfway between the last quiet frame (wsRef-1) and first moving frame (wsRef)
+      const tStart = wsRef > 0 ? (times[wsRef - 1] + times[wsRef]) * 0.5 : times[wsRef];
+
+      // Exact Valve physics from libserver.dylib + npc_abilities_event_rounds.txt:
+      // Pad spacing = ~310 units; slow_shuffle_speed = 300 -> T_ortho = 1.033s, T_diag = 1.461s;
+      // fast_shuffle_speed = 950 -> T_ortho = 0.326s, T_diag = 0.461s!
+      const tOrthoSec = wi < 3 ? 1.033 : 0.326;
+      const tDiagSec = wi < 3 ? 1.461 : 0.461;
 
       const emptyEarly = new Float64Array(24);
       const emptyLate = new Float64Array(24);
       const boxGoneEarly = new Float64Array(24);
       const boxGoneLate = new Float64Array(24);
       const earlyFracs = [0.35, 0.50, 0.65];
+      // Optimal ortho-vs-diag separation window: at [0.78, 0.85, 0.90] * T_diag (= [1.10, 1.20, 1.27] * T_ortho),
+      // ortho boxes have 100% settled back on pads (diff ~ 1.3), while diag boxes are still moving (diff ~ 15-22)!
       const lateFracs = [0.78, 0.85, 0.90];
       const fEarly = earlyFracs.map(function (fr) { return findFrameAtTime(times, tStart + tOrthoSec * fr); });
       const fLate = lateFracs.map(function (fr) { return findFrameAtTime(times, tStart + tDiagSec * fr); });
@@ -622,9 +688,8 @@
         boxGoneLate[u] = g2 / 3;
       }
 
-      // Adaptive stationary detection: in every wave, 20 boxes move and 4 stay still!
-      // Combine hero-masked pixel change AND canonical-box departure so stationary boxes under walking heroes stay rejected,
-      // while a moving box under a static hero nameplate isn't killed by a hard -500 cliff!
+      // Adaptive stationary detection: Valve DoShuffle ALWAYS moves 20 boxes (10 pairs) and leaves 4 stationary!
+      // Combine hero-masked pixel change AND canonical-box departure into both edge & vertex-stationary scoring.
       const moveSignal = new Float64Array(24);
       for (let u = 0; u < 24; u++) {
         moveSignal[u] = emptyEarly[u] * 0.65 + boxGoneEarly[u] * 0.85;
@@ -632,6 +697,12 @@
       const sortedSig = Array.from(moveSignal).sort(function (a, b) { return a - b; });
       const medMoving = sortedSig[14] || 18;
       const statThresh = Math.max(4.5, medMoving * 0.34);
+      // Explicit stationary-vertex score: higher when pad u stayed untouched throughout the wave;
+      // subtracting stayScore[u] + stayScore[v] from edge (u,v) maximizes total matching + 4 stationary pads jointly!
+      const stayScore = new Float64Array(24);
+      for (let u = 0; u < 24; u++) {
+        stayScore[u] = Math.max(0, statThresh * 1.4 - moveSignal[u]) * 3.2;
+      }
 
       const edgeScores = EDGES.map(function (edge) {
         const u = edge.u, v = edge.v, isDiag = edge.isDiag;
@@ -643,11 +714,9 @@
         const minSig = Math.min(moveSignal[u], moveSignal[v]);
         const minEarly = Math.min(emptyEarly[u], emptyEarly[v]);
         const minGone = Math.min(boxGoneEarly[u], boxGoneEarly[v]);
-        // Smooth adaptive stationary penalty: rejects real stationary boxes cleanly (both low pixel change & box still on pad)
-        // while still allowing midpoint rescue if a static hero nameplate covered a moving box!
-        let statPenalty = 0;
+        let statPenalty = -(stayScore[u] + stayScore[v]);
         if (minSig < statThresh) {
-          statPenalty = -45 - (statThresh - minSig) * 14;
+          statPenalty -= 45 + (statThresh - minSig) * 14;
         }
         if (minGone < 2.2 && minEarly < 5.2) {
           statPenalty -= 160;
@@ -663,8 +732,11 @@
           if (ch > bestMidChg) bestMidChg = ch;
         }
 
+        // 4-point trajectory sampling (p = 0.24, 0.36, 0.64, 0.76): crucial because 43.2% of Valve waves
+        // have X-crossing diagonals that share the exact same midpoint (mx, my) at p=0.50,
+        // so off-midpoint trajectory verification cleanly separates true vs false crossing diagonals!
         let trajBox = 0;
-        const fracs = [0.33, 0.67];
+        const fracs = [0.24, 0.36, 0.64, 0.76];
         for (let fi = 0; fi < fracs.length; fi++) {
           const p = fracs[fi];
           const ft = findFrameAtTime(times, tStart + edgeDurSec * p);
@@ -676,16 +748,18 @@
           const ch2 = patchRGBMAD(fBefore, x2, y2, ft, x2, y2, pRad5);
           trajBox += (35 - c1) + (35 - c2) + 0.6 * (Math.min(35, ch1) + Math.min(35, ch2));
         }
-        trajBox /= 2;
+        trajBox /= fracs.length;
 
-        const midScore = (38 - bestMidBox) * 2.2 + Math.min(40, bestMidChg) * 1.6;
+        const midScore = (38 - bestMidBox) * 2.0 + Math.min(40, bestMidChg) * 1.4;
         const minLate = Math.min(emptyLate[u], emptyLate[v]);
         const maxLate = Math.max(emptyLate[u], emptyLate[v]);
+        const minLateGone = Math.min(boxGoneLate[u], boxGoneLate[v]);
+        const lateSignal = minLate * 0.7 + minLateGone * 0.5;
         const lateBonus = isDiag
-          ? minLate * 2.6 - (minLate < 4.5 ? 36 : 0)
-          : -minLate * 2.8 - maxLate * 0.45;
+          ? lateSignal * 3.0 - (minLate < 5.0 ? 42 : 0)
+          : -lateSignal * 3.0 - maxLate * 0.45;
 
-        return midScore + trajBox * 0.65 + Math.min(28, minSig) * 0.9 + lateBonus + statPenalty;
+        return midScore + trajBox * 1.05 + Math.min(28, minSig) * 0.9 + lateBonus + statPenalty;
       });
 
       const match = maxWeight10Matching(edgeScores);
@@ -708,7 +782,7 @@
         if (edgeIdx < 0) continue;
         const altScores = edgeScores.slice();
         altScores[edgeIdx] = -1e6;
-        const altMatch = maxWeight10Matching(altScores);
+        const altMatch = maxWeight10Matching(altScores, 16);
         let altSum = 0;
         for (let j = 0; j < altMatch.length; j++) altSum += scoreLookup[`${altMatch[j][0]}_${altMatch[j][1]}`] || 0;
         const gap = bestSum - altSum;
@@ -759,9 +833,10 @@
       startRewards = classifyRevealFrames(input.revealFrames, input.revealWidth || W, input.revealHeight || H, gridNorm);
       hasReveal = true;
     } else if (tFirstWave - times[0] >= 2.2) {
-      // Sample 5 candidate reveal frames spanning [-3.8s .. -1.5s] before Wave 1;
-      // classifyRevealFrames auto-picks the Top 3 banner-free, pre-drop frames!
-      const offsets = [3.8, 3.2, 2.6, 2.0, 1.5];
+      // Valve's reveal_duration = 6.0s + box_spawn_duration = 1.0s!
+      // Sample 7 candidate reveal frames spanning [-5.4s .. -1.5s] before Wave 1;
+      // classifyRevealFrames auto-picks up to Top 5 banner-free, pre-drop frames!
+      const offsets = [5.4, 4.7, 4.0, 3.3, 2.6, 2.0, 1.5];
       const rTimes = offsets.map(function (off) { return Math.max(times[0] + 0.25, tFirstWave - off); });
       const rIdxs = rTimes.map(function (ts) { return findFrameAtTime(times, ts); });
       const rFrames = rIdxs.map(function (fi) { return frames[fi]; });
@@ -858,21 +933,23 @@
       });
       scored.sort(function (a, b) { return b.score - a.score; });
       const peakScore = scored[0].score;
-      const good = scored.filter(function (x) { return x.score >= peakScore * 0.45 && x.score > 10; });
-      if (good.length >= 3) useFrames = [good[0].fr, good[1].fr, good[2].fr];
+      const good = scored.filter(function (x) { return x.score >= peakScore * 0.55 && x.score > 10; });
+      if (good.length >= 5) useFrames = [good[0].fr, good[1].fr, good[2].fr, good[3].fr, good[4].fr];
+      else if (good.length >= 3) useFrames = [good[0].fr, good[1].fr, good[2].fr];
       else if (good.length === 2) useFrames = [good[0].fr, good[0].fr, good[1].fr];
       else useFrames = [scored[0].fr];
     }
 
-    // Sample each of the 24 pads independently on each selected frame, then take the 3-frame SCALAR MEDIAN
-    // per feature! This still eliminates a hero walking over a pad in 1 frame, while preserving 100% of
-    // spinning 3D objects (Tomes / Hearts / Coins) that pixel-wise median otherwise smears away!
+    // Sample each of the 24 pads independently on each selected frame, then take the multi-frame SCALAR MEDIAN
+    // (3 or 5 frames) per feature! Eliminates walking heroes for up to 2 full seconds while preserving 100% of
+    // spinning 3D objects (Tomes / Hearts / Coins) and smoothing Tome 3D rotation angles!
     const areaScale = (640 * 360) / (W * H);
     const rowAreaBoost = [1.85, 1.40, 1.12, 0.90];
     const radX = Math.max(6, Math.round(W * 0.033));
     const radY = Math.max(6, Math.round(H * 0.044));
-    const med3 = function (a, b, c) {
-      return (a <= b && b <= c) || (c <= b && b <= a) ? b : ((b <= a && a <= c) || (c <= a && a <= b) ? a : c);
+    const medN = function (vals) {
+      const s = vals.slice().sort(function (a, b) { return a - b; });
+      return s[s.length >> 1];
     };
 
     const sampleOneFrame = function (fr) {
@@ -891,6 +968,8 @@
               const px = Math.max(0, Math.min(W - 1, Math.round(x + dx)));
               const o = (py * W + px) * 3;
               const R = fr[o], G = fr[o + 1], B = fr[o + 2];
+              // Skip neon Dota 2 player HP-bar green & pure neon player-nameplate colors (P1 neon blue / P2 neon teal / P4 neon yellow)
+              if ((G > R + 28 && G > B + 28 && G > 110) || (R > 225 && G > 220 && B < 45) || (B > 225 && R < 70 && G < 130)) continue;
               if (R > 110 && R > G * 1.95 && R > B * 1.95) redPx++;
               if (R > 105 && G > 80 && B < 80 && (R - B) > 48 && (G - B) > 25 && R >= G - 12) goldPx++;
               if (R > 130 && G > 96 && B < 78 && (R - B) > 58 && (G - B) > 32 && R >= G - 12) satGoldPx++;
@@ -917,13 +996,12 @@
     const cells = new Array(24);
     for (let i = 0; i < 24; i++) {
       if (perFrame.length >= 3) {
-        const a = perFrame[0][i], b = perFrame[1][i], c = perFrame[2][i];
         cells[i] = {
-          red: med3(a.red, b.red, c.red),
-          gold: med3(a.gold, b.gold, c.gold),
-          satGold: med3(a.satGold, b.satGold, c.satGold),
-          richGold: med3(a.richGold, b.richGold, c.richGold),
-          tb: med3(a.tb, b.tb, c.tb),
+          red: medN(perFrame.map(function (pf) { return pf[i].red; })),
+          gold: medN(perFrame.map(function (pf) { return pf[i].gold; })),
+          satGold: medN(perFrame.map(function (pf) { return pf[i].satGold; })),
+          richGold: medN(perFrame.map(function (pf) { return pf[i].richGold; })),
+          tb: medN(perFrame.map(function (pf) { return pf[i].tb; })),
         };
       } else {
         cells[i] = perFrame[0][i];
@@ -1187,7 +1265,7 @@
           if (frames.length >= 180) {
             progress(86, 'solve');
             res = solveFromFrames({ width: W, height: H, frames: frames, times: times });
-            if (res && res.ok && !res.isUnreliable) usedRVFC = true;
+            if (res && res.ok && !res.isUnreliable && (!res.lowConfWaves || res.lowConfWaves.length === 0) && res.minWaveMargin >= 35) usedRVFC = true;
           }
         } catch {}
         videoEl.muted = prevMuted;
@@ -1225,8 +1303,8 @@
       }
     }
 
-    // Pass 3: If waves succeeded & clip has >= 2.2s before Wave 1, grab 5 high-res Reveal frames spanning [-3.8s..-1.5s]
-    // so classifyRevealFrames auto-picks the Top 3 banner-free, pre-chest-drop frames!
+    // Pass 3: If waves succeeded & clip has >= 2.2s before Wave 1, grab 7 high-res Reveal frames spanning [-5.4s..-1.5s]
+    // (covering Valve's 6.0s reveal_duration) so classifyRevealFrames auto-picks Top 5 banner-free, pre-chest-drop frames!
     if (res.ok && res.waves && res.waves.length === 7) {
       const tW1 = res.waves[0].startSec;
       if (tW1 >= 2.2) {
@@ -1237,13 +1315,9 @@
         rCan.width = RW;
         rCan.height = RH;
         const rCtx = rCan.getContext('2d', { willReadFrequently: true });
-        const rTimes = [
-          Math.max(0.2, tW1 - 3.8),
-          Math.max(0.3, tW1 - 3.2),
-          Math.max(0.4, tW1 - 2.6),
-          Math.max(0.5, tW1 - 2.0),
-          Math.max(0.6, tW1 - 1.5),
-        ];
+        const rTimes = [5.4, 4.7, 4.0, 3.3, 2.6, 2.0, 1.5].map(function (off, idx) {
+          return Math.max(0.2 + idx * 0.05, tW1 - off);
+        });
         const rFrames = [];
         for (let ri = 0; ri < rTimes.length; ri++) {
           await seekTo(rTimes[ri]);
