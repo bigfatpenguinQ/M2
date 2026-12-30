@@ -939,9 +939,18 @@
     }
   }
 
-  function getHeroDisplayName(h) {
-    if (!h) return '';
-    return isZh() ? (h.cn || h.en || h.slug) : (h.en || h.cn || h.slug);
+  function getHeroDisplayName(heroOrSlug) {
+    if (!heroOrSlug) return '';
+    const zh = isZh();
+    if (typeof heroOrSlug === 'object') {
+      const h = heroOrSlug;
+      return DC.cleanName(zh ? (h.cn || h.name || h.en || h.slug || '') : (h.en || h.name || h.cn || h.slug || ''));
+    }
+    const slug = String(heroOrSlug);
+    const h = (DC.heroBySlug && DC.heroBySlug[slug])
+      || (DC.data && Array.isArray(DC.data.heroes) && DC.data.heroes.find((x) => x.slug === slug));
+    if (h) return DC.cleanName(zh ? (h.cn || h.name || h.en || slug) : (h.en || h.name || h.cn || slug));
+    return slug.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
   function getActiveWheelHeroes() {
@@ -2043,20 +2052,12 @@
     `;
   }
 
-  function getHeroDisplayName(slug) {
-    if (!slug) return '';
-    const zh = isZh();
-    const h = (DC.heroesBySlug && DC.heroesBySlug[slug])
-      || (DC.data && Array.isArray(DC.data.heroes) && DC.data.heroes.find((x) => x.slug === slug));
-    if (h) return DC.cleanName(zh ? (h.cn || h.name || h.en || slug) : (h.en || h.name || h.cn || slug));
-    return slug.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  }
-
   function getHeroPortrait(slug) {
-    const h = (DC.heroesBySlug && DC.heroesBySlug[slug])
-      || (DC.data && Array.isArray(DC.data.heroes) && DC.data.heroes.find((x) => x.slug === slug));
+    const s = typeof slug === 'object' && slug ? slug.slug : String(slug || '');
+    const h = (DC.heroBySlug && DC.heroBySlug[s])
+      || (DC.data && Array.isArray(DC.data.heroes) && DC.data.heroes.find((x) => x.slug === s));
     if (h && h.icon) return h.icon;
-    return `art/heroes/${slug}.png`;
+    return `art/heroes/${s}.png`;
   }
 
   function computeMissingHeroRecs(allRelics) {
