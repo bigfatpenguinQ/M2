@@ -158,6 +158,11 @@
     souvScanMode: 'auto', // 'auto' | 'replace' | 'merge'
     souvScanResult: null, // latest scan result from MidwaySouvenirScanner
     souvScanPreviewHover: '',
+
+    // Tab 4: Armor Reduction & Physical DPS Curve Calculator (#/tools/armor)
+    armorBase: 20,
+    armorMinus: 25,
+    armorHover: null,
   };
 
   function injectToolsStyles() {
@@ -910,6 +915,85 @@
       }
       .tl-hero-pk-card:not(.is-collected) img.tl-hpk-img {
         filter: grayscale(0.65) brightness(0.76);
+      }
+
+      /* ===== ARMOR REDUCTION CALCULATOR ===== */
+      .tl-arm-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      @media (max-width: 820px) {
+        .tl-arm-controls { grid-template-columns: 1fr; }
+      }
+      .tl-arm-ctrl-box {
+        padding: 13px 15px;
+        border-radius: 13px;
+        background: rgba(14, 10, 26, 0.86);
+        border: 1px solid rgba(229, 193, 107, 0.24);
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .tl-arm-slider {
+        width: 100%;
+        accent-color: #facc15;
+        cursor: pointer;
+      }
+      .tl-arm-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      @media (max-width: 820px) {
+        .tl-arm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .tl-arm-kpi {
+        padding: 11px 13px;
+        border-radius: 12px;
+        background: rgba(12, 8, 22, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .tl-arm-kpi-lbl {
+        font-size: 11.5px;
+        color: var(--text-muted);
+        font-weight: 700;
+      }
+      .tl-arm-kpi-val {
+        font-size: 23px;
+        font-weight: 900;
+        margin-top: 3px;
+        font-variant-numeric: tabular-nums;
+      }
+      .tl-arm-kpi-sub {
+        font-size: 11px;
+        color: var(--text-dim);
+        margin-top: 2px;
+      }
+      .tl-arm-chart-wrap {
+        position: relative;
+        padding: 14px 12px 10px;
+        border-radius: 14px;
+        background: rgba(9, 6, 18, 0.92);
+        border: 1px solid rgba(229, 193, 107, 0.28);
+        margin-bottom: 14px;
+        overflow-x: auto;
+      }
+      .tl-arm-tip {
+        position: absolute;
+        top: 12px;
+        right: 14px;
+        padding: 6px 11px;
+        border-radius: 8px;
+        background: rgba(20, 14, 36, 0.96);
+        border: 1px solid rgba(250, 204, 21, 0.45);
+        font-size: 12px;
+        font-family: var(--font-mono);
+        color: #fff8e1;
+        pointer-events: none;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
       }
     `;
     document.head.appendChild(style);
@@ -2788,6 +2872,366 @@
     `;
   }
 
+  // ============================================================================
+  // TAB 4: DOTA 2 ARMOR REDUCTION & PHYSICAL DPS AMPLIFICATION CALCULATOR
+  // Official Formula: DmgMult(A) = 1 - (0.06 * A) / (1 + 0.06 * |A|)
+  // ============================================================================
+  function armorDmgMult(a) {
+    return 1 - (0.06 * a) / (1 + 0.06 * Math.abs(a));
+  }
+
+  function armorMarginalPct(a) {
+    return ((armorDmgMult(a - 1) / armorDmgMult(a)) - 1) * 100;
+  }
+
+  const ARMOR_TARGET_PRESETS = [
+    { val: 6, zh: '普通小怪 (+6)', en: 'Creep (+6)' },
+    { val: 15, zh: '精英/阶段Boss (+15)', en: 'Mini-Boss (+15)' },
+    { val: 25, zh: '木偶王 (+25)', en: 'Cogliacci (+25)' },
+    { val: 40, zh: '高难重甲怪 (+40)', en: 'High-Diff (+40)' },
+  ];
+
+  const ARMOR_REDUCTION_ADDONS = [
+    { delta: 6, zh: '黯灭 -6', en: 'Desolator -6' },
+    { delta: 5, zh: '强袭 -5', en: 'AC -5' },
+    { delta: 2, zh: '枯萎之石 -2', en: 'Blight Stone -2' },
+    { delta: 3, zh: '腐蚀之球 -3', en: 'Orb of Corrosion -3' },
+    { delta: 7, zh: '炎阳纹章 -7', en: 'Solar Crest -7' },
+    { delta: 15, zh: '戴泽大招/编织 -15', en: 'Dazzle Weave -15' },
+  ];
+
+  function renderArmorTab() {
+    const a0 = toolsState.armorBase;
+    const red = toolsState.armorMinus;
+    return `
+      <div class="theater-frame card-pad">
+        <div class="tl-souv-bar" style="margin-bottom:14px">
+          <div>
+            <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🛡️ Dota 2 减甲增伤曲线 & 边际收益计算器', '🛡️ Dota 2 Armor Reduction & Physical DPS Curve Calculator')}</h2>
+            <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">${L(
+              '基于 Dota 2 现行官方公式 <code>1 − 0.06A / (1 + 0.06|A|)</code>：拖动滑块或点预设装备，直观查看正甲破甲收益、负甲递减拐点与理论 2.00× 封顶上限。',
+              'Powered by the official Dota 2 armor formula <code>1 − 0.06A / (1 + 0.06|A|)</code>: drag sliders or click item presets to inspect positive-armor shredding, negative-armor diminishing returns & the 2.00× cap.'
+            )}</p>
+          </div>
+          <span class="tag-pill text-gold" style="font-size:12px">${L('0甲峰值 +6.0%/甲 · 负甲上限 2.00×', 'Peak at 0 Armor (+6.0%/pt) · Cap 2.00×')}</span>
+        </div>
+
+        <div class="tl-arm-controls">
+          <div class="tl-arm-ctrl-box">
+            <div class="flex-between">
+              <strong style="font-size:13px;color:#fde68a">🎯 ${L('目标基础护甲', 'Target Base Armor')}</strong>
+              <span id="tl-arm-base-val" class="tag-pill text-gold tabular" style="font-size:13px;font-weight:800">+${a0}</span>
+            </div>
+            <input type="range" id="tl-arm-base" class="tl-arm-slider" min="0" max="60" step="1" value="${a0}">
+            <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+              ${ARMOR_TARGET_PRESETS.map((p) => `<button type="button" class="tl-mini-btn${a0 === p.val ? ' is-on' : ''}" data-tl-arm-base="${p.val}">${DC.esc(L(p.zh, p.en))}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="tl-arm-ctrl-box">
+            <div class="flex-between">
+              <strong style="font-size:13px;color:#6ee7b7">⚔️ ${L('你的总减甲量', 'Total Armor Reduction')}</strong>
+              <div class="flex-row" style="gap:6px">
+                <span id="tl-arm-minus-val" class="tag-pill text-emerald tabular" style="font-size:13px;font-weight:800">-${red}</span>
+                <button type="button" class="tl-mini-btn" id="tl-arm-reset-minus">${L('清零', 'Reset')}</button>
+              </div>
+            </div>
+            <input type="range" id="tl-arm-minus" class="tl-arm-slider" style="accent-color:#34d399" min="0" max="80" step="1" value="${red}">
+            <div class="flex-row" style="gap:5px;flex-wrap:wrap">
+              ${ARMOR_REDUCTION_ADDONS.map((p) => `<button type="button" class="tl-mini-btn" data-tl-arm-add="${p.delta}" title="${DC.esc(L('点击叠加减甲', 'Click to add reduction'))}">+ ${DC.esc(L(p.zh, p.en))}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="tl-arm-kpis">
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('最终护甲变化', 'Final Armor')}</div>
+            <div class="tl-arm-kpi-val" id="tl-arm-kpi-final" style="color:#fff8e1">—</div>
+            <div class="tl-arm-kpi-sub" id="tl-arm-kpi-final-sub">—</div>
+          </div>
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('物理承伤倍率', 'Phys Damage Taken')}</div>
+            <div class="tl-arm-kpi-val" id="tl-arm-kpi-mult" style="color:#fde68a">—</div>
+            <div class="tl-arm-kpi-sub" id="tl-arm-kpi-mult-sub">—</div>
+          </div>
+          <div class="tl-arm-kpi" style="border-color:rgba(52,211,153,0.42);background:linear-gradient(135deg,rgba(16,185,129,0.14),rgba(12,8,22,0.9))">
+            <div class="tl-arm-kpi-lbl">${L('实际物理 DPS 提升', 'Actual Physical DPS Gain')}</div>
+            <div class="tl-arm-kpi-val" id="tl-arm-kpi-dps" style="color:#34d399">—</div>
+            <div class="tl-arm-kpi-sub" id="tl-arm-kpi-dps-sub">—</div>
+          </div>
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('再多减 1 甲边际收益', 'Next -1 Armor Marginal Gain')}</div>
+            <div class="tl-arm-kpi-val" id="tl-arm-kpi-marg" style="color:#7dd3fc">—</div>
+            <div class="tl-arm-kpi-sub" id="tl-arm-kpi-marg-sub">—</div>
+          </div>
+        </div>
+
+        <div class="tl-arm-chart-wrap">
+          <div class="flex-between" style="margin-bottom:8px;flex-wrap:wrap;gap:8px;font-size:12px">
+            <div class="flex-row" style="gap:14px;flex-wrap:wrap">
+              <span style="color:#fde68a">━━ ${L('物理承伤倍率（左轴，上限 2.00×）', 'Phys Dmg Multiplier (Left axis, 2.00× cap)')}</span>
+              <span style="color:#38bdf8">┅┅ ${L('再减 1 甲边际增伤%（右轴，0甲峰值 +6.0%）', 'Marginal Gain per -1 Armor (Right axis, +6.0% peak at 0)')}</span>
+              <span style="color:#34d399">━━ ${L('当前减甲生效区间', 'Active Reduction Range')}</span>
+            </div>
+            <span class="text-muted">${L('鼠标滑过曲线查看任意护甲精确数值', 'Hover curve for exact values at any armor')}</span>
+          </div>
+          <svg id="tl-arm-svg" viewBox="0 0 760 290" style="width:100%;min-width:460px;height:auto;display:block;user-select:none" role="img" aria-label="Armor Reduction Curve"></svg>
+          <div id="tl-arm-tip" class="tl-arm-tip" style="display:none"></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>${L('护甲变化区间', 'Armor Range')}</th>
+                <th>${L('承伤倍率变化', 'Damage Multiplier')}</th>
+                <th>${L('实际物理 DPS 提升', 'Actual DPS Gain')}</th>
+                <th>${L('迷乱奇境实战建议', 'Midway of Madness Practical Verdict')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="tabular"><strong>+40 → +20</strong> (-20)</td>
+                <td class="tabular">0.294× → 0.455×</td>
+                <td class="tabular" style="color:#34d399;font-weight:800">+54.5% (1.55×)</td>
+                <td>${L('高难重甲怪必破甲，收益极高', 'Huge value vs high-armor Diff 50+ mobs')}</td>
+              </tr>
+              <tr>
+                <td class="tabular"><strong>+20 → 0</strong> (-20)</td>
+                <td class="tabular">0.455× → 1.000×</td>
+                <td class="tabular" style="color:#34d399;font-weight:800">+120.0% (2.20×)</td>
+                <td>${L('🔥 黄金收益区间！物理核输出直接翻倍以上', '🔥 Golden zone! More than doubles physical DPS')}</td>
+              </tr>
+              <tr>
+                <td class="tabular"><strong>0 → -10</strong> (-10)</td>
+                <td class="tabular">1.000× → 1.375×</td>
+                <td class="tabular" style="color:#6ee7b7;font-weight:800">+37.5% (1.38×)</td>
+                <td>${L('单点收益最高区（0甲处每点 +6.0%）', 'Peak per-point return (+6.0%/pt at 0 armor)')}</td>
+              </tr>
+              <tr>
+                <td class="tabular"><strong>-10 → -20</strong> (-10)</td>
+                <td class="tabular">1.375× → 1.545×</td>
+                <td class="tabular" style="color:#fde68a;font-weight:800">+12.4% (1.12×)</td>
+                <td>${L('甜蜜点边界，-15 ~ -20 甲已接近最佳性价比', 'Sweet-spot edge (-15 to -20 armor is optimal)')}</td>
+              </tr>
+              <tr>
+                <td class="tabular"><strong>-20 → -40</strong> (-20)</td>
+                <td class="tabular">1.545× → 1.706×</td>
+                <td class="tabular" style="color:#fbbf24;font-weight:700">+10.4% (1.10×)</td>
+                <td>${L('⚠️ 严重递减：不如把格子换暴击/攻击/增伤乘区', '⚠️ Steep diminishing returns — invest in crit/dmg instead')}</td>
+              </tr>
+              <tr>
+                <td class="tabular"><strong>-40 → -∞</strong></td>
+                <td class="tabular">1.706× → 2.000×</td>
+                <td class="tabular" style="color:#94a3b8">${L('封顶 2.00×', 'Hard cap 2.00×')}</td>
+                <td>${L('负甲永远无法突破 2 倍伤害上限', 'Negative armor can never exceed 2.00× damage')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function updateArmorChartDOM() {
+    if (!toolsContainer) return;
+    const svg = toolsContainer.querySelector('#tl-arm-svg');
+    if (!svg) return;
+
+    const a0 = toolsState.armorBase;
+    const red = toolsState.armorMinus;
+    const a1 = a0 - red;
+    const m0 = armorDmgMult(a0);
+    const m1 = armorDmgMult(a1);
+    const ratio = m1 / m0;
+    const relGain = (ratio - 1) * 100;
+    const marg = armorMarginalPct(a1);
+
+    const setTxt = (sel, val) => { const e = toolsContainer.querySelector(sel); if (e) e.textContent = val; };
+    setTxt('#tl-arm-base-val', `+${a0}`);
+    setTxt('#tl-arm-minus-val', `-${red}`);
+    setTxt('#tl-arm-kpi-final', a1 > 0 ? `+${a1}` : `${a1}`);
+    setTxt('#tl-arm-kpi-final-sub', `+${a0} → ${a1 > 0 ? '+' + a1 : a1} (${L(`减 ${red} 甲`, `-${red} armor`)})`);
+    setTxt('#tl-arm-kpi-mult', `${m1.toFixed(2)}×`);
+    setTxt('#tl-arm-kpi-mult-sub', `${(m0 * 100).toFixed(1)}% → ${(m1 * 100).toFixed(1)}%`);
+    setTxt('#tl-arm-kpi-dps', `+${relGain.toFixed(1)}%`);
+    setTxt('#tl-arm-kpi-dps-sub', `${L('等效伤害倍率', 'Effective DPS')} ${ratio.toFixed(2)}×`);
+
+    const margEl = toolsContainer.querySelector('#tl-arm-kpi-marg');
+    if (margEl) {
+      margEl.textContent = `+${marg.toFixed(2)}%`;
+      margEl.style.color = marg >= 3.0 ? '#34d399' : (marg >= 1.2 ? '#fde68a' : '#fb7185');
+    }
+    setTxt(
+      '#tl-arm-kpi-marg-sub',
+      marg >= 3.0
+        ? L('🔥 极高性价比，继续减甲超值', '🔥 High value — stack more minus armor!')
+        : marg >= 1.2
+          ? L('⚡ 中等收益，接近 -20 甲甜蜜点', '⚡ Moderate gain — near -20 sweet spot')
+          : L('⚠️ 递减严重，建议转暴击/攻击乘区', '⚠️ Diminishing returns — switch to crit/dmg')
+    );
+
+    const W = 760, H = 290;
+    const pad = { l: 54, r: 54, t: 24, b: 38 };
+    const plotW = W - pad.l - pad.r;
+    const plotH = H - pad.t - pad.b;
+    const A_MIN = -60, A_MAX = 60;
+
+    const xOf = (a) => pad.l + Math.max(0, Math.min(1, (A_MAX - a) / (A_MAX - A_MIN))) * plotW;
+    const yMult = (m) => pad.t + plotH * (1 - m / 2.08);
+    const yMarg = (p) => pad.t + plotH * (1 - Math.min(7.0, p) / 7.0);
+
+    const makeEl = (tag, attrs, text) => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const k in attrs) node.setAttribute(k, attrs[k]);
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    // Horizontal grid lines (0.5x, 1.0x, 1.5x, 2.0x)
+    [0.5, 1.0, 1.5, 2.0].forEach((m) => {
+      const y = yMult(m);
+      const isCap = m === 2.0;
+      svg.appendChild(makeEl('line', {
+        x1: pad.l, y1: y, x2: W - pad.r, y2: y,
+        stroke: isCap ? '#fbbf24' : 'rgba(255,255,255,0.10)',
+        'stroke-width': isCap ? '1.3' : '1',
+        'stroke-dasharray': isCap ? '6 4' : (m === 1.0 ? '3 3' : ''),
+        opacity: isCap ? '0.85' : '0.8',
+      }));
+      svg.appendChild(makeEl('text', {
+        x: pad.l - 8, y: y + 4, 'text-anchor': 'end',
+        fill: isCap ? '#fde68a' : '#a395ba', 'font-size': '12',
+        'font-family': 'ui-monospace, SFMono-Regular, monospace',
+      }, `${m.toFixed(1)}×`));
+    });
+
+    // Right axis ticks (Marginal gain %: 2%, 4%, 6%)
+    [2, 4, 6].forEach((p) => {
+      const y = yMarg(p);
+      svg.appendChild(makeEl('text', {
+        x: W - pad.r + 8, y: y + 4, 'text-anchor': 'start',
+        fill: '#38bdf8', 'font-size': '12',
+        'font-family': 'ui-monospace, SFMono-Regular, monospace',
+      }, `${p}%`));
+    });
+
+    // Vertical grid lines (+60 to -60 step 15, plus 0)
+    [60, 40, 20, 10, 0, -10, -20, -40, -60].forEach((a) => {
+      const x = xOf(a);
+      const isZero = a === 0;
+      svg.appendChild(makeEl('line', {
+        x1: x, y1: pad.t, x2: x, y2: pad.t + plotH,
+        stroke: isZero ? '#e5c16b' : 'rgba(255,255,255,0.08)',
+        'stroke-width': isZero ? '1.4' : '1',
+        'stroke-dasharray': isZero ? '4 3' : '',
+        opacity: isZero ? '0.7' : '0.8',
+      }));
+      svg.appendChild(makeEl('text', {
+        x, y: H - 12, 'text-anchor': 'middle',
+        fill: isZero ? '#fff8e1' : '#a395ba',
+        'font-weight': isZero ? '800' : '500',
+        'font-size': '12',
+        'font-family': 'ui-monospace, SFMono-Regular, monospace',
+      }, a > 0 ? `+${a}` : `${a}`));
+    });
+
+    // Shaded active reduction region [a0 -> a1]
+    const ca0 = Math.max(A_MIN, Math.min(A_MAX, a0));
+    const ca1 = Math.max(A_MIN, Math.min(A_MAX, a1));
+    if (ca1 < ca0) {
+      let areaD = `M ${xOf(ca0).toFixed(1)} ${(pad.t + plotH).toFixed(1)}`;
+      for (let a = ca0; a >= ca1; a -= 1) {
+        areaD += ` L ${xOf(a).toFixed(1)} ${yMult(armorDmgMult(a)).toFixed(1)}`;
+      }
+      areaD += ` L ${xOf(ca1).toFixed(1)} ${(pad.t + plotH).toFixed(1)} Z`;
+      svg.appendChild(makeEl('path', { d: areaD, fill: 'rgba(52, 211, 153, 0.16)' }));
+    }
+
+    // Curve 2: Marginal % per -1 armor
+    let margD = '';
+    for (let a = A_MAX; a >= A_MIN; a -= 1) {
+      margD += `${a === A_MAX ? 'M' : 'L'} ${xOf(a).toFixed(1)} ${yMarg(armorMarginalPct(a)).toFixed(1)} `;
+    }
+    svg.appendChild(makeEl('path', {
+      d: margD, fill: 'none', stroke: '#38bdf8', 'stroke-width': '2.1', 'stroke-dasharray': '5 3', opacity: '0.9',
+    }));
+
+    // Curve 1: Damage Multiplier
+    let multD = '';
+    for (let a = A_MAX; a >= A_MIN; a -= 1) {
+      multD += `${a === A_MAX ? 'M' : 'L'} ${xOf(a).toFixed(1)} ${yMult(armorDmgMult(a)).toFixed(1)} `;
+    }
+    svg.appendChild(makeEl('path', {
+      d: multD, fill: 'none', stroke: '#fde68a', 'stroke-width': '3', 'stroke-linecap': 'round',
+    }));
+
+    // Active green highlight arc
+    if (ca1 < ca0) {
+      let segD = '';
+      for (let a = ca0; a >= ca1; a -= 1) {
+        segD += `${a === ca0 ? 'M' : 'L'} ${xOf(a).toFixed(1)} ${yMult(armorDmgMult(a)).toFixed(1)} `;
+      }
+      svg.appendChild(makeEl('path', {
+        d: segD, fill: 'none', stroke: '#34d399', 'stroke-width': '4.4', 'stroke-linecap': 'round',
+      }));
+    }
+
+    // Peak annotation at A = 0
+    svg.appendChild(makeEl('text', {
+      x: xOf(0) + 8, y: yMarg(6.0) - 5, fill: '#7dd3fc', 'font-size': '12', 'font-weight': '700',
+    }, L('0甲收益峰值 +6.0%/甲', '0-Armor Peak +6.0%/pt')));
+
+    // Start & end markers
+    svg.appendChild(makeEl('circle', {
+      cx: xOf(ca0), cy: yMult(armorDmgMult(ca0)), r: '5.5', fill: '#140c22', stroke: '#fde68a', 'stroke-width': '2.5',
+    }));
+    svg.appendChild(makeEl('circle', {
+      cx: xOf(ca1), cy: yMult(armorDmgMult(ca1)), r: '6.5', fill: '#34d399', stroke: '#0c0716', 'stroke-width': '2',
+    }));
+
+    // Hover marker
+    if (toolsState.armorHover !== null) {
+      const ha = toolsState.armorHover;
+      const hx = xOf(ha);
+      const hy = yMult(armorDmgMult(ha));
+      svg.appendChild(makeEl('line', {
+        x1: hx, y1: pad.t, x2: hx, y2: pad.t + plotH, stroke: '#ffffff', 'stroke-width': '1', opacity: '0.45',
+      }));
+      svg.appendChild(makeEl('circle', {
+        cx: hx, cy: hy, r: '5', fill: '#fde68a', stroke: '#0c0716', 'stroke-width': '1.5',
+      }));
+    }
+
+    // Interactive hover overlay
+    const overlay = makeEl('rect', {
+      x: pad.l, y: pad.t, width: plotW, height: plotH, fill: 'transparent', style: 'cursor:crosshair',
+    });
+    const tipEl = toolsContainer.querySelector('#tl-arm-tip');
+    overlay.addEventListener('mousemove', (ev) => {
+      const rect = svg.getBoundingClientRect();
+      const px = ((ev.clientX - rect.left) / rect.width) * W;
+      const t = Math.max(0, Math.min(1, (px - pad.l) / plotW));
+      const a = Math.round(A_MAX - t * (A_MAX - A_MIN));
+      toolsState.armorHover = a;
+      const m = armorDmgMult(a);
+      const mg = armorMarginalPct(a);
+      if (tipEl) {
+        tipEl.style.display = 'block';
+        tipEl.innerHTML = `${L('护甲', 'Armor')} <strong>${a > 0 ? '+' + a : a}</strong> · ${L('承伤', 'Taken')} <strong style="color:#fde68a">${(m * 100).toFixed(1)}%</strong> (${m.toFixed(2)}×) · ${L('再减1甲', 'Next -1')} <strong style="color:#7dd3fc">+${mg.toFixed(2)}%</strong>`;
+      }
+      updateArmorChartDOM();
+    });
+    overlay.addEventListener('mouseleave', () => {
+      toolsState.armorHover = null;
+      if (tipEl) tipEl.style.display = 'none';
+      updateArmorChartDOM();
+    });
+    svg.appendChild(overlay);
+  }
+
   function renderToolsDOM() {
     if (!toolsContainer) return;
     const allRelics = (DC.entriesByCategory && DC.entriesByCategory.relic) || [];
@@ -2824,10 +3268,15 @@
             <span>${L('📸 3合1成就截图查', '📸 3-in-1 Achievement Scanner')}</span>
             <span class="tl-tab-badge tabular">${L('纪念品/古董/全英雄', '3 Modes')}</span>
           </button>
+          <button type="button" class="tl-tab-btn${toolsState.subtab === 'armor' ? ' is-active' : ''}" data-tl-tab="armor">
+            <span>${L('🛡️ 减甲增伤图表', '🛡️ Armor Reduction Chart')}</span>
+            <span class="tl-tab-badge">${L('官方公式', 'DPS Curve')}</span>
+          </button>
         </div>
 
         ${toolsState.subtab === 'shuffle' ? renderShuffleTab()
           : toolsState.subtab === 'wheel' ? renderWheelTab()
+          : toolsState.subtab === 'armor' ? renderArmorTab()
           : renderSouvenirsTab()}
       </div>
     `;
@@ -2838,6 +3287,9 @@
     }
     if (toolsState.subtab === 'souvenirs') {
       drawSouvenirScanCanvas();
+    }
+    if (toolsState.subtab === 'armor') {
+      updateArmorChartDOM();
     }
     if (toolsState.subtab === 'shuffle' && toolsState.videoUrl && !toolsState.isRecording) {
       bindVideoScrubber(savedTime, wasPaused);
@@ -3014,6 +3466,22 @@
           nextInp.focus();
           nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length);
         }
+      };
+    }
+
+    // Tab 4: Armor Reduction live sliders
+    const armBaseInp = toolsContainer.querySelector('#tl-arm-base');
+    if (armBaseInp) {
+      armBaseInp.oninput = () => {
+        toolsState.armorBase = Number(armBaseInp.value || 0);
+        updateArmorChartDOM();
+      };
+    }
+    const armMinusInp = toolsContainer.querySelector('#tl-arm-minus');
+    if (armMinusInp) {
+      armMinusInp.oninput = () => {
+        toolsState.armorMinus = Number(armMinusInp.value || 0);
+        updateArmorChartDOM();
       };
     }
 
@@ -3300,6 +3768,35 @@
         toolsState.wheelExcluded.clear();
         saveJsonLS(STORAGE_WHEEL_EXCL, []);
         renderToolsDOM();
+        return;
+      }
+
+      // Tab 4: Armor preset clicks
+      const armPreset = target.closest('[data-tl-arm-base]');
+      if (armPreset) {
+        toolsState.armorBase = Number(armPreset.getAttribute('data-tl-arm-base') || 0);
+        const inp = toolsContainer.querySelector('#tl-arm-base');
+        if (inp) inp.value = String(toolsState.armorBase);
+        toolsContainer.querySelectorAll('[data-tl-arm-base]').forEach((b) => {
+          b.classList.toggle('is-on', Number(b.getAttribute('data-tl-arm-base')) === toolsState.armorBase);
+        });
+        updateArmorChartDOM();
+        return;
+      }
+      const armAdd = target.closest('[data-tl-arm-add]');
+      if (armAdd) {
+        const d = Number(armAdd.getAttribute('data-tl-arm-add') || 0);
+        toolsState.armorMinus = Math.min(80, Math.max(0, toolsState.armorMinus + d));
+        const inp = toolsContainer.querySelector('#tl-arm-minus');
+        if (inp) inp.value = String(toolsState.armorMinus);
+        updateArmorChartDOM();
+        return;
+      }
+      if (target.closest('#tl-arm-reset-minus')) {
+        toolsState.armorMinus = 0;
+        const inp = toolsContainer.querySelector('#tl-arm-minus');
+        if (inp) inp.value = '0';
+        updateArmorChartDOM();
         return;
       }
 
@@ -3596,7 +4093,7 @@
     ensureSouvenirPasteListener();
     toolsContainer = container;
     const sub = String((params && (params.subtab || params.arg)) || '').toLowerCase();
-    if (sub === 'shuffle' || sub === 'wheel' || sub === 'souvenirs') {
+    if (sub === 'shuffle' || sub === 'wheel' || sub === 'souvenirs' || sub === 'armor') {
       toolsState.subtab = sub;
     }
     renderToolsDOM();
