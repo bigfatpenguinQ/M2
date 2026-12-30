@@ -211,7 +211,12 @@
     ['（木偶王难 11 封顶、幕间 Boss 难 20–21 封顶）、', ' (Cogliacci caps at Diff 11, Mini-Bosses at Diff 20–21), ', ' (Кольяччи на Сложн. 11, мини-боссы на 20–21), ', ' (Cogliacci llega al tope en Dif. 11, mini-jefes en 20–21), ', ' (Cogliacci ตันที่ระดับ 11, มินิบอสที่ 20–21), '],
     ['护甲上限 150', 'Armor Cap 150', 'Лимит брони 150', 'Tope de Armadura 150', 'เกราะสูงสุด 150'],
     ['（木偶王难 44 封顶，90.0% 物理减伤）；难 6 起每级额外叠加 +3% 血量倍率。', ' (Cogliacci caps at Diff 44 for 90.0% physical mitigation); from Diff 6+, each level adds +3% HP scaling.', ' (Кольяччи на Сложн. 44 — 90.0% физ. снижения); со Сложн. 6+ каждый уровень даёт +3% к HP.', ' (Cogliacci en Dif. 44 para 90.0% mitigación física); desde Dif. 6+, cada nivel suma +3% HP.', ' (Cogliacci ตันที่ระดับ 44 ลดดาเมจกายภาพ 90.0%); ตั้งแต่ระดับ 6+ บวก HP +3% ต่อระดับ'],
-    ['最高冲层 难', 'Highest Clear Diff ', 'Макс. сложность ', 'Máx. Dif. ', 'ระดับสูงสุด '],
+    ['最高冲层 难', 'Highest Push Diff ', 'Макс. штурм Сложн. ', 'Máx. intento Dif. ', 'ระดับดันสูงสุด '],
+    ['高难冲层 80点', 'High-Diff Push (80 pts)', 'Штурм выс. сложн. (80)', 'Alta Dif. (80 pts)', 'ดันระดับสูง (80 แต้ม)'],
+    ['法核满配 80点', 'Magic Core Full (80 pts)', 'Маг-кор макс. (80)', 'Núcleo Mágico (80 pts)', 'สายเวทเต็ม (80 แต้ม)'],
+    ['⚠️ 超出游戏内 80 点上限！', '⚠️ Exceeds 80-pt in-game cap!', '⚠️ Превышен лимит 80 очков!', '⚠️ ¡Supera el límite de 80 pts!', '⚠️ เกินขีดจำกัด 80 แต้มในเกม!'],
+    ['/ 80 上限', '/ 80 cap', '/ 80 лимит', '/ 80 máx.', '/ 80 สูงสุด'],
+    ['新胜局云端解析中', 'new win(s) analyzing in cloud', 'нов. побед(ы) в анализе', 'nueva(s) victoria(s) en análisis', 'ชัยชนะใหม่กำลังวิเคราะห์บนคลาวด์'],
     [' 车队（国服）', ' Squad (CN)', ' Сквад (CN)', ' Escuadrón (CN)', ' ทีม (CN)'],
     [' 车队', ' Squad', ' Сквад', ' Escuadrón', ' ทีม'],
     ['·凯', '·Kez', '·Kez', '·Kez', '·Kez'],
@@ -994,6 +999,9 @@
     s = s.replace(/纪念品强化词缀\s*\((\d+)\)/g, souvAugCnt);
     s = s.replace(/最高已定级通关：难\s*(\d+)/g, maxClearedTitle);
     s = s.replace(/实证最高冲层：难\s*(\d+)/g, maxAttemptTitle);
+    s = s.replace(/最高冲层\s*难\s*(\d+)/g, lang === 'ru' ? 'Макс. штурм Сложн. $1' : lang === 'es' ? 'Máx. intento Dif. $1' : lang === 'th' ? 'ระดับดันสูงสุด $1' : 'Highest Push Diff $1');
+    s = s.replace(/(\d+)\s*场新胜局云端解析中/g, lang === 'ru' ? '$1 нов. побед(ы) в анализе' : lang === 'es' ? '$1 nueva(s) victoria(s) en análisis' : lang === 'th' ? '$1 ชัยชนะใหม่กำลังวิเคราะห์' : '$1 new win(s) analyzing in cloud');
+    s = s.replace(/已投入点数（全树共\s*(\d+)\s*点）/g, lang === 'ru' ? 'Вложено очков (всего $1 в дереве)' : lang === 'es' ? 'Puntos invertidos ($1 total en el árbol)' : lang === 'th' ? 'แต้มที่ใช้ (ทั้งผัง $1 แต้ม)' : 'Points Spent ($1 total in tree)');
     s = s.replace(/槽位\s*(\d+)：/g, socketNumPrefix);
     s = s.replace(/(?:一键)?复制录像\s*(?:ID|编号)\s*(\d+)/g, copyMatchIdWord);
     s = s.replace(/查看\s*(.+?)\s*的迷乱奇境战绩主页/g, viewProfileOf);

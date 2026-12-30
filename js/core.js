@@ -2004,11 +2004,16 @@
         DC._pingedRoutes.set(key, now);
         const payload = JSON.stringify({ route: route || 'home', lang: DC.state.lang || 'zh' });
         const url = `${DC.API_BASE}/api/ping`;
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
-        } else {
-          fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(() => {});
-        }
+        // Use CORS-simple fetch (text/plain + credentials:'omit' + keepalive) instead of navigator.sendBeacon:
+        // sendBeacon forces credentials:'include' and triggers preflight failures cross-origin on api.dota2midway.site,
+        // while text/plain skips OPTIONS preflight entirely (saving 50% of Worker requests!).
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: payload,
+          credentials: 'omit',
+          keepalive: true,
+        }).catch(() => {});
       } catch {}
     },
 
