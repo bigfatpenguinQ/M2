@@ -3210,28 +3210,56 @@
       });
     },
 
+    reloadHeroGuides() {
+      if (DC.heroGuidesStatus === 'loading' && DC._heroGuidesInflight) return DC._heroGuidesInflight;
+      DC.heroGuidesStatus = 'loading';
+      window.dispatchEvent(new CustomEvent('dc:hero-guides-ready', { detail: DC.heroGuides || null }));
+
+      const fetchGuidesOnce = (attempt = 1) => DC.apiGet('/api/hero-guides', 20000)
+        .then((res) => {
+          if (!res || !res.heroes) throw new Error('Invalid hero-guides payload');
+          DC.heroGuides = res;
+          DC.heroGuidesStatus = 'ready';
+          DC._heroGuidesInflight = null;
+          try { sessionStorage.setItem('dc_hero_guides_cache_v1', JSON.stringify(res)); } catch {}
+          window.dispatchEvent(new CustomEvent('dc:hero-guides-ready', { detail: res }));
+          return res;
+        })
+        .catch((err) => {
+          console.warn(`[DC] /api/hero-guides attempt ${attempt} failed:`, err && err.message);
+          if (attempt < 3) {
+            return new Promise((resolve) => setTimeout(() => resolve(fetchGuidesOnce(attempt + 1)), attempt * 1400));
+          }
+          DC._heroGuidesInflight = null;
+          if (!DC.heroGuides) {
+            DC.heroGuidesStatus = 'error';
+            window.dispatchEvent(new CustomEvent('dc:hero-guides-ready', { detail: null }));
+          }
+          return null;
+        });
+
+      DC._heroGuidesInflight = fetchGuidesOnce(1);
+      return DC._heroGuidesInflight;
+    },
+
     async _fetchLiveFeeds() {
       // Fetch /api/meta and /api/updates in parallel without blocking initial catalog render
       DC.metaStatus = 'loading';
       DC.updatesStatus = 'loading';
-      DC.heroGuidesStatus = 'loading';
-
-      const heroGuidesPromise = DC.apiGet('/api/hero-guides', 10000)
-        .then((res) => {
-          if (!res || !res.heroes) {
-            DC.heroGuidesStatus = 'error';
-            window.dispatchEvent(new CustomEvent('dc:hero-guides-ready', { detail: null }));
-            return;
+      // Hydrate instant session cache if available so souvenir winrates never vanish on refresh/network blip
+      if (!DC.heroGuides) {
+        try {
+          const cached = sessionStorage.getItem('dc_hero_guides_cache_v1');
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            if (parsed && parsed.heroes) {
+              DC.heroGuides = parsed;
+              DC.heroGuidesStatus = 'ready';
+            }
           }
-          DC.heroGuides = res;
-          DC.heroGuidesStatus = 'ready';
-          window.dispatchEvent(new CustomEvent('dc:hero-guides-ready', { detail: res }));
-        })
-        .catch((err) => {
-          DC.heroGuidesStatus = 'error';
-          console.warn('[DC] /api/hero-guides unavailable:', err && err.message);
-          window.dispatchEvent(new CustomEvent('dc:hero-guides-ready', { detail: null }));
-        });
+        } catch {}
+      }
+      const heroGuidesPromise = DC.reloadHeroGuides();
 
       const fetchMetaOnce = (attempt = 1) => DC.apiGet('/api/meta', 18000)
         .then((res) => {

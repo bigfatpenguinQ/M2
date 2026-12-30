@@ -1659,7 +1659,22 @@
       `;
     }
 
-    if (!hData || !hData.tiers) return '';
+    if (!hData || !hData.tiers) {
+      if (DC.heroGuidesStatus === 'error') {
+        return `
+          <section class="velvet-card card-pad hc-cheatsheet" id="hc-cheatsheet">
+            <div class="hc-cs-head" style="margin-bottom:0">
+              <div>
+                <h2 class="display-title" style="font-size:18px;color:var(--gold-bright)">🎯 一键抄作业 · 推荐纪念品 / 天赋强化 / 毕业出装</h2>
+                <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">⚠️ 纪念品选率/胜率数据加载超时（可能是网络波动），点击右侧按钮重新拉取：</p>
+              </div>
+              <button type="button" class="btn-gold btn-sm" id="hc-retry-guides">🔄 重新加载纪念品胜率</button>
+            </div>
+          </section>
+        `;
+      }
+      return '';
+    }
 
     const tiers = hData.tiers;
     let activeTier = heroViewState.guideTier || 'all';
@@ -2733,6 +2748,13 @@
     const addCompBtn = container.querySelector('#hc-add-comp-btn');
     if (addCompBtn) {
       addCompBtn.addEventListener('click', () => addHeroToCompAndGo(hero.slug));
+    }
+
+    const retryGuidesBtn = container.querySelector('#hc-retry-guides');
+    if (retryGuidesBtn && typeof DC.reloadHeroGuides === 'function') {
+      retryGuidesBtn.addEventListener('click', () => {
+        DC.reloadHeroGuides();
+      });
     }
 
     const csTabs = container.querySelector('#hc-cs-tabs');
