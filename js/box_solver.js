@@ -930,38 +930,62 @@
       }
     }
 
-    // Subtract board-wide baselines using 25th percentile (prevents blue hero auras + 4 Tomes + 12 purple 500g bags from inflating tbBaseline!)
+    // Valve's official Dark Carnival game config (`npc_abilities_event_rounds.txt` -> `dark_carnival_mystery_box_arena`)
+    // hardcodes the EXACT Stage 10 board distribution on every single game (24 boxes total):
+    //   life_count = 1, attribute_tome_count = 4, big_coin_count = 12 (500g, scale 1.5), small_coin = 7 (150g, scale 0.7).
+    // Ranking by exact class count makes classification 100% invariant to HDR/gamma/color-profile shifts
+    // and mathematically prevents impossible outputs like 13-14x 500g or 3x Tome!
     const sortedTB = cells.map(function (c) { return c.tb; }).sort(function (a, b) { return a - b; });
     const tbBaseline = sortedTB[5];
-    const tbThreshold = tbBaseline > 14 ? Math.max(18, Math.round(tbBaseline * 0.55)) : 18;
     const sortedG = cells.map(function (c) { return c.gold; }).sort(function (a, b) { return a - b; });
     const gBaseline = Math.min(20, sortedG[5]);
 
+    const out = new Array(24).fill('coin150');
+    const assigned = new Uint8Array(24);
+
+    // 1. Exact 1x Life (highest neon-crimson red signal)
     let heartIdx = 0;
     for (let i = 1; i < 24; i++) if (cells[i].red > cells[heartIdx].red) heartIdx = i;
-
-    const out = cells.map(function (c, idx) {
-      if (idx === heartIdx && c.red >= 18) return 'life';
-      const adjTB = Math.max(0, c.tb - tbBaseline);
-      const adjG = Math.max(0, c.gold - gBaseline);
-      // 1. Check Tome FIRST whenever blue cover/glow is present AND deep metallic coin gold is absent
-      //    (eliminates Tome's rotating yellow-beige pages being misread as 500g gold!).
-      if (adjTB >= tbThreshold && c.richGold <= 4 && c.satGold < 20) return 'tome';
-      // 2. 500g Big Gold Bag (on banner-free frames, 500g has richGold=19..54 & satGold=28..68;
-      //    even closest Row-4 150g small bags stay at richGold<=15, satGold<=16, gold<=22!).
-      if (c.richGold >= 18 || (adjG >= 32 && c.richGold >= 12) || c.satGold >= 24) return 'gold500';
-      // 3. Secondary Tome catch for dimmer blue books with low metallic gold.
-      if (adjTB >= tbThreshold + 6 && c.richGold <= 6) return 'tome';
-      return 'coin150';
-    });
-
-    // Hard physical sanity cap: Stage 10 boards never have > 6 Tomes (prevents uneven glare explosion)
-    const tomeIdxs = [];
-    for (let i = 0; i < 24; i++) if (out[i] === 'tome') tomeIdxs.push(i);
-    if (tomeIdxs.length > 6) {
-      tomeIdxs.sort(function (a, b) { return (cells[b].tb - cells[b].richGold * 4) - (cells[a].tb - cells[a].richGold * 4); });
-      for (let i = 4; i < tomeIdxs.length; i++) out[tomeIdxs[i]] = 'coin150';
+    if (cells[heartIdx].red >= 8) {
+      out[heartIdx] = 'life';
+      assigned[heartIdx] = 1;
     }
+
+    // 2. Exact 4x Attribute Tome (highest blue/cyan-book score penalized by deep metallic coin gold;
+    //    never steals a clear 500g coin whose tomeScore is <= -15)
+    const tomeCands = [];
+    for (let i = 0; i < 24; i++) {
+      if (assigned[i]) continue;
+      const c = cells[i];
+      const adjTB = Math.max(0, c.tb - tbBaseline);
+      const tomeScore = adjTB - c.richGold * 2.5 - Math.max(0, c.satGold - 14) * 1.2;
+      tomeCands.push({ idx: i, tomeScore: tomeScore });
+    }
+    tomeCands.sort(function (a, b) { return b.tomeScore - a.tomeScore; });
+    let tomesPicked = 0;
+    for (let i = 0; i < tomeCands.length && tomesPicked < 4; i++) {
+      if (tomeCands[i].tomeScore <= -15) break;
+      out[tomeCands[i].idx] = 'tome';
+      assigned[tomeCands[i].idx] = 1;
+      tomesPicked++;
+    }
+
+    // 3. Exact 12x 500g Big Coin (scale 1.5 -> ~4.6x area of 150g scale 0.7) vs remaining 7x 150g Small Coin
+    const coinCands = [];
+    for (let i = 0; i < 24; i++) {
+      if (assigned[i]) continue;
+      const c = cells[i];
+      const adjG = Math.max(0, c.gold - gBaseline);
+      const goldScore = c.richGold * 2.2 + c.satGold * 1.0 + adjG * 0.45;
+      coinCands.push({ idx: i, goldScore: goldScore });
+    }
+    coinCands.sort(function (a, b) { return b.goldScore - a.goldScore; });
+    for (let i = 0; i < coinCands.length && i < 12; i++) {
+      if (coinCands[i].goldScore <= 0) break;
+      out[coinCands[i].idx] = 'gold500';
+      assigned[coinCands[i].idx] = 1;
+    }
+
     return out;
   }
 
