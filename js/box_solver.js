@@ -845,7 +845,7 @@
       const hw = (gridNorm.hwTop + (gridNorm.hwBot - gridNorm.hwTop) * t) * W;
       for (let c = 0; c < 6; c++) {
         const x = gridNorm.cx * W + hw * ((c / 5) * 2 - 1);
-        let redPx = 0, goldPx = 0, satGoldPx = 0, trueBluePx = 0, bookLightPx = 0;
+        let redPx = 0, goldPx = 0, satGoldPx = 0, richGoldPx = 0, trueBluePx = 0, bookLightPx = 0;
         for (let dy = -radY; dy <= radY; dy++) {
           const py = Math.max(0, Math.min(H - 1, Math.round(y + dy)));
           for (let dx = -radX; dx <= radX; dx++) {
@@ -855,6 +855,9 @@
             if (R > 110 && R > G * 1.95 && R > B * 1.95) redPx++;
             if (R > 105 && G > 80 && B < 80 && (R - B) > 48 && (G - B) > 25 && R >= G - 12) goldPx++;
             if (R > 130 && G > 96 && B < 78 && (R - B) > 58 && (G - B) > 32 && R >= G - 12) satGoldPx++;
+            // Deep metallic coin gold (500g coins): very low blue (<62) & high yellow-orange chroma (R-B>95).
+            // Immune to 3D Tome's rotating cream/parchment pages (RGB ~ [127, 94..110, 52..55]) where richGoldPx === 0!
+            if (R > 145 && G > 105 && B < 62 && (R - B) > 95 && (G - B) > 55 && R >= G) richGoldPx++;
             if (B > 82 && (B - R) >= 10 && (B - G) >= -18 && !(G > B + 18)) trueBluePx++;
             if (B > 118 && G > 118 && R > 95 && B >= R + 5 && Math.abs(G - B) < 35 && !(G > R + 35 && B < 90)) bookLightPx++;
           }
@@ -864,15 +867,16 @@
           red: Math.round(redPx * boost),
           gold: Math.round(goldPx * boost),
           satGold: Math.round(satGoldPx * boost),
+          richGold: Math.round(richGoldPx * boost),
           tb: Math.round((trueBluePx + bookLightPx * 0.6) * boost),
         };
       }
     }
 
-    // Subtract board-wide baselines: median blue (cancels LCD blue glare) & 25th-pct gold (cancels warm/bright floor glow).
+    // Subtract board-wide baselines using 25th percentile (prevents blue hero auras + 4 Tomes + 12 purple 500g bags from inflating tbBaseline!)
     const sortedTB = cells.map(function (c) { return c.tb; }).sort(function (a, b) { return a - b; });
-    const tbBaseline = sortedTB[11];
-    const tbThreshold = tbBaseline > 14 ? Math.max(20, Math.round(tbBaseline * 0.55)) : 20;
+    const tbBaseline = sortedTB[5];
+    const tbThreshold = tbBaseline > 14 ? Math.max(18, Math.round(tbBaseline * 0.55)) : 18;
     const sortedG = cells.map(function (c) { return c.gold; }).sort(function (a, b) { return a - b; });
     const gBaseline = Math.min(20, sortedG[5]);
 
@@ -883,10 +887,13 @@
       if (idx === heartIdx && c.red >= 18) return 'life';
       const adjTB = Math.max(0, c.tb - tbBaseline);
       const adjG = Math.max(0, c.gold - gBaseline);
-      // Check Tome BEFORE 500g when blue cover clearly dominates saturated gold (prevents Tome's golden pages/clasp from becoming 500g!)
-      if (adjTB >= Math.max(24, tbThreshold) && adjTB > c.satGold * 1.4 && c.satGold < 18) return 'tome';
-      if (adjG >= 26 || c.satGold >= 15) return 'gold500';
-      if (adjTB >= tbThreshold) return 'tome';
+      // 1. Check Tome FIRST whenever blue cover/glow is present AND deep metallic coin gold is absent
+      //    (eliminates Tome's rotating yellow-beige pages being misread as 500g gold!).
+      if (adjTB >= tbThreshold && c.richGold <= 4 && c.satGold < 20) return 'tome';
+      // 2. 500g Big Gold Bag requires real metallic coin gold (richGold >= 10, or richGold >= 5 with solid gold area, or satGold >= 20).
+      if (c.richGold >= 10 || (adjG >= 18 && c.richGold >= 5) || c.satGold >= 20) return 'gold500';
+      // 3. Secondary Tome catch for dimmer blue books with low metallic gold.
+      if (adjTB >= tbThreshold + 6 && c.richGold <= 6) return 'tome';
       return 'coin150';
     });
 
@@ -894,7 +901,7 @@
     const tomeIdxs = [];
     for (let i = 0; i < 24; i++) if (out[i] === 'tome') tomeIdxs.push(i);
     if (tomeIdxs.length > 6) {
-      tomeIdxs.sort(function (a, b) { return cells[b].tb - cells[a].tb; });
+      tomeIdxs.sort(function (a, b) { return (cells[b].tb - cells[b].richGold * 4) - (cells[a].tb - cells[a].richGold * 4); });
       for (let i = 4; i < tomeIdxs.length; i++) out[tomeIdxs[i]] = 'coin150';
     }
     return out;
