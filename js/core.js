@@ -924,21 +924,22 @@
   // ==========================================================================
   // Public Namespace: window.DC
   // ==========================================================================
-  // On production dota2midway.site (EdgeOne Pages), route /api/* and /opendota/*
-  // through same-origin Edge Functions so Mainland China users have 100% direct
-  // access without touching blocked *.workers.dev domains; automatically fall
-  // back to direct upstream on local dev or non-EdgeOne mirrors.
+  // Route production /api/* and /opendota/* directly through Cloudflare Custom Domain
+  // api.dota2midway.site (zero EdgeOne Edge Function quota, direct Mainland China access,
+  // 10M/mo Workers Paid allowance), with automatic fallback to workers.dev / OpenDota.
   const IS_EDGEONE_PROD =
     typeof window !== 'undefined' &&
     window.location &&
     /(^|\.)dota2midway\.site$/i.test(window.location.hostname);
+  const API_CUSTOM = 'https://api.dota2midway.site';
   const API_FALLBACK = 'https://midway-leaderboard-api.cuteyouu.workers.dev';
+  const OPENDOTA_CUSTOM = 'https://api.dota2midway.site/opendota';
   const OPENDOTA_FALLBACK = 'https://api.opendota.com/api';
 
   const DC = {
-    API_BASE: IS_EDGEONE_PROD ? '' : API_FALLBACK,
+    API_BASE: IS_EDGEONE_PROD ? API_CUSTOM : API_FALLBACK,
     API_FALLBACK,
-    OPENDOTA_BASE: IS_EDGEONE_PROD ? '/opendota' : OPENDOTA_FALLBACK,
+    OPENDOTA_BASE: IS_EDGEONE_PROD ? OPENDOTA_CUSTOM : OPENDOTA_FALLBACK,
     OPENDOTA_FALLBACK,
     CATALOG_URL: 'catalog.json?v=417',
     ITEM_ICON_VER: '417',
@@ -1737,12 +1738,12 @@
       }
 
       // 2-tier resilient base order (with 429/5xx automatic failover + 45s in-memory cache):
-      // 1) EdgeOne /opendota proxy (fast ~0.5s in China, clean non-CF IP)
+      // 1) Cloudflare Custom Domain api.dota2midway.site/opendota (zero EdgeOne quota, works in China)
       // 2) Direct api.opendota.com (each player's own IP has independent 3,000/day quota!)
       const bases = path.startsWith('http')
         ? ['']
         : IS_EDGEONE_PROD
-          ? ['/opendota', DC.OPENDOTA_FALLBACK]
+          ? [DC.OPENDOTA_BASE, DC.OPENDOTA_FALLBACK]
           : [DC.OPENDOTA_FALLBACK];
 
       let lastErr = null;
