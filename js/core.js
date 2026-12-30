@@ -1733,17 +1733,18 @@
     async fetchOpenDota(path, timeoutMs = 10000) {
       const normPath = path.startsWith('/') ? path : '/' + path;
       const cacheHit = !path.startsWith('http') ? DC._odMemCache.get(normPath) : null;
-      if (cacheHit && Date.now() - cacheHit.ts < 45000) {
+      if (cacheHit && Date.now() - cacheHit.ts < 120000) {
         return cacheHit.data;
       }
 
-      // 2-tier resilient base order (with 429/5xx automatic failover + 45s in-memory cache):
-      // 1) Cloudflare Custom Domain api.dota2midway.site/opendota (zero EdgeOne quota, works in China)
-      // 2) Direct api.opendota.com (each player's own IP has independent 3,000/day quota!)
+      // 2-tier resilient base order (with 429/5xx automatic failover + 120s in-memory cache):
+      // 1) Direct api.opendota.com FIRST — each visitor's own residential IP has an independent
+      //    3,000/day + 60/min quota (avoids Cloudflare Workers' shared egress IP being permanently -78k 429'd!)
+      // 2) Fallback to api.dota2midway.site/opendota ONLY if direct fails/blocks/times out.
       const bases = path.startsWith('http')
         ? ['']
         : IS_EDGEONE_PROD
-          ? [DC.OPENDOTA_BASE, DC.OPENDOTA_FALLBACK]
+          ? [DC.OPENDOTA_FALLBACK, DC.OPENDOTA_BASE]
           : [DC.OPENDOTA_FALLBACK];
 
       let lastErr = null;
