@@ -159,10 +159,40 @@
     souvScanResult: null, // latest scan result from MidwaySouvenirScanner
     souvScanPreviewHover: '',
 
-    // Tab 4: Armor Reduction & Physical DPS Curve Calculator (#/tools/armor)
+    // Tab 4: 4-in-1 Combat Math & Kill Calculator (#/tools/armor | cdr | ehp | kill)
+    calcSubMode: 'armor', // 'armor' | 'cdr' | 'ehp' | 'kill'
     armorBase: 20,
     armorMinus: 25,
     armorHover: null,
+    // 4B: CDR & Attack Speed
+    cdrBase: 13,
+    cdrDur: 5,
+    cdrGemPct: 20,
+    cdrFlatSec: 0,
+    cdrCog: true,      // Gear Skill T3: 5%
+    cdrOctarine: true, // Octarine Core: 25%
+    cdrQuick: false,   // Quickening Charm: 10%
+    cdrPrism: false,   // Spell Prism: 15%
+    asHeroSlug: 'kez',
+    asTotal: 350,
+    // 4C: Magic Resist & EHP
+    ehpHp: 5000,
+    ehpArmor: 25,
+    ehpBaseMr: 25,
+    ehpMrCog: true,     // 6%
+    ehpMrPipe: false,   // 25% + 15% aura
+    ehpMrShroud: false, // 25%
+    ehpMrGlimmer: false,// 25%
+    ehpMrMage: false,   // 20%
+    ehpMrDelta: 0,      // -60% to +60% extra MR / shred
+    ehpEvasion: 10,
+    ehpDmgRed: 0,       // e.g. Rum 50%, Enrage 80%, Bulwark 70%
+    // 4D: Diff-N Eldritch & Boss Kill Threshold
+    killDiff: 98,
+    killTarget: 'eld_2_1', // 'eld_1_2'..'eld_3_3' | 'boss_cogliacci' | 'boss_cogliacci_transformed' | 'boss_aghanim'
+    killBurst: 50000,
+    killDmgType: 'phys', // 'phys' | 'magic' | 'pure'
+    killShred: 20,
   };
 
   function injectToolsStyles() {
@@ -994,6 +1024,45 @@
         color: #fff8e1;
         pointer-events: none;
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      }
+      .tl-calc-subtabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      @media (max-width: 860px) {
+        .tl-calc-subtabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .tl-ehp-cmp-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      @media (max-width: 760px) {
+        .tl-ehp-cmp-row { grid-template-columns: 1fr; }
+      }
+      .tl-ehp-cmp-card {
+        padding: 11px 13px;
+        border-radius: 12px;
+        background: rgba(16, 11, 30, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+      }
+      .tl-ehp-cmp-card.is-best {
+        border-color: rgba(52, 211, 153, 0.62);
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(16, 11, 30, 0.94));
+      }
+      .tl-kill-verdict {
+        padding: 14px 16px;
+        border-radius: 14px;
+        margin-bottom: 14px;
+        border: 1.5px solid rgba(250, 204, 21, 0.45);
+        background: linear-gradient(135deg, rgba(250, 204, 21, 0.12), rgba(16, 11, 30, 0.92));
+      }
+      .tl-kill-verdict.is-oneshot {
+        border-color: rgba(52, 211, 153, 0.68);
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.20), rgba(14, 11, 28, 0.94));
       }
     `;
     document.head.appendChild(style);
@@ -2900,11 +2969,702 @@
     { delta: 15, zh: '戴泽大招/编织 -15', en: 'Dazzle Weave -15' },
   ];
 
+  const CDR_SKILL_PRESETS = [
+    { cd: 13, dur: 5, zh: '军团强攻 (13s/5s)', en: 'LC PtA (13s/5s)' },
+    { cd: 15, dur: 5, zh: '戴泽薄葬 (15s/5s)', en: 'Dazzle Grave (15s/5s)' },
+    { cd: 70, dur: 10, zh: '神谕虚妄 (70s/10s)', en: 'Oracle Ult (70s/10s)' },
+    { cd: 60, dur: 10, zh: '昆卡幽灵船 (60s/10s)', en: 'Kunkka Ship (60s/10s)' },
+    { cd: 20, dur: 3, zh: '凯猛禽之舞 (20s/3s)', en: 'Kez Raptor (20s/3s)' },
+    { cd: 30, dur: 5, zh: '拍拍激怒 (30s/5s)', en: 'Ursa Enrage (30s/5s)' },
+    { cd: 95, dur: 6, zh: '黑皇杖 BKB (95s/6s)', en: 'BKB (95s/6s)' },
+  ];
+
+  // Exact .dem-verified Elite/Eldritch Trash HP Floor table (from data/creeps_wiki.json)
+  const ELDRITCH_STAGES = [
+    { key: 'eld_1_2', stg: 2, code: '1-2', baseFloor: 2450, armor: 10, mr: 25 },
+    { key: 'eld_1_3', stg: 3, code: '1-3', baseFloor: 3900, armor: 12, mr: 25 },
+    { key: 'eld_2_1', stg: 6, code: '2-1', baseFloor: 6925, armor: 15, mr: 30 },
+    { key: 'eld_2_2', stg: 7, code: '2-2', baseFloor: 9175, armor: 16, mr: 30 },
+    { key: 'eld_2_3', stg: 8, code: '2-3', baseFloor: 10725, armor: 17, mr: 30 },
+    { key: 'eld_3_1', stg: 11, code: '3-1', baseFloor: 21450, armor: 22, mr: 35 },
+    { key: 'eld_3_2', stg: 12, code: '3-2', baseFloor: 30750, armor: 24, mr: 35 },
+    { key: 'eld_3_3', stg: 13, code: '3-3', baseFloor: 30750, armor: 25, mr: 35 },
+  ];
+
+  function calcCreepDiffMult(diffN) {
+    const d = Math.max(1, Number(diffN || 1));
+    const asc = d - 1;
+    const effAsc = asc <= 4 ? asc : 4 + (asc - 4) / 3;
+    return {
+      d,
+      effAsc,
+      hpMult: 1 + 0.09 * effAsc,
+      dmgMult: 1 + 0.06 * effAsc,
+    };
+  }
+
+  function renderCalcSubtabsHtml() {
+    const cm = toolsState.calcSubMode || 'armor';
+    return `
+      <div class="tl-calc-subtabs" role="tablist">
+        <button type="button" class="tl-ach-subtab${cm === 'armor' ? ' is-active' : ''}" data-tl-calcmode="armor">
+          <span>🛡️ ${L('减甲增伤曲线', 'Armor Reduction')}</span>
+          <span class="tl-ach-cnt">2.00×</span>
+        </button>
+        <button type="button" class="tl-ach-subtab${cm === 'cdr' ? ' is-active' : ''}" data-tl-calcmode="cdr">
+          <span>⚡ ${L('CDR & 攻速阈值', 'CDR & Attack Speed')}</span>
+          <span class="tl-ach-cnt">700 AS</span>
+        </button>
+        <button type="button" class="tl-ach-subtab${cm === 'ehp' ? ' is-active' : ''}" data-tl-calcmode="ehp">
+          <span>🔮 ${L('魔抗 & EHP 肉度', 'Magic Res & EHP')}</span>
+          <span class="tl-ach-cnt">EHP</span>
+        </button>
+        <button type="button" class="tl-ach-subtab${cm === 'kill' ? ' is-active' : ''}" data-tl-calcmode="kill">
+          <span>💀 ${L('难N邪异/Boss斩杀', 'Diff-N Kill Calc')}</span>
+          <span class="tl-ach-cnt">Diff 1–110</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function renderCdrAsSubtab() {
+    const allHeroes = ((DC.data && Array.isArray(DC.data.heroes)) ? DC.data.heroes : []).slice()
+      .sort((a, b) => getHeroDisplayName(a).localeCompare(getHeroDisplayName(b), isZh() ? 'zh' : 'en'));
+    return `
+      <div class="tl-souv-bar" style="margin-bottom:12px">
+        <div>
+          <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('⚡ 冷却缩减 (CDR) 乘法叠加 & 攻速 BAT 阈值计算器', '⚡ Multiplicative CDR & Hero BAT Attack-Speed Threshold Calculator')}</h2>
+          <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">${L(
+            '精确计算 Dota 2 冷却缩减乘法叠加（判断是否无缝永动）与全 31 英雄真实基础攻击间隔（BAT）下的每秒攻速、每刀间隔与 700 攻速上限边际收益。',
+            'Exact Dota 2 multiplicative CDR stacking (checks 100% uptime loops) plus all-31-hero real Base Attack Time (BAT) attacks/sec & 700 AS cap marginal gains.'
+          )}</p>
+        </div>
+      </div>
+
+      <!-- Part A: CDR Multiplicative Stacking -->
+      <div class="tl-arm-ctrl-box" style="margin-bottom:14px">
+        <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+          <strong style="font-size:14px;color:#7dd3fc">⏱️ ${L('1. 冷却缩减 (CDR) 叠加 & 无缝覆盖计算', '1. Multiplicative CDR & Uptime Calculator')}</strong>
+          <div class="flex-row" style="gap:5px;flex-wrap:wrap">
+            ${CDR_SKILL_PRESETS.map((p) => `<button type="button" class="tl-mini-btn" data-tl-cdr-preset="${p.cd},${p.dur}">${DC.esc(L(p.zh, p.en))}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="tl-arm-controls" style="margin:6px 0">
+          <div>
+            <div class="flex-between" style="font-size:12.5px;margin-bottom:4px">
+              <span class="text-dim">${L('技能基础冷却 (秒)', 'Base Cooldown (s)')}</span>
+              <strong id="tl-cdr-base-val" class="text-gold tabular">${toolsState.cdrBase}s</strong>
+            </div>
+            <input type="range" id="tl-cdr-base" class="tl-arm-slider" min="2" max="150" step="1" value="${toolsState.cdrBase}">
+
+            <div class="flex-between" style="font-size:12.5px;margin:8px 0 4px">
+              <span class="text-dim">${L('技能持续时间 (秒，算真空期)', 'Buff / Effect Duration (s)')}</span>
+              <strong id="tl-cdr-dur-val" class="text-cyan tabular">${toolsState.cdrDur}s</strong>
+            </div>
+            <input type="range" id="tl-cdr-dur" class="tl-arm-slider" style="accent-color:#38bdf8" min="0" max="30" step="0.5" value="${toolsState.cdrDur}">
+          </div>
+
+          <div>
+            <div class="flex-between" style="font-size:12.5px;margin-bottom:4px">
+              <span class="text-dim">${L('宝石 / 纪念品百分比减 CD (%)', 'Gem / Souvenir CDR (%)')}</span>
+              <strong id="tl-cdr-gem-val" class="text-emerald tabular">${toolsState.cdrGemPct}%</strong>
+            </div>
+            <input type="range" id="tl-cdr-gem" class="tl-arm-slider" style="accent-color:#34d399" min="0" max="65" step="1" value="${toolsState.cdrGemPct}">
+
+            <div class="flex-between" style="font-size:12.5px;margin:8px 0 4px">
+              <span class="text-dim">${L('固定秒数减 CD（天赋 / 词条）', 'Flat Cooldown Reduction (s)')}</span>
+              <strong id="tl-cdr-flat-val" style="color:#c084fc" class="tabular">-${toolsState.cdrFlatSec}s</strong>
+            </div>
+            <input type="range" id="tl-cdr-flat" class="tl-arm-slider" style="accent-color:#c084fc" min="0" max="15" step="0.5" value="${toolsState.cdrFlatSec}">
+          </div>
+        </div>
+
+        <div class="flex-row" style="gap:7px;flex-wrap:wrap;align-items:center">
+          <span class="text-muted" style="font-size:12px">${L('叠加来源（乘法叠加）：', 'Multiplicative Sources:')}</span>
+          <button type="button" class="tl-mini-btn${toolsState.cdrCog ? ' is-on' : ''}" data-tl-cdr-tog="cdrCog">${toolsState.cdrCog ? '✅' : '⬜'} ${L('⚙️ 齿轮技能 T3 (5%)', '⚙️ Gear Skill T3 (5%)')}</button>
+          <button type="button" class="tl-mini-btn${toolsState.cdrOctarine ? ' is-on' : ''}" data-tl-cdr-tog="cdrOctarine">${toolsState.cdrOctarine ? '✅' : '⬜'} ${L('🔮 玲珑心 (25%)', '🔮 Octarine Core (25%)')}</button>
+          <button type="button" class="tl-mini-btn${toolsState.cdrQuick ? ' is-on' : ''}" data-tl-cdr-tog="cdrQuick">${toolsState.cdrQuick ? '✅' : '⬜'} ${L('⏱️ 加速护符 (10%)', '⏱️ Quickening Charm (10%)')}</button>
+          <button type="button" class="tl-mini-btn${toolsState.cdrPrism ? ' is-on' : ''}" data-tl-cdr-tog="cdrPrism">${toolsState.cdrPrism ? '✅' : '⬜'} ${L('💎 法术棱镜 (15%)', '💎 Spell Prism (15%)')}</button>
+        </div>
+
+        <div class="tl-arm-kpis" style="margin:10px 0 0">
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('乘法总冷却缩减', 'Total Effective CDR')}</div>
+            <div class="tl-arm-kpi-val" id="tl-cdr-kpi-pct" style="color:#fde68a">—</div>
+            <div class="tl-arm-kpi-sub" id="tl-cdr-kpi-pct-sub">—</div>
+          </div>
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('实际冷却时间', 'Final Cooldown')}</div>
+            <div class="tl-arm-kpi-val" id="tl-cdr-kpi-cd" style="color:#7dd3fc">—</div>
+            <div class="tl-arm-kpi-sub" id="tl-cdr-kpi-cd-sub">—</div>
+          </div>
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('真空期 / 覆盖率', 'Downtime / Uptime')}</div>
+            <div class="tl-arm-kpi-val" id="tl-cdr-kpi-up" style="color:#34d399">—</div>
+            <div class="tl-arm-kpi-sub" id="tl-cdr-kpi-up-sub">—</div>
+          </div>
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('施法频率 / 等效 DPS 提升', 'Cast Rate / DPS Boost')}</div>
+            <div class="tl-arm-kpi-val" id="tl-cdr-kpi-dps" style="color:#c084fc">—</div>
+            <div class="tl-arm-kpi-sub">${L('CDR 越高单点收益越爆炸', 'Hyper-scaling at high CDR')}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Part B: Attack Speed & BAT Thresholds -->
+      <div class="tl-arm-ctrl-box">
+        <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+          <strong style="font-size:14px;color:#fde68a">⚔️ ${L('2. 攻速 (AS) & 英雄基础攻击间隔 (BAT) 阈值曲线', '2. Attack Speed & Hero Base Attack Time (BAT) Thresholds')}</strong>
+          <div class="flex-row" style="gap:8px;align-items:center">
+            <span class="text-muted" style="font-size:12px">${L('选择英雄（自动读取官方 BAT）：', 'Select Hero (Official BAT):')}</span>
+            <select id="tl-as-hero" class="dc-input" style="height:32px;font-size:12.5px;min-width:170px">
+              ${allHeroes.map((h) => {
+                const st = DC.data && DC.data.hero_stats && DC.data.hero_stats[h.slug];
+                const bat = st && Number(st.attack_rate) ? Number(st.attack_rate).toFixed(2) : '1.70';
+                return `<option value="${DC.esc(h.slug)}"${toolsState.asHeroSlug === h.slug ? ' selected' : ''}>${DC.esc(getHeroDisplayName(h))} (BAT ${bat}s)</option>`;
+              }).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div style="margin:6px 0">
+          <div class="flex-between" style="font-size:12.5px;margin-bottom:4px">
+            <span class="text-dim">${L('面板总攻速（Dota 2 软/硬上限 700）', 'Total Attack Speed (Hard Cap 700)')}</span>
+            <strong id="tl-as-val" class="text-gold tabular">${toolsState.asTotal} / 700</strong>
+          </div>
+          <input type="range" id="tl-as-slider" class="tl-arm-slider" min="100" max="700" step="5" value="${toolsState.asTotal}">
+        </div>
+
+        <div class="tl-arm-kpis" style="margin:6px 0 10px">
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('英雄基础攻击间隔 BAT', 'Hero Base Attack Time')}</div>
+            <div class="tl-arm-kpi-val" id="tl-as-kpi-bat" style="color:#fff8e1">—</div>
+            <div class="tl-arm-kpi-sub">${L('BAT 越低攻速收益越高', 'Lower BAT = faster cap')}</div>
+          </div>
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('每秒攻击次数 (APS)', 'Attacks / Second')}</div>
+            <div class="tl-arm-kpi-val" id="tl-as-kpi-aps" style="color:#34d399">—</div>
+            <div class="tl-arm-kpi-sub" id="tl-as-kpi-aps-sub">—</div>
+          </div>
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('每刀攻击间隔', 'Time Between Hits')}</div>
+            <div class="tl-arm-kpi-val" id="tl-as-kpi-int" style="color:#7dd3fc">—</div>
+            <div class="tl-arm-kpi-sub" id="tl-as-kpi-int-sub">—</div>
+          </div>
+          <div class="tl-arm-kpi">
+            <div class="tl-arm-kpi-lbl">${L('再堆 +50 攻速实际增伤', 'Next +50 AS DPS Gain')}</div>
+            <div class="tl-arm-kpi-val" id="tl-as-kpi-marg" style="color:#fde68a">—</div>
+            <div class="tl-arm-kpi-sub" id="tl-as-kpi-marg-sub">—</div>
+          </div>
+        </div>
+
+        <div class="tl-arm-chart-wrap" style="margin-bottom:0">
+          <svg id="tl-as-svg" viewBox="0 0 760 220" style="width:100%;min-width:440px;height:auto;display:block" role="img" aria-label="Attack Speed Curve"></svg>
+        </div>
+      </div>
+    `;
+  }
+
+  function updateCdrAsDOM() {
+    if (!toolsContainer) return;
+    const setTxt = (sel, val) => { const e = toolsContainer.querySelector(sel); if (e) e.textContent = val; };
+
+    // 1. CDR Math (Multiplicative)
+    const baseCd = Math.max(0.5, Number(toolsState.cdrBase || 13));
+    const dur = Math.max(0, Number(toolsState.cdrDur || 0));
+    const gemPct = Math.max(0, Math.min(80, Number(toolsState.cdrGemPct || 0))) / 100;
+    const flatSec = Math.max(0, Number(toolsState.cdrFlatSec || 0));
+
+    let mult = 1;
+    if (toolsState.cdrCog) mult *= 0.95;
+    if (toolsState.cdrOctarine) mult *= 0.75;
+    if (toolsState.cdrQuick) mult *= 0.90;
+    if (toolsState.cdrPrism) mult *= 0.85;
+    mult *= (1 - gemPct);
+    const totalCdrPct = (1 - mult) * 100;
+    const finalCd = Math.max(0.2, Math.max(0, baseCd - flatSec) * mult);
+    const downtime = Math.max(0, finalCd - dur);
+    const uptimePct = dur > 0 ? Math.min(100, (dur / finalCd) * 100) : 0;
+    const freqMult = baseCd / finalCd;
+
+    setTxt('#tl-cdr-base-val', `${baseCd}s`);
+    setTxt('#tl-cdr-dur-val', `${dur}s`);
+    setTxt('#tl-cdr-gem-val', `${toolsState.cdrGemPct}%`);
+    setTxt('#tl-cdr-flat-val', `-${flatSec}s`);
+    setTxt('#tl-cdr-kpi-pct', `${totalCdrPct.toFixed(1)}%`);
+    setTxt('#tl-cdr-kpi-pct-sub', `${L('乘法剩余冷却系数', 'Remaining CD mult')} ${(mult * 100).toFixed(1)}%`);
+    setTxt('#tl-cdr-kpi-cd', `${finalCd.toFixed(2)}s`);
+    setTxt('#tl-cdr-kpi-cd-sub', `${baseCd}s → ${finalCd.toFixed(2)}s (-${(baseCd - finalCd).toFixed(2)}s)`);
+    const upEl = toolsContainer.querySelector('#tl-cdr-kpi-up');
+    if (upEl) {
+      if (dur <= 0) {
+        upEl.textContent = '—';
+        upEl.style.color = '#94a3b8';
+      } else if (downtime <= 0.01) {
+        upEl.textContent = L('✅ 无缝永动', '✅ 100% Loop');
+        upEl.style.color = '#34d399';
+      } else {
+        upEl.textContent = `${downtime.toFixed(2)}s`;
+        upEl.style.color = downtime <= 2.5 ? '#fde68a' : '#fb7185';
+      }
+    }
+    setTxt('#tl-cdr-kpi-up-sub', dur > 0 ? `${L('覆盖率', 'Uptime')} ${uptimePct.toFixed(1)}%` : L('拖高持续时间可算无缝覆盖', 'Set duration > 0 to check uptime'));
+    setTxt('#tl-cdr-kpi-dps', `+${((freqMult - 1) * 100).toFixed(1)}%`);
+
+    // 2. Attack Speed & BAT Math
+    const hStat = DC.data && DC.data.hero_stats && DC.data.hero_stats[toolsState.asHeroSlug];
+    const bat = hStat && Number(hStat.attack_rate) > 0 ? Number(hStat.attack_rate) : 1.7;
+    const as = Math.max(100, Math.min(700, Number(toolsState.asTotal || 350)));
+    const aps = (as / 100) / bat;
+    const maxAps = (700 / 100) / bat;
+    const hitInt = 1 / aps;
+    const nextAs = Math.min(700, as + 50);
+    const nextGainPct = as >= 700 ? 0 : ((nextAs / as) - 1) * 100;
+
+    setTxt('#tl-as-val', `${as} / 700`);
+    setTxt('#tl-as-kpi-bat', `${bat.toFixed(2)}s`);
+    setTxt('#tl-as-kpi-aps', `${aps.toFixed(2)} /s`);
+    setTxt('#tl-as-kpi-aps-sub', `${L('700 满攻速上限', '700 AS cap')}: ${maxAps.toFixed(2)} /s`);
+    setTxt('#tl-as-kpi-int', `${hitInt.toFixed(3)}s`);
+    setTxt('#tl-as-kpi-int-sub', `${L('满攻速极限间隔', 'Min interval')}: ${(1 / maxAps).toFixed(3)}s`);
+    const margEl = toolsContainer.querySelector('#tl-as-kpi-marg');
+    if (margEl) {
+      margEl.textContent = as >= 700 ? L('已达上限', 'CAPPED') : `+${nextGainPct.toFixed(1)}%`;
+      margEl.style.color = as >= 650 ? '#fb7185' : (nextGainPct >= 14 ? '#34d399' : '#fde68a');
+    }
+    setTxt('#tl-as-kpi-marg-sub', as >= 700 ? L('⚠️ 700 攻速已封顶，多余攻速零收益', '⚠️ At 700 cap — extra AS gives 0 DPS') : (nextGainPct < 10 ? L('边际递减明显，可转暴击/攻击', 'Diminishing returns — invest in crit/dmg') : L('堆攻速性价比很高', 'Strong DPS gain from AS')));
+
+    // Render APS & Marginal +50 AS SVG Curve
+    const svg = toolsContainer.querySelector('#tl-as-svg');
+    if (!svg) return;
+    const W = 760, H = 220;
+    const pad = { l: 54, r: 54, t: 20, b: 32 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const xOf = (v) => pad.l + ((v - 100) / 600) * pw;
+    const yAps = (v) => pad.t + ph * (1 - v / (maxAps * 1.1));
+    const yMg = (v) => pad.t + ph * (1 - Math.min(55, v) / 55);
+    const makeEl = (tag, attrs, text) => {
+      const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    [100, 200, 300, 400, 500, 600, 700].forEach((v) => {
+      const x = xOf(v);
+      svg.appendChild(makeEl('line', { x1: x, y1: pad.t, x2: x, y2: pad.t + ph, stroke: v === 700 ? '#fb7185' : 'rgba(255,255,255,0.08)', 'stroke-dasharray': v === 700 ? '5 3' : '' }));
+      svg.appendChild(makeEl('text', { x, y: H - 10, 'text-anchor': 'middle', fill: v === 700 ? '#fda4af' : '#a395ba', 'font-size': '12', 'font-family': 'ui-monospace, monospace' }, `${v}`));
+    });
+    [1, 2, 3, 4].filter((v) => v <= maxAps * 1.05).forEach((v) => {
+      const y = yAps(v);
+      svg.appendChild(makeEl('line', { x1: pad.l, y1: y, x2: W - pad.r, y2: y, stroke: 'rgba(255,255,255,0.08)' }));
+      svg.appendChild(makeEl('text', { x: pad.l - 8, y: y + 4, 'text-anchor': 'end', fill: '#fde68a', 'font-size': '12', 'font-family': 'ui-monospace, monospace' }, `${v}/s`));
+    });
+    [10, 25, 50].forEach((p) => {
+      svg.appendChild(makeEl('text', { x: W - pad.r + 8, y: yMg(p) + 4, 'text-anchor': 'start', fill: '#38bdf8', 'font-size': '12', 'font-family': 'ui-monospace, monospace' }, `+${p}%`));
+    });
+
+    // APS linear curve (gold) + Marginal +50 AS % gain curve (cyan)
+    let apsD = '', mgD = '';
+    for (let v = 100; v <= 700; v += 10) {
+      const cmd = v === 100 ? 'M' : 'L';
+      apsD += `${cmd} ${xOf(v).toFixed(1)} ${yAps((v / 100) / bat).toFixed(1)} `;
+      const mPct = v >= 700 ? 0 : ((Math.min(700, v + 50) / v) - 1) * 100;
+      mgD += `${cmd} ${xOf(v).toFixed(1)} ${yMg(mPct).toFixed(1)} `;
+    }
+    svg.appendChild(makeEl('path', { d: mgD, fill: 'none', stroke: '#38bdf8', 'stroke-width': '2', 'stroke-dasharray': '5 3', opacity: '0.9' }));
+    svg.appendChild(makeEl('path', { d: apsD, fill: 'none', stroke: '#fde68a', 'stroke-width': '3' }));
+    svg.appendChild(makeEl('circle', { cx: xOf(as), cy: yAps(aps), r: '6', fill: '#34d399', stroke: '#0c0716', 'stroke-width': '2' }));
+    svg.appendChild(makeEl('text', { x: pad.l + 8, y: pad.t + 14, fill: '#fde68a', 'font-size': '11.5', 'font-weight': '700' }, L('━━ 每秒攻击次数 (APS)   ┅┅ 再堆+50攻速增伤%', '━━ Attacks/sec (APS)   ┅┅ Next +50 AS DPS%')));
+  }
+
+  function renderEhpSubtab() {
+    return `
+      <div class="tl-souv-bar" style="margin-bottom:12px">
+        <div>
+          <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🔮 魔抗乘法叠加 & 综合有效血量 (EHP) 防暴毙计算器', '🔮 Multiplicative Magic Resistance & Combined Survival EHP Calculator')}</h2>
+          <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">${L(
+            '实时计算多件魔抗装乘法叠加、减魔抗增伤，以及血量 + 护甲 + 魔抗 + 闪避 + 船油/激怒减伤的真实有效血量，并自动对比「+1000 血 vs +10 护甲 vs +25% 魔抗」谁最肉！',
+            'Exact multiplicative MR stacking, magic shred amplification, combined physical/magic EHP (with evasion & Rum/Enrage), and live "+1000 HP vs +10 Armor vs +25% MR" efficiency comparison.'
+          )}</p>
+        </div>
+      </div>
+
+      <div class="tl-arm-controls">
+        <div class="tl-arm-ctrl-box">
+          <strong style="font-size:13.5px;color:#c084fc">🔮 ${L('魔抗叠加 & 减魔抗来源', 'Magic Resistance & Shred Sources')}</strong>
+          <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrCog ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrCog">${toolsState.ehpMrCog ? '✅' : '⬜'} ${L('⚙️ 齿轮魔抗 (6%)', '⚙️ Gear MR (6%)')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrPipe ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrPipe">${toolsState.ehpMrPipe ? '✅' : '⬜'} ${L('🪈 洞察烟斗 (25%+15%)', '🪈 Pipe (25%+15%)')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrShroud ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrShroud">${toolsState.ehpMrShroud ? '✅' : '⬜'} ${L('🧥 永恒法衣 (25%)', '🧥 Eternal Shroud (25%)')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrGlimmer ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrGlimmer">${toolsState.ehpMrGlimmer ? '✅' : '⬜'} ${L('✨ 微光披风 (25%)', '✨ Glimmer (25%)')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrMage ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrMage">${toolsState.ehpMrMage ? '✅' : '⬜'} ${L('🗡️ 法师克星 (20%)', '🗡️ Mage Slayer (20%)')}</button>
+          </div>
+          <div>
+            <div class="flex-between" style="font-size:12px;margin-bottom:3px">
+              <span class="text-dim">${L('额外魔抗 / 敌人减魔抗（如 纷争/虚灵 选负值）', 'Extra MR / Magic Shred (negative = shred)')}</span>
+              <strong id="tl-ehp-mrdelta-val" class="tabular" style="color:#c084fc">${toolsState.ehpMrDelta}%</strong>
+            </div>
+            <input type="range" id="tl-ehp-mrdelta" class="tl-arm-slider" style="accent-color:#c084fc" min="-60" max="60" step="5" value="${toolsState.ehpMrDelta}">
+          </div>
+          <div>
+            <div class="flex-between" style="font-size:12px;margin-bottom:3px">
+              <span class="text-dim">${L('额外总减伤%（船油 50% / 激怒 80% / 甲盾 70%）', 'Flat Damage Reduction% (Rum 50% / Enrage 80%)')}</span>
+              <strong id="tl-ehp-dr-val" class="tabular text-cyan">${toolsState.ehpDmgRed}%</strong>
+            </div>
+            <input type="range" id="tl-ehp-dr" class="tl-arm-slider" style="accent-color:#38bdf8" min="0" max="85" step="5" value="${toolsState.ehpDmgRed}">
+            <div class="flex-row" style="gap:5px;flex-wrap:wrap;margin-top:5px">
+              <button type="button" class="tl-mini-btn" data-tl-ehp-dr="0">${L('无减伤 0%', 'None 0%')}</button>
+              <button type="button" class="tl-mini-btn" data-tl-ehp-dr="50">${L('⚓ 昆卡船油 50%', '⚓ Ghostship 50%')}</button>
+              <button type="button" class="tl-mini-btn" data-tl-ehp-dr="70">${L('🛡️ 玛尔斯甲盾 70%', '🛡️ Bulwark 70%')}</button>
+              <button type="button" class="tl-mini-btn" data-tl-ehp-dr="80">${L('🐻 拍拍激怒 80%', '🐻 Enrage 80%')}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tl-arm-ctrl-box">
+          <strong style="font-size:13.5px;color:#fde68a">❤️ ${L('面板生存属性', 'Hero Survival Stats')}</strong>
+          <div>
+            <div class="flex-between" style="font-size:12px;margin-bottom:3px">
+              <span class="text-dim">${L('最大生命值 (HP)', 'Max Health (HP)')}</span>
+              <strong id="tl-ehp-hp-val" class="text-emerald tabular">${DC.fmtNum(toolsState.ehpHp)}</strong>
+            </div>
+            <input type="range" id="tl-ehp-hp" class="tl-arm-slider" style="accent-color:#34d399" min="1000" max="30000" step="250" value="${toolsState.ehpHp}">
+          </div>
+          <div>
+            <div class="flex-between" style="font-size:12px;margin-bottom:3px">
+              <span class="text-dim">${L('面板护甲 (Armor)', 'Armor')}</span>
+              <strong id="tl-ehp-arm-val" class="text-gold tabular">+${toolsState.ehpArmor}</strong>
+            </div>
+            <input type="range" id="tl-ehp-arm" class="tl-arm-slider" min="0" max="90" step="1" value="${toolsState.ehpArmor}">
+          </div>
+          <div>
+            <div class="flex-between" style="font-size:12px;margin-bottom:3px">
+              <span class="text-dim">${L('闪避率 (Evasion%)', 'Evasion (%)')}</span>
+              <strong id="tl-ehp-eva-val" class="text-cyan tabular">${toolsState.ehpEvasion}%</strong>
+            </div>
+            <input type="range" id="tl-ehp-eva" class="tl-arm-slider" style="accent-color:#38bdf8" min="0" max="80" step="5" value="${toolsState.ehpEvasion}">
+          </div>
+        </div>
+      </div>
+
+      <div class="tl-arm-kpis">
+        <div class="tl-arm-kpi">
+          <div class="tl-arm-kpi-lbl">${L('乘法叠加总魔抗', 'Total Magic Resistance')}</div>
+          <div class="tl-arm-kpi-val" id="tl-ehp-kpi-mr" style="color:#c084fc">—</div>
+          <div class="tl-arm-kpi-sub" id="tl-ehp-kpi-mr-sub">—</div>
+        </div>
+        <div class="tl-arm-kpi">
+          <div class="tl-arm-kpi-lbl">${L('物理有效血量 (含减伤)', 'Physical EHP')}</div>
+          <div class="tl-arm-kpi-val" id="tl-ehp-kpi-pehp" style="color:#fde68a">—</div>
+          <div class="tl-arm-kpi-sub" id="tl-ehp-kpi-pehp-sub">—</div>
+        </div>
+        <div class="tl-arm-kpi">
+          <div class="tl-arm-kpi-lbl">${L('含闪避期望物理 EHP', 'Phys EHP (with Evasion)')}</div>
+          <div class="tl-arm-kpi-val" id="tl-ehp-kpi-eehp" style="color:#34d399">—</div>
+          <div class="tl-arm-kpi-sub" id="tl-ehp-kpi-eehp-sub">—</div>
+        </div>
+        <div class="tl-arm-kpi">
+          <div class="tl-arm-kpi-lbl">${L('魔法有效血量 (含减伤)', 'Magic EHP')}</div>
+          <div class="tl-arm-kpi-val" id="tl-ehp-kpi-mehp" style="color:#7dd3fc">—</div>
+          <div class="tl-arm-kpi-sub" id="tl-ehp-kpi-mehp-sub">—</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px;font-size:13px;font-weight:800;color:#fde68a">🏆 ${L('下一件买什么最肉？（以当前面板为基准实时对比）', 'Best Next Defensive Upgrade (Live Comparison)')}</div>
+      <div class="tl-ehp-cmp-row" id="tl-ehp-cmp-row"></div>
+    `;
+  }
+
+  function updateEhpDOM() {
+    if (!toolsContainer) return;
+    const setTxt = (sel, val) => { const e = toolsContainer.querySelector(sel); if (e) e.textContent = val; };
+
+    const hp = Number(toolsState.ehpHp || 5000);
+    const arm = Number(toolsState.ehpArmor || 25);
+    const eva = Math.min(85, Math.max(0, Number(toolsState.ehpEvasion || 0))) / 100;
+    const dr = Math.min(90, Math.max(0, Number(toolsState.ehpDmgRed || 0))) / 100;
+    const drMult = 1 - dr;
+
+    // Multiplicative MR stacking: taken = Π(1 - r_i)
+    let mTaken = 1 - (Number(toolsState.ehpBaseMr || 25) / 100);
+    if (toolsState.ehpMrCog) mTaken *= (1 - 0.06);
+    if (toolsState.ehpMrPipe) mTaken *= (1 - 0.25) * (1 - 0.15);
+    if (toolsState.ehpMrShroud) mTaken *= (1 - 0.25);
+    if (toolsState.ehpMrGlimmer) mTaken *= (1 - 0.25);
+    if (toolsState.ehpMrMage) mTaken *= (1 - 0.20);
+    const deltaMr = Number(toolsState.ehpMrDelta || 0) / 100;
+    mTaken *= (1 - deltaMr);
+    mTaken = Math.max(0.05, mTaken);
+    const totalMrPct = (1 - mTaken) * 100;
+
+    const physTaken = armorDmgMult(arm) * drMult;
+    const magicTaken = mTaken * drMult;
+    const physEhp = hp / physTaken;
+    const evaEhp = physEhp / (1 - eva);
+    const magicEhp = hp / magicTaken;
+
+    setTxt('#tl-ehp-hp-val', DC.fmtNum(hp));
+    setTxt('#tl-ehp-arm-val', `+${arm}`);
+    setTxt('#tl-ehp-eva-val', `${Math.round(eva * 100)}%`);
+    setTxt('#tl-ehp-mrdelta-val', `${toolsState.ehpMrDelta > 0 ? '+' : ''}${toolsState.ehpMrDelta}%`);
+    setTxt('#tl-ehp-dr-val', `${Math.round(dr * 100)}%`);
+
+    setTxt('#tl-ehp-kpi-mr', `${totalMrPct.toFixed(1)}%`);
+    setTxt('#tl-ehp-kpi-mr-sub', `${L('魔法承伤系数', 'Magic taken')} ${(mTaken * 100).toFixed(1)}%`);
+    setTxt('#tl-ehp-kpi-pehp', DC.fmtNum(Math.round(physEhp)));
+    setTxt('#tl-ehp-kpi-pehp-sub', `${L('物抗', 'Phys Red')} ${((1 - armorDmgMult(arm)) * 100).toFixed(1)}%`);
+    setTxt('#tl-ehp-kpi-eehp', DC.fmtNum(Math.round(evaEhp)));
+    setTxt('#tl-ehp-kpi-eehp-sub', `${L('闪避等效坦度', 'Evasion boost')} ×${(1 / (1 - eva)).toFixed(2)}`);
+    setTxt('#tl-ehp-kpi-mehp', DC.fmtNum(Math.round(magicEhp)));
+    setTxt('#tl-ehp-kpi-mehp-sub', `${L('含减伤魔法承伤', 'Net magic taken')} ${(magicTaken * 100).toFixed(1)}%`);
+
+    // Compare 3 upgrades: +1000 HP vs +10 Armor vs +25% Magic Resist
+    const gHpPhys = ((hp + 1000) / hp - 1) * 100;
+    const gHpMag = gHpPhys;
+    const gArmPhys = (armorDmgMult(arm) / armorDmgMult(arm + 10) - 1) * 100;
+    const gMrMag = (1 / (1 - 0.25) - 1) * 100; // Always +33.3% magic EHP due to multiplicative stacking!
+
+    const cmpRow = toolsContainer.querySelector('#tl-ehp-cmp-row');
+    if (cmpRow) {
+      const opts = [
+        {
+          title: L('❤️ 买 +1,000 血量（如 龙心/散华/极限球）', '❤️ Buy +1,000 HP'),
+          physPct: gHpPhys, magPct: gHpMag,
+          score: gHpPhys + gHpMag,
+          note: L('同时防物理 + 魔法 + 纯粹伤害，血少时最优先', 'Boosts Phys + Magic + Pure survival equally'),
+        },
+        {
+          title: L('🛡️ 买 +10 护甲（如 强袭/希瓦/板甲）', '🛡️ Buy +10 Armor'),
+          physPct: gArmPhys, magPct: 0,
+          score: gArmPhys,
+          note: L(`物理 EHP 提升 +${gArmPhys.toFixed(1)}%（护甲越低收益越大）`, `Phys EHP +${gArmPhys.toFixed(1)}% (best when armor is low)`),
+        },
+        {
+          title: L('🔮 买 +25% 魔抗（如 笛子/永恒法衣/微光）', '🔮 Buy +25% Magic Resist'),
+          physPct: 0, magPct: gMrMag,
+          score: gMrMag,
+          note: L('因乘法叠加，任何时候买 25% 魔抗都稳定 +33.3% 魔法 EHP！', 'Multiplicative stacking always gives +33.3% Magic EHP!'),
+        },
+      ];
+      const bestScore = Math.max(...opts.map((o) => o.score));
+      cmpRow.innerHTML = opts.map((o) => `
+        <div class="tl-ehp-cmp-card${o.score === bestScore ? ' is-best' : ''}">
+          <div style="font-size:13px;font-weight:800;color:#fff8e1">${DC.esc(o.title)}</div>
+          <div class="flex-row" style="gap:10px;margin:6px 0;font-size:12.5px;font-weight:800">
+            <span style="color:#fde68a">${L('物理', 'Phys')} +${o.physPct.toFixed(1)}%</span>
+            <span style="color:#7dd3fc">${L('魔法', 'Magic')} +${o.magPct.toFixed(1)}%</span>
+          </div>
+          <div class="text-dim" style="font-size:11.5px">${DC.esc(o.note)}</div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function getKillTargetsAtDiff(diffN) {
+    const cm = calcCreepDiffMult(diffN);
+    const list = ELDRITCH_STAGES.map((e) => ({
+      id: e.key,
+      group: 'eldritch',
+      zh: `邪异/精英怪 · ${e.code}`,
+      en: `Eldritch / Elite · ${e.code}`,
+      hp: Math.round(e.baseFloor * cm.hpMult),
+      armor: e.armor,
+      mr: e.mr,
+      hpMult: cm.hpMult,
+    }));
+
+    const bestiary = (DC.data && Array.isArray(DC.data.bestiary)) ? DC.data.bestiary : [];
+    const bossPick = ['cogliacci', 'cogliacci_transformed', 'aghanim'];
+    for (const bid of bossPick) {
+      const b = bestiary.find((x) => x.id === bid);
+      if (b && typeof DC.calcBossStatsAtDiff === 'function') {
+        const bs = DC.calcBossStatsAtDiff(b, diffN);
+        list.push({
+          id: `boss_${bid}`,
+          group: 'boss',
+          zh: bid === 'cogliacci' ? '👑 木偶王（一阶段）' : (bid === 'cogliacci_transformed' ? '🔥 木偶王（二阶段真身）' : '🌌 阿哈利姆（隐藏终局）'),
+          en: bid === 'cogliacci' ? '👑 Cogliacci (Phase 1)' : (bid === 'cogliacci_transformed' ? '🔥 Cogliacci (Phase 2)' : '🌌 Aghanim (Secret Boss)'),
+          hp: bs.hp,
+          armor: Number(bs.armor.toFixed(1)),
+          mr: Number(bs.mr.toFixed(1)),
+          hpMult: bs.hpMult,
+        });
+      }
+    }
+    return list;
+  }
+
+  function renderKillSubtab() {
+    const d = toolsState.killDiff;
+    const targets = getKillTargetsAtDiff(d);
+    const active = targets.find((t) => t.id === toolsState.killTarget) || targets[2] || targets[0];
+    return `
+      <div class="tl-souv-bar" style="margin-bottom:12px">
+        <div>
+          <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('💀 难 N 邪异怪 & Boss 血量 / 斩杀线速算器', '💀 Diff-N Eldritch Mob & Boss HP / One-Shot Kill Calculator')}</h2>
+          <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">${L(
+            '采用本站官方 .dem 实证 ±1 血精度公式（难2–5 +9%/级，难6+ +3%/级；Boss 护甲上限 150 / 魔抗上限 90%），输入你的单刀爆发立刻算出能否一刀秒邪异怪或几刀击杀木偶王！',
+            'Powered by our .dem-verified (±1 HP) Midway scaling formula (Diff 2–5 +9%/lv, Diff 6+ +3%/lv; Boss cap 150 Armor / 90% MR) — check if your burst one-shots Eldritch mobs or how many hits Bosses take.'
+          )}</p>
+        </div>
+      </div>
+
+      <div class="tl-arm-controls">
+        <div class="tl-arm-ctrl-box">
+          <div class="flex-between">
+            <strong style="font-size:13px;color:#fde68a">🔥 ${L('挑战难度 (Diff 1 – 110)', 'Difficulty Level (1 – 110)')}</strong>
+            <span id="tl-kill-diff-val" class="tag-pill text-gold tabular" style="font-size:13px;font-weight:800">${L(`难 ${d}`, `Diff ${d}`)}</span>
+          </div>
+          <input type="range" id="tl-kill-diff" class="tl-arm-slider" min="1" max="110" step="1" value="${d}">
+          <div class="flex-row" style="gap:5px;flex-wrap:wrap">
+            ${[5, 20, 50, 80, 98, 109].map((lv) => `<button type="button" class="tl-mini-btn${d === lv ? ' is-on' : ''}" data-tl-kill-diff="${lv}">${L(`难 ${lv}`, `Diff ${lv}`)}</button>`).join('')}
+          </div>
+          <div style="margin-top:4px">
+            <div class="text-muted" style="font-size:11.5px;margin-bottom:4px">${L('选择测算目标：', 'Target Enemy:')}</div>
+            <select id="tl-kill-target" class="dc-input" style="width:100%;height:34px;font-size:12.5px">
+              ${targets.map((t) => `<option value="${DC.esc(t.id)}"${active && active.id === t.id ? ' selected' : ''}>${DC.esc(L(t.zh, t.en))} — ${DC.fmtNum(t.hp)} HP</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div class="tl-arm-ctrl-box">
+          <div class="flex-between">
+            <strong style="font-size:13px;color:#6ee7b7">⚔️ ${L('你的单次爆发 / 每刀原始伤害', 'Your Raw Burst / Per-Hit Damage')}</strong>
+            <input type="number" id="tl-kill-burst-num" class="dc-input tabular" min="100" max="10000000" step="1000" value="${toolsState.killBurst}" style="width:120px;height:30px;font-size:13px;font-weight:800;text-align:right">
+          </div>
+          <input type="range" id="tl-kill-burst" class="tl-arm-slider" style="accent-color:#34d399" min="1000" max="300000" step="1000" value="${Math.min(300000, toolsState.killBurst)}">
+          <div class="flex-between" style="flex-wrap:wrap;gap:6px">
+            <div class="flex-row" style="gap:5px">
+              <button type="button" class="tl-mini-btn${toolsState.killDmgType === 'phys' ? ' is-on' : ''}" data-tl-kill-type="phys">⚔️ ${L('物理', 'Physical')}</button>
+              <button type="button" class="tl-mini-btn${toolsState.killDmgType === 'magic' ? ' is-on' : ''}" data-tl-kill-type="magic">🔮 ${L('魔法', 'Magic')}</button>
+              <button type="button" class="tl-mini-btn${toolsState.killDmgType === 'pure' ? ' is-on' : ''}" data-tl-kill-type="pure">✨ ${L('纯粹', 'Pure')}</button>
+            </div>
+            <span class="text-muted" style="font-size:11.5px">${L('穿透/减抗：', 'Shred:')} <strong id="tl-kill-shred-val" class="text-cyan">${toolsState.killShred}</strong></span>
+          </div>
+          <input type="range" id="tl-kill-shred" class="tl-arm-slider" style="accent-color:#38bdf8" min="0" max="60" step="1" value="${toolsState.killShred}">
+        </div>
+      </div>
+
+      <div id="tl-kill-verdict" class="tl-kill-verdict"></div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>${L('关卡 / 目标', 'Stage / Target')}</th>
+              <th>${L('精确血量 (HP)', 'Exact HP')}</th>
+              <th>${L('护甲 / 魔抗', 'Armor / MR')}</th>
+              <th>${L('满血一刀斩杀线（原始伤）', '1-Shot Raw Dmg Needed')}</th>
+              <th>${L('当前爆发需几刀', 'Hits Needed')}</th>
+            </tr>
+          </thead>
+          <tbody id="tl-kill-tbody"></tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function updateKillDOM() {
+    if (!toolsContainer) return;
+    const d = toolsState.killDiff;
+    const targets = getKillTargetsAtDiff(d);
+    const active = targets.find((t) => t.id === toolsState.killTarget) || targets[2] || targets[0];
+    const burst = Math.max(1, Number(toolsState.killBurst || 50000));
+    const dtype = toolsState.killDmgType || 'phys';
+    const shred = Math.max(0, Number(toolsState.killShred || 0));
+
+    const calcFor = (t) => {
+      let mult = 1;
+      if (dtype === 'phys') {
+        mult = armorDmgMult(t.armor - shred);
+      } else if (dtype === 'magic') {
+        const effMr = Math.max(-60, t.mr - shred) / 100;
+        mult = Math.max(0.05, 1 - effMr);
+      }
+      const actualHit = burst * mult;
+      const hits = Math.ceil(t.hp / Math.max(1, actualHit));
+      const oneShotRaw = Math.ceil(t.hp / Math.max(0.05, mult));
+      const pctPerHit = (actualHit / t.hp) * 100;
+      return { mult, actualHit, hits, oneShotRaw, pctPerHit };
+    };
+
+    const setTxt = (sel, val) => { const e = toolsContainer.querySelector(sel); if (e) e.textContent = val; };
+    setTxt('#tl-kill-diff-val', L(`难 ${d}`, `Diff ${d}`));
+    setTxt('#tl-kill-shred-val', dtype === 'phys' ? `-${shred} ${L('甲', 'Arm')}` : (dtype === 'magic' ? `-${shred}% ${L('魔抗', 'MR')}` : L('纯粹无视双抗', 'Ignores Armor/MR')));
+
+    // Sync target dropdown labels with live HP at Diff N
+    const sel = toolsContainer.querySelector('#tl-kill-target');
+    if (sel) {
+      Array.from(sel.options).forEach((opt) => {
+        const t = targets.find((x) => x.id === opt.value);
+        if (t) opt.textContent = `${L(t.zh, t.en)} — ${DC.fmtNum(t.hp)} HP`;
+      });
+    }
+
+    if (active) {
+      const r = calcFor(active);
+      const vBox = toolsContainer.querySelector('#tl-kill-verdict');
+      if (vBox) {
+        vBox.classList.toggle('is-oneshot', r.hits <= 1);
+        const typeLbl = dtype === 'phys' ? L('物理', 'Phys') : (dtype === 'magic' ? L('魔法', 'Magic') : L('纯粹', 'Pure'));
+        vBox.innerHTML = `
+          <div class="flex-between" style="flex-wrap:wrap;gap:10px">
+            <div>
+              <div style="font-size:16px;font-weight:900;color:${r.hits <= 1 ? '#6ee7b7' : '#fef08a'}">
+                ${r.hits <= 1
+                  ? L(`✅ 一刀秒杀【难${d} · ${active.zh}】！（实际伤 ${DC.fmtNum(Math.round(r.actualHit))} / 血量 ${DC.fmtNum(active.hp)}）`, `✅ ONE-SHOT on Diff ${d} ${active.en}! (${DC.fmtNum(Math.round(r.actualHit))} vs ${DC.fmtNum(active.hp)} HP)`)
+                  : L(`⚔️ 击杀【难${d} · ${active.zh}】需 ${r.hits} 刀（每刀打 ${DC.fmtNum(Math.round(r.actualHit))} = ${r.pctPerHit.toFixed(1)}% 血）`, `⚔️ ${r.hits} Hits to Kill Diff ${d} ${active.en} (${DC.fmtNum(Math.round(r.actualHit))}/hit = ${r.pctPerHit.toFixed(1)}% HP)`)}
+              </div>
+              <div class="text-dim" style="font-size:12px;margin-top:4px">
+                ${L(
+                  `目标属性：<strong>${DC.fmtNum(active.hp)} HP</strong> · 护甲 <strong>${active.armor}</strong> · 魔抗 <strong>${active.mr}%</strong> · ${typeLbl}承伤系数 <strong>${(r.mult * 100).toFixed(1)}%</strong> · 满血一刀斩杀线需原始伤害 <strong style="color:#fde68a">${DC.fmtNum(r.oneShotRaw)}</strong>`,
+                  `Target: <strong>${DC.fmtNum(active.hp)} HP</strong> · Armor <strong>${active.armor}</strong> · MR <strong>${active.mr}%</strong> · ${typeLbl} mult <strong>${(r.mult * 100).toFixed(1)}%</strong> · Raw 1-shot threshold: <strong style="color:#fde68a">${DC.fmtNum(r.oneShotRaw)}</strong>`
+                )}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    const tbody = toolsContainer.querySelector('#tl-kill-tbody');
+    if (tbody) {
+      tbody.innerHTML = targets.map((t) => {
+        const r = calcFor(t);
+        const isAct = active && active.id === t.id;
+        return `
+          <tr style="${isAct ? 'background:rgba(250,204,21,0.09)' : ''}">
+            <td><strong>${DC.esc(L(t.zh, t.en))}</strong></td>
+            <td class="tabular" style="color:#fde68a;font-weight:800">${DC.fmtNum(t.hp)}</td>
+            <td class="tabular">${t.armor} / ${t.mr}%</td>
+            <td class="tabular" style="color:#7dd3fc;font-weight:700">${DC.fmtNum(r.oneShotRaw)}</td>
+            <td class="tabular" style="font-weight:800;color:${r.hits <= 1 ? '#34d399' : (r.hits <= 3 ? '#fde68a' : '#fda4af')}">${r.hits <= 1 ? L('✅ 1刀秒', '✅ 1-Shot') : L(`${r.hits} 刀`, `${r.hits} hits`)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+
   function renderArmorTab() {
+    const cm = toolsState.calcSubMode || 'armor';
+    if (cm === 'cdr') {
+      return `<div class="theater-frame card-pad">${renderCalcSubtabsHtml()}${renderCdrAsSubtab()}</div>`;
+    }
+    if (cm === 'ehp') {
+      return `<div class="theater-frame card-pad">${renderCalcSubtabsHtml()}${renderEhpSubtab()}</div>`;
+    }
+    if (cm === 'kill') {
+      return `<div class="theater-frame card-pad">${renderCalcSubtabsHtml()}${renderKillSubtab()}</div>`;
+    }
+
     const a0 = toolsState.armorBase;
     const red = toolsState.armorMinus;
     return `
       <div class="theater-frame card-pad">
+        ${renderCalcSubtabsHtml()}
         <div class="tl-souv-bar" style="margin-bottom:14px">
           <div>
             <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🛡️ Dota 2 减甲增伤曲线 & 边际收益计算器', '🛡️ Dota 2 Armor Reduction & Physical DPS Curve Calculator')}</h2>
@@ -3269,8 +4029,8 @@
             <span class="tl-tab-badge tabular">${L('纪念品/古董/全英雄', '3 Modes')}</span>
           </button>
           <button type="button" class="tl-tab-btn${toolsState.subtab === 'armor' ? ' is-active' : ''}" data-tl-tab="armor">
-            <span>${L('🛡️ 减甲增伤图表', '🛡️ Armor Reduction Chart')}</span>
-            <span class="tl-tab-badge">${L('官方公式', 'DPS Curve')}</span>
+            <span>${L('⚔️ 战斗数值计算器', '⚔️ Combat Math Calc')}</span>
+            <span class="tl-tab-badge">${L('减甲/CDR/EHP/斩杀', '4-in-1')}</span>
           </button>
         </div>
 
@@ -3289,7 +4049,10 @@
       drawSouvenirScanCanvas();
     }
     if (toolsState.subtab === 'armor') {
-      updateArmorChartDOM();
+      if (toolsState.calcSubMode === 'cdr') updateCdrAsDOM();
+      else if (toolsState.calcSubMode === 'ehp') updateEhpDOM();
+      else if (toolsState.calcSubMode === 'kill') updateKillDOM();
+      else updateArmorChartDOM();
     }
     if (toolsState.subtab === 'shuffle' && toolsState.videoUrl && !toolsState.isRecording) {
       bindVideoScrubber(savedTime, wasPaused);
@@ -3469,21 +4232,48 @@
       };
     }
 
-    // Tab 4: Armor Reduction live sliders
-    const armBaseInp = toolsContainer.querySelector('#tl-arm-base');
-    if (armBaseInp) {
-      armBaseInp.oninput = () => {
-        toolsState.armorBase = Number(armBaseInp.value || 0);
-        updateArmorChartDOM();
+    // Tab 4: 4-in-1 Combat Math live sliders & inputs
+    const bindSlider = (sel, key, fn) => {
+      const el = toolsContainer.querySelector(sel);
+      if (el) el.oninput = () => { toolsState[key] = Number(el.value || 0); fn(); };
+    };
+    bindSlider('#tl-arm-base', 'armorBase', updateArmorChartDOM);
+    bindSlider('#tl-arm-minus', 'armorMinus', updateArmorChartDOM);
+
+    bindSlider('#tl-cdr-base', 'cdrBase', updateCdrAsDOM);
+    bindSlider('#tl-cdr-dur', 'cdrDur', updateCdrAsDOM);
+    bindSlider('#tl-cdr-gem', 'cdrGemPct', updateCdrAsDOM);
+    bindSlider('#tl-cdr-flat', 'cdrFlatSec', updateCdrAsDOM);
+    bindSlider('#tl-as-slider', 'asTotal', updateCdrAsDOM);
+    const asHeroSel = toolsContainer.querySelector('#tl-as-hero');
+    if (asHeroSel) asHeroSel.onchange = () => { toolsState.asHeroSlug = asHeroSel.value; updateCdrAsDOM(); };
+
+    bindSlider('#tl-ehp-hp', 'ehpHp', updateEhpDOM);
+    bindSlider('#tl-ehp-arm', 'ehpArmor', updateEhpDOM);
+    bindSlider('#tl-ehp-eva', 'ehpEvasion', updateEhpDOM);
+    bindSlider('#tl-ehp-mrdelta', 'ehpMrDelta', updateEhpDOM);
+    bindSlider('#tl-ehp-dr', 'ehpDmgRed', updateEhpDOM);
+
+    bindSlider('#tl-kill-diff', 'killDiff', updateKillDOM);
+    bindSlider('#tl-kill-shred', 'killShred', updateKillDOM);
+    const killBurstRange = toolsContainer.querySelector('#tl-kill-burst');
+    const killBurstNum = toolsContainer.querySelector('#tl-kill-burst-num');
+    if (killBurstRange) {
+      killBurstRange.oninput = () => {
+        toolsState.killBurst = Number(killBurstRange.value || 1000);
+        if (killBurstNum) killBurstNum.value = String(toolsState.killBurst);
+        updateKillDOM();
       };
     }
-    const armMinusInp = toolsContainer.querySelector('#tl-arm-minus');
-    if (armMinusInp) {
-      armMinusInp.oninput = () => {
-        toolsState.armorMinus = Number(armMinusInp.value || 0);
-        updateArmorChartDOM();
+    if (killBurstNum) {
+      killBurstNum.oninput = () => {
+        toolsState.killBurst = Math.max(1, Number(killBurstNum.value || 1000));
+        if (killBurstRange) killBurstRange.value = String(Math.min(300000, toolsState.killBurst));
+        updateKillDOM();
       };
     }
+    const killTargetSel = toolsContainer.querySelector('#tl-kill-target');
+    if (killTargetSel) killTargetSel.onchange = () => { toolsState.killTarget = killTargetSel.value; updateKillDOM(); };
 
     toolsContainer.onclick = (e) => {
       const target = e.target;
@@ -3771,7 +4561,76 @@
         return;
       }
 
-      // Tab 4: Armor preset clicks
+      // Tab 4: 4-in-1 Combat Math sub-mode switcher & quick presets
+      const calcModeBtn = target.closest('[data-tl-calcmode]');
+      if (calcModeBtn) {
+        const nextCm = calcModeBtn.getAttribute('data-tl-calcmode') || 'armor';
+        if (nextCm !== toolsState.calcSubMode) {
+          toolsState.calcSubMode = nextCm;
+          renderToolsDOM();
+        }
+        return;
+      }
+      const cdrPreset = target.closest('[data-tl-cdr-preset]');
+      if (cdrPreset) {
+        const [cd, dur] = String(cdrPreset.getAttribute('data-tl-cdr-preset') || '13,5').split(',').map(Number);
+        toolsState.cdrBase = cd || 13;
+        toolsState.cdrDur = dur || 0;
+        const bEl = toolsContainer.querySelector('#tl-cdr-base');
+        const dEl = toolsContainer.querySelector('#tl-cdr-dur');
+        if (bEl) bEl.value = String(toolsState.cdrBase);
+        if (dEl) dEl.value = String(toolsState.cdrDur);
+        updateCdrAsDOM();
+        return;
+      }
+      const cdrTog = target.closest('[data-tl-cdr-tog]');
+      if (cdrTog) {
+        const k = cdrTog.getAttribute('data-tl-cdr-tog');
+        if (k && Object.prototype.hasOwnProperty.call(toolsState, k)) {
+          toolsState[k] = !toolsState[k];
+          renderToolsDOM();
+        }
+        return;
+      }
+      const ehpTog = target.closest('[data-tl-ehp-tog]');
+      if (ehpTog) {
+        const k = ehpTog.getAttribute('data-tl-ehp-tog');
+        if (k && Object.prototype.hasOwnProperty.call(toolsState, k)) {
+          toolsState[k] = !toolsState[k];
+          renderToolsDOM();
+        }
+        return;
+      }
+      const ehpDrBtn = target.closest('[data-tl-ehp-dr]');
+      if (ehpDrBtn) {
+        toolsState.ehpDmgRed = Number(ehpDrBtn.getAttribute('data-tl-ehp-dr') || 0);
+        const drEl = toolsContainer.querySelector('#tl-ehp-dr');
+        if (drEl) drEl.value = String(toolsState.ehpDmgRed);
+        updateEhpDOM();
+        return;
+      }
+      const killDiffBtn = target.closest('[data-tl-kill-diff]');
+      if (killDiffBtn) {
+        toolsState.killDiff = Number(killDiffBtn.getAttribute('data-tl-kill-diff') || 50);
+        const dEl = toolsContainer.querySelector('#tl-kill-diff');
+        if (dEl) dEl.value = String(toolsState.killDiff);
+        toolsContainer.querySelectorAll('[data-tl-kill-diff]').forEach((b) => {
+          b.classList.toggle('is-on', Number(b.getAttribute('data-tl-kill-diff')) === toolsState.killDiff);
+        });
+        updateKillDOM();
+        return;
+      }
+      const killTypeBtn = target.closest('[data-tl-kill-type]');
+      if (killTypeBtn) {
+        toolsState.killDmgType = killTypeBtn.getAttribute('data-tl-kill-type') || 'phys';
+        toolsContainer.querySelectorAll('[data-tl-kill-type]').forEach((b) => {
+          b.classList.toggle('is-on', b.getAttribute('data-tl-kill-type') === toolsState.killDmgType);
+        });
+        updateKillDOM();
+        return;
+      }
+
+      // Tab 4A: Armor preset clicks
       const armPreset = target.closest('[data-tl-arm-base]');
       if (armPreset) {
         toolsState.armorBase = Number(armPreset.getAttribute('data-tl-arm-base') || 0);
@@ -4095,6 +4954,10 @@
     const sub = String((params && (params.subtab || params.arg)) || '').toLowerCase();
     if (sub === 'shuffle' || sub === 'wheel' || sub === 'souvenirs' || sub === 'armor') {
       toolsState.subtab = sub;
+      if (sub === 'armor') toolsState.calcSubMode = 'armor';
+    } else if (sub === 'combat' || sub === 'calc' || sub === 'cdr' || sub === 'ehp' || sub === 'kill') {
+      toolsState.subtab = 'armor';
+      if (sub === 'cdr' || sub === 'ehp' || sub === 'kill') toolsState.calcSubMode = sub;
     }
     renderToolsDOM();
   }
