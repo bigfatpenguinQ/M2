@@ -4257,22 +4257,26 @@
       },
       {
         id: 'high_diff',
-        label: '高难推荐',
+        label: '高难冲层 80点',
         ids: [
+          ...branchPrefix(5, 7), // Full Luck (18)
           ...branchPrefix(1, 7), // Full Shop (18)
-          ...branchPrefix(2, 7), // Full Resource (18)
+          ...branchPrefix(4, 7), // Full Discount (18)
           ...branchPrefix(6, 7), // Full Survival (18)
-          ...branchPrefix(7, 5), // Offense T0-T5 (10)
-          ...branchPrefix(8, 3), // Skill CDR (6)
-          ...branchPrefix(3, 3), // Reinforce Scroll (6)
-          ...branchPrefix(4, 3), // Discount Life (6)
-          ...branchPrefix(5, 3), // Luck Leg Chance (6) -> Total 88 pts
+          ...branchPrefix(8, 3), // Skill 5% CDR (6)
+          ...branchPrefix(7, 1), // Offense T0-T1 (2) -> EXACT 80 pts!
         ],
       },
       {
-        id: 'max146',
-        label: '全满 146 点',
-        ids: allIds,
+        id: 'magic80',
+        label: '法核满配 80点',
+        ids: [
+          ...branchPrefix(8, 7), // Full Skill (20)
+          ...branchPrefix(5, 7), // Full Luck (18)
+          ...branchPrefix(1, 7), // Full Shop (18)
+          ...branchPrefix(4, 7), // Full Discount (18)
+          ...branchPrefix(6, 3), // Survival Evasion (6) -> EXACT 80 pts!
+        ],
       },
       {
         id: 'clear',
@@ -4636,8 +4640,8 @@
           </div>
           <div class="cog-metric-box">
             <div>
-              <div class="cog-metric-val">${pointsSpent} <span style="font-size:13px;color:var(--text-muted)">/ ${totalPoints}</span></div>
-              <div class="cog-metric-lbl">已投入点数</div>
+              <div class="cog-metric-val" style="color:${pointsSpent > 80 ? 'var(--crimson-bright)' : 'var(--gold-bright)'}">${pointsSpent} <span style="font-size:13px;color:var(--text-muted)">/ 80 上限</span></div>
+              <div class="cog-metric-lbl">${pointsSpent > 80 ? '⚠️ 超出游戏内 80 点上限！' : `已投入点数（全树共 ${totalPoints} 点）`}</div>
             </div>
           </div>
           <div class="cog-metric-box">

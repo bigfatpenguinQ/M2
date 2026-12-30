@@ -1619,90 +1619,94 @@
     8: { zh: '技能', en: 'Skill', color: '#818cf8', k3zh: '施法距离 · 5% 冷却缩减', k7zh: 'AoE+50 · 8% 技能吸血', k3en: 'Cast Range · 5% CDR', k7en: '+50 AoE · 8% Spell Lifesteal' },
   };
 
-  // Ordered branch plans: [branchId, maxTier (-1 = skip)] in exact investment priority order!
+  // Official in-game hard cap: players can spend at MOST 80 cogwheel points across all 8 branches (146 total exist in tree)!
+  const MAX_COG_POINTS = 80;
+
+  // Ordered branch plans: [branchId, maxTier (-1 = skip)] strictly within the 80-point in-game hard cap!
+  // Branch cumulative costs: B1..B7 -> T0=1, T1=2, T2=3, T3=6, T4=8, T5=10, T6=12, T7=18 | B8(Skill) -> T5=12, T6=14, T7=20
   const COG_PLANS = {
     phys_carry: {
       roleZh: '物理/平A大核', roleEn: 'Physical Attack Carry',
       starter: {
-        // ~38 pts: Full Offense (18) + Shop T3 (6) + Resource T3 (6) + Reinforce T3 (6) + Survival T1 (2)
-        order: [[7, 7], [1, 3], [2, 3], [3, 3], [6, 1], [5, -1], [4, -1], [8, -1]],
-        tipZh: '难1–5 开荒优先点满「进攻」拿 8% 物理吸血，站撸续航直接质变；再补「商店 T3（限时特惠）」+「相关资源 T3（+1 命）」稳过木偶王。',
-        tipEn: 'For Diff 1–5, max Offense (T7) first for 8% physical lifesteal sustain, then grab Shop T3 (LTO deal slot) and Resources T3 (+1 Life) for safe Puppet King clears.',
+        // EXACT 30 / 80 pts: B7 T7(18) + B1 T3(6) + B2 T3(6)
+        order: [[7, 7], [1, 3], [2, 3], [6, -1], [4, -1], [5, -1], [8, -1], [3, -1]],
+        tipZh: '难1–5 开荒（30/80点）：前期点数紧缺，先点满「进攻 T7」拿 8% 物理吸血直接站撸质变；余下 12 点给「商店 T3（限时特惠）」和「相关资源 T3（+1 起始命）」稳过木偶王。',
+        tipEn: 'Diff 1–5 Starter (30/80 pts): Rush Offense T7 (18 pts) for 8% lifesteal sustain, then put 12 pts into Shop T3 (LTO deal) + Resources T3 (+1 Life) for clean Puppet King clears.',
       },
       mid: {
-        // ~88 pts: Offense T7(18) + Shop T7(18) + Luck T7(18) + Discount T6(12) + Survival T3(6) + Reinforce T3(6) + Resource T3(6) + Skill T2(3)
-        order: [[7, 7], [1, 7], [5, 7], [4, 6], [6, 3], [3, 3], [2, 3], [8, 2]],
-        tipZh: '难6–20 经济与宝石成型决定上限：必须拉满「商店 T7（+1 格 & 免费刷新）」和「运气 T7（传奇+额外强化）」，配「折扣 T6」省下数千金币滚雪球。',
-        tipEn: 'In Diff 6–20, economy and gem scaling take over: max Shop (T7) and Luck (T7) for extra slots & legendary augments, paired with Discount T6 to snowball gems.',
+        // EXACT 58 / 80 pts: B7 T7(18) + B1 T7(18) + B4 T4(8) + B5 T3(6) + B2 T3(6) + B6 T1(2)
+        order: [[7, 7], [1, 7], [4, 4], [5, 3], [2, 3], [6, 1], [8, -1], [3, -1]],
+        tipZh: '难6–20 进阶（58/80点）：保留「进攻 T7」续航的同时补满「商店 T7（+1 物品格 + 2次免费刷新）」，再点出「折扣 T4（宝石降价 + 买命-15%）」与「运气 T3（传奇强化）」。',
+        tipEn: 'Diff 6–20 Mid (58/80 pts): Keep Offense T7 while maxing Shop T7 (+1 slot & 2 free rerolls), plus Discount T4 (cheaper gems & lives) and Luck T3 (legendary augments).',
       },
       high: {
-        // 136 pts (near-max priority order): Luck > Shop > Discount > Survival > Skill(CDR) > Offense > Resource > Reinforce
-        order: [[5, 7], [1, 7], [4, 7], [6, 7], [8, 3], [7, 7], [2, 7], [3, 7]],
-        tipZh: '难30–100+ 极限冲层：平A基础数值被高难倍率稀释，核心优先级反转为「运气 = 商店 = 折扣 > 生存（满移速躲鞭子/激光）> 技能 T3（5% 冷却缩减减大招/BKB真空）」。',
-        tipEn: 'At Diff 30–100+, flat attack stats get diluted — prioritize Luck = Shop = Discount > Survival (full MS to dodge Cogliacci) > Skill T3 (5% CDR) > Offense.',
+        // EXACT 80 / 80 pts HARD CAP: B5 T7(18) + B1 T7(18) + B4 T7(18) + B6 T7(18) + B8 T3(6) + B7 T1(2) = 80!
+        order: [[5, 7], [1, 7], [4, 7], [6, 7], [8, 3], [7, 1], [2, -1], [3, -1]],
+        tipZh: '难30–100+ 满配 80/80 点硬上限取舍：高难必须果断洗掉「进攻 T7 / 资源 / 强化」！把 80 点全砸进「运气 + 商店 + 折扣 + 生存（4×18=72点）」+「技能 T3（5% 冷却缩减 6点）」+「进攻 T1（2点）」，靠顶级宝石+满移速躲技能+经济碾压通关！',
+        tipEn: 'Diff 30–100+ (80/80 Hard Cap): Drop Offense T7, Resources & Reinforce! Spend all 80 pts on max Luck + Shop + Discount + Survival (72 pts) + Skill T3 (5% CDR, 6 pts) + Offense T1 (2 pts).',
       },
     },
     spell_nuker: {
       roleZh: '法系爆发/技能核', roleEn: 'Spell Nuker / Caster',
       starter: {
-        // ~40 pts: Skill T7(20) + Shop T3(6) + Resource T3(6) + Reinforce T3(6) + Survival T1(2)
-        order: [[8, 7], [1, 3], [2, 3], [3, 3], [6, 1], [5, -1], [4, -1], [7, -1]],
-        tipZh: '难1–5 开荒优先拉满「技能 T7」拿下 5% CDR + 50 作用范围 + 8% 技能吸血，清怪与 Boss 续航一步到位，再点商店 T3 与 +1 起始命。',
-        tipEn: 'For Diff 1–5, rush Skill T7 for 5% CDR, +50 AoE & 8% spell lifesteal — turning AoE spells into full sustain — then add Shop T3 and Resources T3 (+1 Life).',
+        // EXACT 32 / 80 pts: B8 T7(20) + B1 T3(6) + B2 T3(6)
+        order: [[8, 7], [1, 3], [2, 3], [5, -1], [4, -1], [6, -1], [3, -1], [7, -1]],
+        tipZh: '难1–5 开荒（32/80点）：优先拉满「技能 T7（20点）」拿下 5% CDR + 50 AoE + 8% 技能吸血直接变永动机，再补商店 T3（限时特惠）和资源 T3（+1 起始命）。',
+        tipEn: 'Diff 1–5 Starter (32/80 pts): Max Skill T7 (20 pts) first for 5% CDR, +50 AoE & 8% spell lifesteal, then take Shop T3 + Resources T3 (+1 Life).',
       },
       mid: {
-        // ~90 pts: Skill T7(20) + Luck T7(18) + Shop T7(18) + Discount T6(12) + Survival T3(6) + Reinforce T3(6) + Resource T3(6) + Offense T2(3)
-        order: [[8, 7], [5, 7], [1, 7], [4, 6], [6, 3], [3, 3], [2, 3], [7, 2]],
-        tipZh: '难6–20 法核极度吃技能词缀数量与品质：「技能 T7 + 运气 T7 + 商店 T7 + 折扣 T6」四件套成型后每关稳定刷出核心紫/橙宝石。',
-        tipEn: 'In Diff 6–20, casters scale hardest off gem count & tier: max Skill T7 + Luck T7 + Shop T7 + Discount T6 to flood your slots with core skill augments.',
+        // EXACT 60 / 80 pts: B8 T7(20) + B5 T7(18) + B1 T4(8) + B4 T4(8) + B2 T3(6)
+        order: [[8, 7], [5, 7], [1, 4], [4, 4], [2, 3], [6, -1], [3, -1], [7, -1]],
+        tipZh: '难6–20 进阶（60/80点）：法核最吃宝石数量与品质，直接「技能 T7 + 运气 T7」双满，配「商店 T4（免费刷新）+ 折扣 T4（宝石降价）+ 资源 T3（+1 命）」。',
+        tipEn: 'Diff 6–20 Mid (60/80 pts): Casters live on augment quality — dual-max Skill T7 + Luck T7, backed by Shop T4 (free reroll), Discount T4 (cheaper gems) & Resources T3 (+1 Life).',
       },
       high: {
-        // 136 pts: Luck > Skill > Shop > Discount > Survival > Resource > Reinforce > Offense(T5)
-        order: [[5, 7], [8, 7], [1, 7], [4, 7], [6, 7], [2, 7], [3, 7], [7, 5]],
-        tipZh: '难30–100+ 极限冲层：优先满点「运气 + 技能（施法距离/AoE/CDR）+ 商店 + 折扣 + 生存（移速拉扯）」，进攻分支（物理吸血）最后补即可。',
-        tipEn: 'At Diff 30–100+, max Luck + Skill (cast range/AoE/CDR) + Shop + Discount + Survival (move speed) first; Offense branch is lowest priority.',
+        // EXACT 80 / 80 pts HARD CAP: B8 T7(20) + B5 T7(18) + B1 T7(18) + B4 T7(18) + B6 T3(6) = 80!
+        order: [[8, 7], [5, 7], [1, 7], [4, 7], [6, 3], [2, -1], [3, -1], [7, -1]],
+        tipZh: '难30–100+ 满配 80/80 点硬上限取舍：精准卡满 80 点 ——「技能 T7（20点）+ 运气 T7（18点）+ 商店 T7（18点）+ 折扣 T7（18点）」四大核全满，尾数 6 点给「生存 T3（护甲/魔抗/移速/4%闪避）」，战略放弃资源/强化/进攻！',
+        tipEn: 'Diff 30–100+ (80/80 Hard Cap): Exact 80-pt split — max Skill (20) + Luck (18) + Shop (18) + Discount (18), putting the final 6 pts into Survival T3 (armor/MR/MS/4% evasion).',
       },
     },
     tank_frontline: {
       roleZh: '前排主坦/控制', roleEn: 'Frontline Tank / Bruiser',
       starter: {
-        // ~38 pts: Survival T3(6) + Resource T3(6) + Skill T3(6) + Shop T4(8) + Reinforce T3(6) + Discount T3(6)
-        order: [[6, 3], [2, 3], [8, 3], [1, 4], [3, 3], [4, 3], [5, -1], [7, -1]],
-        tipZh: '难1–5 前排开荒不必硬冲 T7 节点，均衡点出「生存 T3（甲/魔抗/闪避）+ 资源 T3（+1命）+ 技能 T3（5% CDR）+ 商店 T4（免费刷新）」性价比最高！',
-        tipEn: 'For Diff 1–5 tanks, spread early points across Survival T3 (armor/MR/evasion), Resources T3 (+1 Life), Skill T3 (5% CDR) & Shop T4 (free reroll) for peak value.',
+        // EXACT 30 / 80 pts: B6 T3(6) + B2 T3(6) + B8 T3(6) + B1 T3(6) + B4 T3(6)
+        order: [[6, 3], [2, 3], [8, 3], [1, 3], [4, 3], [5, -1], [3, -1], [7, -1]],
+        tipZh: '难1–5 开荒（30/80点）：前排前期不必硬砸 18 点冲单个 T7，把 30 点均匀点出 5 个黄金 T3 节点（生存闪避 + 起始+1命 + 5%冷却 + 限时特惠 + 买命打折），性价比拉满！',
+        tipEn: 'Diff 1–5 Starter (30/80 pts): Instead of rushing one 18-pt T7, grab five high-value T3 milestones (Survival, +1 Life, 5% CDR, LTO slot & Discount) for maximum early tankiness.',
       },
       mid: {
-        // ~88 pts: Survival T7(18) + Skill T7(20) + Shop T7(18) + Luck T7(18) + Resource T3(6) + Discount T4(8)
-        order: [[6, 7], [8, 7], [1, 7], [5, 7], [4, 4], [2, 3], [3, 3], [7, -1]],
-        tipZh: '难6–20 坦克既要扛得住又要跑得快：「生存 T7（满移速拉怪走位）+ 技能 T7（AoE/CDR/技能吸血）+ 商店/运气 T7」让保命装与核心减伤词缀无缝衔接。',
-        tipEn: 'In Diff 6–20, max Survival T7 (move speed for kiting/pulling) + Skill T7 (CDR/AoE/spell lifesteal) + Shop/Luck T7 to guarantee defensive gems & items.',
+        // EXACT 58 / 80 pts: B6 T7(18) + B8 T5(12) + B1 T6(12) + B4 T4(8) + B5 T3(6) + B2 T1(2)
+        order: [[6, 7], [8, 5], [1, 6], [4, 4], [5, 3], [2, 1], [3, -1], [7, -1]],
+        tipZh: '难6–20 进阶（58/80点）：优先拉满「生存 T7（移速+5%方便聚怪拉扯）」+「技能 T5（5% CDR + 50 AoE 覆盖船油/盾/吼）」+「商店 T6（2次免费刷新）」，其余补折扣与运气。',
+        tipEn: 'Diff 6–20 Mid (58/80 pts): Max Survival T7 (% MS for pulling/kiting) + Skill T5 (5% CDR + 50 AoE) + Shop T6 (2 free rerolls), plus Discount T4 & Luck T3.',
       },
       high: {
-        // 136 pts: Survival = Skill = Shop = Luck = Discount = Resource > Reinforce > Offense(T4)
-        order: [[6, 7], [8, 7], [5, 7], [1, 7], [4, 7], [2, 7], [3, 7], [7, 4]],
-        tipZh: '难30–100+ 极限冲层：高难前排靠技能减伤链（船油/护身甲盾/风杖）+ 极限移速风筝存活，「生存 T7 + 技能 T7 + 运气/商店/折扣/双命 T7」必满，进攻最末。',
-        tipEn: 'At Diff 30–100+, tanks survive via mitigation loops & kiting speed: max Survival, Skill, Luck, Shop, Discount & Resources (+1 Max Life) before touching Offense.',
+        // EXACT 80 / 80 pts HARD CAP: B6 T7(18) + B5 T7(18) + B1 T7(18) + B8 T5(12) + B4 T6(12) + B2 T1(2) = 80!
+        order: [[6, 7], [5, 7], [1, 7], [8, 5], [4, 6], [2, 1], [3, -1], [7, -1]],
+        tipZh: '难30–100+ 满配 80/80 点硬上限取舍：「生存 + 运气 + 商店（3×18=54点）」全满，技能点到「T5（12点拿 5% CDR + 50 AoE，省下 8 点法术吸血）」，折扣点到「T6（12点拿满 3 档宝石降价）」，尾数 2 点补血蓝！',
+        tipEn: 'Diff 30–100+ (80/80 Hard Cap): Max Survival + Luck + Shop (54 pts), take Skill to T5 (12 pts for CDR + 50 AoE, skipping spell lifesteal), Discount to T6 (12 pts for all 3 gem-cost tiers) + 2 pts Resources.',
       },
     },
     support_aura: {
       roleZh: '驱散/光环/保命辅', roleEn: 'Dispel / Aura / Save Support',
       starter: {
-        // ~38 pts: Skill T3(6) + Shop T4(8) + Resource T3(6) + Survival T3(6) + Discount T3(6) + Reinforce T3(6)
-        order: [[8, 3], [1, 4], [2, 3], [6, 3], [4, 3], [3, 3], [5, -1], [7, -1]],
-        tipZh: '难1–5 辅助开荒第一优先级是「技能 T3（施法距离 + 5% CDR）」保队友不断档，配合「商店 T4 + 折扣 T3」快速做出圣洁吊坠/卫士胫甲等团队装。',
-        tipEn: 'For Diff 1–5 supports, prioritize Skill T3 (cast range + 5% CDR) for reliable saves/dispels, plus Shop T4 & Discount T3 to rush team aura/heal items.',
+        // EXACT 30 / 80 pts: B8 T3(6) + B1 T4(8) + B4 T3(6) + B2 T3(6) + B6 T2(3) + B3 T0(1)
+        order: [[8, 3], [1, 4], [4, 3], [2, 3], [6, 2], [3, 0], [5, -1], [7, -1]],
+        tipZh: '难1–5 开荒（30/80点）：优先「技能 T3（施法距离 + 5% CDR）」保队友不断档，配「商店 T4（免费刷新）+ 折扣 T3（买命/宝石降价）+ 资源 T3（+1 起始命）」。',
+        tipEn: 'Diff 1–5 Starter (30/80 pts): Rush Skill T3 (cast range + 5% CDR) for reliable saves/dispels, plus Shop T4 (free reroll), Discount T3 & Resources T3 (+1 Life).',
       },
       mid: {
-        // ~88 pts: Skill T7(20) + Shop T7(18) + Discount T7(18) + Luck T7(18) + Survival T4(8) + Resource T3(6)
-        order: [[8, 7], [1, 7], [4, 7], [5, 7], [6, 4], [2, 3], [3, 3], [7, -1]],
-        tipZh: '难6–20 辅助最缺钱买刷新球与团队大件：「技能 T7 + 商店 T7 + 折扣 T7（更多折扣+买命降价）+ 运气 T7」让你轻松养出全队光环 + 满级强驱散/回血宝石。',
-        tipEn: 'In Diff 6–20, supports need gold for Refresher & team auras: max Skill T7 + Shop T7 + Discount T7 + Luck T7 to afford endgame utility and stack CD/heal gems.',
+        // EXACT 58 / 80 pts: B4 T7(18) + B8 T5(12) + B1 T6(12) + B6 T4(8) + B5 T3(6) + B2 T1(2)
+        order: [[4, 7], [8, 5], [1, 6], [6, 4], [5, 3], [2, 1], [3, -1], [7, -1]],
+        tipZh: '难6–20 进阶（58/80点）：辅助最缺钱做圣洁吊坠/刷新球，优先拉满「折扣 T7（更多折扣+50%）」+「技能 T5（CDR+AoE）」+「商店 T6（双免费刷新）」，再补生存移速与运气。',
+        tipEn: 'Diff 6–20 Mid (58/80 pts): Supports starve for gold for Locket/Refresher — max Discount T7 (+50% more deals) + Skill T5 (CDR+AoE) + Shop T6, plus Survival T4 & Luck T3.',
       },
       high: {
-        // 136 pts: Skill = Survival = Luck = Shop = Discount = Resource > Reinforce > Offense(T4)
-        order: [[8, 7], [6, 7], [5, 7], [1, 7], [4, 7], [2, 7], [3, 7], [7, 4]],
-        tipZh: '难30–100+ 极限冲层：辅助铁则「零阵亡 + 极限低 CD」——「技能 T7 + 生存 T7（满移速保命）+ 运气/商店/折扣/双命 T7」全部拉满，进攻分支最后补。',
-        tipEn: 'At Diff 30–100+, zero deaths & max CDR win runs: max Skill, Survival (full MS), Luck, Shop, Discount & Resources (+1 Max Life) first; Offense last.',
+        // EXACT 80 / 80 pts HARD CAP: B5 T7(18) + B4 T7(18) + B1 T7(18) + B6 T7(18) + B8 T3(6) + B2 T1(2) = 80!
+        order: [[5, 7], [4, 7], [1, 7], [6, 7], [8, 3], [2, 1], [3, -1], [7, -1]],
+        tipZh: '难30–100+ 满配 80/80 点硬上限取舍：辅助零阵亡铁三角 ——「运气 + 折扣 + 商店 + 生存（4×18=72点）」全满保移速与经济，余下 6 点拿「技能 T3（施法距离+5% CDR）」+ 2 点血蓝（朗戈/戴泽若偏范围治疗，可将生存换到 T3、技能补到 T5 拿 +50 AoE）！',
+        tipEn: 'Diff 30–100+ (80/80 Hard Cap): Max Luck + Discount + Shop + Survival (72 pts) for economy & zero-death MS, plus Skill T3 (6 pts CDR) + 2 pts Resources (Largo/Dazzle can swap Survival T3 ↔ Skill T5 for +50 AoE).',
       },
     },
   };
@@ -1815,8 +1819,8 @@
             </div>
             <p class="text-dim" style="margin:4px 0 0;font-size:12px">
               ${L(
-                '按 64 节点永久星盘（满级 146 点）与不同难度齿轮预算给出优先点法，点击下方按钮可直接一键载入「齿轮树模拟器」。',
-                'Priority path across the 64-node permanent Cogwheel Tree (146 pts max) tailored by difficulty & cog budget. Click below to load straight into the interactive Cog Tree.'
+                '严格遵守游戏内 <strong>最多 80 点上限</strong>（全树共 146 点无法全满），按不同难度给出真实取舍方案，点击下方按钮可一键载入「齿轮树模拟器」。',
+                'Strictly capped at the real in-game <strong>80-point limit</strong> (out of 146 total nodes — you cannot max all 8 branches). Real difficulty trade-offs with 1-click load into the Cog Tree.'
               )}
             </p>
           </div>
@@ -1846,12 +1850,12 @@
             const isCore = !isSkip && br.rank <= 4;
             const rankCls = isSkip ? ' is-low' : (br.rank <= 3 ? '' : (br.rank <= 5 ? ' is-mid' : ' is-low'));
             const statusText = isSkip
-              ? L('暂缓', 'Skip')
+              ? L('放弃 0点', 'Skip 0pt')
               : isFull
-                ? L(`①②③④⑤⑥⑦⑧`[br.rank - 1] + ' 必满', `#${br.rank} Max`)
-                : L(`①②③④⑤⑥⑦⑧`[br.rank - 1] + ` 到 T${br.maxTier}`, `#${br.rank} to T${br.maxTier}`);
+                ? L(`①②③④⑤⑥⑦⑧`[br.rank - 1] + ' 满T7', `#${br.rank} Max`)
+                : L(`①②③④⑤⑥⑦⑧`[br.rank - 1] + ` 到T${br.maxTier}`, `#${br.rank} T${br.maxTier}`);
             const milestoneTxt = isSkip
-              ? L('本档位齿轮优先投给前排核心分支', 'Save cogs for higher-priority branches')
+              ? L('80点上限战略舍弃，把点数留给核心分支', 'Cut under 80-pt cap — save points for core trees')
               : isFull
                 ? `${DC.esc(isZh ? br.meta.k3zh : br.meta.k3en)} · <strong style="color:#fef08a">${DC.esc(isZh ? br.meta.k7zh : br.meta.k7en)}</strong>`
                 : br.maxTier >= 3
@@ -1878,7 +1882,7 @@
 
         <div class="hc-cog-foot">
           <div class="flex-row" style="gap:10px;flex-wrap:wrap;font-size:12px">
-            <span class="tag-pill text-gold tabular">⚙️ ${L(`共 ${plan.totalPts} / 146 点`, `${plan.totalPts} / 146 pts`)}</span>
+            <span class="tag-pill text-gold tabular">⚙️ ${L(`共 ${plan.totalPts} / ${MAX_COG_POINTS} 点上限`, `${plan.totalPts} / ${MAX_COG_POINTS} pt cap`)}</span>
             <span class="tag-pill text-cyan tabular">🪙 ${L(`预估总耗 ${DC.fmtNum(plan.cogCost)} 齿轮`, `Est. ${DC.fmtNum(plan.cogCost)} Cogs`)}</span>
             <span class="text-muted">${L('（官方公式：第 n 点消耗 20 + 2(n-1) 齿轮）', '(Official cost: 20 + 2(n-1) cogs per point)')}</span>
           </div>
