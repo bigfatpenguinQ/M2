@@ -758,20 +758,23 @@
     if (input.revealFrames && input.revealFrames.length > 0) {
       startRewards = classifyRevealFrames(input.revealFrames, input.revealWidth || W, input.revealHeight || H, gridNorm);
       hasReveal = true;
-    } else if (tFirstWave - times[0] >= 3.2) {
-      // Sample 3 reveal frames from our existing frames buffer (between -4.8s and -2.6s before Wave 1)
-      const rTimes = [
-        Math.max(times[0] + 0.3, tFirstWave - 4.7),
-        Math.max(times[0] + 0.5, tFirstWave - 3.7),
-        Math.max(times[0] + 0.7, tFirstWave - 2.7),
-      ];
-      const rFrames = rTimes.map(function (ts) { return frames[findFrameAtTime(times, ts)]; });
-      // Verify frames actually look like open reveal (significantly different from closed boxes at fStatic)
-      let padDiff = 0;
-      for (let b = 0; b < 24; b++) {
-        padDiff += patchRGBMAD(fStatic, pts[b].x, pts[b].y, findFrameAtTime(times, rTimes[1]), pts[b].x, pts[b].y, pRad6);
+    } else if (tFirstWave - times[0] >= 2.2) {
+      // Sample 5 candidate reveal frames spanning [-3.8s .. -1.5s] before Wave 1;
+      // classifyRevealFrames auto-picks the Top 3 banner-free, pre-drop frames!
+      const offsets = [3.8, 3.2, 2.6, 2.0, 1.5];
+      const rTimes = offsets.map(function (off) { return Math.max(times[0] + 0.25, tFirstWave - off); });
+      const rIdxs = rTimes.map(function (ts) { return findFrameAtTime(times, ts); });
+      const rFrames = rIdxs.map(function (fi) { return frames[fi]; });
+      // Verify frames actually look like open reveal (check best of the 5 vs closed boxes at fStatic)
+      let maxPadDiff = 0;
+      for (let ri = 0; ri < rIdxs.length; ri++) {
+        let padDiff = 0;
+        for (let b = 0; b < 24; b++) {
+          padDiff += patchRGBMAD(fStatic, pts[b].x, pts[b].y, rIdxs[ri], pts[b].x, pts[b].y, pRad6);
+        }
+        if (padDiff / 24 > maxPadDiff) maxPadDiff = padDiff / 24;
       }
-      if (padDiff / 24 > 14) {
+      if (maxPadDiff > 14) {
         startRewards = classifyRevealFrames(rFrames, W, H, gridNorm);
         hasReveal = true;
       }
@@ -816,60 +819,114 @@
   }
 
   /**
-   * Classify the 24 starting pads from 1..3 RGB Reveal frames (median-filtered to remove walking heroes).
+   * Classify the 24 starting pads from 1..5 RGB Reveal frames.
+   * When >3 candidate frames are supplied, auto-selects the Top 3 unobstructed, banner-free,
+   * pre-chest-drop frames (highest Row-1 + total metallic gold & red signal) before 3-frame median!
    */
   function classifyRevealFrames(rFrames, W, H, gridNorm) {
     const len = W * H * 3;
-    let med;
-    if (rFrames.length >= 3) {
-      med = new Uint8Array(len);
-      const f0 = rFrames[0], f1 = rFrames[1], f2 = rFrames[2];
-      for (let i = 0; i < len; i++) {
-        const a = f0[i], b = f1[i], c = f2[i];
-        med[i] = (a <= b && b <= c) || (c <= b && b <= a) ? b : ((b <= a && a <= c) || (c <= a && a <= b) ? a : c);
-      }
-    } else {
-      med = rFrames[0];
-    }
-
-    // Normalize pixel counts to 640x360 reference area
-    const areaScale = (640 * 360) / (W * H);
-    const rowAreaBoost = [1.85, 1.40, 1.12, 0.90];
-    const cells = new Array(24);
-    const radX = Math.max(6, Math.round(W * 0.033));
-    const radY = Math.max(6, Math.round(H * 0.044));
-
-    for (let r = 0; r < 4; r++) {
-      const t = Math.pow(r / 3, gridNorm.gamma || 1.08);
-      const y = (gridNorm.yTop + 0.018 + (gridNorm.yBot - gridNorm.yTop + 0.020) * t) * H;
-      const hw = (gridNorm.hwTop + (gridNorm.hwBot - gridNorm.hwTop) * t) * W;
-      for (let c = 0; c < 6; c++) {
-        const x = gridNorm.cx * W + hw * ((c / 5) * 2 - 1);
-        let redPx = 0, goldPx = 0, satGoldPx = 0, richGoldPx = 0, trueBluePx = 0, bookLightPx = 0;
-        for (let dy = -radY; dy <= radY; dy++) {
-          const py = Math.max(0, Math.min(H - 1, Math.round(y + dy)));
-          for (let dx = -radX; dx <= radX; dx++) {
-            const px = Math.max(0, Math.min(W - 1, Math.round(x + dx)));
-            const o = (py * W + px) * 3;
-            const R = med[o], G = med[o + 1], B = med[o + 2];
-            if (R > 110 && R > G * 1.95 && R > B * 1.95) redPx++;
-            if (R > 105 && G > 80 && B < 80 && (R - B) > 48 && (G - B) > 25 && R >= G - 12) goldPx++;
-            if (R > 130 && G > 96 && B < 78 && (R - B) > 58 && (G - B) > 32 && R >= G - 12) satGoldPx++;
-            // Deep metallic coin gold (500g coins): very low blue (<62) & high yellow-orange chroma (R-B>95).
-            // Immune to 3D Tome's rotating cream/parchment pages (RGB ~ [127, 94..110, 52..55]) where richGoldPx === 0!
-            if (R > 145 && G > 105 && B < 62 && (R - B) > 95 && (G - B) > 55 && R >= G) richGoldPx++;
-            if (B > 82 && (B - R) >= 10 && (B - G) >= -18 && !(G > B + 18)) trueBluePx++;
-            if (B > 118 && G > 118 && R > 95 && B >= R + 5 && Math.abs(G - B) < 35 && !(G > R + 35 && B < 90)) bookLightPx++;
+    let useFrames = rFrames;
+    if (rFrames.length > 3) {
+      const sRadX = Math.max(5, Math.round(W * 0.030));
+      const sRadY = Math.max(5, Math.round(H * 0.040));
+      const scored = rFrames.map(function (fr, fi) {
+        let row1Rich = 0, totalRich = 0, totalRed = 0;
+        for (let r = 0; r < 4; r++) {
+          const t = Math.pow(r / 3, gridNorm.gamma || 1.08);
+          const y = (gridNorm.yTop + 0.018 + (gridNorm.yBot - gridNorm.yTop + 0.020) * t) * H;
+          const hw = (gridNorm.hwTop + (gridNorm.hwBot - gridNorm.hwTop) * t) * W;
+          for (let c = 0; c < 6; c++) {
+            const x = gridNorm.cx * W + hw * ((c / 5) * 2 - 1);
+            for (let dy = -sRadY; dy <= sRadY; dy += 2) {
+              const py = Math.max(0, Math.min(H - 1, Math.round(y + dy)));
+              for (let dx = -sRadX; dx <= sRadX; dx += 2) {
+                const px = Math.max(0, Math.min(W - 1, Math.round(x + dx)));
+                const o = (py * W + px) * 3;
+                const R = fr[o], G = fr[o + 1], B = fr[o + 2];
+                if (R > 110 && R > G * 1.95 && R > B * 1.95) totalRed++;
+                if (R > 145 && G > 105 && B < 62 && (R - B) > 95 && (G - B) > 55 && R >= G) {
+                  totalRich++;
+                  if (r === 0) row1Rich++;
+                }
+              }
+            }
           }
         }
+        // Heavily weight Row-1 metallic gold so frames covered by the "REMEMBER..." purple banner lose out,
+        // and frames where boxes already dropped (totalRich ≈ 0, totalRed ≈ 0) score near zero!
+        return { fi: fi, fr: fr, score: row1Rich * 3.5 + totalRich + totalRed * 1.2 };
+      });
+      scored.sort(function (a, b) { return b.score - a.score; });
+      const peakScore = scored[0].score;
+      const good = scored.filter(function (x) { return x.score >= peakScore * 0.45 && x.score > 10; });
+      if (good.length >= 3) useFrames = [good[0].fr, good[1].fr, good[2].fr];
+      else if (good.length === 2) useFrames = [good[0].fr, good[0].fr, good[1].fr];
+      else useFrames = [scored[0].fr];
+    }
+
+    // Sample each of the 24 pads independently on each selected frame, then take the 3-frame SCALAR MEDIAN
+    // per feature! This still eliminates a hero walking over a pad in 1 frame, while preserving 100% of
+    // spinning 3D objects (Tomes / Hearts / Coins) that pixel-wise median otherwise smears away!
+    const areaScale = (640 * 360) / (W * H);
+    const rowAreaBoost = [1.85, 1.40, 1.12, 0.90];
+    const radX = Math.max(6, Math.round(W * 0.033));
+    const radY = Math.max(6, Math.round(H * 0.044));
+    const med3 = function (a, b, c) {
+      return (a <= b && b <= c) || (c <= b && b <= a) ? b : ((b <= a && a <= c) || (c <= a && a <= b) ? a : c);
+    };
+
+    const sampleOneFrame = function (fr) {
+      const arr = new Array(24);
+      for (let r = 0; r < 4; r++) {
+        const t = Math.pow(r / 3, gridNorm.gamma || 1.08);
+        const y = (gridNorm.yTop + 0.018 + (gridNorm.yBot - gridNorm.yTop + 0.020) * t) * H;
+        const hw = (gridNorm.hwTop + (gridNorm.hwBot - gridNorm.hwTop) * t) * W;
         const boost = rowAreaBoost[r] * areaScale;
-        cells[r * 6 + c] = {
-          red: Math.round(redPx * boost),
-          gold: Math.round(goldPx * boost),
-          satGold: Math.round(satGoldPx * boost),
-          richGold: Math.round(richGoldPx * boost),
-          tb: Math.round((trueBluePx + bookLightPx * 0.6) * boost),
+        for (let c = 0; c < 6; c++) {
+          const x = gridNorm.cx * W + hw * ((c / 5) * 2 - 1);
+          let redPx = 0, goldPx = 0, satGoldPx = 0, richGoldPx = 0, trueBluePx = 0, bookLightPx = 0;
+          for (let dy = -radY; dy <= radY; dy++) {
+            const py = Math.max(0, Math.min(H - 1, Math.round(y + dy)));
+            for (let dx = -radX; dx <= radX; dx++) {
+              const px = Math.max(0, Math.min(W - 1, Math.round(x + dx)));
+              const o = (py * W + px) * 3;
+              const R = fr[o], G = fr[o + 1], B = fr[o + 2];
+              if (R > 110 && R > G * 1.95 && R > B * 1.95) redPx++;
+              if (R > 105 && G > 80 && B < 80 && (R - B) > 48 && (G - B) > 25 && R >= G - 12) goldPx++;
+              if (R > 130 && G > 96 && B < 78 && (R - B) > 58 && (G - B) > 32 && R >= G - 12) satGoldPx++;
+              // Deep metallic coin gold (500g coins): very low blue (<62) & high yellow-orange chroma (R-B>95).
+              // Immune to 3D Tome's rotating cream/parchment pages (RGB ~ [127, 94..110, 52..55]) where richGoldPx === 0!
+              if (R > 145 && G > 105 && B < 62 && (R - B) > 95 && (G - B) > 55 && R >= G) richGoldPx++;
+              if (B > 82 && (B - R) >= 10 && (B - G) >= -18 && !(G > B + 18)) trueBluePx++;
+              if (B > 118 && G > 118 && R > 95 && B >= R + 5 && Math.abs(G - B) < 35 && !(G > R + 35 && B < 90)) bookLightPx++;
+            }
+          }
+          arr[r * 6 + c] = {
+            red: Math.round(redPx * boost),
+            gold: Math.round(goldPx * boost),
+            satGold: Math.round(satGoldPx * boost),
+            richGold: Math.round(richGoldPx * boost),
+            tb: Math.round((trueBluePx + bookLightPx * 0.6) * boost),
+          };
+        }
+      }
+      return arr;
+    };
+
+    const perFrame = useFrames.map(sampleOneFrame);
+    const cells = new Array(24);
+    for (let i = 0; i < 24; i++) {
+      if (perFrame.length >= 3) {
+        const a = perFrame[0][i], b = perFrame[1][i], c = perFrame[2][i];
+        cells[i] = {
+          red: med3(a.red, b.red, c.red),
+          gold: med3(a.gold, b.gold, c.gold),
+          satGold: med3(a.satGold, b.satGold, c.satGold),
+          richGold: med3(a.richGold, b.richGold, c.richGold),
+          tb: med3(a.tb, b.tb, c.tb),
         };
+      } else {
+        cells[i] = perFrame[0][i];
       }
     }
 
@@ -890,8 +947,9 @@
       // 1. Check Tome FIRST whenever blue cover/glow is present AND deep metallic coin gold is absent
       //    (eliminates Tome's rotating yellow-beige pages being misread as 500g gold!).
       if (adjTB >= tbThreshold && c.richGold <= 4 && c.satGold < 20) return 'tome';
-      // 2. 500g Big Gold Bag requires real metallic coin gold (richGold >= 10, or richGold >= 5 with solid gold area, or satGold >= 20).
-      if (c.richGold >= 10 || (adjG >= 18 && c.richGold >= 5) || c.satGold >= 20) return 'gold500';
+      // 2. 500g Big Gold Bag (on banner-free frames, 500g has richGold=19..54 & satGold=28..68;
+      //    even closest Row-4 150g small bags stay at richGold<=15, satGold<=16, gold<=22!).
+      if (c.richGold >= 18 || (adjG >= 32 && c.richGold >= 12) || c.satGold >= 24) return 'gold500';
       // 3. Secondary Tome catch for dimmer blue books with low metallic gold.
       if (adjTB >= tbThreshold + 6 && c.richGold <= 6) return 'tome';
       return 'coin150';
@@ -1143,10 +1201,11 @@
       }
     }
 
-    // Pass 3: If waves succeeded & clip has >= 3s before Wave 1, grab 3 high-res Reveal frames for 96% reward classification!
+    // Pass 3: If waves succeeded & clip has >= 2.2s before Wave 1, grab 5 high-res Reveal frames spanning [-3.8s..-1.5s]
+    // so classifyRevealFrames auto-picks the Top 3 banner-free, pre-chest-drop frames!
     if (res.ok && res.waves && res.waves.length === 7) {
       const tW1 = res.waves[0].startSec;
-      if (tW1 >= 3.0) {
+      if (tW1 >= 2.2) {
         progress(92, 'reveal');
         const RH = 360;
         const RW = Math.max(480, Math.min(960, Math.round(RH * srcAR)));
@@ -1155,36 +1214,42 @@
         rCan.height = RH;
         const rCtx = rCan.getContext('2d', { willReadFrequently: true });
         const rTimes = [
-          Math.max(0.2, tW1 - 4.7),
-          Math.max(0.4, tW1 - 3.7),
-          Math.max(0.6, tW1 - 2.7),
+          Math.max(0.2, tW1 - 3.8),
+          Math.max(0.3, tW1 - 3.2),
+          Math.max(0.4, tW1 - 2.6),
+          Math.max(0.5, tW1 - 2.0),
+          Math.max(0.6, tW1 - 1.5),
         ];
         const rFrames = [];
         for (let ri = 0; ri < rTimes.length; ri++) {
           await seekTo(rTimes[ri]);
           rFrames.push(grabRGB(RW, RH, rCan, rCtx));
         }
-        // Also verify open reveal vs static closed boxes
+        // Also verify open reveal vs static closed boxes (check max across candidates)
         await seekTo(res.staticSec);
         const sFrame = grabRGB(RW, RH, rCan, rCtx);
-        let padDiff = 0;
-        for (let b = 0; b < 24; b++) {
-          const px = Math.round((res.gridPts[b].xPct / 100) * RW);
-          const py = Math.round((res.gridPts[b].yPct / 100) * RH);
-          let d = 0, c = 0;
-          for (let dy = -8; dy <= 8; dy += 4) {
-            for (let dx = -8; dx <= 8; dx += 4) {
-              const idx = (Math.max(0, Math.min(RH - 1, py + dy)) * RW + Math.max(0, Math.min(RW - 1, px + dx))) * 3;
-              d += Math.abs(sFrame[idx] - rFrames[1][idx]) + Math.abs(sFrame[idx + 1] - rFrames[1][idx + 1]) + Math.abs(sFrame[idx + 2] - rFrames[1][idx + 2]);
-              c += 3;
+        let bestDiff = 0, bestRi = 1;
+        for (let ri = 0; ri < rFrames.length; ri++) {
+          let padDiff = 0;
+          for (let b = 0; b < 24; b++) {
+            const px = Math.round((res.gridPts[b].xPct / 100) * RW);
+            const py = Math.round((res.gridPts[b].yPct / 100) * RH);
+            let d = 0, c = 0;
+            for (let dy = -8; dy <= 8; dy += 4) {
+              for (let dx = -8; dx <= 8; dx += 4) {
+                const idx = (Math.max(0, Math.min(RH - 1, py + dy)) * RW + Math.max(0, Math.min(RW - 1, px + dx))) * 3;
+                d += Math.abs(sFrame[idx] - rFrames[ri][idx]) + Math.abs(sFrame[idx + 1] - rFrames[ri][idx + 1]) + Math.abs(sFrame[idx + 2] - rFrames[ri][idx + 2]);
+                c += 3;
+              }
             }
+            padDiff += d / Math.max(1, c);
           }
-          padDiff += d / Math.max(1, c);
+          if (padDiff / 24 > bestDiff) { bestDiff = padDiff / 24; bestRi = ri; }
         }
-        if (padDiff / 24 > 14) {
+        if (bestDiff > 14) {
           res.startRewards = classifyRevealFrames(rFrames, RW, RH, res.gridNorm);
           res.hasReveal = true;
-          res.revealSec = rTimes[1];
+          res.revealSec = rTimes[bestRi];
         }
       }
     }
