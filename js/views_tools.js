@@ -141,8 +141,15 @@
     // Tab 3: Souvenirs
     souvCollected: new Set(loadJsonLS(STORAGE_SOUV_COL, [])),
     souvRunTargets: loadJsonLS(STORAGE_SOUV_RUN, []),
-    souvFilter: 'all', // 'all' | 'collected' | 'missing'
+    souvFilter: 'all', // 'all' | 'collected' | 'missing' | 'exclusive' | 'universal'
+    souvHeroFilter: '', // '' or hero slug
     souvSearch: '',
+    souvShowAllHeroes: false,
+    souvScanning: false,
+    souvScanError: '',
+    souvScanMode: 'auto', // 'auto' | 'replace' | 'merge'
+    souvScanResult: null, // latest scan result from MidwaySouvenirScanner
+    souvScanPreviewHover: '',
   };
 
   function injectToolsStyles() {
@@ -698,6 +705,104 @@
         background: rgba(52, 211, 153, 0.22);
         border-color: #34d399;
         color: #a7f3d0;
+      }
+
+      /* ===== SOUVENIR SCREENSHOT SCANNER & HERO RECOMMENDER ===== */
+      .tl-scan-box {
+        margin-bottom: 16px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, rgba(250, 204, 21, 0.08), rgba(16, 185, 129, 0.06) 55%, rgba(16, 11, 28, 0.92));
+        border: 1.5px dashed rgba(250, 204, 21, 0.42);
+        transition: all 0.16s ease;
+      }
+      .tl-scan-box.is-dragover {
+        border-color: #34d399;
+        background: linear-gradient(135deg, rgba(52, 211, 153, 0.18), rgba(250, 204, 21, 0.12));
+        box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
+      }
+      .tl-scan-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .tl-scan-preview-wrap {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.09);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .tl-scan-canvas-frame {
+        position: relative;
+        width: 100%;
+        max-width: 560px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #0d1014;
+        border: 1px solid rgba(229, 193, 107, 0.32);
+      }
+      .tl-scan-canvas-frame canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        cursor: pointer;
+      }
+      .tl-hero-rec-box {
+        margin-bottom: 16px;
+        padding: 13px 14px;
+        border-radius: 14px;
+        background: rgba(16, 11, 30, 0.88);
+        border: 1px solid rgba(229, 193, 107, 0.24);
+      }
+      .tl-hero-rec-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .tl-hero-rec-card {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 9px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.14s ease;
+      }
+      .tl-hero-rec-card:hover {
+        border-color: rgba(250, 204, 21, 0.55);
+        background: rgba(250, 204, 21, 0.08);
+      }
+      .tl-hero-rec-card.is-active {
+        border-color: #facc15;
+        background: linear-gradient(135deg, rgba(250, 204, 21, 0.18), rgba(24, 16, 42, 0.92));
+        box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35);
+      }
+      .tl-hero-rec-card img {
+        width: 48px;
+        height: 28px;
+        border-radius: 6px;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 1px solid rgba(229, 193, 107, 0.4);
+      }
+      .tl-souv-origin {
+        font-size: 10.5px;
+        margin-top: 2px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tl-souv-origin.is-excl {
+        color: #fcd34d;
       }
     `;
     document.head.appendChild(style);
@@ -1831,50 +1936,338 @@
     `;
   }
 
+  function getHeroDisplayName(slug) {
+    if (!slug) return '';
+    const zh = isZh();
+    const h = (DC.heroesBySlug && DC.heroesBySlug[slug])
+      || (DC.data && Array.isArray(DC.data.heroes) && DC.data.heroes.find((x) => x.slug === slug));
+    if (h) return DC.cleanName(zh ? (h.cn || h.name || h.en || slug) : (h.en || h.name || h.cn || slug));
+    return slug.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  function getHeroPortrait(slug) {
+    const h = (DC.heroesBySlug && DC.heroesBySlug[slug])
+      || (DC.data && Array.isArray(DC.data.heroes) && DC.data.heroes.find((x) => x.slug === slug));
+    if (h && h.icon) return h.icon;
+    return `art/heroes/${slug}.png`;
+  }
+
+  function computeMissingHeroRecs(allRelics) {
+    const byHero = {};
+    for (const r of allRelics) {
+      const missing = !toolsState.souvCollected.has(r.id);
+      const exclHero = r.hero || '';
+      const pool = Array.isArray(r.heroes) && r.heroes.length ? r.heroes : (exclHero ? [exclHero] : []);
+      for (const slug of pool) {
+        if (!slug) continue;
+        if (!byHero[slug]) {
+          byHero[slug] = { slug, exclMissing: 0, exclTotal: 0, univMissing: 0, univTotal: 0 };
+        }
+        const isExcl = exclHero === slug;
+        if (isExcl) {
+          byHero[slug].exclTotal++;
+          if (missing) byHero[slug].exclMissing++;
+        } else {
+          byHero[slug].univTotal++;
+          if (missing) byHero[slug].univMissing++;
+        }
+      }
+    }
+    return Object.values(byHero)
+      .map((h) => ({
+        ...h,
+        totalMissing: h.exclMissing + h.univMissing,
+        score: h.exclMissing * 3 + h.univMissing,
+      }))
+      .filter((h) => h.totalMissing > 0)
+      .sort((a, b) => (b.score !== a.score ? b.score - a.score : (b.exclMissing !== a.exclMissing ? b.exclMissing - a.exclMissing : b.totalMissing - a.totalMissing)));
+  }
+
+  function drawSouvenirScanCanvas() {
+    const res = toolsState.souvScanResult;
+    const cv = toolsContainer && toolsContainer.querySelector('#tl-souv-scan-canvas');
+    if (!res || !res.ok || !res.sourceCanvas || !cv) return;
+    const { x, y, w, h } = res.crop;
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(res.sourceCanvas, x, y, w, h, 0, 0, w, h);
+
+    for (const cell of res.cells) {
+      const dx = cell.cx - x;
+      const dy = cell.cy - y;
+      const rad = cell.step * 0.44;
+      const owned = toolsState.souvCollected.has(cell.id);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(dx, dy, rad, 0, Math.PI * 2);
+      ctx.lineWidth = Math.max(2, cell.step * 0.055);
+      ctx.strokeStyle = owned ? 'rgba(52, 211, 153, 0.95)' : 'rgba(251, 113, 133, 0.92)';
+      ctx.stroke();
+
+      // Tiny corner status pill
+      const bx = dx + rad * 0.66;
+      const by = dy - rad * 0.66;
+      const br = Math.max(5.5, cell.step * 0.16);
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fillStyle = owned ? '#10b981' : '#e11d48';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.max(8, Math.round(br * 1.45))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(owned ? '✓' : '✕', bx, by + 0.5);
+      ctx.restore();
+    }
+  }
+
+  function applySouvenirScanToCollection(res, mode) {
+    if (!res || !res.ok || !res.cells.length) return;
+    const effMode = mode === 'auto' ? (res.totalDetected >= 100 ? 'replace' : 'merge') : mode;
+    if (effMode === 'replace') {
+      toolsState.souvCollected.clear();
+      for (const c of res.cells) {
+        if (c.collected) toolsState.souvCollected.add(c.id);
+      }
+    } else {
+      for (const c of res.cells) {
+        if (c.collected) toolsState.souvCollected.add(c.id);
+      }
+    }
+    saveJsonLS(STORAGE_SOUV_COL, Array.from(toolsState.souvCollected));
+  }
+
+  async function handleSouvenirScreenshotFiles(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && /^image\//i.test(f.type || 'image/png'));
+    if (!files.length) return;
+    if (!window.MidwaySouvenirScanner) {
+      DC.toast(L('扫描引擎尚未加载完成，请稍等 1 秒重试', 'Scanner engine still loading, please retry in 1s'), 'warn', 2400);
+      return;
+    }
+
+    toolsState.souvScanning = true;
+    toolsState.souvScanError = '';
+    renderToolsDOM();
+
+    try {
+      let lastRes = null;
+      let mergedCollected = 0;
+      let totalCells = 0;
+
+      for (let idx = 0; idx < files.length; idx++) {
+        const file = files[idx];
+        const img = await new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const el = new Image();
+          el.onload = () => { URL.revokeObjectURL(url); resolve(el); };
+          el.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Failed to decode image')); };
+          el.src = url;
+        });
+
+        const res = await window.MidwaySouvenirScanner.scanSouvenirImage(img);
+        if (res && res.ok) {
+          lastRes = res;
+          totalCells += res.totalDetected;
+          mergedCollected += res.collectedCount;
+          const modeToUse = files.length > 1 ? 'merge' : toolsState.souvScanMode;
+          applySouvenirScanToCollection(res, modeToUse);
+        }
+      }
+
+      toolsState.souvScanning = false;
+      if (!lastRes) {
+        toolsState.souvScanError = L(
+          '未能识别到纪念品图标网格。请确保截取的是游戏内「成就 → 收集所有纪念品」弹出的 13 列圆形图标弹窗（支持全屏截图或框选弹窗截图）。',
+          'No souvenir icon grid detected. Please capture the in-game "Achievements → Collect every souvenir" tooltip showing the 13-column circular souvenir icons (fullscreen or cropped).'
+        );
+        toolsState.souvScanResult = null;
+        renderToolsDOM();
+        return;
+      }
+
+      toolsState.souvScanResult = lastRes;
+      if (lastRes.missingCount > 0) {
+        toolsState.souvFilter = 'missing';
+      }
+      renderToolsDOM();
+      DC.toast(
+        L(
+          `📸 识别成功！检测到 ${lastRes.totalDetected} 件（✅ ${lastRes.collectedCount} 已收集 · ⬜ ${lastRes.missingCount} 未收集 · ${lastRes.elapsedMs}ms）`,
+          `📸 Scanned ${lastRes.totalDetected} souvenirs (✅ ${lastRes.collectedCount} owned · ⬜ ${lastRes.missingCount} missing · ${lastRes.elapsedMs}ms)`
+        ),
+        'success',
+        3600
+      );
+    } catch (err) {
+      toolsState.souvScanning = false;
+      toolsState.souvScanError = String((err && err.message) || err);
+      renderToolsDOM();
+    }
+  }
+
   function renderSouvenirsTab() {
     const zh = isZh();
     const allRelics = ((DC.entriesByCategory && DC.entriesByCategory.relic) || []).slice()
       .sort((a, b) => {
+        // Put missing first when viewing all, then Hero-exclusive before universal, then alphabetical
         const na = DC.cleanName(zh ? (a.title || a.en || a.id) : (a.en || a.title || a.id));
         const nb = DC.cleanName(zh ? (b.title || b.en || b.id) : (b.en || b.title || b.id));
         return na.localeCompare(nb, zh ? 'zh' : 'en');
       });
     const total = allRelics.length;
     const colCount = allRelics.filter((r) => toolsState.souvCollected.has(r.id)).length;
+    const missingTotal = total - colCount;
+    const exclTotal = allRelics.filter((r) => Boolean(r.hero)).length;
+    const univTotal = total - exclTotal;
     const pct = total ? ((colCount / total) * 100).toFixed(1) : '0.0';
+
+    const heroRecs = computeMissingHeroRecs(allRelics);
+    const visibleRecs = toolsState.souvShowAllHeroes ? heroRecs : heroRecs.slice(0, 8);
+    const activeHero = toolsState.souvHeroFilter;
 
     const q = toolsState.souvSearch.trim().toLowerCase();
     const list = allRelics.filter((r) => {
       if (toolsState.souvFilter === 'collected' && !toolsState.souvCollected.has(r.id)) return false;
       if (toolsState.souvFilter === 'missing' && toolsState.souvCollected.has(r.id)) return false;
+      if (toolsState.souvFilter === 'exclusive' && !r.hero) return false;
+      if (toolsState.souvFilter === 'universal' && r.hero) return false;
+      if (activeHero) {
+        const pool = Array.isArray(r.heroes) && r.heroes.length ? r.heroes : (r.hero ? [r.hero] : []);
+        if (!pool.includes(activeHero)) return false;
+      }
       if (q) {
-        const hay = `${r.title || ''} ${r.cn || ''} ${r.en || ''} ${r.desc || ''} ${r.id || ''}`.toLowerCase();
+        const hName = r.hero ? getHeroDisplayName(r.hero) : '';
+        const hay = `${r.title || ''} ${r.cn || ''} ${r.en || ''} ${r.desc || ''} ${r.id || ''} ${r.hero || ''} ${hName}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
+    }).sort((a, b) => {
+      // When filtering by a specific hero, always surface that hero's Exclusive relics first!
+      if (activeHero) {
+        const ae = a.hero === activeHero ? 0 : 1;
+        const be = b.hero === activeHero ? 0 : 1;
+        if (ae !== be) return ae - be;
+      }
+      const am = toolsState.souvCollected.has(a.id) ? 1 : 0;
+      const bm = toolsState.souvCollected.has(b.id) ? 1 : 0;
+      if (am !== bm) return am - bm;
+      return 0;
     });
 
     const targets = toolsState.souvRunTargets.slice(0, 3);
+    const scanRes = toolsState.souvScanResult;
 
     return `
       <div class="theater-frame card-pad">
         <div class="tl-souv-bar">
           <div>
-            <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🏺 纪念品全收集打卡 & 本局 3 槽追踪器', '🏺 Souvenir Collection Checklist & 3-Slot Run Wishlist')}</h2>
+            <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('📸 纪念品截图一键查 · 全收集 & 选人推荐器', '📸 Souvenir Screenshot Scanner & Hero Recommender')}</h2>
             <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">${L(
-              '免登录自动保存在本地浏览器！一边记录全图鉴收集进度，一边把本局准备蹲的 3 件核心纪念品钉在顶部随时核对。',
-              'Auto-saved locally in your browser (no login needed). Track your full Souvenir codex progress and pin up to 3 target souvenirs for your current run.'
+              '100% 本地浏览器识别，无需登录！粘贴游戏内「收集所有纪念品」成就截图，0.3 秒标出哪些还没拿到、下一把该玩谁最高效。',
+              '100% local browser CV (no login, no uploads). Paste your in-game "Collect every souvenir" achievement tooltip screenshot to instantly highlight missing souvenirs and the best heroes to play next.'
             )}</p>
           </div>
           <div class="flex-row" style="gap:8px;flex-wrap:wrap">
             <span class="tag-pill text-gold" style="font-size:13px">${L('已收集', 'Collected')} <strong class="tabular">${colCount} / ${total}</strong> (${pct}%)</span>
-            <button type="button" class="btn-ghost btn-xs" id="tl-copy-souv-prog">${L('📋 复制进度炫耀', '📋 Copy Progress')}</button>
+            <button type="button" class="btn-ghost btn-xs" id="tl-copy-souv-prog">${L('📋 复制进度/缺失清单', '📋 Copy Progress')}</button>
           </div>
         </div>
 
         <div class="tl-prog-track"><div class="tl-prog-fill" style="width:${pct}%"></div></div>
 
-        <!-- 3-Slot In-Run Target Scratchpad -->
+        <!-- 1. One-Click Screenshot Import / Paste Scanner -->
+        <div class="tl-scan-box" id="tl-souv-dropzone">
+          <div class="tl-scan-top">
+            <div style="flex:1;min-width:240px">
+              <div style="font-size:14px;font-weight:800;color:#fef08a">${L('📸 导入 / 粘贴成就截图，一键识别 184 件纪念品', '📸 Paste or Upload Screenshot to Auto-Scan All 184 Souvenirs')}</div>
+              <div class="text-dim" style="font-size:12px;line-height:1.55;margin-top:3px">
+                ${L(
+                  '游戏内打开「暗黑狂欢 → 成就」把鼠标悬停在 <strong>「收集所有纪念品」</strong> 上截图，然后直接按 <kbd style="padding:1px 5px;border-radius:4px;border:1px solid rgba(250,204,21,0.4);color:#fef08a;font-family:var(--font-mono)">Ctrl+V</kbd> / <kbd style="padding:1px 5px;border-radius:4px;border:1px solid rgba(250,204,21,0.4);color:#fef08a;font-family:var(--font-mono)">Cmd+V</kbd> 粘贴，或拖入图片（支持全屏 / 裁切 / 任意分辨率）。',
+                  'In Dota 2, hover over the <strong>"Collect every souvenir"</strong> achievement tooltip, take a screenshot, then press <kbd style="padding:1px 5px;border-radius:4px;border:1px solid rgba(250,204,21,0.4);color:#fef08a;font-family:var(--font-mono)">Ctrl+V</kbd> / <kbd style="padding:1px 5px;border-radius:4px;border:1px solid rgba(250,204,21,0.4);color:#fef08a;font-family:var(--font-mono)">Cmd+V</kbd> anywhere on this page or drop the image here (fullscreen or cropped, any resolution).'
+                )}
+              </div>
+            </div>
+            <div class="flex-row" style="gap:8px;flex-wrap:wrap">
+              <label class="btn-gold btn-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+                <span>${toolsState.souvScanning ? L('⏳ 识别中…', '⏳ Scanning…') : L('📂 选择截图文件', '📂 Upload Screenshot')}</span>
+                <input type="file" id="tl-souv-file" accept="image/*" multiple style="display:none">
+              </label>
+              <select id="tl-souv-scan-mode" class="dc-input" style="height:34px;font-size:12px;padding:0 10px" title="${DC.esc(L('导入模式', 'Import mode'))}">
+                <option value="auto"${toolsState.souvScanMode === 'auto' ? ' selected' : ''}>${L('智能模式（全图覆盖 / 局部合并）', 'Auto (Full Replace / Partial Merge)')}</option>
+                <option value="replace"${toolsState.souvScanMode === 'replace' ? ' selected' : ''}>${L('覆盖当前进度', 'Replace Progress')}</option>
+                <option value="merge"${toolsState.souvScanMode === 'merge' ? ' selected' : ''}>${L('合并到已有进度', 'Merge into Existing')}</option>
+              </select>
+            </div>
+          </div>
+
+          ${toolsState.souvScanError ? `
+            <div style="margin-top:10px;padding:9px 12px;border-radius:9px;background:rgba(225,29,72,0.16);border:1px solid rgba(251,113,133,0.45);color:#fecdd3;font-size:12px">
+              ⚠️ ${DC.esc(toolsState.souvScanError)}
+            </div>
+          ` : ''}
+
+          ${scanRes && scanRes.ok ? `
+            <div class="tl-scan-preview-wrap">
+              <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+                <div class="flex-row" style="gap:8px;flex-wrap:wrap;font-size:12px">
+                  <span class="tag-pill" style="border-color:rgba(52,211,153,0.45);color:#6ee7b7">✅ ${L(`已识别 ${scanRes.totalDetected} 件`, `Detected ${scanRes.totalDetected}`)} (${scanRes.elapsedMs}ms)</span>
+                  <span style="color:#6ee7b7">● ${L('绿圈 = 已收集', 'Green = Owned')} (${scanRes.cells.filter((c) => toolsState.souvCollected.has(c.id)).length})</span>
+                  <span style="color:#fda4af">● ${L('红圈 = 未收集', 'Red = Missing')} (${scanRes.cells.filter((c) => !toolsState.souvCollected.has(c.id)).length})</span>
+                  <span class="text-muted">${L('（点图中任意圆圈可手动纠偏）', '(Click any circle to toggle)')}</span>
+                </div>
+                <button type="button" class="btn-ghost btn-xs" id="tl-souv-clear-scan">${L('收起预览', 'Hide Preview')}</button>
+              </div>
+              <div class="tl-scan-canvas-frame">
+                <canvas id="tl-souv-scan-canvas"></canvas>
+              </div>
+              <div id="tl-souv-scan-hover" class="text-dim" style="font-size:12px;min-height:18px">${DC.esc(toolsState.souvScanPreviewHover || L('把鼠标移到预览图图标上查看识别名称，点击可快速切换已收/未收。', 'Hover over any detected icon to inspect its name; click to toggle Owned / Missing.'))}</div>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 2. Smart Hero Recommender ("Who Should I Play Next?") -->
+        ${heroRecs.length ? `
+          <div class="tl-hero-rec-box">
+            <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+              <div>
+                <strong style="font-size:13.5px;color:#fef08a">${L('🎯 下一把该玩谁？（按未收集专属 + 通用纪念品效率排序）', '🎯 Best Heroes to Play Next (Ranked by Missing Exclusives + Pool)')}</strong>
+                <div class="text-muted" style="font-size:11.5px;margin-top:2px">${L(
+                  '专属纪念品只有玩对应英雄才会掉落；点任意英雄头像，下方立刻只显示玩这个英雄能刷出的未收集纪念品！',
+                  'Exclusive souvenirs only drop on their specific hero. Click any hero below to filter only the missing souvenirs you can unlock with them!'
+                )}</div>
+              </div>
+              <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+                ${activeHero ? `<button type="button" class="btn-ghost btn-xs" id="tl-souv-clear-hero">${L('✕ 取消英雄筛选', '✕ Clear Hero Filter')}</button>` : ''}
+                ${heroRecs.length > 8 ? `<button type="button" class="btn-ghost btn-xs" id="tl-souv-toggle-all-heroes">${toolsState.souvShowAllHeroes ? L('收起只看前 8', 'Show Top 8') : L(`展开全部 ${heroRecs.length} 名英雄`, `Show All ${heroRecs.length} Heroes`)}</button>` : ''}
+              </div>
+            </div>
+            <div class="tl-hero-rec-grid">
+              ${visibleRecs.map((h) => {
+                const hName = getHeroDisplayName(h.slug);
+                const isAct = activeHero === h.slug;
+                return `
+                  <button type="button" class="tl-hero-rec-card${isAct ? ' is-active' : ''}" data-tl-souv-hero="${DC.esc(h.slug)}">
+                    <img src="${DC.esc(getHeroPortrait(h.slug))}" alt="${DC.esc(hName)}" loading="lazy">
+                    <div style="flex:1;min-width:0">
+                      <div style="font-size:12.5px;font-weight:800;color:#fff8e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(hName)}</div>
+                      <div style="font-size:11px;margin-top:2px;display:flex;gap:5px;flex-wrap:wrap">
+                        ${h.exclMissing > 0 ? `<span style="color:#fda4af;font-weight:800">${L(`缺${h.exclMissing}专属`, `${h.exclMissing} excl`)}</span>` : `<span style="color:#6ee7b7">${L('专属已齐', 'Excl ✓')}</span>`}
+                        ${h.univMissing > 0 ? `<span style="color:#93c5fd">+${h.univMissing}${L('通用', ' pool')}</span>` : ''}
+                      </div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : `
+          <div class="tl-hero-rec-box" style="border-color:rgba(52,211,153,0.45);background:rgba(16,185,129,0.10)">
+            <strong style="font-size:14px;color:#6ee7b7">🏆 ${L('恭喜！全部 184 件纪念品已 100% 收集完成！', 'Congratulations! All 184 Souvenirs 100% Collected!')}</strong>
+          </div>
+        `}
+
+        <!-- 3. 3-Slot In-Run Target Scratchpad -->
         <div class="flex-between" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
           <strong style="font-size:13px;color:#6ee7b7">${L('🎯 本局心愿单（最多钉选 3 个准备凑的纪念品）', '🎯 Current Run Wishlist (Pin up to 3 Target Souvenirs)')}</strong>
           ${targets.length ? `<button type="button" class="btn-ghost btn-xs" id="tl-clear-run-targets">${L('清空本局槽位', 'Clear Slots')}</button>` : ''}
@@ -1900,26 +2293,37 @@
           }).join('')}
         </div>
 
-        <!-- Filters -->
+        <!-- 4. Filters & Quick Actions -->
         <div class="flex-between" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">
           <div class="flex-row" style="gap:6px;flex-wrap:wrap">
             <button type="button" class="pill-tab${toolsState.souvFilter === 'all' ? ' is-active' : ''}" data-tl-sfilter="all">${L(`全部 (${total})`, `All (${total})`)}</button>
-            <button type="button" class="pill-tab${toolsState.souvFilter === 'collected' ? ' is-active' : ''}" data-tl-sfilter="collected">${L(`✅ 已收集 (${colCount})`, `✅ Collected (${colCount})`)}</button>
-            <button type="button" class="pill-tab${toolsState.souvFilter === 'missing' ? ' is-active' : ''}" data-tl-sfilter="missing">${L(`⬜ 未收集 (${total - colCount})`, `⬜ Missing (${total - colCount})`)}</button>
+            <button type="button" class="pill-tab${toolsState.souvFilter === 'missing' ? ' is-active' : ''}" data-tl-sfilter="missing">${L(`⬜ 未收集 (${missingTotal})`, `⬜ Missing (${missingTotal})`)}</button>
+            <button type="button" class="pill-tab${toolsState.souvFilter === 'collected' ? ' is-active' : ''}" data-tl-sfilter="collected">${L(`✅ 已收集 (${colCount})`, `✅ Owned (${colCount})`)}</button>
+            <button type="button" class="pill-tab${toolsState.souvFilter === 'exclusive' ? ' is-active' : ''}" data-tl-sfilter="exclusive">${L(`⭐ 专属 (${exclTotal})`, `⭐ Exclusive (${exclTotal})`)}</button>
+            <button type="button" class="pill-tab${toolsState.souvFilter === 'universal' ? ' is-active' : ''}" data-tl-sfilter="universal">${L(`🌐 通用 (${univTotal})`, `🌐 Pool (${univTotal})`)}</button>
+            ${activeHero ? `<a href="#/hero/${encodeURIComponent(activeHero)}" class="pill-tab" style="border-color:rgba(250,204,21,0.55);color:#fef08a;text-decoration:none">📖 ${DC.esc(getHeroDisplayName(activeHero))} ${L('高难攻略 →', 'Guide →')}</a>` : ''}
           </div>
-          <input type="search" id="tl-souv-search" class="dc-input" value="${DC.esc(toolsState.souvSearch)}" placeholder="${DC.esc(L('搜索纪念品中英文名或效果（如 隼影 / 龙鳞 / 月刃）…', 'Search souvenir name or effect (e.g. Shadowhawk, Moon Glaive)…'))}" style="min-width:250px;height:34px;font-size:12.5px">
+          <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+            <input type="search" id="tl-souv-search" class="dc-input" value="${DC.esc(toolsState.souvSearch)}" placeholder="${DC.esc(L('搜索纪念品或英雄名（如 隼影 / 凯 / 拍拍）…', 'Search souvenir or hero (e.g. Shadowhawk, Kez)…'))}" style="min-width:220px;height:34px;font-size:12.5px">
+            ${colCount > 0 ? `<button type="button" class="btn-ghost btn-xs" id="tl-souv-reset-all" title="${DC.esc(L('清空全部已收集记录', 'Clear all collected'))}">${L('重置', 'Reset')}</button>` : ''}
+          </div>
         </div>
 
         <div class="tl-souv-grid">
-          ${list.map((r) => {
+          ${list.length ? list.map((r) => {
             const isCol = toolsState.souvCollected.has(r.id);
             const isPinned = toolsState.souvRunTargets.includes(r.id);
             const title = DC.cleanName(zh ? (r.title || r.en) : (r.en || r.title));
+            const isExcl = Boolean(r.hero);
+            const originLabel = isExcl
+              ? L(`⭐ 专属 · ${getHeroDisplayName(r.hero)}`, `⭐ Exclusive · ${getHeroDisplayName(r.hero)}`)
+              : L(`🌐 通用池 · ${(r.heroes || []).length} 英雄可刷`, `🌐 Pool · ${(r.heroes || []).length} heroes`);
             return `
               <div class="tl-souv-card${isCol ? ' is-collected' : ''}" ${DC.tipAttrs('entry', r.id)}>
                 <img src="${DC.esc(r.icon || '')}" alt="${DC.esc(title)}" decoding="async">
                 <div style="flex:1;min-width:0">
                   <div style="font-size:12.5px;font-weight:700;color:${isCol ? '#fef08a' : '#e5dff5'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(title)}</div>
+                  <div class="tl-souv-origin${isExcl ? ' is-excl' : ''}">${DC.esc(originLabel)}</div>
                   <div class="tl-souv-acts">
                     <button type="button" class="tl-mini-btn${isCol ? ' is-on' : ''}" data-tl-toggle-col="${DC.esc(r.id)}">${isCol ? L('✅ 已收', '✅ Owned') : L('⬜ 打卡', '⬜ Check')}</button>
                     <button type="button" class="tl-mini-btn${isPinned ? ' is-pin-on' : ''}" data-tl-toggle-target="${DC.esc(r.id)}">${isPinned ? L('🎯 已钉', '🎯 Pinned') : L('🎯 钉选', '🎯 Pin')}</button>
@@ -1927,7 +2331,11 @@
                 </div>
               </div>
             `;
-          }).join('')}
+          }).join('') : `
+            <div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--text-muted);font-size:13px">
+              ${L('当前筛选条件下没有纪念品。', 'No souvenirs match the current filter.')}
+            </div>
+          `}
         </div>
       </div>
     `;
@@ -1966,7 +2374,7 @@
             <span class="tl-tab-badge">${L('4人摇阵容', '4P Roll')}</span>
           </button>
           <button type="button" class="tl-tab-btn${toolsState.subtab === 'souvenirs' ? ' is-active' : ''}" data-tl-tab="souvenirs">
-            <span>${L('🏺 纪念品记录器', '🏺 Souvenir Checklist')}</span>
+            <span>${L('📸 纪念品截图记录器', '📸 Souvenir Scanner')}</span>
             <span class="tl-tab-badge tabular">${colCnt}/${allRelics.length}</span>
           </button>
         </div>
@@ -1980,6 +2388,9 @@
     bindToolsEvents();
     if (toolsState.subtab === 'wheel') {
       drawWheelCanvas();
+    }
+    if (toolsState.subtab === 'souvenirs') {
+      drawSouvenirScanCanvas();
     }
     if (toolsState.subtab === 'shuffle' && toolsState.videoUrl && !toolsState.isRecording) {
       bindVideoScrubber(savedTime, wasPaused);
@@ -2445,7 +2856,39 @@
         return;
       }
 
-      // Souvenir checklist controls
+      // Souvenir checklist, screenshot scanner & hero recommender controls
+      const sHero = target.closest('[data-tl-souv-hero]');
+      if (sHero) {
+        const slug = sHero.getAttribute('data-tl-souv-hero') || '';
+        toolsState.souvHeroFilter = toolsState.souvHeroFilter === slug ? '' : slug;
+        if (toolsState.souvHeroFilter) toolsState.souvFilter = 'missing';
+        renderToolsDOM();
+        return;
+      }
+      if (target.closest('#tl-souv-clear-hero')) {
+        toolsState.souvHeroFilter = '';
+        renderToolsDOM();
+        return;
+      }
+      if (target.closest('#tl-souv-toggle-all-heroes')) {
+        toolsState.souvShowAllHeroes = !toolsState.souvShowAllHeroes;
+        renderToolsDOM();
+        return;
+      }
+      if (target.closest('#tl-souv-clear-scan')) {
+        toolsState.souvScanResult = null;
+        toolsState.souvScanError = '';
+        renderToolsDOM();
+        return;
+      }
+      if (target.closest('#tl-souv-reset-all')) {
+        toolsState.souvCollected.clear();
+        toolsState.souvScanResult = null;
+        saveJsonLS(STORAGE_SOUV_COL, []);
+        renderToolsDOM();
+        DC.toast(L('已清空纪念品收集进度', 'Cleared souvenir checklist'), 'info', 2000);
+        return;
+      }
       const sFilter = target.closest('[data-tl-sfilter]');
       if (sFilter) {
         toolsState.souvFilter = sFilter.getAttribute('data-tl-sfilter') || 'all';
@@ -2491,22 +2934,120 @@
         const allRelics = (DC.entriesByCategory && DC.entriesByCategory.relic) || [];
         const cnt = allRelics.filter((r) => toolsState.souvCollected.has(r.id)).length;
         const pct = allRelics.length ? ((cnt / allRelics.length) * 100).toFixed(1) : '0.0';
+        const recs = computeMissingHeroRecs(allRelics).slice(0, 3);
+        const recLine = recs.length
+          ? (isZh()
+            ? `\n🎯 推荐优先刷：${recs.map((h) => `${getHeroDisplayName(h.slug)}(缺${h.exclMissing}专+${h.univMissing}通)`).join('、')}`
+            : `\n🎯 Best heroes next: ${recs.map((h) => `${getHeroDisplayName(h.slug)} (${h.exclMissing} excl + ${h.univMissing} pool)`).join(', ')}`)
+          : '';
         const txt = isZh()
-          ? `🏺 我的迷乱奇境纪念品图鉴进度：已收集 ${cnt} / ${allRelics.length} (${pct}%)！\n来打卡查高难作业 👉 dota2midway.site/#/tools/souvenirs`
-          : `🏺 My Midway of Madness Souvenir Codex: ${cnt} / ${allRelics.length} (${pct}%) collected!\nTrack yours 👉 dota2midway.site/#/tools/souvenirs`;
+          ? `🏺 我的迷乱奇境纪念品图鉴进度：已收集 ${cnt} / ${allRelics.length} (${pct}%)！${recLine}\n📸 截图一键查缺漏 👉 dota2midway.site/#/tools/souvenirs`
+          : `🏺 My Midway of Madness Souvenir Codex: ${cnt} / ${allRelics.length} (${pct}%) collected!${recLine}\n📸 Auto-scan your screenshot 👉 dota2midway.site/#/tools/souvenirs`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(txt).then(() =>
-            DC.toast(L('📋 纪念品收集进度已复制！', '📋 Souvenir progress copied!'), 'info', 2200)
+            DC.toast(L('📋 纪念品收集进度与推荐英雄已复制！', '📋 Progress & recommended heroes copied!'), 'info', 2200)
           );
         }
         return;
       }
     };
+
+    // Bind screenshot file input, drag-drop, scan-mode select, and interactive preview canvas
+    const souvFile = toolsContainer.querySelector('#tl-souv-file');
+    if (souvFile) {
+      souvFile.onchange = (e) => {
+        const files = e.target && e.target.files;
+        if (files && files.length) handleSouvenirScreenshotFiles(files);
+        e.target.value = '';
+      };
+    }
+    const scanModeEl = toolsContainer.querySelector('#tl-souv-scan-mode');
+    if (scanModeEl) {
+      scanModeEl.onchange = () => {
+        toolsState.souvScanMode = scanModeEl.value || 'auto';
+      };
+    }
+    const dropzone = toolsContainer.querySelector('#tl-souv-dropzone');
+    if (dropzone) {
+      dropzone.ondragover = (e) => {
+        e.preventDefault();
+        dropzone.classList.add('is-dragover');
+      };
+      dropzone.ondragleave = () => dropzone.classList.remove('is-dragover');
+      dropzone.ondrop = (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('is-dragover');
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length) handleSouvenirScreenshotFiles(files);
+      };
+    }
+    const scanCanvas = toolsContainer.querySelector('#tl-souv-scan-canvas');
+    if (scanCanvas && toolsState.souvScanResult && toolsState.souvScanResult.ok) {
+      const findNearestCell = (ev) => {
+        const res = toolsState.souvScanResult;
+        const rect = scanCanvas.getBoundingClientRect();
+        const fx = ((ev.clientX - rect.left) / rect.width) * res.crop.w + res.crop.x;
+        const fy = ((ev.clientY - rect.top) / rect.height) * res.crop.h + res.crop.y;
+        let best = null;
+        let bestD2 = (res.grid.step * 0.55) ** 2;
+        for (const c of res.cells) {
+          const d2 = (c.cx - fx) ** 2 + (c.cy - fy) ** 2;
+          if (d2 < bestD2) { bestD2 = d2; best = c; }
+        }
+        return best;
+      };
+      scanCanvas.onmousemove = (ev) => {
+        const c = findNearestCell(ev);
+        const hoverEl = toolsContainer.querySelector('#tl-souv-scan-hover');
+        if (!hoverEl) return;
+        if (!c) {
+          hoverEl.textContent = L('把鼠标移到预览图图标上查看识别名称，点击可快速切换已收/未收。', 'Hover over any icon to inspect; click to toggle Owned / Missing.');
+          return;
+        }
+        const ent = DC.entryById && DC.entryById[c.id];
+        const name = ent ? DC.cleanName(isZh() ? (ent.title || ent.en) : (ent.en || ent.title)) : c.id;
+        const owned = toolsState.souvCollected.has(c.id);
+        const origin = ent && ent.hero ? ` · ${L('专属', 'Exclusive')}: ${getHeroDisplayName(ent.hero)}` : ` · ${L('通用池', 'Pool')}`;
+        hoverEl.textContent = `${owned ? '✅' : '⬜'} ${name}${origin} (${Math.round(c.confidence * 100)}%) — ${L('点击切换状态', 'Click to toggle')}`;
+      };
+      scanCanvas.onclick = (ev) => {
+        const c = findNearestCell(ev);
+        if (!c) return;
+        if (toolsState.souvCollected.has(c.id)) toolsState.souvCollected.delete(c.id);
+        else toolsState.souvCollected.add(c.id);
+        saveJsonLS(STORAGE_SOUV_COL, Array.from(toolsState.souvCollected));
+        renderToolsDOM();
+      };
+    }
+  }
+
+  let souvPasteBound = false;
+  function ensureSouvenirPasteListener() {
+    if (souvPasteBound) return;
+    souvPasteBound = true;
+    document.addEventListener('paste', (e) => {
+      if (!toolsContainer || !document.body.contains(toolsContainer)) return;
+      if (toolsState.subtab !== 'souvenirs') return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      const imgFiles = [];
+      for (const it of items) {
+        if (it.kind === 'file' && /^image\//i.test(it.type || '')) {
+          const f = it.getAsFile();
+          if (f) imgFiles.push(f);
+        }
+      }
+      if (imgFiles.length) {
+        e.preventDefault();
+        handleSouvenirScreenshotFiles(imgFiles);
+      }
+    });
   }
 
   function renderToolsView(container, params) {
     injectToolsStyles();
     ensureKeyboardHotkeys();
+    ensureSouvenirPasteListener();
     toolsContainer = container;
     const sub = String((params && (params.subtab || params.arg)) || '').toLowerCase();
     if (sub === 'shuffle' || sub === 'wheel' || sub === 'souvenirs') {

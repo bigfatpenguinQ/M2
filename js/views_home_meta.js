@@ -2629,6 +2629,7 @@
 
               <div class="hm-hero-ctas">
                 <a href="#/tools/shuffle" class="hm-cta-pill is-emerald">🎁 0.2秒洗牌开箱神器 →</a>
+                <a href="#/tools/souvenirs" class="hm-cta-pill">📸 纪念品截图一键查 →</a>
                 <a href="#/leaderboard" class="hm-cta-pill is-crimson">🏆 难${vpMaxDiff} 全球实证榜 & 职业榜 →</a>
               </div>
             </div>
@@ -2778,12 +2779,12 @@
         </a>
 
         <a href="#/tools/souvenirs" class="hm-bento-card">
-          <img class="hm-bento-bg" src="art/loading/pugna.webp" alt="纪念品全收集打卡" style="object-position:center 18%">
+          <img class="hm-bento-bg" src="art/loading/pugna.webp" alt="纪念品截图一键查" style="object-position:center 18%">
           <div class="hm-bento-scrim" aria-hidden="true"></div>
-          <div class="hm-bento-top"><span class="hm-bento-pill is-emerald">🏺 收藏打卡</span></div>
+          <div class="hm-bento-top"><span class="hm-bento-pill is-emerald">📸 截图一键识别</span></div>
           <div class="hm-bento-content">
-            <div class="hm-bento-title">纪念品记录器</div>
-            <div class="hm-bento-desc">全收集进度 · 本局 3 槽心愿单</div>
+            <div class="hm-bento-title">纪念品截图记录器</div>
+            <div class="hm-bento-desc">粘贴成就截图秒查 184 件缺漏 + 推荐该玩谁</div>
           </div>
         </a>
       </section>
