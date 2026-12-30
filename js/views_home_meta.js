@@ -139,6 +139,17 @@
         transform: translateY(-2px);
         box-shadow: 0 8px 22px rgba(16, 185, 129, 0.25);
       }
+      .hm-cta-pill.is-gold {
+        background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(217, 119, 6, 0.14));
+        border: 1px solid rgba(250, 204, 21, 0.52);
+        color: #fef08a;
+      }
+      .hm-cta-pill.is-gold:hover {
+        background: linear-gradient(135deg, rgba(250, 204, 21, 0.36), rgba(217, 119, 6, 0.24));
+        color: #fffbeb;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(250, 204, 21, 0.25);
+      }
       .hm-cta-pill.is-crimson {
         background: linear-gradient(135deg, rgba(230, 57, 86, 0.24), rgba(234, 185, 92, 0.14));
         border: 1px solid rgba(252, 227, 157, 0.44);
@@ -2629,7 +2640,7 @@
 
               <div class="hm-hero-ctas">
                 <a href="#/tools/shuffle" class="hm-cta-pill is-emerald">🎁 0.2秒洗牌开箱神器 →</a>
-                <a href="#/tools/souvenirs" class="hm-cta-pill">📸 3合1成就截图查（纪念品/古董/全英雄） →</a>
+                <a href="#/tools/souvenirs" class="hm-cta-pill is-gold">📸 3合1成就截图查（纪念品/古董/全英雄） →</a>
                 <a href="#/leaderboard" class="hm-cta-pill is-crimson">🏆 难${vpMaxDiff} 全球实证榜 & 职业榜 →</a>
               </div>
             </div>

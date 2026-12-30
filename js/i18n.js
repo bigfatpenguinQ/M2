@@ -82,6 +82,22 @@
     '0.2秒洗牌开箱神器': { en: '0.2s Box Auto-Tracker', ru: 'Авто-трекер ящиков 0.2с', es: 'Auto-Tracker Cajas 0.2s', th: 'ติดตามกล่อง 0.2 วิ' },
     '全 31 英雄构筑攻略': { en: 'All 31 Hero Guides', ru: 'Гайды на 31 героя', es: 'Guías de 31 Héroes', th: 'ไกด์ครบ 31 ฮีโร่' },
     '🎁 0.2秒洗牌开箱神器 →': { en: '🎁 0.2s Box Auto-Tracker →', ru: '🎁 Авто-трекер ящиков →', es: '🎁 Auto-Tracker Cajas →', th: '🎁 ติดตามกล่อง 0.2 วิ →' },
+    '📸 3合1成就截图查（纪念品/古董/全英雄） →': { en: '📸 3-in-1 Achievement Scanner →', ru: '📸 Сканер 3 достижений →', es: '📸 Escáner 3 en 1 de Logros →', th: '📸 สแกน 3 ความสำเร็จ →' },
+    '📸 3合1 截图识别': { en: '📸 3-in-1 CV Scan', ru: '📸 Сканер 3-в-1', es: '📸 Escáner 3 en 1', th: '📸 สแกน 3-in-1' },
+    '全成就截图一键查': { en: '3-in-1 Achievement Scanner', ru: 'Сканер 3 достижений', es: 'Escáner de Logros 3 en 1', th: 'สแกนความสำเร็จ 3-in-1' },
+    '纪念品184 · 古董22 · 全英雄难5，粘贴即查缺漏': { en: '184 Souvenirs · 22 Antiques · 31 Heroes — paste to scan', ru: '184 сувенира · 22 антика · 31 герой — вставьте скрин', es: '184 recuerdos · 22 reliquias · 31 héroes — pega captura', th: '184 ของที่ระลึก · 22 ของเก่า · 31 ฮีโร่ — วางภาพสแกน' },
+    '洗牌开箱助手': { en: 'Box Auto-Tracker', ru: 'Трекер ящиков', es: 'Tracker de Cajas', th: 'ตัวช่วยเปิดกล่อง' },
+    '3合1成就截图查': { en: '3-in-1 Scanner', ru: 'Сканер 3-в-1', es: 'Escáner 3 en 1', th: 'สแกน 3-in-1' },
+    '纪念品 · 古董 · 全英雄难5': { en: 'Souvenirs · Antiques · 31 Heroes', ru: 'Сувениры · Антик · 31 герой', es: 'Recuerdos · Reliquias · 31 Héroes', th: 'ของที่ระลึก · ของเก่า · 31 ฮีโร่' },
+    '64节点齿轮树': { en: '64-Node Gear Tree', ru: 'Древо 64 шестерён', es: 'Árbol 64 Engranajes', th: 'ผังเกียร์ 64 โหนด' },
+    '经济星级模拟器': { en: 'Gold & XP Simulator', ru: 'Симулятор золота/XP', es: 'Simulador Oro/XP', th: 'จำลองทองและ XP' },
+    '正在同步实时实证统计…': { en: 'Syncing live .dem verified stats…', ru: 'Синхронизация статистики .dem…', es: 'Sincronizando estadísticas .dem en vivo…', th: 'กำลังซิงก์สถิติ .dem เรียลไทม์…' },
+    '⚠️ 纪念品选率/胜率数据加载超时（可能是网络波动），点击右侧按钮重新拉取：': { en: '⚠️ Souvenir pick/win rate timed out (network hiccup) — click to retry:', ru: '⚠️ Таймаут загрузки статистики сувениров — нажмите для повтора:', es: '⚠️ Tiempo agotado al cargar estadísticas de recuerdos — haz clic para reintentar:', th: '⚠️ โหลดอัตราชนะของที่ระลึกหมดเวลา — กดปุ่มเพื่อลองใหม่:' },
+    '🔄 重新加载纪念品胜率': { en: '🔄 Retry Souvenir Stats', ru: '🔄 Повторить загрузку', es: '🔄 Reintentar Carga', th: '🔄 โหลดสถิติอีกครั้ง' },
+    '全难度混合（难1–难50+ 含胜负）出装': { en: 'All-Difficulty Mixed (Diff 1–50+ W/L) Builds', ru: 'Все сложности (Сложн. 1–50+)', es: 'Todas las Dificultades (Dif. 1–50+)', th: 'รวมทุกระดับ (ระดับ 1–50+)' },
+    '口径：全难度混合（难1–难50+ 含胜负）出装': { en: 'Scope: All-Difficulty Mixed (Diff 1–50+ W/L) Builds', ru: 'Выборка: Все сложности (Сложн. 1–50+)', es: 'Alcance: Todas las Dificultades (Dif. 1–50+)', th: 'ขอบเขต: รวมทุกระดับ (ระดับ 1–50+)' },
+    '范围：全难度混合（难1–难50+ 含胜负）出装': { en: 'Scope: All-Difficulty Mixed (Diff 1–50+ W/L) Builds', ru: 'Выборка: Все сложности (Сложн. 1–50+)', es: 'Alcance: Todas las Dificultades (Dif. 1–50+)', th: 'ขอบเขต: รวมทุกระดับ (ระดับ 1–50+)' },
+    '📸 生成战绩海报图': { en: '📸 Generate Report Card PNG', ru: '📸 Создать постер PNG', es: '📸 Generar Póster PNG', th: '📸 สร้างโปสเตอร์สถิติ PNG' },
     '👑 实时 .dem 实证巅峰': { en: '👑 Live .dem Peak Record', ru: '👑 Рекорд .dem', es: '👑 Récord .dem en Vivo', th: '👑 สถิติสูงสุด .dem' },
     '全球最高已定级通关': { en: 'Highest Verified Clear', ru: 'Макс. пройденная сложность', es: 'Máx. Dificultad Superada', th: 'ความยากสูงสุดที่ผ่าน' },
     '全服最快速通': { en: 'Fastest Clear', ru: 'Рекорд скорости', es: 'Récord de Velocidad', th: 'เคลียร์เร็วที่สุด' },
@@ -914,7 +930,16 @@
     s = s.replace(/按\s*难1[–\-]难(\d+)\s*录像精确分层\s*\+\s*真胜率统计/g, homeHeroSub);
     s = s.replace(/严格按\s*Dota\s*2\s*官方录像精确难度（不设上限\s*·\s*实时已收录至\s*难(\d+)）分层统计真实胜率、出场率、核心出装与\s*4\s*人阵容，绝不混入其他难度；同时保留\s*[\d.]+\s*万局全服大盘走势/g, metaHeroSub);
     s = s.replace(/全部来自「([^」]+)」真实录像胜负统计\s*·\s*一键载入「4\s*人配阵」自动检查\s*10\s*件高难保命\/光环装商店池覆盖/g, metaCompSub);
-    s = s.replace(/严格按录像精校定级分难度展示（不设难度上限）：默认直出录像实证胜局（([\d,]+)\s*局\s*·\s*另有\s*([\d,]+)\s*局败局用于大数据真胜率统计），实时收录全服最高世界纪录，支持一键复制录像\s*ID\s*进游戏观战与任意\s*4\s*名队友出装一键导入构筑台。/g, lbHeadSub);
+    s = s.replace(/严格按录像精校定级分难度展示（不设难度上限）：默认直出录像实证胜局（([\d,]+)\s*局(?:\s*·\s*另有\s*([\d,]+)\s*局败局用于大数据真胜率统计)?），实时收录全服最高世界纪录，支持一键复制录像\s*ID\s*进游戏观战与任意\s*4\s*名队友出装一键导入构筑台。/g, (_, w, l) => {
+      if (l) return lbHeadSub.replace('$1', w).replace('$2', l);
+      return lang === 'en'
+        ? `Strictly bucketed by official .dem verified difficulty (no cap): showing ${w} verified clears with live world records, 1-click Match ID copy, and 4-player build import.`
+        : (lang === 'ru'
+          ? `Строгая градация по подтверждённой сложности .dem: показано ${w} побед с мировыми рекордами и импортом билдов.`
+          : (lang === 'es'
+            ? `Clasificación estricta por dificultad .dem verificada: mostrando ${w} victorias verificadas con récords mundiales e importación de builds.`
+            : `จัดอันดับตามความยากที่ยืนยันจาก .dem: แสดง ${w} เกมที่ผ่านพร้อมสถิติโลกและนำเข้าบิลด์ 4 คน`));
+    });
     s = s.replace(/榜单仅展示通关胜局；另有\s*([\d,]+)\s*局录像实证败局纳入大数据页真实胜率统计/g, lbLossTip);
     s = s.replace(/覆盖\s*Liquipedia\s*职业选手\s*\+\s*OB\s*\/\s*斗鱼\s*\/\s*虎牙\s*\/\s*Twitch\s*等\s*([\d,]+)\s*位知名\s*Dota\s*2\s*选手与顶流主播（[^）]+），每\s*\d+\s*分钟雷达\s*\+\s*每\s*\d+\s*小时专场持续自动抓包官方\s*\.dem\s*核验。/g, proSubDesc);
     s = s.replace(/🔒\s*Valve\s*官方接口确认该账号已关闭\s*Dota\s*2「公开比赛数据」，无法自动拉取最新个人对局；以下展示本站\s*D1\s*通过\s*\.dem\s*穿透收录的\s*(\d+)\s*局实证战绩。如需同步最新局，请开启公开战绩或去「榜单页」粘贴\s*10\s*位录像编号！/g, plPrivateHasD1);
