@@ -4560,7 +4560,7 @@
             </div>
           </div>
           <div class="flex-wrap" style="gap:8px">
-            <button type="button" class="btn-gold btn-sm" id="pl-share-card-btn">📸 生成战绩名片图</button>
+            <button type="button" class="btn-gold btn-sm" id="pl-share-card-btn">📸 生成战绩海报图</button>
             <button type="button" class="btn-ghost btn-sm" id="pl-overlay-btn" style="border-color:rgba(56,189,248,0.48);color:#7dd3fc">📺 直播间挂件</button>
             <button type="button" class="btn-ghost btn-sm" id="pl-instant-sync-btn"${plState.syncStatus === 'running' ? ' disabled' : ''}>
               ${plState.syncStatus === 'running' ? '⏳ 云端解包中…' : '⚡ 实时同步最新录像'}
@@ -4804,6 +4804,88 @@
     ctx.closePath();
   }
 
+  function computePlayerReportTitle(st, pctInfo, isIntl) {
+    const peak = st.maxVerifiedDiff > 0 ? st.maxVerifiedDiff : st.maxAnyVerifiedDiff;
+    if (peak >= 90) {
+      return {
+        label: isIntl ? '👑 THE MIDWAY KING' : '👑 迷乱之王 · 难90+ 巅峰',
+        bg0: 'rgba(225, 29, 72, 0.52)', bg1: 'rgba(245, 158, 11, 0.45)',
+        border: '#fde68a', text: '#fffbeb',
+      };
+    }
+    if (peak >= 70) {
+      return {
+        label: isIntl ? '🔥 INSANITY OVERLORD' : '🔥 绝境主宰 · 难70+',
+        bg0: 'rgba(234, 88, 12, 0.48)', bg1: 'rgba(217, 119, 6, 0.42)',
+        border: '#fdba74', text: '#fff7ed',
+      };
+    }
+    if (peak >= 50) {
+      return {
+        label: isIntl ? '⚔️ HIGH-DIFF TITAN' : '⚔️ 难50+ 狂欢霸主',
+        bg0: 'rgba(147, 51, 234, 0.48)', bg1: 'rgba(217, 119, 6, 0.36)',
+        border: '#e9d5ff', text: '#faf5ff',
+      };
+    }
+    if (peak >= 30 || (pctInfo && pctInfo.topPct <= 1.0)) {
+      return {
+        label: isIntl ? '💎 ELITE CONQUEROR' : '💎 高难破局者 · 前1%',
+        bg0: 'rgba(124, 58, 237, 0.44)', bg1: 'rgba(56, 189, 248, 0.32)',
+        border: '#c4b5fd', text: '#f5f3ff',
+      };
+    }
+    if (peak >= 15 || (pctInfo && pctInfo.topPct <= 5.0)) {
+      return {
+        label: isIntl ? '🥇 MADNESS VETERAN' : '🥇 疯魔攻坚高手',
+        bg0: 'rgba(217, 119, 6, 0.42)', bg1: 'rgba(180, 83, 9, 0.34)',
+        border: '#fcd34d', text: '#fffbeb',
+      };
+    }
+    if (peak >= 5) {
+      return {
+        label: isIntl ? '🏆 PUPPET KING SLAYER' : '🏆 木偶王终结者',
+        bg0: 'rgba(16, 185, 129, 0.38)', bg1: 'rgba(6, 95, 70, 0.34)',
+        border: '#6ee7b7', text: '#ecfdf5',
+      };
+    }
+    if (st.fastestWin && st.fastestWin.duration <= 1320) {
+      return {
+        label: isIntl ? '⚡ CARNIVAL SPEEDRUNNER' : '⚡ 极限速通手',
+        bg0: 'rgba(14, 165, 233, 0.38)', bg1: 'rgba(30, 64, 175, 0.34)',
+        border: '#7dd3fc', text: '#f0f9ff',
+      };
+    }
+    if (st.total >= 40) {
+      return {
+        label: isIntl ? '🎪 CARNIVAL REGULAR' : '🎪 狂欢常驻老兵',
+        bg0: 'rgba(99, 102, 241, 0.36)', bg1: 'rgba(49, 46, 129, 0.34)',
+        border: '#a5b4fc', text: '#eef2ff',
+      };
+    }
+    return {
+      label: isIntl ? '🎭 CARNIVAL CHALLENGER' : '🎭 暗黑狂欢冒险家',
+      bg0: 'rgba(100, 116, 139, 0.36)', bg1: 'rgba(51, 65, 85, 0.34)',
+      border: '#cbd5e1', text: '#f8fafc',
+    };
+  }
+
+  function readLocalCodexCounts() {
+    const readLen = (key) => {
+      try {
+        const raw = localStorage.getItem(key);
+        const arr = raw ? JSON.parse(raw) : null;
+        return Array.isArray(arr) ? arr.length : 0;
+      } catch {
+        return 0;
+      }
+    };
+    const souvTotal = ((DC.entriesByCategory && DC.entriesByCategory.relic) || []).length || 184;
+    const souv = Math.min(souvTotal, readLen('dc_tools_souv_collected_v1'));
+    const ant = readLen('dc_tools_antiques_collected_v1');
+    const heroes = readLen('dc_tools_heroes_pk_v1');
+    return { souv, souvTotal, ant, heroes };
+  }
+
   async function openPlayerShareCardModal() {
     if (!plState.accountId) return;
     const st = computePlayerStats();
@@ -4818,7 +4900,24 @@
     const rankStr = rawRankStr ? tUi(rawRankStr) : '';
     const top3 = (st.favHeroes || []).slice(0, 3);
 
-    DC.toast(isIntl ? '🎨 Rendering 1200×630 Player Card PNG…' : '🎨 正在生成 1200×630 高清战绩名片图…', 'info', 2000);
+    const d1Meta = (DC.meta && DC.meta.d1_counts) || {};
+    const liveVerifiedNum = Math.max(140000, Number(d1Meta.verified_matches || 0));
+    const liveVerifiedK = `${Math.floor(liveVerifiedNum / 1000).toLocaleString('en-US')},000+`;
+    const liveMaxDiff = Math.max(100, Number(d1Meta.max_difficulty || (DC.meta && DC.meta.player_percentiles && DC.meta.player_percentiles.max_diff) || 108));
+
+    const peakDiff = st.maxVerifiedDiff > 0 ? st.maxVerifiedDiff : st.maxAnyVerifiedDiff;
+    const pctInfo = peakDiff > 0 ? evalDifficultyPercentile(peakDiff) : null;
+    const autoTitle = computePlayerReportTitle(st, pctInfo, isIntl);
+    const codex = readLocalCodexCounts();
+
+    DC.toast(isIntl ? '🎨 Rendering HD Midway Report Card PNG…' : '🎨 正在生成高清迷乱奇境战绩海报…', 'info', 1800);
+
+    if (!DC.sponsorsLoaded) {
+      await DC.loadSponsors(false);
+    }
+    const sponsor = DC.getSponsor(plState.accountId);
+    const spMeta = sponsor ? DC.getSponsorTierMeta(sponsor.tier) : null;
+    const hasGoldFrame = Boolean(spMeta && spMeta.hasGoldFrame);
 
     const [qrImg, emblemImg, avatarImg, ...heroImgs] = await Promise.all([
       isIntl ? Promise.resolve(null) : loadCardImage('art/wechat_group_qr.jpg?v=444', false),
@@ -4832,35 +4931,42 @@
 
     const L_MAP = {
       zh: {
-        kicker: 'DOTA 2 · 迷乱奇境 (MIDWAY OF MADNESS) 实证个人名片',
+        kicker: 'DOTA 2 · 迷乱奇境 (MIDWAY OF MADNESS) 实证个人战绩海报',
         fid: `好友码 #${plState.accountId}`,
         peakWin: '🏆 官方 .dem 实证最高通关',
         peakAny: '🔥 官方 .dem 实证最高冲层',
         peakFallback: '🎮 迷乱奇境活跃冲层玩家',
         diffFmt: (d) => `难 ${d} ✓`,
         runsFmt: (n) => `${n} 场实战`,
-        pushedFmt: (d) => `已冲至 难 ${d}`,
+        pushedFmt: (d) => `最高冲至 难 ${d}`,
+        pctLine: (p) => `全服前 ${p.fmtTop}% · 超越 ${p.fmtBeat}% 玩家`,
         k1: '迷乱总场次', k1v: `${DC.fmtNum(st.total)} 场`, k1s: `${st.winCount} 胜 / ${st.losses} 负`,
         k2: '真实通关胜率', k2s: 'OpenDota + D1 实证融合',
         k3: '最快通关纪录', k3none: '暂无胜局',
         k4: 'D1 实证收录 / 最高治疗', k4s: (h) => h > 0 ? `单局最高治疗 ${DC.fmtCompact(h)}` : '官方 .dem 实况建档',
+        kCodex: '纪念品全收集进度', kCodexSub: (c) => `已收录 ${c.souv} / ${c.souvTotal} 件 · 本地打卡`,
         top3Title: '⭐ 招牌迷乱冲层英雄（Top 3）',
+        peakRunTitle: '🎬 代表性 .dem 实证战绩',
         wrFmt: (w) => `${w}% 胜率`,
         gwFmt: (g, w) => `${g} 局 · ${w} 胜`,
         qr1: '💬 加站长好友进群',
-        commTitle: '群已满 · 加站长邀请进群', commSub: '综合群/高难群均需好友邀请', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 Discord 永久服',
+        commTitle: '群已满 · 加站长邀请进群', commSub: '高难开黑群/综合群均需好友邀请', kookLbl: '🎧 KOOK 43627612', discLbl: '🌐 Discord 永久服',
         foot1: '🎪 迷乱奇境 5 语全百科 & .dem 战绩站 · dota2midway.site',
-        foot2: '58,000+ 官方 .dem 实证定级 · 难60+冲层复盘 · 31英雄构筑 · Discord: discord.gg/HhKQ9VsnXX',
+        foot2: `${liveVerifiedK} 官方 .dem 实证定级 · 难1–难${liveMaxDiff}+ 全球榜 · 31英雄构筑 · 3合1成就截图查`,
         footR: `输入好友码 ${plState.accountId} 查完整战绩 →`,
-        mTitle: '📸 我的迷乱奇境战绩名片图 (1200×630)',
-        mSub: '桌面端点击下载高清 PNG，手机端直接长按下方图片保存到相册，发群里/贴吧/B站晒战绩！',
+        mTitle: '📸 我的迷乱奇境战绩海报',
+        mSub: '默认 1080×1440 竖版海报（微信/QQ/小红书朋友圈直出），可一键切换 1200×630 横版名片或直接复制图片粘贴发群！',
+        btnVert: '📱 竖版海报 (1080×1440)',
+        btnLand: '🖼️ 横版名片 (1200×630)',
         mClose: '✕ 关闭', mGoldOn: '暗金流光专属名片框已点亮', mBadgeOn: '专属赞助徽章已点亮',
-        mNote: '已自动附带你的好友码、最高实证通关、招牌 3 英雄与站长微信进群好友码',
-        mSponsorBtn: '✨ 赞助解锁暗金名片框', mCopyUrl: '🔗 复制我的战绩页链接', mDownload: '⬇️ 下载高清 PNG 名片',
+        mNote: '已自动附带称号、全服段位百分比、招牌 3 英雄与 dota2midway.site 专属查询入口',
+        mSponsorBtn: '✨ 赞助解锁暗金框', mCopyImg: '📋 一键复制图片', mCopyUrl: '🔗 复制主页链接', mDownload: '⬇️ 下载高清 PNG',
         mCopied: (u) => `🔗 已复制战绩页链接：${u}`,
+        mImgCopied: '📋 已复制高清战绩图到剪贴板！直接 Ctrl+V 粘贴发微信 / QQ / Discord',
+        mImgCopyFail: '当前浏览器不支持直接复制图片，请点击「下载高清 PNG」或右键复制图片',
       },
       en: {
-        kicker: 'DOTA 2 · MIDWAY OF MADNESS VERIFIED PLAYER CARD',
+        kicker: 'DOTA 2 · MIDWAY OF MADNESS VERIFIED REPORT CARD',
         fid: `Friend ID #${plState.accountId}`,
         peakWin: '🏆 Official .dem Highest Clear',
         peakAny: '🔥 Official .dem Highest Push',
@@ -4868,26 +4974,33 @@
         diffFmt: (d) => `Diff ${d} ✓`,
         runsFmt: (n) => `${n} Matches`,
         pushedFmt: (d) => `Reached Diff ${d}`,
+        pctLine: (p) => `Top ${p.fmtTop}% Globally · Beats ${p.fmtBeat}%`,
         k1: 'Total Midway Runs', k1v: `${DC.fmtNum(st.total)}`, k1s: `${st.winCount}W / ${st.losses}L`,
         k2: 'True Win Rate', k2s: 'OpenDota + D1 Verified',
         k3: 'Fastest Clear', k3none: 'No wins yet',
         k4: 'D1 Verified / Peak Heal', k4s: (h) => h > 0 ? `Peak Heal ${DC.fmtCompact(h)}` : 'Official .dem Indexed',
+        kCodex: 'Souvenir Codex', kCodexSub: (c) => `${c.souv} / ${c.souvTotal} Collected`,
         top3Title: '⭐ Top 3 Signature Midway Heroes',
+        peakRunTitle: '🎬 Signature Verified .dem Run',
         wrFmt: (w) => `${w}% WR`,
         gwFmt: (g, w) => `${g}G · ${w}W`,
         intlBadge: 'LIVE GLOBAL .DEM HUB',
-        intlLine1: '58,000+ Official .dem Replays',
-        intlLine2: 'Hero Build Guides · Diff 1–60+ Ranks',
+        intlLine1: `${liveVerifiedK} Official .dem Replays`,
+        intlLine2: `31-Hero Guides · Diff 1–${liveMaxDiff}+ Ranks`,
         intlLine3: 'Discord: discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Midway of Madness 5-Language Wiki & Live .dem Hub · dota2midway.site',
-        foot2: 'Official .dem Verified Ranks · Diff 60+ Replay Analyzer · 31-Hero Build Guides · Boss Calculator',
+        foot2: `${liveVerifiedK} Verified .dem Replays · Diff ${liveMaxDiff}+ Ranks · 31-Hero Guides · Achievement Scanner`,
         footR: `Lookup #${plState.accountId} →`,
-        mTitle: '📸 Your Midway of Madness Player Card (1200×630)',
-        mSub: 'Download crisp PNG (or long-press on mobile) to share on Reddit, Discord, or with your stack!',
+        mTitle: '📸 Your Midway of Madness Report Card',
+        mSub: 'Switch between 1080×1440 Vertical Poster (mobile/Discord) and 1200×630 Landscape Card, or copy PNG straight to clipboard!',
+        btnVert: '📱 Vertical Poster (1080×1440)',
+        btnLand: '🖼️ Landscape Card (1200×630)',
         mClose: '✕ Close', mGoldOn: 'Dark Gold Shimmer Frame Active', mBadgeOn: 'Supporter Badge Active',
-        mNote: 'Includes your Steam32 ID, verified highest clear, top 3 heroes & dota2midway.site lookup.',
-        mSponsorBtn: '☕ Unlock Gold Frame', mCopyUrl: '🔗 Copy Profile Link', mDownload: '⬇️ Download PNG Card',
+        mNote: 'Includes auto-earned title, global percentile, top 3 heroes & dota2midway.site lookup.',
+        mSponsorBtn: '☕ Unlock Gold Frame', mCopyImg: '📋 Copy PNG', mCopyUrl: '🔗 Copy Link', mDownload: '⬇️ Download PNG',
         mCopied: (u) => `🔗 Copied profile link: ${u}`,
+        mImgCopied: '📋 Report card PNG copied! Press Ctrl+V to paste directly into Discord / Reddit / Chat.',
+        mImgCopyFail: 'Browser blocked clipboard image write — use "Download PNG" or right-click → Copy Image.',
       },
       ru: {
         kicker: 'DOTA 2 · БАЛАГАН БЕЗУМИЯ · КАРТОЧКА ИГРОКА (.DEM)',
@@ -4898,26 +5011,33 @@
         diffFmt: (d) => `Сложн. ${d} ✓`,
         runsFmt: (n) => `${n} игр`,
         pushedFmt: (d) => `Дошёл до ${d}`,
+        pctLine: (p) => `Топ ${p.fmtTop}% мира · Лучше ${p.fmtBeat}%`,
         k1: 'Всего матчей', k1v: `${DC.fmtNum(st.total)}`, k1s: `${st.winCount}П / ${st.losses}Пор`,
         k2: 'Винрейт', k2s: 'OpenDota + D1',
         k3: 'Спидран', k3none: 'Нет побед',
         k4: 'D1 / Макс. лечение', k4s: (h) => h > 0 ? `Макс. хил ${DC.fmtCompact(h)}` : 'Архив .dem',
+        kCodex: 'Сувениры', kCodexSub: (c) => `Собрано ${c.souv} / ${c.souvTotal}`,
         top3Title: '⭐ Топ-3 коронных героя',
+        peakRunTitle: '🎬 Лучший подтверждённый .dem матч',
         wrFmt: (w) => `${w}% WR`,
         gwFmt: (g, w) => `${g} игр · ${w}П`,
         intlBadge: 'ГЛОБАЛЬНЫЙ .DEM ХАБ',
-        intlLine1: '58 000+ проверенных реплеев',
-        intlLine2: 'Гайды 31 героя · Топ сложностей 1–60+',
+        intlLine1: `${liveVerifiedK} проверенных .dem реплеев`,
+        intlLine2: `Гайды 31 героя · Топ сложностей 1–${liveMaxDiff}+`,
         intlLine3: 'Discord: discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Балаган безумия · База знаний и реплеи .dem · dota2midway.site',
-        foot2: 'Официальная проверка .dem · Топ-60 реплеи · Билды героев · Калькулятор боссов',
+        foot2: `${liveVerifiedK} реплеев .dem · Топ-${liveMaxDiff}+ · Билды героев · Сканер достижений`,
         footR: `Профиль #${plState.accountId} →`,
-        mTitle: '📸 Карточка игрока — Балаган безумия (1200×630)',
-        mSub: 'Скачайте PNG (или зажмите картинку на телефоне), чтобы поделиться в Telegram / Discord!',
+        mTitle: '📸 Карточка игрока — Балаган безумия',
+        mSub: 'Вертикальный постер (1080×1440) или горизонтальная карточка (1200×630) — копируйте PNG в один клик!',
+        btnVert: '📱 Постер (1080×1440)',
+        btnLand: '🖼️ Карточка (1200×630)',
         mClose: '✕ Закрыть', mGoldOn: 'Золотая рамка активирована', mBadgeOn: 'Значок спонсора активен',
-        mNote: 'Содержит ваш Steam32 ID, подтверждённый рекорд, топ-3 героев и ссылку dota2midway.site.',
-        mSponsorBtn: '☕ Открыть золотую рамку', mCopyUrl: '🔗 Копировать ссылку', mDownload: '⬇️ Скачать PNG',
+        mNote: 'Титул, глобальный перцентиль, топ-3 героев и ссылка dota2midway.site.',
+        mSponsorBtn: '☕ Золотая рамка', mCopyImg: '📋 Копировать PNG', mCopyUrl: '🔗 Ссылка', mDownload: '⬇️ Скачать PNG',
         mCopied: (u) => `🔗 Ссылка скопирована: ${u}`,
+        mImgCopied: '📋 PNG скопирован в буфер! Вставьте через Ctrl+V в Telegram или Discord.',
+        mImgCopyFail: 'Браузер не разрешил копирование изображения — используйте «Скачать PNG».',
       },
       es: {
         kicker: 'DOTA 2 · MIDWAY OF MADNESS TARJETA DE JUGADOR',
@@ -4928,26 +5048,33 @@
         diffFmt: (d) => `Dif. ${d} ✓`,
         runsFmt: (n) => `${n} Partidas`,
         pushedFmt: (d) => `Llegó a Dif. ${d}`,
+        pctLine: (p) => `Top ${p.fmtTop}% Global · Supera al ${p.fmtBeat}%`,
         k1: 'Partidas Totales', k1v: `${DC.fmtNum(st.total)}`, k1s: `${st.winCount}V / ${st.losses}D`,
         k2: 'Tasa de Victoria', k2s: 'OpenDota + D1',
         k3: 'Victoria Más Rápida', k3none: 'Sin victorias',
         k4: 'D1 / Curación Máx.', k4s: (h) => h > 0 ? `Cura máx. ${DC.fmtCompact(h)}` : 'Verificado .dem',
+        kCodex: 'Recuerdos', kCodexSub: (c) => `${c.souv} / ${c.souvTotal} obtenidos`,
         top3Title: '⭐ Top 3 Héroes Principales',
+        peakRunTitle: '🎬 Mejor Partida Verificada (.dem)',
         wrFmt: (w) => `${w}% Vic.`,
         gwFmt: (g, w) => `${g}P · ${w}V`,
         intlBadge: 'HUB GLOBAL .DEM',
-        intlLine1: '58,000+ Replays .dem Oficiales',
-        intlLine2: 'Guías de 31 Héroes · Ranking Dif. 1–60+',
+        intlLine1: `${liveVerifiedK} Replays .dem Oficiales`,
+        intlLine2: `Guías de 31 Héroes · Ranking Dif. 1–${liveMaxDiff}+`,
         intlLine3: 'Discord: discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Midway of Madness · Wiki 5 Idiomas y Replays .dem · dota2midway.site',
-        foot2: 'Ranking verificado .dem · Replays Dif. 60+ · Guías de héroes · Calculadora de jefes',
+        foot2: `${liveVerifiedK} Replays .dem · Ranking Dif. ${liveMaxDiff}+ · Guías de héroes`,
         footR: `Ver perfil #${plState.accountId} →`,
-        mTitle: '📸 Tu Tarjeta de Midway of Madness (1200×630)',
-        mSub: 'Descarga el PNG HD para compartirlo en Discord, Reddit o con tu equipo.',
+        mTitle: '📸 Tu Tarjeta de Midway of Madness',
+        mSub: 'Elige Póster Vertical (1080×1440) o Tarjeta Horizontal (1200×630) y copia o descarga el PNG HD.',
+        btnVert: '📱 Póster (1080×1440)',
+        btnLand: '🖼️ Tarjeta (1200×630)',
         mClose: '✕ Cerrar', mGoldOn: 'Marco Dorado Activado', mBadgeOn: 'Insignia de Apoyo Activa',
-        mNote: 'Incluye tu ID Steam32, récord verificado, top 3 héroes y enlace dota2midway.site.',
-        mSponsorBtn: '☕ Desbloquear Marco Dorado', mCopyUrl: '🔗 Copiar Enlace', mDownload: '⬇️ Descargar PNG',
+        mNote: 'Incluye título, percentil global, top 3 héroes y enlace dota2midway.site.',
+        mSponsorBtn: '☕ Marco Dorado', mCopyImg: '📋 Copiar PNG', mCopyUrl: '🔗 Copiar Enlace', mDownload: '⬇️ Descargar PNG',
         mCopied: (u) => `🔗 Enlace copiado: ${u}`,
+        mImgCopied: '📋 ¡PNG copiado al portapapeles! Pega directo con Ctrl+V en Discord.',
+        mImgCopyFail: 'Tu navegador bloqueó copiar imagen — usa "Descargar PNG".',
       },
       th: {
         kicker: 'DOTA 2 · MIDWAY OF MADNESS การ์ดโปรไฟล์ผู้เล่น',
@@ -4958,26 +5085,33 @@
         diffFmt: (d) => `ระดับ ${d} ✓`,
         runsFmt: (n) => `${n} เกม`,
         pushedFmt: (d) => `ถึง ระดับ ${d}`,
+        pctLine: (p) => `ท็อป ${p.fmtTop}% ของโลก · เหนือกว่า ${p.fmtBeat}%`,
         k1: 'จำนวนเกมทั้งหมด', k1v: `${DC.fmtNum(st.total)}`, k1s: `${st.winCount} ชนะ / ${st.losses} แพ้`,
         k2: 'อัตราชนะจริง', k2s: 'OpenDota + D1',
         k3: 'จบเร็วที่สุด', k3none: 'ยังไม่ชนะ',
         k4: 'D1 / ฮีลสูงสุด', k4s: (h) => h > 0 ? `ฮีลสูงสุด ${DC.fmtCompact(h)}` : 'ยืนยันจาก .dem',
+        kCodex: 'ของที่ระลึก', kCodexSub: (c) => `สะสมแล้ว ${c.souv} / ${c.souvTotal}`,
         top3Title: '⭐ 3 ฮีโร่ตัวเก่งประจำตัว',
+        peakRunTitle: '🎬 แมตช์ยืนยัน .dem สูงสุด',
         wrFmt: (w) => `ชนะ ${w}%`,
         gwFmt: (g, w) => `${g} เกม · ชนะ ${w}`,
         intlBadge: 'ศูนย์รวมรีเพลย์ .DEM ทั่วโลก',
-        intlLine1: 'รีเพลย์ .dem ทางการกว่า 58,000+ เกม',
-        intlLine2: 'ไกด์ 31 ฮีโร่ · อันดับระดับ 1–60+',
+        intlLine1: `รีเพลย์ .dem ทางการกว่า ${liveVerifiedK} เกม`,
+        intlLine2: `ไกด์ 31 ฮีโร่ · อันดับระดับ 1–${liveMaxDiff}+`,
         intlLine3: 'Discord: discord.gg/HhKQ9VsnXX',
         foot1: '🎪 Midway of Madness · วิกิ 5 ภาษาและรีเพลย์ .dem · dota2midway.site',
-        foot2: 'ยืนยันระดับจาก .dem · รีเพลย์ระดับ 60+ · ไกด์ฮีโร่ · คำนวณบอส',
+        foot2: `ยืนยันระดับจาก .dem ${liveVerifiedK} เกม · ระดับ ${liveMaxDiff}+ · ไกด์ฮีโร่`,
         footR: `ดูโปรไฟล์ #${plState.accountId} →`,
-        mTitle: '📸 การ์ดสถิติ Midway of Madness (1200×630)',
-        mSub: 'ดาวน์โหลดไฟล์ PNG คมชัดเพื่อแชร์ลง Discord, Reddit หรือกลุ่มเพื่อนได้เลย!',
+        mTitle: '📸 การ์ดสถิติ Midway of Madness',
+        mSub: 'เลือกโปสเตอร์แนวตั้ง (1080×1440) หรือการ์ดแนวนอน (1200×630) แล้วคัดลอก/ดาวน์โหลด PNG ได้ทันที!',
+        btnVert: '📱 แนวตั้ง (1080×1440)',
+        btnLand: '🖼️ แนวนอน (1200×630)',
         mClose: '✕ ปิด', mGoldOn: 'ปลดล็อกกรอบทองเรียบร้อย', mBadgeOn: 'เปิดใช้ตราผู้สนับสนุนแล้ว',
-        mNote: 'แสดง Steam32 ID, สถิติสูงสุด, 3 ฮีโร่หลัก และลิงก์ dota2midway.site',
-        mSponsorBtn: '☕ ปลดล็อกกรอบทอง', mCopyUrl: '🔗 คัดลอกลิงก์โปรไฟล์', mDownload: '⬇️ ดาวน์โหลด PNG',
+        mNote: 'แสดงฉายา, อันดับเปอร์เซ็นต์ทั่วโลก, 3 ฮีโร่หลัก และลิงก์ dota2midway.site',
+        mSponsorBtn: '☕ กรอบทอง', mCopyImg: '📋 คัดลอกรูป PNG', mCopyUrl: '🔗 คัดลอกลิงก์', mDownload: '⬇️ ดาวน์โหลด PNG',
         mCopied: (u) => `🔗 คัดลอกลิงก์แล้ว: ${u}`,
+        mImgCopied: '📋 คัดลอกรูป PNG แล้ว! กด Ctrl+V วางใน Discord / แชทได้เลย',
+        mImgCopyFail: 'เบราว์เซอร์ไม่รองรับการคัดลอกรูปภาพ — กรุณากด «ดาวน์โหลด PNG»',
       },
     };
     const T = L_MAP[curLang] || L_MAP.en;
@@ -4988,461 +5122,795 @@
       return String(h.cn || h.en || slug);
     };
 
-    const W = 1200;
-    const H = 630;
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
-
-    if (!DC.sponsorsLoaded) {
-      await DC.loadSponsors(false);
-    }
-    const sponsor = DC.getSponsor(plState.accountId);
-    const spMeta = sponsor ? DC.getSponsorTierMeta(sponsor.tier) : null;
-    const hasGoldFrame = Boolean(spMeta && spMeta.hasGoldFrame);
-
-    // 1. Dark Carnival Velvet-Gold Background
-    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    if (hasGoldFrame) {
-      bgGrad.addColorStop(0, '#180d26');
-      bgGrad.addColorStop(0.5, '#241435');
-      bgGrad.addColorStop(1, '#100818');
-    } else {
-      bgGrad.addColorStop(0, '#130b22');
-      bgGrad.addColorStop(0.5, '#1d1130');
-      bgGrad.addColorStop(1, '#0c0716');
-    }
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
-
-    const glow1 = ctx.createRadialGradient(210, 95, 10, 210, 95, hasGoldFrame ? 520 : 420);
-    glow1.addColorStop(0, hasGoldFrame ? 'rgba(251, 191, 36, 0.30)' : 'rgba(229, 193, 107, 0.22)');
-    glow1.addColorStop(1, 'rgba(229, 193, 107, 0)');
-    ctx.fillStyle = glow1;
-    ctx.fillRect(0, 0, W, H);
-
-    const glow2 = ctx.createRadialGradient(990, 520, 10, 990, 520, hasGoldFrame ? 440 : 380);
-    glow2.addColorStop(0, hasGoldFrame ? 'rgba(245, 158, 11, 0.22)' : 'rgba(16, 185, 129, 0.16)');
-    glow2.addColorStop(1, 'rgba(16, 185, 129, 0)');
-    ctx.fillStyle = glow2;
-    ctx.fillRect(0, 0, W, H);
-
-    if (hasGoldFrame) {
-      // Subtle diagonal luxury golden shimmer sheen
-      const sheen = ctx.createLinearGradient(0, 0, W, H);
-      sheen.addColorStop(0, 'rgba(254, 243, 199, 0.06)');
-      sheen.addColorStop(0.35, 'rgba(254, 243, 199, 0)');
-      sheen.addColorStop(0.52, 'rgba(253, 230, 138, 0.09)');
-      sheen.addColorStop(0.68, 'rgba(254, 243, 199, 0)');
-      sheen.addColorStop(1, 'rgba(217, 119, 6, 0.08)');
-      ctx.fillStyle = sheen;
-      ctx.fillRect(0, 0, W, H);
-    }
-
-    // Subtle carnival top stripes
-    for (let sx = 0; sx < W; sx += 40) {
-      ctx.fillStyle = hasGoldFrame
-        ? ((sx / 40) % 2 === 0 ? 'rgba(245, 158, 11, 0.88)' : 'rgba(185, 28, 60, 0.82)')
-        : ((sx / 40) % 2 === 0 ? 'rgba(185, 28, 60, 0.72)' : 'rgba(229, 193, 107, 0.65)');
-      ctx.fillRect(sx, 0, 40, 6);
-    }
-
-    // Outer frame (Luxury Golden Shimmer Double Frame for 100K Builders / Patrons / Founder)
-    if (hasGoldFrame) {
-      ctx.save();
-      const frameGrad = ctx.createLinearGradient(20, 22, W - 20, H - 22);
-      frameGrad.addColorStop(0, '#fffbeb');
-      frameGrad.addColorStop(0.22, '#f59e0b');
-      frameGrad.addColorStop(0.5, '#fde68a');
-      frameGrad.addColorStop(0.78, '#b45309');
-      frameGrad.addColorStop(1, '#fef3c7');
-      ctx.shadowColor = 'rgba(251, 191, 36, 0.45)';
-      ctx.shadowBlur = 18;
-      drawRoundRect(ctx, 18, 20, W - 36, H - 40, 20);
-      ctx.strokeStyle = frameGrad;
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
-      ctx.restore();
-
-      // Inner filigree hairline
-      drawRoundRect(ctx, 27, 29, W - 54, H - 58, 14);
-      ctx.strokeStyle = 'rgba(253, 230, 138, 0.34)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      // 4 Luxury corner gold diamonds
-      const drawDiamond = (cx, cy, r) => {
-        ctx.save();
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - r);
-        ctx.lineTo(cx + r, cy);
-        ctx.lineTo(cx, cy + r);
-        ctx.lineTo(cx - r, cy);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      };
-      drawDiamond(36, 38, 5.5);
-      drawDiamond(W - 36, 38, 5.5);
-      drawDiamond(36, H - 38, 5.5);
-      drawDiamond(W - 36, H - 38, 5.5);
-    } else {
-      drawRoundRect(ctx, 20, 22, W - 40, H - 44, 18);
-      ctx.strokeStyle = 'rgba(229, 193, 107, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
-    // 2. Top Brand Kicker
-    ctx.fillStyle = '#e5c16b';
-    ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.kicker, 52, 62);
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    ctx.font = '600 13px ui-monospace, SFMono-Regular, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText('dota2midway.site', W - 52, 62);
-    ctx.textAlign = 'left';
-
-    // 3. Player Avatar + Name + Highest Verified Clear Trophy
-    const avX = 52;
-    const avY = 86;
-    const avSize = 96;
-    ctx.save();
-    drawRoundRect(ctx, avX, avY, avSize, avSize, 16);
-    ctx.clip();
-    const useAvatar = avatarImg || emblemImg;
-    if (useAvatar) {
-      ctx.drawImage(useAvatar, avX, avY, avSize, avSize);
-    } else {
-      ctx.fillStyle = '#25173c';
-      ctx.fillRect(avX, avY, avSize, avSize);
-    }
-    ctx.restore();
-    ctx.save();
-    if (hasGoldFrame) {
-      ctx.shadowColor = 'rgba(251, 191, 36, 0.65)';
-      ctx.shadowBlur = 14;
-    }
-    drawRoundRect(ctx, avX, avY, avSize, avSize, 16);
-    ctx.strokeStyle = hasGoldFrame ? '#fde68a' : '#f3d98b';
-    ctx.lineWidth = hasGoldFrame ? 3.2 : 2.5;
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.fillStyle = '#fff8e1';
-    ctx.font = '800 36px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    const maxNameW = 620;
-    const nameChars = Array.from(String(pName || ''));
-    let pNameText = nameChars.join('');
-    if (ctx.measureText(pNameText).width > maxNameW) {
-      let cut = nameChars.length;
-      while (cut > 1 && ctx.measureText(nameChars.slice(0, cut).join('') + '…').width > maxNameW) {
-        cut -= 1;
+    const drawBackdropAndFrame = (ctx, W, H) => {
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      if (hasGoldFrame) {
+        bgGrad.addColorStop(0, '#180d26');
+        bgGrad.addColorStop(0.5, '#241435');
+        bgGrad.addColorStop(1, '#100818');
+      } else {
+        bgGrad.addColorStop(0, '#130b22');
+        bgGrad.addColorStop(0.5, '#1d1130');
+        bgGrad.addColorStop(1, '#0c0716');
       }
-      pNameText = nameChars.slice(0, cut).join('') + '…';
-    }
-    ctx.fillText(pNameText, 168, 130, maxNameW);
-    const nameW = Math.min(maxNameW, ctx.measureText(pNameText).width);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
 
-    // Render Sponsor Badge Pill on PNG card if player is a Sponsor / Founder
-    if (sponsor && spMeta) {
+      const glow1 = ctx.createRadialGradient(W * 0.25, H * 0.14, 10, W * 0.25, H * 0.14, hasGoldFrame ? 580 : 460);
+      glow1.addColorStop(0, hasGoldFrame ? 'rgba(251, 191, 36, 0.30)' : 'rgba(229, 193, 107, 0.22)');
+      glow1.addColorStop(1, 'rgba(229, 193, 107, 0)');
+      ctx.fillStyle = glow1;
+      ctx.fillRect(0, 0, W, H);
+
+      const glow2 = ctx.createRadialGradient(W * 0.82, H * 0.80, 10, W * 0.82, H * 0.80, hasGoldFrame ? 480 : 420);
+      glow2.addColorStop(0, hasGoldFrame ? 'rgba(245, 158, 11, 0.22)' : 'rgba(16, 185, 129, 0.16)');
+      glow2.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = glow2;
+      ctx.fillRect(0, 0, W, H);
+
+      if (hasGoldFrame) {
+        const sheen = ctx.createLinearGradient(0, 0, W, H);
+        sheen.addColorStop(0, 'rgba(254, 243, 199, 0.06)');
+        sheen.addColorStop(0.35, 'rgba(254, 243, 199, 0)');
+        sheen.addColorStop(0.52, 'rgba(253, 230, 138, 0.09)');
+        sheen.addColorStop(0.68, 'rgba(254, 243, 199, 0)');
+        sheen.addColorStop(1, 'rgba(217, 119, 6, 0.08)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      for (let sx = 0; sx < W; sx += 40) {
+        ctx.fillStyle = hasGoldFrame
+          ? ((sx / 40) % 2 === 0 ? 'rgba(245, 158, 11, 0.88)' : 'rgba(185, 28, 60, 0.82)')
+          : ((sx / 40) % 2 === 0 ? 'rgba(185, 28, 60, 0.72)' : 'rgba(229, 193, 107, 0.65)');
+        ctx.fillRect(sx, 0, 40, 7);
+      }
+
+      if (hasGoldFrame) {
+        ctx.save();
+        const frameGrad = ctx.createLinearGradient(20, 22, W - 20, H - 22);
+        frameGrad.addColorStop(0, '#fffbeb');
+        frameGrad.addColorStop(0.22, '#f59e0b');
+        frameGrad.addColorStop(0.5, '#fde68a');
+        frameGrad.addColorStop(0.78, '#b45309');
+        frameGrad.addColorStop(1, '#fef3c7');
+        ctx.shadowColor = 'rgba(251, 191, 36, 0.45)';
+        ctx.shadowBlur = 18;
+        drawRoundRect(ctx, 18, 22, W - 36, H - 44, 22);
+        ctx.strokeStyle = frameGrad;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+        ctx.restore();
+
+        drawRoundRect(ctx, 28, 32, W - 56, H - 64, 15);
+        ctx.strokeStyle = 'rgba(253, 230, 138, 0.34)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        const drawDiamond = (cx, cy, r) => {
+          ctx.save();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r);
+          ctx.lineTo(cx + r, cy);
+          ctx.lineTo(cx, cy + r);
+          ctx.lineTo(cx - r, cy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+        drawDiamond(38, 42, 6);
+        drawDiamond(W - 38, 42, 6);
+        drawDiamond(38, H - 42, 6);
+        drawDiamond(W - 38, H - 42, 6);
+      } else {
+        drawRoundRect(ctx, 20, 22, W - 40, H - 44, 20);
+        ctx.strokeStyle = 'rgba(229, 193, 107, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    };
+
+    const drawPill = (ctx, x, y, text, opts = {}) => {
+      const font = opts.font || '800 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const padX = opts.padX || 16;
+      const h = opts.h || 34;
+      const maxW = opts.maxW || 420;
+      ctx.save();
+      ctx.font = font;
+      const w = Math.min(maxW, ctx.measureText(text).width + padX * 2);
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, opts.bg0 || 'rgba(229, 193, 107, 0.32)');
+      grad.addColorStop(1, opts.bg1 || 'rgba(180, 120, 28, 0.24)');
+      drawRoundRect(ctx, x, y, w, h, h / 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = opts.border || '#fde68a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = opts.text || '#fffbeb';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + padX, y + h / 2 + 1, w - padX * 2);
+      ctx.restore();
+      return w;
+    };
+
+    const clipName = (ctx, raw, maxW) => {
+      const chars = Array.from(String(raw || ''));
+      let out = chars.join('');
+      if (ctx.measureText(out).width > maxW) {
+        let cut = chars.length;
+        while (cut > 1 && ctx.measureText(chars.slice(0, cut).join('') + '…').width > maxW) cut -= 1;
+        out = chars.slice(0, cut).join('') + '…';
+      }
+      return out;
+    };
+
+    const getSponsorBadgeText = () => {
+      if (!sponsor || !spMeta) return '';
       const custom = String(sponsor.custom_title || '').trim();
       const tFn = (s) => (window.DC_I18N && DC.state && DC.state.lang && DC.state.lang !== 'zh') ? window.DC_I18N.translateText(s) : s;
-      let badgeTxt = `${spMeta.icon} ${tFn(spMeta.label)}`;
-      if (sponsor.tier === 'founder' && custom) badgeTxt = `${spMeta.icon} ${tFn('站长')} · ${tFn(custom)}`;
-      else if (sponsor.tier === 'patron' && custom) badgeTxt = `${spMeta.icon} ${tFn(spMeta.label)} · ${tFn(custom)}`;
-      ctx.font = '800 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      const pillPadX = 13;
-      const pillW = Math.min(340, ctx.measureText(badgeTxt).width + pillPadX * 2);
-      const pillH = 29;
-      const maxRight = W - 52 - 340 - 16; // left of Top-Right Trophy Badge
-      const inlineX = 168 + nameW + 14;
-      const fitsInline = inlineX + pillW <= maxRight;
-      const pillX = fitsInline ? inlineX : 168;
-      const pillY = fitsInline ? 104 : 172;
+      if (sponsor.tier === 'founder' && custom) return `${spMeta.icon} ${tFn('站长')} · ${tFn(custom)}`;
+      if (sponsor.tier === 'patron' && custom) return `${spMeta.icon} ${tFn(spMeta.label)} · ${tFn(custom)}`;
+      return `${spMeta.icon} ${tFn(spMeta.label)}`;
+    };
 
-      ctx.save();
-      const pGrad = ctx.createLinearGradient(pillX, pillY, pillX + pillW, pillY + pillH);
-      if (sponsor.tier === 'founder') {
-        pGrad.addColorStop(0, 'rgba(217, 119, 6, 0.52)');
-        pGrad.addColorStop(1, 'rgba(185, 28, 60, 0.48)');
-      } else if (sponsor.tier === 'patron') {
-        pGrad.addColorStop(0, 'rgba(190, 18, 60, 0.56)');
-        pGrad.addColorStop(1, 'rgba(217, 119, 6, 0.42)');
-      } else if (sponsor.tier === 'builder') {
-        pGrad.addColorStop(0, 'rgba(229, 193, 107, 0.36)');
-        pGrad.addColorStop(1, 'rgba(180, 120, 28, 0.28)');
-      } else {
-        pGrad.addColorStop(0, 'rgba(16, 185, 129, 0.34)');
-        pGrad.addColorStop(1, 'rgba(6, 95, 70, 0.28)');
-      }
-      drawRoundRect(ctx, pillX, pillY, pillW, pillH, 14.5);
-      ctx.fillStyle = pGrad;
-      ctx.fill();
-      ctx.strokeStyle = spMeta.accent || '#fde68a';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = sponsor.tier === 'supporter' ? '#a7f3d0' : '#fffbeb';
-      ctx.fillText(badgeTxt, pillX + pillPadX, pillY + 20, pillW - pillPadX * 2);
-      ctx.restore();
-    }
-
-    ctx.fillStyle = '#b9accf';
-    ctx.font = '600 18px ui-monospace, SFMono-Regular, "PingFang SC", sans-serif';
-    ctx.fillText(`${T.fid}${rankStr ? `  ·  ${rankStr}` : ''}`, 168, 164);
-
-    // Big Trophy Badge on top right
-    const badgeW = 340;
-    const badgeH = 96;
-    const badgeX = W - 52 - badgeW;
-    const badgeY = 86;
-    const bGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH);
-    bGrad.addColorStop(0, 'rgba(229, 193, 107, 0.24)');
-    bGrad.addColorStop(1, 'rgba(180, 120, 28, 0.14)');
-    drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 16);
-    ctx.fillStyle = bGrad;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(243, 217, 139, 0.72)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    const peakDiff = st.maxVerifiedDiff > 0 ? st.maxVerifiedDiff : st.maxAnyVerifiedDiff;
-    const peakLabel = st.maxVerifiedDiff > 0 ? T.peakWin : (st.maxAnyVerifiedDiff > 0 ? T.peakAny : T.peakFallback);
-    ctx.fillStyle = '#f3d98b';
-    ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(peakLabel, badgeX + 20, badgeY + 32);
-
-    const hasPushedSub = st.maxAnyVerifiedDiff > st.maxVerifiedDiff && st.maxVerifiedDiff > 0;
-    const peakMainText = peakDiff > 0 ? T.diffFmt(peakDiff) : T.runsFmt(st.total);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = (hasPushedSub && peakMainText.length > 8)
-      ? '900 32px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
-      : '900 40px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(peakMainText, badgeX + 20, badgeY + 78, hasPushedSub ? badgeW - 150 : badgeW - 40);
-    if (hasPushedSub) {
-      ctx.fillStyle = '#7dd3fc';
-      ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(T.pushedFmt(st.maxAnyVerifiedDiff), badgeX + badgeW - 16, badgeY + 74, 118);
-      ctx.textAlign = 'left';
-    }
-
-    // 4. 4 Crisp KPI Boxes (No misleading PvP GPM — uses real D1 Verified + Peak Healing!)
     const wrCardVal = st.winRateIncomplete ? '—' : (st.total ? `${st.wr.toFixed(1)}%` : '—');
     const wrCardSub = st.winRateIncomplete
       ? (curLang === 'zh' ? `D1 仅含 ${st.winCount} 胜（未含败局）` : `${st.winCount} D1 wins (losses hidden)`)
       : T.k2s;
-    const kpis = [
-      { label: T.k1, val: T.k1v, sub: T.k1s, col: '#f3d98b' },
-      { label: T.k2, val: wrCardVal, sub: wrCardSub, col: !st.winRateIncomplete && st.wr >= 55 ? '#34d399' : '#f3d98b' },
-      { label: T.k3, val: st.fastestWin ? DC.fmtTime(st.fastestWin.duration) : '—', sub: st.fastestWin && DC.heroBySlug[st.fastestWin.slug] ? heroDispName(st.fastestWin.slug) : T.k3none, col: '#7dd3fc' },
-      { label: T.k4, val: st.d1Count > 0 ? `${st.d1Count} ✓` : (st.maxHeal > 0 ? DC.fmtCompact(st.maxHeal) : '—'), sub: T.k4s(st.maxHeal), col: '#34d399' },
-    ];
-    const kY = 208;
-    const kGap = 16;
-    const kW = (W - 104 - kGap * 3) / 4;
-    const kH = 104;
-    kpis.forEach((k, idx) => {
-      const kx = 52 + idx * (kW + kGap);
-      drawRoundRect(ctx, kx, kY, kW, kH, 12);
-      ctx.fillStyle = 'rgba(11, 7, 20, 0.78)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(229, 193, 107, 0.24)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+    const peakLabel = st.maxVerifiedDiff > 0 ? T.peakWin : (st.maxAnyVerifiedDiff > 0 ? T.peakAny : T.peakFallback);
+    const hasPushedSub = st.maxAnyVerifiedDiff > st.maxVerifiedDiff && st.maxVerifiedDiff > 0;
+    const peakMainText = peakDiff > 0 ? T.diffFmt(peakDiff) : T.runsFmt(st.total);
 
-      ctx.fillStyle = '#a395ba';
-      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(k.label, kx + 16, kY + 28, kW - 32);
-
-      ctx.fillStyle = k.col;
-      ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(k.val, kx + 16, kY + 67, kW - 32);
-
-      ctx.fillStyle = '#8b7da3';
-      ctx.font = '500 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(k.sub, kx + 16, kY + 90, kW - 32);
-    });
-
-    // 5. Bottom Left: Top 3 Signature Midway Heroes
-    const secY = 336;
-    ctx.fillStyle = '#e5c16b';
-    ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.top3Title, 52, secY + 14);
-
-    const hCardY = secY + 28;
-    const hCardW = 228;
-    const hCardH = 114;
-    const hGap = 14;
-    top3.forEach((fh, idx) => {
-      const h = DC.heroBySlug[fh.slug];
-      const hx = 52 + idx * (hCardW + hGap);
-      drawRoundRect(ctx, hx, hCardY, hCardW, hCardH, 12);
-      ctx.fillStyle = 'rgba(18, 12, 32, 0.88)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(229, 193, 107, 0.28)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      const himg = heroImgs[idx];
-      if (himg) {
-        ctx.save();
-        drawRoundRect(ctx, hx + 12, hCardY + 12, 68, 90, 8);
-        ctx.clip();
-        ctx.drawImage(himg, hx + 12, hCardY + 12, 68, 90);
-        ctx.restore();
-      }
-      const hwr = fh.games > 0 ? ((fh.wins / fh.games) * 100).toFixed(0) : '0';
-      const hName = heroDispName(fh.slug);
-      ctx.fillStyle = '#fff8e1';
-      ctx.font = hName.length > 11
-        ? '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
-        : '800 18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(hName, hx + 92, hCardY + 42, hCardW - 102);
-
-      ctx.fillStyle = st.winRateIncomplete ? '#f3d98b' : (Number(hwr) >= 60 ? '#34d399' : '#f3d98b');
-      ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(st.winRateIncomplete ? (curLang === 'zh' ? `${fh.wins} 胜` : `${fh.wins}W`) : T.wrFmt(hwr), hx + 92, hCardY + 74);
-
-      ctx.fillStyle = '#a395ba';
-      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(st.winRateIncomplete ? (curLang === 'zh' ? '仅含 D1 胜局' : 'D1 wins only') : T.gwFmt(fh.games, fh.wins), hx + 92, hCardY + 98);
-    });
-
-    // 6. Bottom Right: Community Hook (CN: Dual WeChat QRs + KOOK | Intl: Clean Global Brand + Discord Card)
-    const commX = 786;
-    const commY = 336;
-    const commW = W - 52 - commX;
-    const commH = 142;
-    drawRoundRect(ctx, commX, commY, commW, commH, 14);
-    if (isIntl) {
-      const iGrad = ctx.createLinearGradient(commX, commY, commX + commW, commY + commH);
-      iGrad.addColorStop(0, 'rgba(14, 165, 233, 0.16)');
-      iGrad.addColorStop(1, 'rgba(229, 193, 107, 0.12)');
-      ctx.fillStyle = iGrad;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      // Left emblem badge
-      const emSize = 68;
-      const emX = commX + 18;
-      const emY = commY + 20;
-      if (emblemImg) {
-        ctx.save();
-        drawRoundRect(ctx, emX, emY, emSize, emSize, 14);
-        ctx.clip();
-        ctx.drawImage(emblemImg, emX, emY, emSize, emSize);
-        ctx.restore();
-        drawRoundRect(ctx, emX, emY, emSize, emSize, 14);
-        ctx.strokeStyle = 'rgba(243, 217, 139, 0.72)';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      }
-
-      const txX = commX + 102;
-      const maxTxW = commW - 116;
-      // Top mini pill
-      ctx.fillStyle = '#7dd3fc';
-      ctx.font = '800 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(T.intlBadge || 'LIVE GLOBAL .DEM HUB', txX, commY + 30, maxTxW);
-
-      // Bold glowing URL
-      ctx.fillStyle = '#fde68a';
-      ctx.font = '900 24px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText('dota2midway.site', txX, commY + 60, maxTxW);
-
-      // Feature lines
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(T.intlLine1 || '58,000+ Official .dem Replays', txX, commY + 86, maxTxW);
-
-      ctx.fillStyle = '#a5b4fc';
-      ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(T.intlLine2 || 'Hero Build Guides · Diff 1–60+ Ranks', commX + 18, commY + 114, commW - 36);
-
-      ctx.fillStyle = '#6ee7b7';
-      ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(T.intlLine3 || 'Discord: discord.gg/HhKQ9VsnXX', commX + 18, commY + 132, commW - 36);
-    } else {
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(229, 193, 107, 0.48)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      const qrBox = 104;
-      const qr1X = commX + 16;
-      const qrY = commY + 10;
-
-      if (qrImg) {
-        drawRoundRect(ctx, qr1X, qrY, qrBox, qrBox, 10);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(52, 211, 153, 0.9)';
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-        ctx.drawImage(qrImg, qr1X + 4, qrY + 4, qrBox - 8, qrBox - 8);
-      }
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#6ee7b7';
-      ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(T.qr1, qr1X + qrBox / 2, qrY + qrBox + 18);
-      ctx.textAlign = 'left';
-
-      const infoX = commX + 136;
-      const maxInfoW = commW - 148;
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(T.commTitle, infoX, commY + 30, maxInfoW);
-      ctx.fillStyle = '#fde68a';
-      ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(T.commSub || '', infoX, commY + 52, maxInfoW);
-      ctx.fillStyle = '#6ee7b7';
-      ctx.font = '700 12.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
-      ctx.fillText(T.kookLbl, infoX, commY + 78, maxInfoW);
-      ctx.fillStyle = '#a5b4fc';
-      ctx.font = '700 11.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
-      ctx.fillText(T.discLbl, infoX, commY + 102, maxInfoW);
-      ctx.fillStyle = '#f3d98b';
-      ctx.font = '700 12px ui-monospace, SFMono-Regular, monospace';
-      ctx.fillText('dota2midway.site', infoX, commY + 126, maxInfoW);
+    // Build Peak Verified Match Highlight summary
+    const sigRun = st.maxDiffRun || st.fastestWin;
+    let sigRunText = '';
+    if (sigRun) {
+      const mid = sigRun.match_id || sigRun.matchId || '';
+      const dur = Number(sigRun.duration || sigRun.duration_sec || 0);
+      const diffN = Number(sigRun.difficulty || 0);
+      const rSlug = sigRun.slug || '';
+      const parts = [];
+      if (diffN > 0) parts.push(isIntl ? `Diff ${diffN} ✓` : `难 ${diffN} ✓`);
+      if (dur > 0) parts.push(DC.fmtTime(dur));
+      if (rSlug && DC.heroBySlug[rSlug]) parts.push(heroDispName(rSlug));
+      const bDmg = Number(sigRun.totalBossDmg || sigRun.rawBossDmg || 0);
+      if (bDmg > 0) parts.push(isIntl ? `Boss ${DC.fmtCompact(bDmg)}` : `真Boss伤 ${DC.fmtCompact(bDmg)}`);
+      if (mid) parts.push(`#${mid}`);
+      sigRunText = parts.join('  ·  ');
     }
 
-    // 7. Clean Footer Bar
-    ctx.strokeStyle = 'rgba(229, 193, 107, 0.22)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(52, 514);
-    ctx.lineTo(W - 52, 514);
-    ctx.stroke();
+    // ---- RENDERER A: 1080×1440 VERTICAL REPORT CARD POSTER (DEFAULT!) ----
+    function renderVerticalCanvas() {
+      const W = 1080;
+      const H = 1440;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      drawBackdropAndFrame(ctx, W, H);
 
-    ctx.fillStyle = '#e5c16b';
-    ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.foot1, 52, 554, 740);
-    ctx.fillStyle = '#a395ba';
-    ctx.font = '500 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.foot2, 52, 582, 740);
+      // 1. Top Kicker
+      ctx.fillStyle = '#e5c16b';
+      ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.kicker, 56, 72, 740);
+      ctx.fillStyle = 'rgba(255,255,255,0.52)';
+      ctx.font = '700 15px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('dota2midway.site', W - 56, 72);
+      ctx.textAlign = 'left';
 
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#6ee7b7';
-    ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.fillText(T.footR, W - 52, 566, 340);
-    ctx.textAlign = 'left';
+      // 2. Avatar + Name + Auto-Earned Prestige Title + Sponsor Pill
+      const avX = 56, avY = 104, avSize = 132;
+      ctx.save();
+      drawRoundRect(ctx, avX, avY, avSize, avSize, 22);
+      ctx.clip();
+      const useAvatar = avatarImg || emblemImg;
+      if (useAvatar) ctx.drawImage(useAvatar, avX, avY, avSize, avSize);
+      else { ctx.fillStyle = '#25173c'; ctx.fillRect(avX, avY, avSize, avSize); }
+      ctx.restore();
+      ctx.save();
+      if (hasGoldFrame) { ctx.shadowColor = 'rgba(251, 191, 36, 0.72)'; ctx.shadowBlur = 18; }
+      drawRoundRect(ctx, avX, avY, avSize, avSize, 22);
+      ctx.strokeStyle = hasGoldFrame ? '#fde68a' : '#f3d98b';
+      ctx.lineWidth = hasGoldFrame ? 3.8 : 2.8;
+      ctx.stroke();
+      ctx.restore();
 
-    let dataUrl = '';
+      const infoX = 216;
+      const maxNameW = W - infoX - 56;
+      ctx.fillStyle = '#fff8e1';
+      ctx.font = '900 44px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(clipName(ctx, pName, maxNameW), infoX, 152, maxNameW);
+
+      ctx.fillStyle = '#b9accf';
+      ctx.font = '600 20px ui-monospace, SFMono-Regular, "PingFang SC", sans-serif';
+      ctx.fillText(`${T.fid}${rankStr ? `  ·  ${rankStr}` : ''}`, infoX, 188, maxNameW);
+
+      // Prestige Title Pill + Sponsor Badge Pill side-by-side
+      let pillX = infoX;
+      const pillY = 204;
+      const titleW = drawPill(ctx, pillX, pillY, autoTitle.label, {
+        font: '800 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif',
+        h: 34, padX: 15, maxW: 410,
+        bg0: autoTitle.bg0, bg1: autoTitle.bg1, border: autoTitle.border, text: autoTitle.text,
+      });
+      pillX += titleW + 10;
+      const spTxt = getSponsorBadgeText();
+      if (spTxt && pillX + 120 < W - 56) {
+        drawPill(ctx, pillX, pillY, spTxt, {
+          font: '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif',
+          h: 34, padX: 14, maxW: W - 56 - pillX,
+          bg0: sponsor.tier === 'founder' ? 'rgba(217, 119, 6, 0.52)' : 'rgba(229, 193, 107, 0.36)',
+          bg1: sponsor.tier === 'founder' ? 'rgba(185, 28, 60, 0.48)' : 'rgba(180, 120, 28, 0.28)',
+          border: (spMeta && spMeta.accent) || '#fde68a',
+          text: sponsor.tier === 'supporter' ? '#a7f3d0' : '#fffbeb',
+        });
+      }
+
+      // 3. CENTERPIECE TROPHY STAGE (y: 274..506)
+      const stX = 56, stY = 274, stW = W - 112, stH = 228;
+      const stGrad = ctx.createLinearGradient(stX, stY, stX + stW, stY + stH);
+      stGrad.addColorStop(0, 'rgba(229, 193, 107, 0.22)');
+      stGrad.addColorStop(0.55, 'rgba(42, 24, 68, 0.78)');
+      stGrad.addColorStop(1, 'rgba(185, 28, 60, 0.20)');
+      drawRoundRect(ctx, stX, stY, stW, stH, 22);
+      ctx.fillStyle = stGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(243, 217, 139, 0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Subtle inner radial spotlight behind the giant Diff number
+      ctx.save();
+      const spot = ctx.createRadialGradient(W / 2, stY + 110, 10, W / 2, stY + 110, 320);
+      spot.addColorStop(0, 'rgba(253, 224, 71, 0.20)');
+      spot.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = spot;
+      drawRoundRect(ctx, stX + 2, stY + 2, stW - 4, stH - 4, 20);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f3d98b';
+      ctx.font = '800 18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(peakLabel, W / 2, stY + 42);
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.55)';
+      ctx.shadowBlur = 24;
+      const numGrad = ctx.createLinearGradient(0, stY + 60, 0, stY + 158);
+      numGrad.addColorStop(0, '#fffef5');
+      numGrad.addColorStop(0.55, '#fde68a');
+      numGrad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = numGrad;
+      ctx.font = '900 88px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(peakMainText, W / 2, stY + 144, stW - 60);
+      ctx.restore();
+
+      const subBadges = [];
+      if (pctInfo) subBadges.push(`🌟 ${T.pctLine(pctInfo)}`);
+      if (hasPushedSub) subBadges.push(`🔥 ${T.pushedFmt(st.maxAnyVerifiedDiff)}`);
+      if (codex.souv > 0) subBadges.push(isIntl ? `🏺 Codex ${codex.souv}/${codex.souvTotal}` : `🏺 纪念品 ${codex.souv}/${codex.souvTotal}`);
+      const subStr = subBadges.join('   ·   ') || (isIntl ? `Verified across ${liveVerifiedK} Official .dem Replays` : `基于全站 ${liveVerifiedK} 场官方 .dem 录像实证建档`);
+      ctx.fillStyle = pctInfo ? '#a7f3d0' : '#d8ccf0';
+      ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(subStr, W / 2, stY + 196, stW - 56);
+      ctx.textAlign = 'left';
+
+      // 4. 2×2 Glass KPI Grid (y: 528..792)
+      const kpi4 = codex.souv > 0
+        ? { label: T.kCodex, val: `${((codex.souv / codex.souvTotal) * 100).toFixed(1)}%`, sub: T.kCodexSub(codex), col: '#fde68a' }
+        : { label: T.k4, val: st.d1Count > 0 ? `${st.d1Count} ✓` : (st.maxHeal > 0 ? DC.fmtCompact(st.maxHeal) : '—'), sub: T.k4s(st.maxHeal), col: '#34d399' };
+      const kpis = [
+        { label: T.k1, val: T.k1v, sub: T.k1s, col: '#f3d98b' },
+        { label: T.k2, val: wrCardVal, sub: wrCardSub, col: !st.winRateIncomplete && st.wr >= 55 ? '#34d399' : '#f3d98b' },
+        { label: T.k3, val: st.fastestWin ? DC.fmtTime(st.fastestWin.duration) : '—', sub: st.fastestWin && DC.heroBySlug[st.fastestWin.slug] ? heroDispName(st.fastestWin.slug) : T.k3none, col: '#7dd3fc' },
+        kpi4,
+      ];
+      const kGap = 18;
+      const kW = (W - 112 - kGap) / 2;
+      const kH = 122;
+      kpis.forEach((k, idx) => {
+        const colIdx = idx % 2;
+        const rowIdx = Math.floor(idx / 2);
+        const kx = 56 + colIdx * (kW + kGap);
+        const ky = 528 + rowIdx * (kH + kGap);
+        drawRoundRect(ctx, kx, ky, kW, kH, 16);
+        ctx.fillStyle = 'rgba(11, 7, 20, 0.82)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(229, 193, 107, 0.26)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#a395ba';
+        ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(k.label, kx + 22, ky + 34, kW - 44);
+
+        ctx.fillStyle = k.col;
+        ctx.font = '900 40px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(k.val, kx + 22, ky + 82, kW - 44);
+
+        ctx.fillStyle = '#9789b3';
+        ctx.font = '600 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(k.sub, kx + 22, ky + 108, kW - 44);
+      });
+
+      // 5. Top 3 Signature Heroes Showcase (y: 814..1046)
+      ctx.fillStyle = '#e5c16b';
+      ctx.font = '800 19px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.top3Title, 56, 834);
+
+      const hCardY = 852;
+      const hGap = 16;
+      const hCardW = (W - 112 - hGap * 2) / 3;
+      const hCardH = 192;
+      top3.forEach((fh, idx) => {
+        const hx = 56 + idx * (hCardW + hGap);
+        drawRoundRect(ctx, hx, hCardY, hCardW, hCardH, 16);
+        ctx.fillStyle = 'rgba(18, 12, 32, 0.90)';
+        ctx.fill();
+        ctx.strokeStyle = idx === 0 ? 'rgba(250, 204, 21, 0.52)' : 'rgba(229, 193, 107, 0.28)';
+        ctx.lineWidth = idx === 0 ? 1.8 : 1.3;
+        ctx.stroke();
+
+        const himg = heroImgs[idx];
+        const imgW = 104, imgH = 164;
+        if (himg) {
+          ctx.save();
+          drawRoundRect(ctx, hx + 14, hCardY + 14, imgW, imgH, 11);
+          ctx.clip();
+          ctx.drawImage(himg, hx + 14, hCardY + 14, imgW, imgH);
+          ctx.restore();
+        }
+        const tx = hx + 132;
+        const maxTw = hCardW - 144;
+        const hwr = fh.games > 0 ? ((fh.wins / fh.games) * 100).toFixed(0) : '0';
+        const hName = heroDispName(fh.slug);
+
+        ctx.fillStyle = idx === 0 ? '#fde68a' : '#94a3b8';
+        ctx.font = '800 13px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillText(`#${idx + 1} SIGNATURE`, tx, hCardY + 34, maxTw);
+
+        ctx.fillStyle = '#fff8e1';
+        ctx.font = hName.length > 9
+          ? '800 20px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+          : '800 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(hName, tx, hCardY + 70, maxTw);
+
+        ctx.fillStyle = st.winRateIncomplete ? '#f3d98b' : (Number(hwr) >= 60 ? '#34d399' : '#f3d98b');
+        ctx.font = '900 28px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(st.winRateIncomplete ? (curLang === 'zh' ? `${fh.wins} 胜` : `${fh.wins}W`) : T.wrFmt(hwr), tx, hCardY + 114, maxTw);
+
+        ctx.fillStyle = '#b9accf';
+        ctx.font = '600 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(st.winRateIncomplete ? (curLang === 'zh' ? '仅含 D1 胜局' : 'D1 wins only') : T.gwFmt(fh.games, fh.wins), tx, hCardY + 146, maxTw);
+
+        if (fh.fastest) {
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = '700 14px ui-monospace, SFMono-Regular, monospace';
+          ctx.fillText(`⚡ ${DC.fmtTime(fh.fastest)}`, tx, hCardY + 172, maxTw);
+        }
+      });
+
+      // 6. Signature Verified Match Highlight Strip (y: 1068..1152)
+      const runY = 1068, runH = 82;
+      drawRoundRect(ctx, 56, runY, W - 112, runH, 14);
+      ctx.fillStyle = 'rgba(14, 10, 26, 0.84)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '800 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.peakRunTitle, 78, runY + 30);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 20px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
+      ctx.fillText(sigRunText || (isIntl ? 'Play & push your verified .dem run on dota2midway.site' : '在 dota2midway.site 粘贴录像号 20 秒官方 .dem 实证上榜'), 78, runY + 62, W - 156);
+
+      // 7. Bottom Viral Conversion Footer Card (y: 1176..1384)
+      const ftX = 56, ftY = 1176, ftW = W - 112, ftH = 204;
+      drawRoundRect(ctx, ftX, ftY, ftW, ftH, 18);
+      if (isIntl) {
+        const iGrad = ctx.createLinearGradient(ftX, ftY, ftX + ftW, ftY + ftH);
+        iGrad.addColorStop(0, 'rgba(14, 165, 233, 0.16)');
+        iGrad.addColorStop(1, 'rgba(229, 193, 107, 0.14)');
+        ctx.fillStyle = iGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(243, 217, 139, 0.56)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        const emSize = 126;
+        if (emblemImg) {
+          ctx.save();
+          drawRoundRect(ctx, ftX + 28, ftY + 39, emSize, emSize, 20);
+          ctx.clip();
+          ctx.drawImage(emblemImg, ftX + 28, ftY + 39, emSize, emSize);
+          ctx.restore();
+          drawRoundRect(ctx, ftX + 28, ftY + 39, emSize, emSize, 20);
+          ctx.strokeStyle = 'rgba(243, 217, 139, 0.72)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        const txX = ftX + 180;
+        const maxTxW = ftW - 208;
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText(T.intlBadge || 'LIVE GLOBAL .DEM HUB', txX, ftY + 42, maxTxW);
+
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '900 38px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText('dota2midway.site', txX, ftY + 90, maxTxW);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText(`${T.intlLine1}  ·  ${T.intlLine2}`, txX, ftY + 128, maxTxW);
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 17px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(`${T.intlLine3}   ·   ${T.footR}`, txX, ftY + 166, maxTxW);
+      } else {
+        const cGrad = ctx.createLinearGradient(ftX, ftY, ftX + ftW, ftY + ftH);
+        cGrad.addColorStop(0, 'rgba(16, 185, 129, 0.14)');
+        cGrad.addColorStop(1, 'rgba(229, 193, 107, 0.10)');
+        ctx.fillStyle = cGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(229, 193, 107, 0.52)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        const qrBox = 152;
+        const qrX = ftX + 24;
+        const qrY = ftY + 16;
+        if (qrImg) {
+          drawRoundRect(ctx, qrX, qrY, qrBox, qrBox, 14);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.9)';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.drawImage(qrImg, qrX + 6, qrY + 6, qrBox - 12, qrBox - 12);
+        }
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '800 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(T.qr1, qrX + qrBox / 2, qrY + qrBox + 22);
+        ctx.textAlign = 'left';
+
+        const cx = ftX + 206;
+        const maxCw = ftW - 232;
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '900 32px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
+        ctx.fillText('dota2midway.site', cx, ftY + 52, maxCw);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 20px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(`${T.commTitle}  ·  ${T.kookLbl}`, cx, ftY + 94, maxCw);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(T.foot2, cx, ftY + 132, maxCw);
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '800 18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(T.footR, cx, ftY + 170, maxCw);
+      }
+
+      return canvas;
+    }
+
+    // ---- RENDERER B: 1200×630 CLASSIC LANDSCAPE CARD ----
+    function renderLandscapeCanvas() {
+      const W = 1200;
+      const H = 630;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      drawBackdropAndFrame(ctx, W, H);
+
+      // 2. Top Brand Kicker
+      ctx.fillStyle = '#e5c16b';
+      ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.kicker, 52, 62);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.font = '600 13px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('dota2midway.site', W - 52, 62);
+      ctx.textAlign = 'left';
+
+      // 3. Player Avatar + Name + Auto Title + Sponsor Pill
+      const avX = 52, avY = 86, avSize = 96;
+      ctx.save();
+      drawRoundRect(ctx, avX, avY, avSize, avSize, 16);
+      ctx.clip();
+      const useAvatar = avatarImg || emblemImg;
+      if (useAvatar) ctx.drawImage(useAvatar, avX, avY, avSize, avSize);
+      else { ctx.fillStyle = '#25173c'; ctx.fillRect(avX, avY, avSize, avSize); }
+      ctx.restore();
+      ctx.save();
+      if (hasGoldFrame) { ctx.shadowColor = 'rgba(251, 191, 36, 0.65)'; ctx.shadowBlur = 14; }
+      drawRoundRect(ctx, avX, avY, avSize, avSize, 16);
+      ctx.strokeStyle = hasGoldFrame ? '#fde68a' : '#f3d98b';
+      ctx.lineWidth = hasGoldFrame ? 3.2 : 2.5;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#fff8e1';
+      ctx.font = '800 34px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const maxNameW = 600;
+      const pNameText = clipName(ctx, pName, maxNameW);
+      ctx.fillText(pNameText, 168, 124, maxNameW);
+      const nameW = Math.min(maxNameW, ctx.measureText(pNameText).width);
+
+      // Auto-earned title pill + optional sponsor pill
+      let px = 168;
+      const py = 136;
+      const tw = drawPill(ctx, px, py, autoTitle.label, {
+        font: '800 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif',
+        h: 26, padX: 11, maxW: 300,
+        bg0: autoTitle.bg0, bg1: autoTitle.bg1, border: autoTitle.border, text: autoTitle.text,
+      });
+      px += tw + 8;
+      const spTxt = getSponsorBadgeText();
+      const maxRight = W - 52 - 340 - 16;
+      if (spTxt && px + 100 < maxRight) {
+        drawPill(ctx, px, py, spTxt, {
+          font: '800 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif',
+          h: 26, padX: 10, maxW: maxRight - px,
+          bg0: sponsor.tier === 'founder' ? 'rgba(217, 119, 6, 0.52)' : 'rgba(229, 193, 107, 0.36)',
+          bg1: sponsor.tier === 'founder' ? 'rgba(185, 28, 60, 0.48)' : 'rgba(180, 120, 28, 0.28)',
+          border: (spMeta && spMeta.accent) || '#fde68a',
+          text: sponsor.tier === 'supporter' ? '#a7f3d0' : '#fffbeb',
+        });
+      } else if (spTxt && 168 + nameW + 14 + 120 < maxRight) {
+        drawPill(ctx, 168 + nameW + 14, 98, spTxt, {
+          font: '800 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif',
+          h: 26, padX: 10, maxW: maxRight - (168 + nameW + 14),
+          border: (spMeta && spMeta.accent) || '#fde68a',
+          text: '#fffbeb',
+        });
+      }
+
+      ctx.fillStyle = '#b9accf';
+      ctx.font = '600 15.5px ui-monospace, SFMono-Regular, "PingFang SC", sans-serif';
+      ctx.fillText(`${T.fid}${rankStr ? `  ·  ${rankStr}` : ''}`, 168, 184, maxRight - 168);
+
+      // Big Trophy Badge on top right
+      const badgeW = 340, badgeH = 104, badgeX = W - 52 - badgeW, badgeY = 82;
+      const bGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH);
+      bGrad.addColorStop(0, 'rgba(229, 193, 107, 0.24)');
+      bGrad.addColorStop(1, 'rgba(180, 120, 28, 0.14)');
+      drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 16);
+      ctx.fillStyle = bGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(243, 217, 139, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f3d98b';
+      ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(peakLabel, badgeX + 18, badgeY + 28, badgeW - 36);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = (hasPushedSub && peakMainText.length > 8)
+        ? '900 30px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+        : '900 38px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(peakMainText, badgeX + 18, badgeY + 70, hasPushedSub ? badgeW - 150 : badgeW - 36);
+      if (hasPushedSub) {
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(T.pushedFmt(st.maxAnyVerifiedDiff), badgeX + badgeW - 16, badgeY + 66, 122);
+        ctx.textAlign = 'left';
+      }
+      if (pctInfo) {
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(`🌟 ${T.pctLine(pctInfo)}`, badgeX + 18, badgeY + 94, badgeW - 36);
+      }
+
+      // 4. 4 Crisp KPI Boxes
+      const kpis = [
+        { label: T.k1, val: T.k1v, sub: T.k1s, col: '#f3d98b' },
+        { label: T.k2, val: wrCardVal, sub: wrCardSub, col: !st.winRateIncomplete && st.wr >= 55 ? '#34d399' : '#f3d98b' },
+        { label: T.k3, val: st.fastestWin ? DC.fmtTime(st.fastestWin.duration) : '—', sub: st.fastestWin && DC.heroBySlug[st.fastestWin.slug] ? heroDispName(st.fastestWin.slug) : T.k3none, col: '#7dd3fc' },
+        codex.souv > 0
+          ? { label: T.kCodex, val: `${codex.souv}/${codex.souvTotal}`, sub: `${((codex.souv / codex.souvTotal) * 100).toFixed(1)}% · ${isIntl ? 'Local Codex' : '纪念品全收集'}`, col: '#fde68a' }
+          : { label: T.k4, val: st.d1Count > 0 ? `${st.d1Count} ✓` : (st.maxHeal > 0 ? DC.fmtCompact(st.maxHeal) : '—'), sub: T.k4s(st.maxHeal), col: '#34d399' },
+      ];
+      const kY = 208, kGap = 16, kW = (W - 104 - kGap * 3) / 4, kH = 104;
+      kpis.forEach((k, idx) => {
+        const kx = 52 + idx * (kW + kGap);
+        drawRoundRect(ctx, kx, kY, kW, kH, 12);
+        ctx.fillStyle = 'rgba(11, 7, 20, 0.78)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(229, 193, 107, 0.24)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#a395ba';
+        ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(k.label, kx + 16, kY + 28, kW - 32);
+
+        ctx.fillStyle = k.col;
+        ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(k.val, kx + 16, kY + 67, kW - 32);
+
+        ctx.fillStyle = '#8b7da3';
+        ctx.font = '500 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(k.sub, kx + 16, kY + 90, kW - 32);
+      });
+
+      // 5. Bottom Left: Top 3 Signature Midway Heroes
+      const secY = 336;
+      ctx.fillStyle = '#e5c16b';
+      ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.top3Title, 52, secY + 14);
+
+      const hCardY = secY + 28, hCardW = 228, hCardH = 114, hGap = 14;
+      top3.forEach((fh, idx) => {
+        const hx = 52 + idx * (hCardW + hGap);
+        drawRoundRect(ctx, hx, hCardY, hCardW, hCardH, 12);
+        ctx.fillStyle = 'rgba(18, 12, 32, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(229, 193, 107, 0.28)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        const himg = heroImgs[idx];
+        if (himg) {
+          ctx.save();
+          drawRoundRect(ctx, hx + 12, hCardY + 12, 68, 90, 8);
+          ctx.clip();
+          ctx.drawImage(himg, hx + 12, hCardY + 12, 68, 90);
+          ctx.restore();
+        }
+        const hwr = fh.games > 0 ? ((fh.wins / fh.games) * 100).toFixed(0) : '0';
+        const hName = heroDispName(fh.slug);
+        ctx.fillStyle = '#fff8e1';
+        ctx.font = hName.length > 11
+          ? '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+          : '800 18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(hName, hx + 92, hCardY + 42, hCardW - 102);
+
+        ctx.fillStyle = st.winRateIncomplete ? '#f3d98b' : (Number(hwr) >= 60 ? '#34d399' : '#f3d98b');
+        ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(st.winRateIncomplete ? (curLang === 'zh' ? `${fh.wins} 胜` : `${fh.wins}W`) : T.wrFmt(hwr), hx + 92, hCardY + 74);
+
+        ctx.fillStyle = '#a395ba';
+        ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(st.winRateIncomplete ? (curLang === 'zh' ? '仅含 D1 胜局' : 'D1 wins only') : T.gwFmt(fh.games, fh.wins), hx + 92, hCardY + 98);
+      });
+
+      // 6. Bottom Right: Community Hook
+      const commX = 786, commY = 336, commW = W - 52 - commX, commH = 142;
+      drawRoundRect(ctx, commX, commY, commW, commH, 14);
+      if (isIntl) {
+        const iGrad = ctx.createLinearGradient(commX, commY, commX + commW, commY + commH);
+        iGrad.addColorStop(0, 'rgba(14, 165, 233, 0.16)');
+        iGrad.addColorStop(1, 'rgba(229, 193, 107, 0.12)');
+        ctx.fillStyle = iGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        const emSize = 68, emX = commX + 18, emY = commY + 20;
+        if (emblemImg) {
+          ctx.save();
+          drawRoundRect(ctx, emX, emY, emSize, emSize, 14);
+          ctx.clip();
+          ctx.drawImage(emblemImg, emX, emY, emSize, emSize);
+          ctx.restore();
+          drawRoundRect(ctx, emX, emY, emSize, emSize, 14);
+          ctx.strokeStyle = 'rgba(243, 217, 139, 0.72)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        const txX = commX + 102, maxTxW = commW - 116;
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '800 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText(T.intlBadge || 'LIVE GLOBAL .DEM HUB', txX, commY + 30, maxTxW);
+
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '900 24px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText('dota2midway.site', txX, commY + 60, maxTxW);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText(T.intlLine1, txX, commY + 86, maxTxW);
+
+        ctx.fillStyle = '#a5b4fc';
+        ctx.font = '700 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText(T.intlLine2, commX + 18, commY + 114, commW - 36);
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(T.intlLine3, commX + 18, commY + 132, commW - 36);
+      } else {
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(229, 193, 107, 0.48)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        const qrBox = 104, qr1X = commX + 16, qrY = commY + 10;
+        if (qrImg) {
+          drawRoundRect(ctx, qr1X, qrY, qrBox, qrBox, 10);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.9)';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.drawImage(qrImg, qr1X + 4, qrY + 4, qrBox - 8, qrBox - 8);
+        }
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(T.qr1, qr1X + qrBox / 2, qrY + qrBox + 18);
+        ctx.textAlign = 'left';
+
+        const infoX = commX + 136, maxInfoW = commW - 148;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(T.commTitle, infoX, commY + 30, maxInfoW);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(T.commSub || '', infoX, commY + 52, maxInfoW);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 12.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
+        ctx.fillText(T.kookLbl, infoX, commY + 78, maxInfoW);
+        ctx.fillStyle = '#a5b4fc';
+        ctx.font = '700 11.5px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
+        ctx.fillText(T.discLbl, infoX, commY + 102, maxInfoW);
+        ctx.fillStyle = '#f3d98b';
+        ctx.font = '700 12px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillText('dota2midway.site', infoX, commY + 126, maxInfoW);
+      }
+
+      // 7. Clean Footer Bar
+      ctx.strokeStyle = 'rgba(229, 193, 107, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(52, 514);
+      ctx.lineTo(W - 52, 514);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e5c16b';
+      ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.foot1, 52, 554, 740);
+      ctx.fillStyle = '#a395ba';
+      ctx.font = '500 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.foot2, 52, 582, 740);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(T.footR, W - 52, 566, 340);
+      ctx.textAlign = 'left';
+
+      return canvas;
+    }
+
+    let activeLayout = 'vertical'; // 'vertical' (1080x1440) | 'landscape' (1200x630)
+    const canvases = {
+      vertical: renderVerticalCanvas(),
+      landscape: renderLandscapeCanvas(),
+    };
+    const dataUrls = { vertical: '', landscape: '' };
     try {
-      dataUrl = canvas.toDataURL('image/png');
+      dataUrls.vertical = canvases.vertical.toDataURL('image/png');
+      dataUrls.landscape = canvases.landscape.toDataURL('image/png');
     } catch {
-      DC.toast('生成图片失败，请重试', 'error');
+      DC.toast(isIntl ? 'Failed to render PNG, please retry.' : '生成图片失败，请重试', 'error');
       return;
     }
 
-    // Show clean preview modal with instant download & mobile long-press support
     let modal = document.getElementById('pl-share-modal');
     if (!modal) {
       modal = document.createElement('div');
@@ -5452,63 +5920,106 @@
       modal.setAttribute('aria-modal', 'true');
       document.body.appendChild(modal);
     }
-    const filename = `dota2midway_player_${plState.accountId}.png`;
-    modal.innerHTML = `
-      <div class="modal-panel" style="max-width:880px;width:94vw;padding:20px;background:linear-gradient(180deg,rgba(28,19,44,0.98),rgba(14,9,24,0.99));border:1px solid rgba(229,193,107,0.45);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,0.75)">
-        <div class="flex-between" style="margin-bottom:12px;gap:8px;flex-wrap:wrap">
-          <div>
-            <h3 class="display-title text-gold-bright" style="font-size:18px;margin:0">${DC.esc(T.mTitle)}</h3>
-            <p class="text-dim" style="margin:3px 0 0;font-size:12.5px">${DC.esc(T.mSub)}</p>
+
+    const renderShareModal = () => {
+      const isVert = activeLayout === 'vertical';
+      const curUrl = dataUrls[activeLayout];
+      const filename = `dota2midway_${isVert ? 'poster' : 'card'}_${plState.accountId}.png`;
+      modal.innerHTML = `
+        <div class="modal-panel" style="max-width:${isVert ? '620px' : '880px'};width:94vw;max-height:92vh;overflow-y:auto;padding:18px 20px;background:linear-gradient(180deg,rgba(28,19,44,0.98),rgba(14,9,24,0.99));border:1px solid rgba(229,193,107,0.45);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,0.75)">
+          <div class="flex-between" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+            <div>
+              <h3 class="display-title text-gold-bright" style="font-size:17.5px;margin:0">${DC.esc(T.mTitle)}</h3>
+              <p class="text-dim" style="margin:3px 0 0;font-size:12px">${DC.esc(T.mSub)}</p>
+            </div>
+            <button type="button" class="btn-ghost btn-xs" id="pl-share-close">${DC.esc(T.mClose)}</button>
           </div>
-          <button type="button" class="btn-ghost btn-xs" id="pl-share-close">${DC.esc(T.mClose)}</button>
-        </div>
-        <div style="border-radius:12px;overflow:hidden;border:1px solid rgba(229,193,107,0.35);background:#0c0716">
-          <img src="${dataUrl}" alt="${DC.esc(pName)} Midway of Madness Card" style="display:block;width:100%;height:auto">
-        </div>
-        <div class="flex-between" style="margin-top:14px;gap:10px;flex-wrap:wrap">
-          <span class="text-muted" style="font-size:12px">
-            ${hasGoldFrame
-              ? `${DC.renderSponsorBadge(sponsor, { compact: true })} <span style="margin-left:6px">${DC.esc(T.mGoldOn)}</span>`
-              : sponsor
-                ? `${DC.renderSponsorBadge(sponsor, { compact: true })} <span style="margin-left:6px">${DC.esc(T.mBadgeOn)}</span>`
-                : DC.esc(T.mNote)}
-          </span>
-          <div class="flex-wrap" style="gap:8px">
-            ${!hasGoldFrame ? `<button type="button" class="btn-ghost btn-sm" id="pl-share-sponsor-btn" style="border-color:rgba(243,217,139,0.5);color:#fde68a">${DC.esc(T.mSponsorBtn)}</button>` : ''}
-            <button type="button" class="btn-ghost btn-sm" id="pl-share-copy-url">${DC.esc(T.mCopyUrl)}</button>
-            <a href="${dataUrl}" download="${DC.esc(filename)}" class="btn-gold btn-sm">${DC.esc(T.mDownload)}</a>
+          <div class="flex-row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap">
+            <button type="button" class="pill-tab${isVert ? ' is-active' : ''}" data-pl-card-layout="vertical">${DC.esc(T.btnVert)}</button>
+            <button type="button" class="pill-tab${!isVert ? ' is-active' : ''}" data-pl-card-layout="landscape">${DC.esc(T.btnLand)}</button>
+          </div>
+          <div style="border-radius:12px;overflow:hidden;border:1px solid rgba(229,193,107,0.35);background:#0c0716;display:flex;justify-content:center">
+            <img src="${curUrl}" alt="${DC.esc(pName)} Midway of Madness Report Card" style="display:block;width:100%;max-height:${isVert ? '64vh' : '58vh'};object-fit:contain">
+          </div>
+          <div class="flex-between" style="margin-top:14px;gap:10px;flex-wrap:wrap">
+            <span class="text-muted" style="font-size:11.5px;max-width:340px">
+              ${hasGoldFrame
+                ? `${DC.renderSponsorBadge(sponsor, { compact: true })} <span style="margin-left:6px">${DC.esc(T.mGoldOn)}</span>`
+                : sponsor
+                  ? `${DC.renderSponsorBadge(sponsor, { compact: true })} <span style="margin-left:6px">${DC.esc(T.mBadgeOn)}</span>`
+                  : DC.esc(T.mNote)}
+            </span>
+            <div class="flex-wrap" style="gap:8px">
+              ${!hasGoldFrame ? `<button type="button" class="btn-ghost btn-sm" id="pl-share-sponsor-btn" style="border-color:rgba(243,217,139,0.5);color:#fde68a">${DC.esc(T.mSponsorBtn)}</button>` : ''}
+              <button type="button" class="btn-ghost btn-sm" id="pl-share-copy-img" style="border-color:rgba(52,211,153,0.55);color:#6ee7b7">${DC.esc(T.mCopyImg)}</button>
+              <button type="button" class="btn-ghost btn-sm" id="pl-share-copy-url">${DC.esc(T.mCopyUrl)}</button>
+              <a href="${curUrl}" download="${DC.esc(filename)}" class="btn-gold btn-sm">${DC.esc(T.mDownload)}</a>
+            </div>
           </div>
         </div>
-      </div>
-    `;
+      `;
+
+      const closeModal = () => {
+        modal.classList.remove('open');
+        modal.hidden = true;
+        modal.style.display = 'none';
+      };
+      modal.onclick = (ev) => { if (ev.target === modal) closeModal(); };
+      const closeBtn = modal.querySelector('#pl-share-close');
+      if (closeBtn) closeBtn.onclick = closeModal;
+
+      modal.querySelectorAll('[data-pl-card-layout]').forEach((btn) => {
+        btn.onclick = () => {
+          const nextL = btn.getAttribute('data-pl-card-layout');
+          if (nextL && nextL !== activeLayout) {
+            activeLayout = nextL;
+            renderShareModal();
+          }
+        };
+      });
+
+      const copyImgBtn = modal.querySelector('#pl-share-copy-img');
+      if (copyImgBtn) {
+        copyImgBtn.onclick = async () => {
+          const cv = canvases[activeLayout];
+          if (!cv || !navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
+            DC.toast(T.mImgCopyFail, 'warn', 3200);
+            return;
+          }
+          try {
+            const blob = await new Promise((resolve) => cv.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error('no blob');
+            await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+            DC.toast(T.mImgCopied, 'success', 3200);
+          } catch {
+            DC.toast(T.mImgCopyFail, 'warn', 3200);
+          }
+        };
+      }
+
+      const copyUrlBtn = modal.querySelector('#pl-share-copy-url');
+      if (copyUrlBtn) {
+        copyUrlBtn.onclick = () => {
+          const url = isIntl
+            ? `https://dota2midway.site/?lang=${encodeURIComponent(curLang)}#/player/${plState.accountId}`
+            : `https://dota2midway.site/#/player/${plState.accountId}`;
+          DC.copyText(url).then((ok) => DC.toast(ok ? T.mCopied(url) : url, ok ? 'success' : 'info'));
+        };
+      }
+
+      const sponsorUnlockBtn = modal.querySelector('#pl-share-sponsor-btn');
+      if (sponsorUnlockBtn) {
+        sponsorUnlockBtn.onclick = () => {
+          closeModal();
+          DC.openSponsorModal();
+        };
+      }
+    };
+
+    renderShareModal();
     modal.hidden = false;
     modal.style.display = 'flex';
     modal.classList.add('open');
-
-    const closeModal = () => {
-      modal.classList.remove('open');
-      modal.hidden = true;
-      modal.style.display = 'none';
-    };
-    modal.onclick = (ev) => { if (ev.target === modal) closeModal(); };
-    const closeBtn = modal.querySelector('#pl-share-close');
-    if (closeBtn) closeBtn.onclick = closeModal;
-    const copyUrlBtn = modal.querySelector('#pl-share-copy-url');
-    if (copyUrlBtn) {
-      copyUrlBtn.onclick = () => {
-        const url = isIntl
-          ? `https://dota2midway.site/?lang=${encodeURIComponent(curLang)}#/player/${plState.accountId}`
-          : `https://dota2midway.site/#/player/${plState.accountId}`;
-        DC.copyText(url).then((ok) => DC.toast(ok ? T.mCopied(url) : url, ok ? 'success' : 'info'));
-      };
-    }
-    const sponsorUnlockBtn = modal.querySelector('#pl-share-sponsor-btn');
-    if (sponsorUnlockBtn) {
-      sponsorUnlockBtn.onclick = () => {
-        closeModal();
-        DC.openSponsorModal();
-      };
-    }
   }
 
   function bindPlayerEvents() {

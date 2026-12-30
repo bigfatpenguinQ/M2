@@ -2629,7 +2629,7 @@
 
               <div class="hm-hero-ctas">
                 <a href="#/tools/shuffle" class="hm-cta-pill is-emerald">🎁 0.2秒洗牌开箱神器 →</a>
-                <a href="#/tools/souvenirs" class="hm-cta-pill">📸 纪念品截图一键查 →</a>
+                <a href="#/tools/souvenirs" class="hm-cta-pill">📸 3合1成就截图查（纪念品/古董/全英雄） →</a>
                 <a href="#/leaderboard" class="hm-cta-pill is-crimson">🏆 难${vpMaxDiff} 全球实证榜 & 职业榜 →</a>
               </div>
             </div>
@@ -2779,12 +2779,12 @@
         </a>
 
         <a href="#/tools/souvenirs" class="hm-bento-card">
-          <img class="hm-bento-bg" src="art/loading/pugna.webp" alt="纪念品截图一键查" style="object-position:center 18%">
+          <img class="hm-bento-bg" src="art/loading/pugna.webp" alt="3合1成就截图一键查" style="object-position:center 18%">
           <div class="hm-bento-scrim" aria-hidden="true"></div>
-          <div class="hm-bento-top"><span class="hm-bento-pill is-emerald">📸 截图一键识别</span></div>
+          <div class="hm-bento-top"><span class="hm-bento-pill is-emerald">📸 3合1 截图识别</span></div>
           <div class="hm-bento-content">
-            <div class="hm-bento-title">纪念品截图记录器</div>
-            <div class="hm-bento-desc">粘贴成就截图秒查 184 件缺漏 + 推荐该玩谁</div>
+            <div class="hm-bento-title">全成就截图一键查</div>
+            <div class="hm-bento-desc">纪念品184 · 古董22 · 全英雄难5，粘贴即查缺漏</div>
           </div>
         </a>
       </section>
@@ -2987,10 +2987,10 @@
                 </span>
               </a>
               <a href="#/tools/souvenirs" class="hm-tool-link" style="border-color:rgba(52,211,153,0.44);background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(24,16,42,0.92))">
-                <span class="hm-tool-thumb" style="border-color:rgba(52,211,153,0.5)"><img src="art/antiques/dark_carnival_souvenir_upgrader.png" alt="纪念品记录器" loading="lazy"></span>
+                <span class="hm-tool-thumb" style="border-color:rgba(52,211,153,0.5)"><img src="art/antiques/dark_carnival_souvenir_upgrader.png" alt="3合1成就截图查" loading="lazy"></span>
                 <span class="hm-tool-body">
-                  <span class="hm-tool-name" style="color:#6ee7b7">纪念品记录器</span>
-                  <span class="hm-tool-desc">全收集打卡 · 本局3槽心愿单</span>
+                  <span class="hm-tool-name" style="color:#6ee7b7">3合1成就截图查</span>
+                  <span class="hm-tool-desc">纪念品 · 古董 · 全英雄难5</span>
                 </span>
               </a>
               <a href="#/builder" class="hm-tool-link">
