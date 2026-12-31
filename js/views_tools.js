@@ -172,7 +172,7 @@
     blockArmor: 20,
     blockExtra: 0,      // Extra block from item/skill (uses max(innate, extra), does NOT stack!)
     blockDmgRed: 0,     // % extra damage reduction after armor (e.g. Rum 50%)
-    blockExtraStrong: false, // Eldritch "Extra Strong" affix (+25% TOTALDAMAGEOUTGOING post-block)
+    blockExtraStrong: false, // Eldritch "Deadly" (致命 / EEnemyEliteType_ExtraStrong) +25% TOTALDAMAGEOUTGOING post-block (creeps/elites only, NOT bosses)
     blockSearch: '',
     // 4B: CDR & Attack Speed
     cdrBase: 13,
@@ -3148,9 +3148,9 @@
       if (q && !`${b.zh} ${b.en} ${b.code} boss 邪异`.toLowerCase().includes(q)) return;
       const rawLeakMin = Math.max(0, atkMin - effBlock);
       const rawLeakMax = Math.max(0, atkMax - effBlock);
-      const strongMult = (extraStrong && b.isBoss && diff >= 4) ? 1.25 : 1;
-      const actMin = Math.round(rawLeakMin * takenMult * strongMult);
-      const actMax = Math.round(rawLeakMax * takenMult * strongMult);
+      // Verified from m_mapBossEliteTypes in dark_carnival_game_mode.vdata: Bosses NEVER roll Deadly (ExtraStrong)!
+      const actMin = Math.round(rawLeakMin * takenMult);
+      const actMax = Math.round(rawLeakMax * takenMult);
       const reqLv = minHeroLvForFullBlock(atkMax, diff);
       rows.push({
         id: b.id,
@@ -3165,7 +3165,7 @@
         actMin,
         actMax,
         reqLv,
-        strongApplied: strongMult > 1,
+        strongApplied: false,
         status: rawLeakMax <= 0 ? 'full' : (rawLeakMin <= 0 ? 'partial' : 'pierce'),
         icon: '',
       });
@@ -3322,7 +3322,7 @@
             <button type="button" class="tl-mini-btn${form === 'normal' ? ' is-on' : ''}" data-tl-blk-form="normal">${L('普通小怪/大怪', 'Normal')}</button>
             <button type="button" class="tl-mini-btn${form === 'elite' ? ' is-on' : ''}" data-tl-blk-form="elite">${L('🔮 邪异版本 (小怪+14级/大怪+4级)', '🔮 Eldritch/Elite (+14/+4 Lv)')}</button>
             <button type="button" class="tl-mini-btn${form === 'both' ? ' is-on' : ''}" data-tl-blk-form="both">${L('全部对比 (普通 vs 邪异)', 'Both')}</button>
-            <button type="button" class="tl-mini-btn${toolsState.blockExtraStrong ? ' is-on' : ''}" data-tl-blk-strong="1" title="${L('邪异「强力」词缀：全部输出伤害 +25%（在格挡后结算：零伤仍零伤，破盾后掉血 ×1.25）', 'Eldritch Extra Strong affix: +25% total damage outgoing (applied post-block)')}">${L('⚡ 叠加「强力」邪异词缀 (+25% 破盾伤)', '⚡ +25% Extra Strong Affix')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.blockExtraStrong ? ' is-on' : ''}" data-tl-blk-strong="1" title="${L('邪异「致命 (Deadly)」词缀（仅小怪/大怪可随到，Boss 池无此词缀）：全部输出伤害 +25%，在格挡后结算（零伤仍零伤，破盾后掉血 ×1.25）', 'Eldritch Deadly affix (creeps/elites only, NOT in boss pool): +25% total damage outgoing (applied post-block)')}">${L('⚡ 叠加「致命」邪异词缀 (+25% 破盾伤)', '⚡ +25% Deadly Affix')}</button>
           </div>
           <input type="search" id="tl-blk-search" class="dc-input" value="${DC.esc(toolsState.blockSearch)}" placeholder="${L('搜怪物名/关卡/邪异 (如 爆笑 / 3-2 / 阿哈)…', 'Search creep / stage / boss…')}" style="min-width:185px">
         </div>
@@ -3373,7 +3373,7 @@
           <li>${L('<strong>100% 必格挡公式</strong>：<code>10 + (英雄等级 − 1) × (难度 + 1)</code>。注意敌方普攻在难 5 拐点后按 <strong>1/3 减速成长</strong>（每难 +2%），而近战格挡按<strong>全速线性成长</strong>（每难每级 +1），因此<strong>高难（如 N80~N100）反而比中低难更容易完全零伤抗住小怪与精英普攻！</strong>', '<strong>100% Guaranteed Block</strong>: <code>10 + (HeroLv − 1) × (Diff + 1)</code>. Enemy ATK slows to 1/3 scaling after Diff 5 (+2%/diff), while melee block keeps full linear scaling (+1/Lv/diff) — so high-diff melee heroes actually reach 0-DMG tanking easier than mid-diff!')}</li>
           <li>${L('<strong>不叠加，取最高值</strong>：先天格挡与先锋盾 / 赤红甲 / 潮汐海妖外壳之间执行 <code>max()</code> 而非相加；高难近战先天格挡动辄上千，普通先锋盾（50）与赤红被动（75）对近战完全无效。', '<strong>Does NOT stack (takes MAX)</strong>: Innate block takes <code>max(innate, item/skill)</code>, so Vanguard (50) & Crimson passive (75) add zero block once innate block exceeds them.')}</li>
           <li>${L('<strong>邪异敌人（即代码 Elite）攻击力实测机制</strong>：客户端中文里冒紫光掉宝箱的「邪异敌人」就是代码里的 <code>Elite</code>。邪异化时：<strong>大怪/重型/法系怪直接 +4 级</strong>，而<strong>3 种杂兵小怪（硬核段子手/重装步兵/宇宙恐怖）直接 +14 级</strong>（<code>4 + 10</code>），攻击力按 <code>DamageGain × 额外等级</code> 完整增加；<code>modifier_dark_carnival_elite</code> 本身只加血量与体型，不再额外叠攻击倍率。', '<strong>Eldritch / Elite Enemy ATK Scaling</strong>: In game code, Eldritch enemies = <code>Elite</code>. Heavies/casters gain <strong>+4 levels</strong>, while the 3 trash creeps gain <strong>+14 levels</strong> (<code>4 + 10</code>) of full <code>DamageGain</code>. <code>modifier_dark_carnival_elite</code> itself only adds bonus HP & model scale.')}</li>
-          <li>${L('<strong>邪异词缀「强力 (Extra Strong)」与 Boss 半血变邪异</strong>：20 种邪异词缀里唯一直接加普攻输出的是「强力」（<code>TOTALDAMAGEOUTGOING +25%</code>），它在 Dota 2 结算里位于<strong>格挡之后</strong>——因此<strong>完全零伤时依然 0 伤</strong>（<code>0 × 1.25 = 0</code>），但破盾后实际掉血会再 ×1.25！Boss 在难 4+ 半血变邪异时不会额外加等级，但同样可能随到「强力」词缀。', '<strong>Extra Strong Affix & Half-HP Eldritch Bosses</strong>: Among all 20 Eldritch affixes, Extra Strong adds <code>+25% TOTALDAMAGEOUTGOING</code> — evaluated AFTER damage block (0-DMG stays 0, leaked DMG ×1.25). Half-HP Eldritch bosses gain affixes without extra creature levels.')}</li>
+          <li>${L('<strong>邪异词缀「致命 (Deadly)」与 Boss 池差异</strong>：20 种邪异词缀里唯一直接加普攻输出的是中文叫「致命」（英文 <code>Deadly</code>，内部枚举 <code>ExtraStrong</code>，<code>TOTALDAMAGEOUTGOING +25%</code>），它在 Dota 2 结算里位于<strong>格挡之后</strong>——所以<strong>完全零伤时依然 0 伤</strong>（<code>0 × 1.25 = 0</code>），破盾后实际掉血再 ×1.25。另经 <code>m_mapBossEliteTypes</code> 核实：<strong>6 位幕间 Boss 半血变邪异的白名单里均不包含「致命」</strong>（只会随到电击/燃烧/冻人/大步流星/迅捷/闪亮）。', '<strong>Deadly Affix & Boss Whitelist</strong>: Among all 20 Eldritch affixes, Deadly (internal <code>ExtraStrong</code>) adds <code>+25% TOTALDAMAGEOUTGOING</code> — evaluated AFTER damage block (0-DMG stays 0, leaked DMG ×1.25). Verified in <code>m_mapBossEliteTypes</code>: none of the 6 Act Bosses can roll Deadly.')}</li>
           <li>${L('<strong>关于木偶王 / 斯温 / 小狗 Boss</strong>：这 3 位 Boss 在官方单位表里基础普攻为 <code>0</code>，伤害全部来自技能（如木偶王鞭击、斯温神力劈砍、小狗扑击）与召唤物，<strong>技能伤害不受物理普攻格挡影响</strong>，需靠护甲/魔抗/减伤或走位规避。', '<strong>Note on Cogliacci / Sven / Lifestealer</strong>: These 3 bosses have 0 base auto-attack in VPK and deal damage via custom abilities & summons — spell/ability hits bypass attack-damage block.')}</li>
         </ul>
       </div>
@@ -3425,13 +3425,13 @@
 
     tbody.innerHTML = rows.map((r) => {
       const kindBadge = r.kind === 'boss'
-        ? `<span class="tag-pill" style="background:rgba(244,63,94,0.18);border-color:rgba(244,63,94,0.45);color:#fda4af;font-size:10px">👑 Boss${r.strongApplied ? ' · ⚡强力' : ''}</span>`
+        ? `<span class="tag-pill" style="background:rgba(244,63,94,0.18);border-color:rgba(244,63,94,0.45);color:#fda4af;font-size:10px">👑 Boss</span>`
         : r.kind === 'boss_add'
         ? `<span class="tag-pill" style="background:rgba(168,85,247,0.18);border-color:rgba(168,85,247,0.45);color:#d8b4fe;font-size:10px">${L('Boss召唤', 'Boss Add')}</span>`
         : r.kind === 'eldritch_trash'
-        ? `<span class="tag-pill" style="background:rgba(217,70,239,0.20);border-color:rgba(217,70,239,0.50);color:#f0abfc;font-size:10px">🔮 ${L('邪异·小怪 +14级', 'Eldritch Trash +14')}${r.strongApplied ? ' · ⚡' : ''}</span>`
+        ? `<span class="tag-pill" style="background:rgba(217,70,239,0.20);border-color:rgba(217,70,239,0.50);color:#f0abfc;font-size:10px">🔮 ${L('邪异·小怪 +14级', 'Eldritch Trash +14')}${r.strongApplied ? ` · ⚡${L('致命', 'Deadly')}` : ''}</span>`
         : r.kind === 'eldritch_heavy'
-        ? `<span class="tag-pill" style="background:rgba(168,85,247,0.22);border-color:rgba(192,132,252,0.55);color:#e9d5ff;font-size:10px">🔮 ${L('邪异·大怪 +4级', 'Eldritch +4 Lv')}${r.strongApplied ? ' · ⚡' : ''}</span>`
+        ? `<span class="tag-pill" style="background:rgba(168,85,247,0.22);border-color:rgba(192,132,252,0.55);color:#e9d5ff;font-size:10px">🔮 ${L('邪异·大怪 +4级', 'Eldritch +4 Lv')}${r.strongApplied ? ` · ⚡${L('致命', 'Deadly')}` : ''}</span>`
         : r.kind === 'heavy'
         ? `<span class="tag-pill" style="background:rgba(56,189,248,0.15);border-color:rgba(56,189,248,0.4);color:#7dd3fc;font-size:10px">${L('普通·大怪', 'Normal Heavy')}</span>`
         : `<span class="tag-pill" style="font-size:10px">${L('普通·小怪', 'Normal')}</span>`;
