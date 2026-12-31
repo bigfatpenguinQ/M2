@@ -159,11 +159,20 @@
     souvScanResult: null, // latest scan result from MidwaySouvenirScanner
     souvScanPreviewHover: '',
 
-    // Tab 4: 4-in-1 Combat Math & Kill Calculator (#/tools/armor | cdr | ehp | kill)
-    calcSubMode: 'armor', // 'armor' | 'cdr' | 'ehp' | 'kill'
+    // Tab 4: 5-in-1 Combat Math & Kill Calculator (#/tools/armor | block | cdr | ehp | kill)
+    calcSubMode: 'armor', // 'armor' | 'block' | 'cdr' | 'ehp' | 'kill'
     armorBase: 20,
     armorMinus: 25,
     armorHover: null,
+    // 4E: Melee Innate Damage Block Calculator (#/tools/block)
+    blockDiff: 100,
+    blockHeroLv: 15,
+    blockStage: 'all', // 'all' | 'boss' | '1' | '2' | '3' | '4' | '6' | '7' | '8' | '9' | '11' | '12' | '13' | '14' | '16'
+    blockForm: 'elite', // 'normal' | 'elite' | 'both'
+    blockArmor: 20,
+    blockExtra: 0,      // Extra block from item/skill (uses max(innate, extra), does NOT stack!)
+    blockDmgRed: 0,     // % extra damage reduction after armor (e.g. Rum 50%)
+    blockSearch: '',
     // 4B: CDR & Attack Speed
     cdrBase: 13,
     cdrDur: 5,
@@ -3011,6 +3020,10 @@
           <span>🛡️ ${L('减甲增伤曲线', 'Armor Reduction')}</span>
           <span class="tl-ach-cnt">2.00×</span>
         </button>
+        <button type="button" class="tl-ach-subtab${cm === 'block' ? ' is-active' : ''}" data-tl-calcmode="block">
+          <span>🧱 ${L('近战格挡计算器', 'Melee Block Calc')}</span>
+          <span class="tl-ach-cnt">100%</span>
+        </button>
         <button type="button" class="tl-ach-subtab${cm === 'cdr' ? ' is-active' : ''}" data-tl-calcmode="cdr">
           <span>⚡ ${L('CDR & 攻速阈值', 'CDR & Attack Speed')}</span>
           <span class="tl-ach-cnt">700 AS</span>
@@ -3025,6 +3038,419 @@
         </button>
       </div>
     `;
+  }
+
+  // ============================================================================
+  // Tab 4E: Melee Innate Damage Block Calculator (libserver.dylib 0x93eef1 / 0x2c9dc23)
+  // Formula: 100% proc, InnateBlock = 10 + (HeroLv - 1) * (2 + (Diff - 1) * 1)
+  //          EffectiveBlock = max(InnateBlock, ExtraBlock) — applied BEFORE Armor!
+  // ============================================================================
+  let _toolsCreepsCache = null;
+  let _toolsCreepsLoading = false;
+
+  const BLOCK_AUTO_BOSSES = [
+    { id: 'pugna_automaton', stg: 4, code: '1-4', zh: '机械弥赛亚 (帕格纳构造体)', en: 'Mechanical Messiah (Pugna)', atkMin: 50, atkMax: 80, bat: 1.5, isBoss: true },
+    { id: 'tidehunter_automaton', stg: 4, code: '1-4', zh: '麦尔朗恩的造物 (潮汐构造体)', en: "Maelrawn's Fabrication (Tide)", atkMin: 275, atkMax: 325, bat: 1.5, isBoss: true },
+    { id: 'lich_automaton', stg: 9, code: '2-4', zh: '艾斯瑞安构造体 (巫妖构造体)', en: 'Ethreain Automaton (Lich)', atkMin: 275, atkMax: 325, bat: 1.7, isBoss: true },
+    { id: 'morphling_automaton', stg: 9, code: '2-4', zh: '元素模仿机 (水人构造体)', en: 'Morphling Automaton', atkMin: 110, atkMax: 150, bat: 1.5, isBoss: true },
+    { id: 'axe_automaton', stg: 9, code: '2-4', zh: '斧王构造体', en: 'Axe Automaton', atkMin: 320, atkMax: 360, bat: 1.5, isBoss: true },
+    { id: 'cogliacci_box_clown', stg: 14, code: '3-4', zh: '木偶王召唤 · 混蛋盒子', en: 'Cogliacci Box Clown', atkMin: 800, atkMax: 800, dmgGain: 25, baseLv: 14, bat: 1.5, isBoss: false },
+    { id: 'aghanim', stg: 16, code: 'S16', zh: '巅峰法师 · 阿哈利姆 (隐藏 Boss)', en: 'Aghanim, The Apex Mage (Secret Boss)', atkMin: 1500, atkMax: 1750, bat: 1.7, isBoss: true },
+    { id: 'aghanim_minion', stg: 16, code: 'S16', zh: '阿哈利姆召唤傀儡', en: 'Aghanim Minion', atkMin: 1225, atkMax: 1225, bat: 1.2, isBoss: false },
+  ];
+
+  const BLOCK_STAGE_OPTS = [
+    { val: 'all', zh: '全部关卡 + Boss', en: 'All Stages + Bosses' },
+    { val: 'boss', zh: '👑 仅看 Boss 普攻', en: '👑 Auto-Attack Bosses Only' },
+    { val: '1', zh: '1-1 常规战', en: '1-1 Act 1' },
+    { val: '2', zh: '1-2 常规战', en: '1-2 Act 1' },
+    { val: '3', zh: '1-3 常规战', en: '1-3 Act 1' },
+    { val: '4', zh: '1-4 幕间 Boss', en: '1-4 Act 1 Boss' },
+    { val: '6', zh: '2-1 常规战', en: '2-1 Act 2' },
+    { val: '7', zh: '2-2 常规战', en: '2-2 Act 2' },
+    { val: '8', zh: '2-3 常规战', en: '2-3 Act 2' },
+    { val: '9', zh: '2-4 幕间 Boss', en: '2-4 Act 2 Boss' },
+    { val: '11', zh: '3-1 常规战', en: '3-1 Act 3' },
+    { val: '12', zh: '3-2 常规战', en: '3-2 Act 3' },
+    { val: '13', zh: '3-3 竞技场坚守', en: '3-3 Holdout' },
+    { val: '14', zh: '3-4 木偶王召唤', en: '3-4 Cogliacci' },
+    { val: '16', zh: 'S16 隐藏阿哈利姆', en: 'S16 Secret Aghanim' },
+  ];
+
+  function ensureToolsCreepsData() {
+    if (_toolsCreepsCache) return _toolsCreepsCache;
+    if (!_toolsCreepsLoading) {
+      _toolsCreepsLoading = true;
+      fetch('data/creeps_wiki.json?v=405')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          _toolsCreepsCache = json || { creeps: [], scaling: {}, stages: {} };
+          _toolsCreepsLoading = false;
+          if (toolsContainer && toolsState.subtab === 'armor' && toolsState.calcSubMode === 'block') {
+            updateMeleeBlockDOM();
+          }
+        })
+        .catch(() => {
+          _toolsCreepsLoading = false;
+          _toolsCreepsCache = { creeps: [], scaling: {}, stages: {} };
+        });
+    }
+    return null;
+  }
+
+  function calcInnateMeleeBlock(diffN, heroLv) {
+    const d = Math.max(1, Math.round(Number(diffN || 1)));
+    const lv = Math.max(1, Math.round(Number(heroLv || 1)));
+    const asc = d - 1;
+    const perLv = 2 + asc; // m_nInnateMeleeDamageBlockPerLevel (2) + asc * PerLevelPerAscension (1)
+    const block = 10 + (lv - 1) * perLv; // m_nInnateMeleeDamageBlockAmount (10)
+    return { d, lv, asc, perLv, block };
+  }
+
+  function minHeroLvForFullBlock(enemyAtkMax, diffN) {
+    const d = Math.max(1, Math.round(Number(diffN || 1)));
+    const perLv = d + 1;
+    if (enemyAtkMax <= 10) return 1;
+    return 1 + Math.ceil((enemyAtkMax - 10) / perLv);
+  }
+
+  function calcBlockRows() {
+    const diff = Math.max(1, Math.min(150, Number(toolsState.blockDiff || 100)));
+    const lv = Math.max(1, Math.min(30, Number(toolsState.blockHeroLv || 15)));
+    const stgFilter = String(toolsState.blockStage || 'all');
+    const form = String(toolsState.blockForm || 'elite');
+    const q = String(toolsState.blockSearch || '').trim().toLowerCase();
+
+    const innate = calcInnateMeleeBlock(diff, lv);
+    const extraBlk = Math.max(0, Number(toolsState.blockExtra || 0));
+    const effBlock = Math.max(innate.block, extraBlk);
+    const armMult = armorDmgMult(Number(toolsState.blockArmor || 0));
+    const drMult = Math.max(0, 1 - Math.min(95, Math.max(0, Number(toolsState.blockDmgRed || 0))) / 100);
+    const takenMult = armMult * drMult;
+
+    const asc = diff - 1;
+    const effAscCreep = asc <= 4 ? asc : 4 + (asc - 4) / 3;
+    const dmgMultCreep = 1 + 0.06 * effAscCreep;
+    const effAscBoss = asc <= 4 ? 0 : (asc - 4) / 3;
+    const dmgMultBoss = 1 + 0.06 * effAscBoss;
+
+    const rows = [];
+
+    // 1. Auto-attacking Bosses
+    BLOCK_AUTO_BOSSES.forEach((b) => {
+      if (stgFilter !== 'all' && stgFilter !== 'boss' && String(b.stg) !== stgFilter) return;
+      const mult = b.isBoss ? dmgMultBoss : dmgMultCreep;
+      const atkMin = Math.round(b.atkMin * mult);
+      const atkMax = Math.round(b.atkMax * mult);
+      const name = L(b.zh, b.en);
+      if (q && !`${b.zh} ${b.en} ${b.code} boss`.toLowerCase().includes(q)) return;
+      const rawLeakMin = Math.max(0, atkMin - effBlock);
+      const rawLeakMax = Math.max(0, atkMax - effBlock);
+      const actMin = Math.round(rawLeakMin * takenMult);
+      const actMax = Math.round(rawLeakMax * takenMult);
+      const reqLv = minHeroLvForFullBlock(atkMax, diff);
+      rows.push({
+        id: b.id,
+        name,
+        stageCode: b.code,
+        stg: b.stg,
+        kind: b.isBoss ? 'boss' : 'boss_add',
+        atkMin,
+        atkMax,
+        rawLeakMin,
+        rawLeakMax,
+        actMin,
+        actMax,
+        reqLv,
+        status: rawLeakMax <= 0 ? 'full' : (rawLeakMin <= 0 ? 'partial' : 'pierce'),
+        icon: '',
+      });
+    });
+
+    // 2. Creeps & Elites from creeps_wiki.json
+    const cw = ensureToolsCreepsData();
+    if (cw && Array.isArray(cw.creeps) && stgFilter !== 'boss') {
+      const sc = cw.scaling || {};
+      const stgMeta = cw.stages || {};
+      const modes = form === 'both' ? [false, true] : [form === 'elite'];
+      cw.creeps.forEach((c) => {
+        if (c.id === 'npc_dota_cogliacci_box_clown') return; // already in bosses list
+        const cStages = Array.isArray(c.stages) && c.stages.length ? c.stages : [c.default_stage || 1];
+        let useStg = Number(c.default_stage || cStages[0] || 1);
+        if (stgFilter !== 'all') {
+          const want = Number(stgFilter);
+          if (!cStages.includes(want)) return;
+          useStg = want;
+        }
+        const stgCode = (stgMeta[String(useStg)] && stgMeta[String(useStg)].code) || `S${useStg}`;
+        const zhName = (c.names && c.names.zh) || c.id;
+        const enName = (c.names && c.names.en) || c.id;
+        if (q && !`${zhName} ${enName} ${c.id} ${stgCode}`.toLowerCase().includes(q)) return;
+
+        const baseLv = Math.max(1, Number(c.base_level || 1));
+        const stageDelta = Math.max(0, useStg - baseLv);
+        const isTrash = Number(c.trash_ratio || 0) > 0;
+        modes.forEach((isEl) => {
+          const eliteBonusLv = isEl
+            ? (isTrash ? (Number(sc.elite_bonus_lv || 4) + Number(sc.elite_trash_bonus_lv || 10)) : Number(sc.elite_bonus_lv || 4))
+            : 0;
+          const extraLv = stageDelta + eliteBonusLv;
+          const atkMin = Math.round((Number(c.atk_min || 0) + Number(c.dmg_gain || 0) * extraLv) * dmgMultCreep);
+          const atkMax = Math.round((Number(c.atk_max || 0) + Number(c.dmg_gain || 0) * extraLv) * dmgMultCreep);
+          if (atkMax <= 0) return;
+          const rawLeakMin = Math.max(0, atkMin - effBlock);
+          const rawLeakMax = Math.max(0, atkMax - effBlock);
+          const actMin = Math.round(rawLeakMin * takenMult);
+          const actMax = Math.round(rawLeakMax * takenMult);
+          const reqLv = minHeroLvForFullBlock(atkMax, diff);
+          rows.push({
+            id: `${c.id}_${isEl ? 'e' : 'n'}`,
+            name: L(zhName, enName),
+            stageCode: stgCode,
+            stg: useStg,
+            kind: isEl ? 'elite' : (c.role === 'heavy' ? 'heavy' : 'normal'),
+            atkMin,
+            atkMax,
+            rawLeakMin,
+            rawLeakMax,
+            actMin,
+            actMax,
+            reqLv,
+            status: rawLeakMax <= 0 ? 'full' : (rawLeakMin <= 0 ? 'partial' : 'pierce'),
+            icon: c.icon || '',
+          });
+        });
+      });
+    }
+
+    rows.sort((a, b) => (a.stg - b.stg) || (b.atkMax - a.atkMax));
+    return { innate, extraBlk, effBlock, armMult, drMult, takenMult, rows, loaded: !!cw };
+  }
+
+  function renderMeleeBlockSubtab() {
+    const diff = toolsState.blockDiff;
+    const lv = toolsState.blockHeroLv;
+    const stg = toolsState.blockStage;
+    const form = toolsState.blockForm;
+    return `
+      <div class="tl-souv-bar" style="margin-bottom:12px">
+        <div>
+          <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🧱 近战英雄先天格挡计算器（难 1–110 · 各关精英/Boss 零伤阈值）', '🧱 Melee Innate Damage Block Calculator (Diff 1–110 · Zero-DMG Thresholds)')}</h2>
+          <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">${L(
+            '基于服务端源码 <code>libserver.dylib</code> 实测公式：迷乱奇境近战英雄天生拥有 <strong>100% 必触发</strong> 物理格挡 <code>10 + (英雄等级−1) × (难度+1)</code>（在护甲前扣除！），一眼看穿几级能「完全零伤」站撸各关精英怪与 Boss 普攻。',
+            'Powered by verified <code>libserver.dylib</code> mechanics: Midway melee heroes have <strong>100% guaranteed</strong> damage block <code>10 + (HeroLv−1) × (Diff+1)</code> applied BEFORE armor — see exactly when you take 0 damage from elites & bosses.'
+          )}</p>
+        </div>
+      </div>
+
+      <div class="tl-arm-ctrl-box">
+        <div class="tl-arm-ctrl-grid">
+          <div class="tl-arm-ctrl">
+            <label for="tl-blk-diff">
+              <span>🔥 ${L('游戏难度 (Diff)', 'Difficulty (Diff)')}</span>
+              <strong id="tl-blk-diff-val" style="color:#fde68a">N${diff}</strong>
+            </label>
+            <input type="range" id="tl-blk-diff" min="1" max="110" step="1" value="${diff}">
+            <div class="tl-arm-presets">
+              ${[5, 20, 50, 80, 94, 100].map((d) => `<button type="button" class="tl-mini-btn${diff === d ? ' is-on' : ''}" data-tl-blk-diff="${d}">N${d}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="tl-arm-ctrl">
+            <label for="tl-blk-lv">
+              <span>⬆️ ${L('近战英雄等级', 'Melee Hero Level')}</span>
+              <strong id="tl-blk-lv-val" style="color:#34d399">Lv ${lv}</strong>
+            </label>
+            <input type="range" id="tl-blk-lv" min="1" max="30" step="1" value="${lv}">
+            <div class="tl-arm-presets">
+              ${[5, 8, 10, 12, 15, 20].map((l) => `<button type="button" class="tl-mini-btn${lv === l ? ' is-on' : ''}" data-tl-blk-lv="${l}">Lv ${l}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="tl-arm-ctrl-grid" style="margin-top:12px">
+          <div class="tl-arm-ctrl">
+            <label for="tl-blk-arm">
+              <span>🛡️ ${L('穿盾后护甲（仅在格挡不住时生效）', 'Hero Armor (applied to leaked DMG)')}</span>
+              <strong id="tl-blk-arm-val" style="color:#7dd3fc">${toolsState.blockArmor}</strong>
+            </label>
+            <input type="range" id="tl-blk-arm" min="0" max="80" step="1" value="${toolsState.blockArmor}">
+            <div class="tl-arm-presets" style="margin-top:4px">
+              <span style="font-size:11px;color:var(--text-muted);align-self:center">${L('额外格挡(取高不叠加):', 'Extra Block (takes max):')}</span>
+              <button type="button" class="tl-mini-btn${toolsState.blockExtra === 0 ? ' is-on' : ''}" data-tl-blk-extra="0">${L('仅先天', 'Innate')}</button>
+              <button type="button" class="tl-mini-btn${toolsState.blockExtra === 75 ? ' is-on' : ''}" data-tl-blk-extra="75">${L('赤红被动 75', 'Crimson 75')}</button>
+              <button type="button" class="tl-mini-btn${toolsState.blockExtra === 500 ? ' is-on' : ''}" data-tl-blk-extra="500">${L('赤红主动 500', 'Crimson 500')}</button>
+              <button type="button" class="tl-mini-btn${toolsState.blockExtra === 1500 ? ' is-on' : ''}" data-tl-blk-extra="1500">${L('赤红主动 1500', 'Crimson 1500')}</button>
+            </div>
+          </div>
+
+          <div class="tl-arm-ctrl">
+            <label for="tl-blk-dr">
+              <span>🧪 ${L('额外百分比减伤（如朗姆酒 50%）', 'Extra % Damage Reduction (e.g. Rum 50%)')}</span>
+              <strong id="tl-blk-dr-val" style="color:#c4b5fd">${toolsState.blockDmgRed}%</strong>
+            </label>
+            <input type="range" id="tl-blk-dr" min="0" max="80" step="5" value="${toolsState.blockDmgRed}">
+            <div class="tl-arm-presets" style="margin-top:4px">
+              <button type="button" class="tl-mini-btn${toolsState.blockDmgRed === 0 ? ' is-on' : ''}" data-tl-blk-dr="0">0%</button>
+              <button type="button" class="tl-mini-btn${toolsState.blockDmgRed === 30 ? ' is-on' : ''}" data-tl-blk-dr="30">30%</button>
+              <button type="button" class="tl-mini-btn${toolsState.blockDmgRed === 50 ? ' is-on' : ''}" data-tl-blk-dr="50">${L('朗姆酒 50%', 'Rum 50%')}</button>
+              <button type="button" class="tl-mini-btn${toolsState.blockDmgRed === 70 ? ' is-on' : ''}" data-tl-blk-dr="70">${L('护身盾 70%', 'Bulwark 70%')}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06)">
+          <div class="flex-row" style="gap:6px;flex-wrap:wrap;align-items:center">
+            <select id="tl-blk-stage" class="dc-select" style="min-width:170px">
+              ${BLOCK_STAGE_OPTS.map((o) => `<option value="${o.val}"${stg === o.val ? ' selected' : ''}>${DC.esc(L(o.zh, o.en))}</option>`).join('')}
+            </select>
+            <button type="button" class="tl-mini-btn${form === 'normal' ? ' is-on' : ''}" data-tl-blk-form="normal">${L('普通小怪', 'Normal')}</button>
+            <button type="button" class="tl-mini-btn${form === 'elite' ? ' is-on' : ''}" data-tl-blk-form="elite">${L('🔥 精英怪 (+4/+14级)', '🔥 Elite (+4/+14 Lv)')}</button>
+            <button type="button" class="tl-mini-btn${form === 'both' ? ' is-on' : ''}" data-tl-blk-form="both">${L('全部对比', 'Both')}</button>
+          </div>
+          <input type="search" id="tl-blk-search" class="dc-input" value="${DC.esc(toolsState.blockSearch)}" placeholder="${L('搜怪物名/关卡 (如 爆笑 / 3-2 / 阿哈)…', 'Search creep / stage / boss…')}" style="min-width:185px">
+        </div>
+      </div>
+
+      <div class="tl-arm-kpis">
+        <div class="tl-arm-kpi">
+          <div class="k">${L('近战先天格挡 (100% 触发)', 'Innate Melee Block (100%)')}</div>
+          <div class="v" id="tl-blk-kpi-innate" style="color:#34d399">—</div>
+          <div class="s" id="tl-blk-kpi-innate-sub">—</div>
+        </div>
+        <div class="tl-arm-kpi">
+          <div class="k">${L('当前生效格挡（护甲前扣除）', 'Effective Block (Pre-Armor)')}</div>
+          <div class="v" id="tl-blk-kpi-eff" style="color:#fde68a">—</div>
+          <div class="s" id="tl-blk-kpi-eff-sub">—</div>
+        </div>
+        <div class="tl-arm-kpi">
+          <div class="k">${L('当前完全零伤抗住比例', 'Zero-Damage Tankable')}</div>
+          <div class="v" id="tl-blk-kpi-ratio" style="color:#7dd3fc">—</div>
+          <div class="s" id="tl-blk-kpi-ratio-sub">—</div>
+        </div>
+        <div class="tl-arm-kpi">
+          <div class="k">${L('穿盾后综合承伤系数', 'Post-Block Damage Taken')}</div>
+          <div class="v" id="tl-blk-kpi-mult" style="color:#c4b5fd">—</div>
+          <div class="s" id="tl-blk-kpi-mult-sub">—</div>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;margin-top:12px">
+        <table class="tl-arm-table">
+          <thead>
+            <tr>
+              <th>${L('关卡', 'Stage')}</th>
+              <th>${L('敌人 / 形态', 'Enemy / Form')}</th>
+              <th>${L('敌方原始普攻', 'Enemy Raw ATK')}</th>
+              <th>${L('格挡结果判定', 'Block Verdict')}</th>
+              <th>${L('穿盾实际掉血', 'Actual HP Lost')}</th>
+              <th>${L('完全零伤所需等级', 'Zero-DMG Hero Lv')}</th>
+            </tr>
+          </thead>
+          <tbody id="tl-blk-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="tl-arm-ctrl-box" style="margin-top:14px;font-size:12.5px;color:var(--text-dim);line-height:1.65">
+        <strong style="color:#fde68a">💡 ${L('底层源码机制说明（libserver.dylib 实测）：', 'Verified Engine Mechanics (libserver.dylib):')}</strong>
+        <ul style="margin:6px 0 0;padding-left:18px">
+          <li>${L('<strong>100% 必格挡公式</strong>：<code>10 + (英雄等级 − 1) × (难度 + 1)</code>。注意敌方普攻在难 5 拐点后按 <strong>1/3 减速成长</strong>（每难 +2%），而近战格挡按<strong>全速线性成长</strong>（每难每级 +1），因此<strong>高难（如 N80~N100）反而比中低难更容易完全零伤抗住小怪与精英普攻！</strong>', '<strong>100% Guaranteed Block</strong>: <code>10 + (HeroLv − 1) × (Diff + 1)</code>. Enemy ATK slows to 1/3 scaling after Diff 5 (+2%/diff), while melee block keeps full linear scaling (+1/Lv/diff) — so high-diff melee heroes actually reach 0-DMG tanking easier than mid-diff!')}</li>
+          <li>${L('<strong>不叠加，取最高值</strong>：先天格挡与先锋盾 / 赤红甲 / 潮汐海妖外壳之间执行 <code>max()</code> 而非相加；高难近战先天格挡动辄上千，普通先锋盾（50）与赤红被动（75）对近战完全无效。', '<strong>Does NOT stack (takes MAX)</strong>: Innate block takes <code>max(innate, item/skill)</code>, so Vanguard (50) & Crimson passive (75) add zero block once innate block exceeds them.')}</li>
+          <li>${L('<strong>关于木偶王 / 斯温 / 小狗 Boss</strong>：这 3 位 Boss 在官方单位表里基础普攻为 <code>0</code>，伤害全部来自技能（如木偶王鞭击、斯温神力劈砍、小狗扑击）与召唤物，<strong>技能伤害不受物理普攻格挡影响</strong>，需靠护甲/魔抗/减伤或走位规避。', '<strong>Note on Cogliacci / Sven / Lifestealer</strong>: These 3 bosses have 0 base auto-attack in VPK and deal damage via custom abilities & summons — spell/ability hits bypass attack-damage block.')}</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function updateMeleeBlockDOM() {
+    if (!toolsContainer) return;
+    const res = calcBlockRows();
+    const { innate, extraBlk, effBlock, armMult, drMult, takenMult, rows, loaded } = res;
+    const setTxt = (sel, txt) => { const el = toolsContainer.querySelector(sel); if (el) el.textContent = txt; };
+
+    setTxt('#tl-blk-diff-val', `N${innate.d}`);
+    setTxt('#tl-blk-lv-val', `Lv ${innate.lv}`);
+    setTxt('#tl-blk-arm-val', `${toolsState.blockArmor}`);
+    setTxt('#tl-blk-dr-val', `${toolsState.blockDmgRed}%`);
+
+    setTxt('#tl-blk-kpi-innate', DC.fmtNum(innate.block));
+    setTxt('#tl-blk-kpi-innate-sub', L(`每升 1 级 +${innate.perLv} 格挡 (10 + ${innate.lv - 1}×${innate.perLv})`, `+${innate.perLv}/Lv (10 + ${innate.lv - 1}×${innate.perLv})`));
+
+    setTxt('#tl-blk-kpi-eff', DC.fmtNum(effBlock));
+    setTxt('#tl-blk-kpi-eff-sub', extraBlk > innate.block
+      ? L(`额外格挡 (${extraBlk}) 覆盖了先天 (${innate.block})`, `Extra block (${extraBlk}) overrides innate (${innate.block})`)
+      : (extraBlk > 0
+        ? L(`先天 (${innate.block}) 高于额外 (${extraBlk})，按先天生效`, `Innate (${innate.block}) > extra (${extraBlk}), innate applies`)
+        : L('100% 触发 · 先扣格挡再算护甲', '100% proc · deducted before armor')));
+
+    const fullCnt = rows.filter((r) => r.status === 'full').length;
+    const partCnt = rows.filter((r) => r.status === 'partial').length;
+    setTxt('#tl-blk-kpi-ratio', `${fullCnt} / ${rows.length}`);
+    setTxt('#tl-blk-kpi-ratio-sub', L(`完全零伤 ${fullCnt} · 半挡 ${partCnt} · 穿盾 ${rows.length - fullCnt - partCnt}`, `0-DMG ${fullCnt} · Partial ${partCnt} · Pierced ${rows.length - fullCnt - partCnt}`));
+
+    setTxt('#tl-blk-kpi-mult', `${(takenMult * 100).toFixed(1)}%`);
+    setTxt('#tl-blk-kpi-mult-sub', L(`护甲承伤 ${(armMult * 100).toFixed(1)}% × 减伤 ${(drMult * 100).toFixed(0)}%`, `Armor ${(armMult * 100).toFixed(1)}% × DR ${(drMult * 100).toFixed(0)}%`));
+
+    const tbody = toolsContainer.querySelector('#tl-blk-tbody');
+    if (!tbody) return;
+    if (!loaded && toolsState.blockStage !== 'boss') {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:20px">${L('正在加载 36 种关卡小怪与精英数据…', 'Loading 36 creeps & elite scaling data…')}</td></tr>`;
+      return;
+    }
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:20px">${L('当前筛选下无匹配普攻单位', 'No matching auto-attacking enemies')}</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map((r) => {
+      const kindBadge = r.kind === 'boss'
+        ? `<span class="tag-pill" style="background:rgba(244,63,94,0.18);border-color:rgba(244,63,94,0.45);color:#fda4af;font-size:10px">👑 Boss</span>`
+        : r.kind === 'boss_add'
+        ? `<span class="tag-pill" style="background:rgba(168,85,247,0.18);border-color:rgba(168,85,247,0.45);color:#d8b4fe;font-size:10px">${L('Boss召唤', 'Boss Add')}</span>`
+        : r.kind === 'elite'
+        ? `<span class="tag-pill" style="background:rgba(245,158,11,0.18);border-color:rgba(245,158,11,0.45);color:#fcd34d;font-size:10px">🔥 ${L('精英', 'Elite')}</span>`
+        : r.kind === 'heavy'
+        ? `<span class="tag-pill" style="background:rgba(56,189,248,0.15);border-color:rgba(56,189,248,0.4);color:#7dd3fc;font-size:10px">${L('重型怪', 'Heavy')}</span>`
+        : `<span class="tag-pill" style="font-size:10px">${L('普通怪', 'Normal')}</span>`;
+
+      const atkStr = r.atkMin === r.atkMax ? DC.fmtNum(r.atkMax) : `${DC.fmtNum(r.atkMin)}–${DC.fmtNum(r.atkMax)}`;
+      let verdictHtml = '';
+      let lostHtml = '';
+      if (r.status === 'full') {
+        verdictHtml = `<span style="color:#34d399;font-weight:800">${L('✅ 完全零伤', '✅ 0 DMG')}</span>`;
+        lostHtml = `<span class="tabular" style="color:#34d399;font-weight:700">0</span>`;
+      } else if (r.status === 'partial') {
+        verdictHtml = `<span style="color:#fde68a;font-weight:700">${L('⚠️ 低刀零伤 / 高刀穿盾', '⚠️ Partial')}</span>`;
+        lostHtml = `<span class="tabular" style="color:#fde68a;font-weight:700">0–${DC.fmtNum(r.actMax)}</span>`;
+      } else {
+        verdictHtml = `<span style="color:#fda4af;font-weight:700">${L(`❌ 穿盾 +${DC.fmtNum(r.rawLeakMax)} 原始`, `❌ Leaks +${DC.fmtNum(r.rawLeakMax)}`)}</span>`;
+        lostHtml = `<span class="tabular" style="color:#fda4af;font-weight:800">${r.actMin === r.actMax ? DC.fmtNum(r.actMax) : `${DC.fmtNum(r.actMin)}–${DC.fmtNum(r.actMax)}`}</span>`;
+      }
+
+      const met = innate.lv >= r.reqLv;
+      const reqHtml = r.reqLv > 30
+        ? `<span class="tabular" style="color:#fda4af">${L(`需 Lv ${r.reqLv} (超上限)`, `Lv ${r.reqLv} (>30)`)}</span>`
+        : met
+        ? `<span class="tabular" style="color:#34d399;font-weight:700">${L(`Lv ${r.reqLv} 起零伤 ✅`, `Lv ${r.reqLv}+ ✅`)}</span>`
+        : `<span class="tabular" style="color:#fde68a;font-weight:700">${L(`需升至 Lv ${r.reqLv} (差${r.reqLv - innate.lv}级)`, `Need Lv ${r.reqLv} (+${r.reqLv - innate.lv})`)}</span>`;
+
+      return `
+        <tr>
+          <td><span class="tag-pill" style="font-size:11px;font-weight:700">${DC.esc(r.stageCode)}</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:7px">
+              ${r.icon ? `<img src="${DC.esc(r.icon)}" alt="" style="width:22px;height:22px;border-radius:4px;object-fit:cover;flex-shrink:0" loading="lazy">` : ''}
+              <strong>${DC.esc(r.name)}</strong>
+              ${kindBadge}
+            </div>
+          </td>
+          <td class="tabular" style="font-weight:700;color:#fff">${atkStr}</td>
+          <td>${verdictHtml}</td>
+          <td>${lostHtml}</td>
+          <td>${reqHtml}</td>
+        </tr>
+      `;
+    }).join('');
   }
 
   function renderCdrAsSubtab() {
@@ -3650,6 +4076,9 @@
 
   function renderArmorTab() {
     const cm = toolsState.calcSubMode || 'armor';
+    if (cm === 'block') {
+      return `<div class="theater-frame card-pad">${renderCalcSubtabsHtml()}${renderMeleeBlockSubtab()}</div>`;
+    }
     if (cm === 'cdr') {
       return `<div class="theater-frame card-pad">${renderCalcSubtabsHtml()}${renderCdrAsSubtab()}</div>`;
     }
@@ -4030,7 +4459,7 @@
           </button>
           <button type="button" class="tl-tab-btn${toolsState.subtab === 'armor' ? ' is-active' : ''}" data-tl-tab="armor">
             <span>${L('⚔️ 战斗数值计算器', '⚔️ Combat Math Calc')}</span>
-            <span class="tl-tab-badge">${L('减甲/CDR/EHP/斩杀', '4-in-1')}</span>
+            <span class="tl-tab-badge">${L('减甲/格挡/CDR/EHP/斩杀', '5-in-1')}</span>
           </button>
         </div>
 
@@ -4049,7 +4478,8 @@
       drawSouvenirScanCanvas();
     }
     if (toolsState.subtab === 'armor') {
-      if (toolsState.calcSubMode === 'cdr') updateCdrAsDOM();
+      if (toolsState.calcSubMode === 'block') updateMeleeBlockDOM();
+      else if (toolsState.calcSubMode === 'cdr') updateCdrAsDOM();
       else if (toolsState.calcSubMode === 'ehp') updateEhpDOM();
       else if (toolsState.calcSubMode === 'kill') updateKillDOM();
       else updateArmorChartDOM();
@@ -4239,6 +4669,31 @@
     };
     bindSlider('#tl-arm-base', 'armorBase', updateArmorChartDOM);
     bindSlider('#tl-arm-minus', 'armorMinus', updateArmorChartDOM);
+
+    // 4E: Melee Block Calculator sliders & controls
+    bindSlider('#tl-blk-diff', 'blockDiff', () => {
+      toolsContainer.querySelectorAll('[data-tl-blk-diff]').forEach((b) => {
+        b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-diff')) === toolsState.blockDiff);
+      });
+      updateMeleeBlockDOM();
+    });
+    bindSlider('#tl-blk-lv', 'blockHeroLv', () => {
+      toolsContainer.querySelectorAll('[data-tl-blk-lv]').forEach((b) => {
+        b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-lv')) === toolsState.blockHeroLv);
+      });
+      updateMeleeBlockDOM();
+    });
+    bindSlider('#tl-blk-arm', 'blockArmor', updateMeleeBlockDOM);
+    bindSlider('#tl-blk-dr', 'blockDmgRed', () => {
+      toolsContainer.querySelectorAll('[data-tl-blk-dr]').forEach((b) => {
+        b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-dr')) === toolsState.blockDmgRed);
+      });
+      updateMeleeBlockDOM();
+    });
+    const blkStgSel = toolsContainer.querySelector('#tl-blk-stage');
+    if (blkStgSel) blkStgSel.onchange = () => { toolsState.blockStage = blkStgSel.value || 'all'; updateMeleeBlockDOM(); };
+    const blkSearch = toolsContainer.querySelector('#tl-blk-search');
+    if (blkSearch) blkSearch.oninput = () => { toolsState.blockSearch = blkSearch.value || ''; updateMeleeBlockDOM(); };
 
     bindSlider('#tl-cdr-base', 'cdrBase', updateCdrAsDOM);
     bindSlider('#tl-cdr-dur', 'cdrDur', updateCdrAsDOM);
@@ -4630,6 +5085,59 @@
         return;
       }
 
+      // Tab 4E: Melee Block preset buttons
+      const blkDiffBtn = target.closest('[data-tl-blk-diff]');
+      if (blkDiffBtn) {
+        toolsState.blockDiff = Number(blkDiffBtn.getAttribute('data-tl-blk-diff') || 100);
+        const dEl = toolsContainer.querySelector('#tl-blk-diff');
+        if (dEl) dEl.value = String(toolsState.blockDiff);
+        toolsContainer.querySelectorAll('[data-tl-blk-diff]').forEach((b) => {
+          b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-diff')) === toolsState.blockDiff);
+        });
+        updateMeleeBlockDOM();
+        return;
+      }
+      const blkLvBtn = target.closest('[data-tl-blk-lv]');
+      if (blkLvBtn) {
+        toolsState.blockHeroLv = Number(blkLvBtn.getAttribute('data-tl-blk-lv') || 15);
+        const lEl = toolsContainer.querySelector('#tl-blk-lv');
+        if (lEl) lEl.value = String(toolsState.blockHeroLv);
+        toolsContainer.querySelectorAll('[data-tl-blk-lv]').forEach((b) => {
+          b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-lv')) === toolsState.blockHeroLv);
+        });
+        updateMeleeBlockDOM();
+        return;
+      }
+      const blkExtraBtn = target.closest('[data-tl-blk-extra]');
+      if (blkExtraBtn) {
+        toolsState.blockExtra = Number(blkExtraBtn.getAttribute('data-tl-blk-extra') || 0);
+        toolsContainer.querySelectorAll('[data-tl-blk-extra]').forEach((b) => {
+          b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-extra')) === toolsState.blockExtra);
+        });
+        updateMeleeBlockDOM();
+        return;
+      }
+      const blkDrBtn = target.closest('[data-tl-blk-dr]');
+      if (blkDrBtn) {
+        toolsState.blockDmgRed = Number(blkDrBtn.getAttribute('data-tl-blk-dr') || 0);
+        const drEl = toolsContainer.querySelector('#tl-blk-dr');
+        if (drEl) drEl.value = String(toolsState.blockDmgRed);
+        toolsContainer.querySelectorAll('[data-tl-blk-dr]').forEach((b) => {
+          b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-dr')) === toolsState.blockDmgRed);
+        });
+        updateMeleeBlockDOM();
+        return;
+      }
+      const blkFormBtn = target.closest('[data-tl-blk-form]');
+      if (blkFormBtn) {
+        toolsState.blockForm = blkFormBtn.getAttribute('data-tl-blk-form') || 'elite';
+        toolsContainer.querySelectorAll('[data-tl-blk-form]').forEach((b) => {
+          b.classList.toggle('is-on', b.getAttribute('data-tl-blk-form') === toolsState.blockForm);
+        });
+        updateMeleeBlockDOM();
+        return;
+      }
+
       // Tab 4A: Armor preset clicks
       const armPreset = target.closest('[data-tl-arm-base]');
       if (armPreset) {
@@ -4955,9 +5463,9 @@
     if (sub === 'shuffle' || sub === 'wheel' || sub === 'souvenirs' || sub === 'armor') {
       toolsState.subtab = sub;
       if (sub === 'armor') toolsState.calcSubMode = 'armor';
-    } else if (sub === 'combat' || sub === 'calc' || sub === 'cdr' || sub === 'ehp' || sub === 'kill') {
+    } else if (sub === 'combat' || sub === 'calc' || sub === 'block' || sub === 'cdr' || sub === 'ehp' || sub === 'kill') {
       toolsState.subtab = 'armor';
-      if (sub === 'cdr' || sub === 'ehp' || sub === 'kill') toolsState.calcSubMode = sub;
+      if (sub === 'block' || sub === 'cdr' || sub === 'ehp' || sub === 'kill') toolsState.calcSubMode = sub;
     }
     renderToolsDOM();
   }
