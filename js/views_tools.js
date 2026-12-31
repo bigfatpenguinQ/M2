@@ -159,6 +159,16 @@
     souvScanResult: null, // latest scan result from MidwaySouvenirScanner
     souvScanPreviewHover: '',
 
+    // Tab 5: Rubick Exchange Calculator (#/tools/rubick)
+    rubickHero: 'arc_warden',
+    rubickItemId: '',
+    rubickWithin10s: false,
+    rubickGemGold: 0,
+    rubickLuck: 36,
+    rubickTierFilter: 'all',
+    rubickItemSearch: '',
+    rubickOwnedAntiques: new Set(),
+    rubickSimHistory: [],
     // Tab 4: 5-in-1 Combat Math & Kill Calculator (#/tools/armor | block | cdr | ehp | kill)
     calcSubMode: 'armor', // 'armor' | 'block' | 'cdr' | 'ehp' | 'kill'
     armorBase: 20,
@@ -4657,11 +4667,16 @@
             <span>${L('⚔️ 战斗数值计算器', '⚔️ Combat Math Calc')}</span>
             <span class="tl-tab-badge">${L('减甲/格挡/CDR/EHP/斩杀', '5-in-1')}</span>
           </button>
+          <button type="button" class="tl-tab-btn${toolsState.subtab === 'rubick' ? ' is-active' : ''}" data-tl-tab="rubick">
+            <span>${L('🎭 拉比克兑换计算器', '🎭 Rubick Exchange')}</span>
+            <span class="tl-tab-badge">${L('全31英雄精确概率', 'Exact Odds')}</span>
+          </button>
         </div>
 
         ${toolsState.subtab === 'shuffle' ? renderShuffleTab()
           : toolsState.subtab === 'wheel' ? renderWheelTab()
           : toolsState.subtab === 'armor' ? renderArmorTab()
+          : toolsState.subtab === 'rubick' ? (window.MidwayRubickTool ? window.MidwayRubickTool.render(toolsState, L, getHeroDisplayName, getHeroPortrait) : '')
           : renderSouvenirsTab()}
       </div>
     `;
@@ -5015,9 +5030,15 @@
     const killTargetSel = toolsContainer.querySelector('#tl-kill-target');
     if (killTargetSel) killTargetSel.onchange = () => { toolsState.killTarget = killTargetSel.value; updateKillDOM(); };
 
+    if (toolsState.subtab === 'rubick' && window.MidwayRubickTool) {
+      window.MidwayRubickTool.bindInputs(toolsContainer, toolsState, renderToolsDOM);
+    }
     toolsContainer.onclick = (e) => {
       const target = e.target;
       if (!target || !target.closest) return;
+      if (toolsState.subtab === 'rubick' && window.MidwayRubickTool && window.MidwayRubickTool.handleAction(toolsContainer, toolsState, target, renderToolsDOM, L)) {
+        return;
+      }
 
       const tabBtn = target.closest('[data-tl-tab]');
       if (tabBtn) {
@@ -5780,7 +5801,7 @@
     ensureSouvenirPasteListener();
     toolsContainer = container;
     const sub = String((params && (params.subtab || params.arg)) || '').toLowerCase();
-    if (sub === 'shuffle' || sub === 'wheel' || sub === 'souvenirs' || sub === 'armor') {
+    if (sub === 'shuffle' || sub === 'wheel' || sub === 'souvenirs' || sub === 'armor' || sub === 'rubick') {
       toolsState.subtab = sub;
       if (sub === 'armor') toolsState.calcSubMode = 'armor';
     } else if (sub === 'combat' || sub === 'calc' || sub === 'block' || sub === 'cdr' || sub === 'ehp' || sub === 'kill') {
