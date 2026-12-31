@@ -1891,6 +1891,7 @@
       if (head === 'wheel' || head === 'roulette') return { route: 'tools', params: { ...params, subtab: 'wheel' } };
       if (head === 'souvenirs' || head === 'checklist') return { route: 'tools', params: { ...params, subtab: 'souvenirs' } };
       if (head === 'rubick' || head === 'exchange') return { route: 'tools', params: { ...params, subtab: 'rubick' } };
+      if (head === 'shop' || head === 'reroll') return { route: 'tools', params: { ...params, subtab: 'shop' } };
       if (head === 'hero' || head === 'heroes') {
         if (arg) {
           if (!DC.heroBySlug || !Object.keys(DC.heroBySlug).length || DC.heroBySlug[arg]) {

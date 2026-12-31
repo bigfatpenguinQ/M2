@@ -4671,12 +4671,17 @@
             <span>${L('🎭 拉比克兑换计算器', '🎭 Rubick Exchange')}</span>
             <span class="tl-tab-badge">${L('全31英雄精确概率', 'Exact Odds')}</span>
           </button>
+          <button type="button" class="tl-tab-btn${toolsState.subtab === 'shop' ? ' is-active' : ''}" data-tl-tab="shop">
+            <span>${L('🛒 商店刷新模拟器', '🛒 Shop Reroll Sim')}</span>
+            <span class="tl-tab-badge">${L('真实幕数+背包模拟', 'Full Run Sim')}</span>
+          </button>
         </div>
 
         ${toolsState.subtab === 'shuffle' ? renderShuffleTab()
           : toolsState.subtab === 'wheel' ? renderWheelTab()
           : toolsState.subtab === 'armor' ? renderArmorTab()
           : toolsState.subtab === 'rubick' ? (window.MidwayRubickTool ? window.MidwayRubickTool.render(toolsState, L, getHeroDisplayName, getHeroPortrait) : '')
+          : toolsState.subtab === 'shop' ? (window.MidwayShopTool ? window.MidwayShopTool.render(toolsState, L, getHeroDisplayName, getHeroPortrait) : '')
           : renderSouvenirsTab()}
       </div>
     `;
@@ -5033,10 +5038,16 @@
     if (toolsState.subtab === 'rubick' && window.MidwayRubickTool) {
       window.MidwayRubickTool.bindInputs(toolsContainer, toolsState, renderToolsDOM);
     }
+    if (toolsState.subtab === 'shop' && window.MidwayShopTool) {
+      window.MidwayShopTool.bindInputs(toolsContainer, toolsState, renderToolsDOM);
+    }
     toolsContainer.onclick = (e) => {
       const target = e.target;
       if (!target || !target.closest) return;
       if (toolsState.subtab === 'rubick' && window.MidwayRubickTool && window.MidwayRubickTool.handleAction(toolsContainer, toolsState, target, renderToolsDOM, L)) {
+        return;
+      }
+      if (toolsState.subtab === 'shop' && window.MidwayShopTool && window.MidwayShopTool.handleAction(toolsContainer, toolsState, target, renderToolsDOM, L)) {
         return;
       }
 
@@ -5801,9 +5812,11 @@
     ensureSouvenirPasteListener();
     toolsContainer = container;
     const sub = String((params && (params.subtab || params.arg)) || '').toLowerCase();
-    if (sub === 'shuffle' || sub === 'wheel' || sub === 'souvenirs' || sub === 'armor' || sub === 'rubick') {
+    if (sub === 'shuffle' || sub === 'wheel' || sub === 'souvenirs' || sub === 'armor' || sub === 'rubick' || sub === 'shop') {
       toolsState.subtab = sub;
       if (sub === 'armor') toolsState.calcSubMode = 'armor';
+    } else if (sub === 'reroll') {
+      toolsState.subtab = 'shop';
     } else if (sub === 'combat' || sub === 'calc' || sub === 'block' || sub === 'cdr' || sub === 'ehp' || sub === 'kill') {
       toolsState.subtab = 'armor';
       if (sub === 'block' || sub === 'cdr' || sub === 'ehp' || sub === 'kill') toolsState.calcSubMode = sub;
