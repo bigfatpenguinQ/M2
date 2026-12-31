@@ -3049,16 +3049,43 @@
   let _toolsCreepsCache = null;
   let _toolsCreepsLoading = false;
 
+  // Verified directly against npc_units_custom.txt + libserver.dylib (0x2cc28e0 PerformAttack / 0xe9b0f0 PerformAbilityAttack):
+  // - Pugna / Lich / Morphling / Aghanim body all have DOTA_UNIT_CAP_NO_ATTACK (pure spells, bypass Damage Block).
+  // - Lifestealer Swipe (0xd558ba) & Sven Cleaving Strike (0xdc5387) call PerformAbilityAttack -> PerformAttack (100% BLOCKABLE!).
+  // - Tidehunter Anchor Smash (0xdca892) also calls PerformAttack (100% BLOCKABLE!).
   const BLOCK_AUTO_BOSSES = [
-    { id: 'pugna_automaton', stg: 4, code: '1-4', zh: '机械弥赛亚 (帕格纳构造体)', en: 'Mechanical Messiah (Pugna)', atkMin: 50, atkMax: 80, bat: 1.5, isBoss: true },
-    { id: 'tidehunter_automaton', stg: 4, code: '1-4', zh: '麦尔朗恩的造物 (潮汐构造体)', en: "Maelrawn's Fabrication (Tide)", atkMin: 275, atkMax: 325, bat: 1.5, isBoss: true },
-    { id: 'lich_automaton', stg: 9, code: '2-4', zh: '艾斯瑞安构造体 (巫妖构造体)', en: 'Ethreain Automaton (Lich)', atkMin: 275, atkMax: 325, bat: 1.7, isBoss: true },
-    { id: 'morphling_automaton', stg: 9, code: '2-4', zh: '元素模仿机 (水人构造体)', en: 'Morphling Automaton', atkMin: 110, atkMax: 150, bat: 1.5, isBoss: true },
-    { id: 'axe_automaton', stg: 9, code: '2-4', zh: '斧王构造体', en: 'Axe Automaton', atkMin: 320, atkMax: 360, bat: 1.5, isBoss: true },
-    { id: 'cogliacci_box_clown', stg: 14, code: '3-4', zh: '木偶王召唤 · 混蛋盒子', en: 'Cogliacci Box Clown', atkMin: 800, atkMax: 800, dmgGain: 25, baseLv: 14, bat: 1.5, isBoss: false },
-    { id: 'aghanim', stg: 16, code: 'S16', zh: '巅峰法师 · 阿哈利姆 (隐藏 Boss)', en: 'Aghanim, The Apex Mage (Secret Boss)', atkMin: 1500, atkMax: 1750, bat: 1.7, isBoss: true },
-    { id: 'aghanim_minion', stg: 16, code: 'S16', zh: '阿哈利姆召唤傀儡', en: 'Aghanim Minion', atkMin: 1225, atkMax: 1225, bat: 1.2, isBoss: false },
+    { id: 'tidehunter_automaton', stg: 4, code: '1-4', zh: '麦尔朗恩的造物 (潮汐构造体 · 平A)', en: "Maelrawn's Fabrication (Tide Auto)", atkMin: 275, atkMax: 325, isBoss: true },
+    { id: 'tidehunter_anchor', stg: 4, code: '1-4', zh: '潮汐构造体 · 锚击 (瞬发攻击)', en: 'Tide Automaton · Anchor Smash (PerformAttack)', atkMin: 275, atkMax: 325, bonusTiers: [200, 210, 220, 230, 240], isBoss: true, isPerformAttack: true },
+    { id: 'lifestealer_swipe', stg: 4, code: '1-4', zh: '噬魂鬼构造体 · 挥爪 (瞬发攻击)', en: 'Lifestealer Automaton · Swipe (PerformAttack)', tiers: [180, 200, 220, 240, 260], isBoss: true, isPerformAttack: true },
+    { id: 'lifestealer_rage_swipe', stg: 4, code: '1-4', zh: '噬魂鬼构造体 · 狂暴爪击 (瞬发攻击)', en: 'Lifestealer Automaton · Rage Swipe (PerformAttack)', tiers: [300, 340, 380, 420, 460], isBoss: true, isPerformAttack: true },
+    { id: 'axe_automaton', stg: 9, code: '2-4', zh: '斧王构造体 (平A)', en: 'Axe Automaton (Auto)', atkMin: 320, atkMax: 360, isBoss: true },
+    { id: 'sven_cleave', stg: 9, code: '2-4', zh: '斯温构造体 · 顺劈斩 (瞬发攻击)', en: 'Sven Automaton · Cleaving Strike (PerformAttack)', tiers: [975, 1075, 1170, 1270, 1365], isBoss: true, isPerformAttack: true },
+    { id: 'sven_gods_cleave', stg: 9, code: '2-4', zh: '斯温构造体 · 神之力量大劈 (瞬发攻击)', en: "Sven Automaton · God's Strength Cleave (PerformAttack)", tiers: [1950, 2145, 2340, 2535, 2730], isBoss: true, isPerformAttack: true },
+    { id: 'cogliacci_box_clown', stg: 14, code: '3-4', zh: '木偶王召唤 · 混蛋盒子 (平A)', en: 'Cogliacci Box Clown (Auto)', atkMin: 800, atkMax: 800, isBoss: false },
+    { id: 'aghanim_minion', stg: 16, code: 'S16', zh: '阿哈利姆召唤傀儡 (平A)', en: 'Aghanim Minion (Auto)', atkMin: 1225, atkMax: 1225, isBoss: false },
   ];
+
+  // Verified from npc_units_custom.txt + libserver.dylib:
+  // These 6 creeps have DOTA_UNIT_CAP_NO_ATTACK and ONLY cast MAGICAL ApplyDamage (0x2c96fc0) abilities — NEVER blocked by Melee Damage Block!
+  const UNBLOCKABLE_MAGIC_CREEPS = {
+    npc_dota_pie_catapult: { zh: '无平A · 魔法飞天馅饼 (100%攻)', en: 'No Auto · Magic Pie (100% ATK)', pct: 1.0 },
+    npc_dota_dark_carnival_whoopie_clown: { zh: '无平A · 魔法气袋冲击 (85%攻)', en: 'No Auto · Magic Blast (85% ATK)', pct: 0.85 },
+    npc_dota_ranged_clown: { zh: '无平A · 魔法小丑飞弹 (100%攻)', en: 'No Auto · Magic Bolt (100% ATK)', pct: 1.0 },
+    npc_dota_ranged_clown_flamethrower: { zh: '无平A · 魔法火焰喷射 (100%攻)', en: 'No Auto · Magic Flame (100% ATK)', pct: 1.0 },
+    npc_dota_dark_carnival_frog_mystic: { zh: '无平A · 魔法泡泡弹 (300%攻)', en: 'No Auto · Magic Bubble (300% ATK)', pct: 3.0 },
+    npc_dota_dark_carnival_bubble_frog: { zh: '无平A · 魔法泡泡炮 (100%攻)', en: 'No Auto · Magic Cannon (100% ATK)', pct: 1.0 },
+  };
+
+  // Verified from libserver.dylib (0xe134fa / 0xe1ced9 / 0xe1e3df / 0xe32079 -> 0x2cc28e0 PerformAttack):
+  // These 6 NO_ATTACK creeps execute instant PerformAttack() on their smash/swing skills -> 100% BLOCKABLE by Melee Block!
+  const PERFORM_ATTACK_CREEPS = {
+    npc_dota_giga_melee_clown: { zh: '重锤/泰山压顶(175%) 走瞬发攻击·吃格挡', en: 'Smash/Jump(175%) uses PerformAttack (blockable)' },
+    npc_dota_giga_melee_frog: { zh: '近战重击吃格挡（远程巨石投掷不吃）', en: 'Melee smash blockable (Rock Throw bypasses)' },
+    npc_dota_dark_carnival_gaoler: { zh: '近战重击走瞬发攻击·吃格挡（电击为法伤）', en: 'Smash uses PerformAttack (Shock is magic)' },
+    npc_dota_giant_melee_clown: { zh: '重锤砸地走瞬发攻击·吃格挡', en: 'Melee smash uses PerformAttack (blockable)' },
+    npc_dota_dark_carnival_frog_shaman: { zh: '挥击走瞬发攻击·吃格挡', en: 'Swing uses PerformAttack (blockable)' },
+    npc_dota_dark_carnival_tendril_of_beyond: { zh: '触须重击走瞬发攻击·吃格挡', en: 'Strike uses PerformAttack (blockable)' },
+  };
 
   const BLOCK_STAGE_OPTS = [
     { val: 'all', zh: '全部关卡 + Boss', en: 'All Stages + Bosses' },
@@ -3138,12 +3165,21 @@
 
     const rows = [];
 
-    // 1. Auto-attacking Bosses
+    // 1. Auto-attacking & PerformAttack Bosses
+    const bossTierIdx = Math.min(4, Math.max(0, diff - 1));
     BLOCK_AUTO_BOSSES.forEach((b) => {
       if (stgFilter !== 'all' && stgFilter !== 'boss' && String(b.stg) !== stgFilter) return;
       const mult = b.isBoss ? dmgMultBoss : dmgMultCreep;
-      const atkMin = Math.round(b.atkMin * mult);
-      const atkMax = Math.round(b.atkMax * mult);
+      let atkMin, atkMax;
+      if (Array.isArray(b.tiers)) {
+        const base = b.tiers[bossTierIdx] || b.tiers[b.tiers.length - 1];
+        atkMin = Math.round(base * mult);
+        atkMax = atkMin;
+      } else {
+        const bonus = Array.isArray(b.bonusTiers) ? (b.bonusTiers[bossTierIdx] || b.bonusTiers[b.bonusTiers.length - 1]) : 0;
+        atkMin = Math.round((b.atkMin + bonus) * mult);
+        atkMax = Math.round((b.atkMax + bonus) * mult);
+      }
       const name = L(b.zh, b.en);
       if (q && !`${b.zh} ${b.en} ${b.code} boss 邪异`.toLowerCase().includes(q)) return;
       const rawLeakMin = Math.max(0, atkMin - effBlock);
@@ -3166,6 +3202,8 @@
         actMax,
         reqLv,
         strongApplied: false,
+        unblockable: false,
+        note: b.isPerformAttack ? L('底层调用 PerformAttack · 100% 吃近战格挡', 'Uses PerformAttack() · 100% blockable') : '',
         status: rawLeakMax <= 0 ? 'full' : (rawLeakMin <= 0 ? 'partial' : 'pierce'),
         icon: '',
       });
@@ -3208,9 +3246,35 @@
           const atkMin = Math.round((Number(c.atk_min || 0) + Number(c.dmg_gain || 0) * extraLv) * dmgMultCreep);
           const atkMax = Math.round((Number(c.atk_max || 0) + Number(c.dmg_gain || 0) * extraLv) * dmgMultCreep);
           if (atkMax <= 0) return;
+          const magicInfo = UNBLOCKABLE_MAGIC_CREEPS[c.id] || null;
+          const paInfo = PERFORM_ATTACK_CREEPS[c.id] || null;
+          const strongMult = (extraStrong && isEl) ? 1.25 : 1;
+          if (magicInfo) {
+            const spellMin = Math.round(atkMin * magicInfo.pct);
+            const spellMax = Math.round(atkMax * magicInfo.pct);
+            rows.push({
+              id: `${c.id}_${isEl ? 'e' : 'n'}`,
+              name: L(zhName, enName),
+              stageCode: stgCode,
+              stg: useStg,
+              kind: isEl ? (isTrash ? 'eldritch_trash' : 'eldritch_heavy') : (c.role === 'heavy' ? 'heavy' : 'normal'),
+              atkMin: spellMin,
+              atkMax: spellMax,
+              rawLeakMin: spellMin,
+              rawLeakMax: spellMax,
+              actMin: Math.round(spellMin * 0.75 * drMult * strongMult), // 25% base magic resist
+              actMax: Math.round(spellMax * 0.75 * drMult * strongMult),
+              reqLv: Infinity,
+              strongApplied: strongMult > 1,
+              unblockable: true,
+              note: L(magicInfo.zh, magicInfo.en),
+              status: 'unblockable',
+              icon: c.icon || '',
+            });
+            return;
+          }
           const rawLeakMin = Math.max(0, atkMin - effBlock);
           const rawLeakMax = Math.max(0, atkMax - effBlock);
-          const strongMult = (extraStrong && isEl) ? 1.25 : 1;
           const actMin = Math.round(rawLeakMin * takenMult * strongMult);
           const actMax = Math.round(rawLeakMax * takenMult * strongMult);
           const reqLv = minHeroLvForFullBlock(atkMax, diff);
@@ -3228,6 +3292,8 @@
             actMax,
             reqLv,
             strongApplied: strongMult > 1,
+            unblockable: false,
+            note: paInfo ? L(paInfo.zh, paInfo.en) : '',
             status: rawLeakMax <= 0 ? 'full' : (rawLeakMin <= 0 ? 'partial' : 'pierce'),
             icon: c.icon || '',
           });
@@ -3374,7 +3440,8 @@
           <li>${L('<strong>不叠加，取最高值</strong>：先天格挡与先锋盾 / 赤红甲 / 潮汐海妖外壳之间执行 <code>max()</code> 而非相加；高难近战先天格挡动辄上千，普通先锋盾（50）与赤红被动（75）对近战完全无效。', '<strong>Does NOT stack (takes MAX)</strong>: Innate block takes <code>max(innate, item/skill)</code>, so Vanguard (50) & Crimson passive (75) add zero block once innate block exceeds them.')}</li>
           <li>${L('<strong>邪异敌人（即代码 Elite）攻击力实测机制</strong>：客户端中文里冒紫光掉宝箱的「邪异敌人」就是代码里的 <code>Elite</code>。邪异化时：<strong>大怪/重型/法系怪直接 +4 级</strong>，而<strong>3 种杂兵小怪（硬核段子手/重装步兵/宇宙恐怖）直接 +14 级</strong>（<code>4 + 10</code>），攻击力按 <code>DamageGain × 额外等级</code> 完整增加；<code>modifier_dark_carnival_elite</code> 本身只加血量与体型，不再额外叠攻击倍率。', '<strong>Eldritch / Elite Enemy ATK Scaling</strong>: In game code, Eldritch enemies = <code>Elite</code>. Heavies/casters gain <strong>+4 levels</strong>, while the 3 trash creeps gain <strong>+14 levels</strong> (<code>4 + 10</code>) of full <code>DamageGain</code>. <code>modifier_dark_carnival_elite</code> itself only adds bonus HP & model scale.')}</li>
           <li>${L('<strong>邪异词缀「致命 (Deadly)」与 Boss 池差异</strong>：20 种邪异词缀里唯一直接加普攻输出的是中文叫「致命」（英文 <code>Deadly</code>，内部枚举 <code>ExtraStrong</code>，<code>TOTALDAMAGEOUTGOING +25%</code>），它在 Dota 2 结算里位于<strong>格挡之后</strong>——所以<strong>完全零伤时依然 0 伤</strong>（<code>0 × 1.25 = 0</code>），破盾后实际掉血再 ×1.25。另经 <code>m_mapBossEliteTypes</code> 核实：<strong>6 位幕间 Boss 半血变邪异的白名单里均不包含「致命」</strong>（只会随到电击/燃烧/冻人/大步流星/迅捷/闪亮）。', '<strong>Deadly Affix & Boss Whitelist</strong>: Among all 20 Eldritch affixes, Deadly (internal <code>ExtraStrong</code>) adds <code>+25% TOTALDAMAGEOUTGOING</code> — evaluated AFTER damage block (0-DMG stays 0, leaked DMG ×1.25). Verified in <code>m_mapBossEliteTypes</code>: none of the 6 Act Bosses can roll Deadly.')}</li>
-          <li>${L('<strong>关于木偶王 / 斯温 / 小狗 Boss</strong>：这 3 位 Boss 在官方单位表里基础普攻为 <code>0</code>，伤害全部来自技能（如木偶王鞭击、斯温神力劈砍、小狗扑击）与召唤物，<strong>技能伤害不受物理普攻格挡影响</strong>，需靠护甲/魔抗/减伤或走位规避。', '<strong>Note on Cogliacci / Sven / Lifestealer</strong>: These 3 bosses have 0 base auto-attack in VPK and deal damage via custom abilities & summons — spell/ability hits bypass attack-damage block.')}</li>
+          <li>${L('<strong>哪些怪「完全不吃格挡」？（libserver.dylib 逐个排查）</strong>：① <strong>投挞机 / 气袋小丑 / 众包工人 / 吐槽大师 / 蛙灵术士 / 两栖法师</strong> 这 6 种怪在官方单位表里是 <code>NO_ATTACK</code>（没有普通平 A），全部伤害都走魔法技能，<strong>100% 无视近战格挡与护甲（只吃魔抗）</strong>；② <strong>帕格纳 / 巫妖 / 水人构造体、木偶王本体、隐藏阿哈利姆本体</strong> 也全是 <code>NO_ATTACK</code> 纯技能 Boss（不吃格挡），只有阿哈利姆召唤的傀儡与混蛋盒子是平 A。', '<strong>Which Enemies Bypass Block Completely? (libserver.dylib Verified)</strong>: (1) <strong>Pie Catapult, Whoopie Clown, Ranged Clown, Flamethrower, Frog Mystic, Bubble Frog</strong> are all <code>NO_ATTACK</code> pure-magic spellcasters — they 100% bypass Damage Block & Armor (mitigated by Magic Resist only). (2) <strong>Pugna / Lich / Morphling Automatons, Cogliacci body & Aghanim body</strong> are also <code>NO_ATTACK</code> pure-spell bosses.')}</li>
+          <li>${L('<strong>哪些看似技能实则「100% 吃格挡」？</strong>：反编译发现 <strong>噬魂鬼构造体（挥爪/狂暴抓）、斯温构造体（顺劈斩/神之力量大劈）、潮汐构造体（锚击）</strong> 以及 <strong>爆笑小丑（重锤/泰山压顶）、牛蛙（近战重击，远程石头不吃）、狱卒（重击）、滑稽小丑、变形蝌蚪、彼岸触须</strong> 的底层全部调用了 <code>PerformAttack()</code> 瞬发攻击——所以<strong>全部吃近战先天格挡</strong>！', '<strong>Abilities That DO Trigger Melee Block</strong>: Disassembly proves <strong>Lifestealer Swipe/Rage Swipe, Sven Cleaving Strike/God\'s Strength, Tide Anchor Smash</strong>, plus <strong>Giga Clown, Bullfrog Melee Smash (NOT Rock Throw), Gaoler Smash, Giant Clown, Frog Shaman, Tendril of Beyond</strong> all execute <code>PerformAttack()</code> — 100% subject to Melee Damage Block!')}</li>
         </ul>
       </div>
     `;
@@ -3404,10 +3471,16 @@
         ? L(`先天 (${innate.block}) 高于额外 (${extraBlk})，按先天生效`, `Innate (${innate.block}) > extra (${extraBlk}), innate applies`)
         : L('100% 触发 · 先扣格挡再算护甲', '100% proc · deducted before armor')));
 
-    const fullCnt = rows.filter((r) => r.status === 'full').length;
-    const partCnt = rows.filter((r) => r.status === 'partial').length;
-    setTxt('#tl-blk-kpi-ratio', `${fullCnt} / ${rows.length}`);
-    setTxt('#tl-blk-kpi-ratio-sub', L(`完全零伤 ${fullCnt} · 半挡 ${partCnt} · 穿盾 ${rows.length - fullCnt - partCnt}`, `0-DMG ${fullCnt} · Partial ${partCnt} · Pierced ${rows.length - fullCnt - partCnt}`));
+    const blockableRows = rows.filter((r) => !r.unblockable);
+    const unblockCnt = rows.length - blockableRows.length;
+    const fullCnt = blockableRows.filter((r) => r.status === 'full').length;
+    const partCnt = blockableRows.filter((r) => r.status === 'partial').length;
+    const pierceCnt = blockableRows.length - fullCnt - partCnt;
+    setTxt('#tl-blk-kpi-ratio', `${fullCnt} / ${blockableRows.length}`);
+    setTxt('#tl-blk-kpi-ratio-sub', L(
+      `零伤 ${fullCnt} · 半挡 ${partCnt} · 穿盾 ${pierceCnt}${unblockCnt ? ` · 🚫法伤不吃格挡 ${unblockCnt}` : ''}`,
+      `0-DMG ${fullCnt} · Partial ${partCnt} · Pierced ${pierceCnt}${unblockCnt ? ` · 🚫Magic ${unblockCnt}` : ''}`
+    ));
 
     setTxt('#tl-blk-kpi-mult', `${(takenMult * 100).toFixed(1)}%`);
     setTxt('#tl-blk-kpi-mult-sub', L(`护甲承伤 ${(armMult * 100).toFixed(1)}% × 减伤 ${(drMult * 100).toFixed(0)}%`, `Armor ${(armMult * 100).toFixed(1)}% × DR ${(drMult * 100).toFixed(0)}%`));
@@ -3439,33 +3512,40 @@
       const atkStr = r.atkMin === r.atkMax ? DC.fmtNum(r.atkMax) : `${DC.fmtNum(r.atkMin)}–${DC.fmtNum(r.atkMax)}`;
       let verdictHtml = '';
       let lostHtml = '';
-      if (r.status === 'full') {
-        verdictHtml = `<span style="color:#34d399;font-weight:800">${L('✅ 完全零伤', '✅ 0 DMG')}</span>`;
-        lostHtml = `<span class="tabular" style="color:#34d399;font-weight:700">0</span>`;
-      } else if (r.status === 'partial') {
-        verdictHtml = `<span style="color:#fde68a;font-weight:700">${L('⚠️ 低刀零伤 / 高刀穿盾', '⚠️ Partial')}</span>`;
-        lostHtml = `<span class="tabular" style="color:#fde68a;font-weight:700">0–${DC.fmtNum(r.actMax)}</span>`;
+      let reqHtml = '';
+      if (r.unblockable) {
+        verdictHtml = `<span style="color:#c084fc;font-weight:800">${L('🚫 无视格挡（纯法伤）', '🚫 Unblockable (Magic)')}</span>`;
+        lostHtml = `<span class="tabular" style="color:#c084fc;font-weight:700" title="${L('按基础 25% 魔抗估算，不扣格挡', 'Est. at 25% base MR, ignores block')}">${r.actMin === r.actMax ? DC.fmtNum(r.actMax) : `${DC.fmtNum(r.actMin)}–${DC.fmtNum(r.actMax)}`} <small style="opacity:.75">${L('(法)', '(Mag)')}</small></span>`;
+        reqHtml = `<span style="color:#94a3b8;font-size:11.5px">${L('不吃格挡 · 靠魔抗/BKB', 'Bypasses Block · Use MR/BKB')}</span>`;
       } else {
-        verdictHtml = `<span style="color:#fda4af;font-weight:700">${L(`❌ 穿盾 +${DC.fmtNum(r.rawLeakMax)} 原始`, `❌ Leaks +${DC.fmtNum(r.rawLeakMax)}`)}</span>`;
-        lostHtml = `<span class="tabular" style="color:#fda4af;font-weight:800">${r.actMin === r.actMax ? DC.fmtNum(r.actMax) : `${DC.fmtNum(r.actMin)}–${DC.fmtNum(r.actMax)}`}</span>`;
+        if (r.status === 'full') {
+          verdictHtml = `<span style="color:#34d399;font-weight:800">${L('✅ 完全零伤', '✅ 0 DMG')}</span>`;
+          lostHtml = `<span class="tabular" style="color:#34d399;font-weight:700">0</span>`;
+        } else if (r.status === 'partial') {
+          verdictHtml = `<span style="color:#fde68a;font-weight:700">${L('⚠️ 低刀零伤 / 高刀穿盾', '⚠️ Partial')}</span>`;
+          lostHtml = `<span class="tabular" style="color:#fde68a;font-weight:700">0–${DC.fmtNum(r.actMax)}</span>`;
+        } else {
+          verdictHtml = `<span style="color:#fda4af;font-weight:700">${L(`❌ 穿盾 +${DC.fmtNum(r.rawLeakMax)} 原始`, `❌ Leaks +${DC.fmtNum(r.rawLeakMax)}`)}</span>`;
+          lostHtml = `<span class="tabular" style="color:#fda4af;font-weight:800">${r.actMin === r.actMax ? DC.fmtNum(r.actMax) : `${DC.fmtNum(r.actMin)}–${DC.fmtNum(r.actMax)}`}</span>`;
+        }
+        const met = innate.lv >= r.reqLv;
+        reqHtml = r.reqLv > 30
+          ? `<span class="tabular" style="color:#fda4af">${L(`需 Lv ${r.reqLv} (超上限)`, `Lv ${r.reqLv} (>30)`)}</span>`
+          : met
+          ? `<span class="tabular" style="color:#34d399;font-weight:700">${L(`Lv ${r.reqLv} 起零伤 ✅`, `Lv ${r.reqLv}+ ✅`)}</span>`
+          : `<span class="tabular" style="color:#fde68a;font-weight:700">${L(`需升至 Lv ${r.reqLv} (差${r.reqLv - innate.lv}级)`, `Need Lv ${r.reqLv} (+${r.reqLv - innate.lv})`)}</span>`;
       }
 
-      const met = innate.lv >= r.reqLv;
-      const reqHtml = r.reqLv > 30
-        ? `<span class="tabular" style="color:#fda4af">${L(`需 Lv ${r.reqLv} (超上限)`, `Lv ${r.reqLv} (>30)`)}</span>`
-        : met
-        ? `<span class="tabular" style="color:#34d399;font-weight:700">${L(`Lv ${r.reqLv} 起零伤 ✅`, `Lv ${r.reqLv}+ ✅`)}</span>`
-        : `<span class="tabular" style="color:#fde68a;font-weight:700">${L(`需升至 Lv ${r.reqLv} (差${r.reqLv - innate.lv}级)`, `Need Lv ${r.reqLv} (+${r.reqLv - innate.lv})`)}</span>`;
-
       return `
-        <tr>
+        <tr${r.unblockable ? ' style="opacity:0.86;background:rgba(168,85,247,0.04)"' : ''}>
           <td><span class="tag-pill" style="font-size:11px;font-weight:700">${DC.esc(r.stageCode)}</span></td>
           <td>
-            <div style="display:flex;align-items:center;gap:7px">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
               ${r.icon ? `<img src="${DC.esc(r.icon)}" alt="" style="width:22px;height:22px;border-radius:4px;object-fit:cover;flex-shrink:0" loading="lazy">` : ''}
               <strong>${DC.esc(r.name)}</strong>
               ${kindBadge}
             </div>
+            ${r.note ? `<div style="font-size:10.5px;color:var(--text-muted);margin-top:2px">${DC.esc(r.note)}</div>` : ''}
           </td>
           <td class="tabular" style="font-weight:700;color:#fff">${atkStr}</td>
           <td>${verdictHtml}</td>
