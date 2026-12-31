@@ -1007,6 +1007,10 @@
     s = s.replace(/查看\s*(.+?)\s*的迷乱奇境战绩主页/g, viewProfileOf);
     s = s.replace(/(\d+)\s*个迷乱奇境文件/g, m2FilesWord);
     s = s.replace(/(\d[\d,]*)\s*位英雄商店池/g, shopPoolHeroes);
+    s = s.replace(/全\s*31\s*英雄可用/g, lang === 'ru' ? 'Все 31 герой' : lang === 'es' ? 'Todos los 31 héroes' : lang === 'th' ? 'ใช้ได้ทั้ง 31 ฮีโร่' : 'All 31 Heroes');
+    s = s.replace(/(\d[\d,]*)\s*英雄可用/g, lang === 'ru' ? '$1 героев' : lang === 'es' ? '$1 héroes' : lang === 'th' ? '$1 ฮีโร่' : '$1 Heroes');
+    s = s.replace(/可用英雄（点击直达攻略）/g, lang === 'ru' ? 'Доступные герои (нажмите для гайда)' : lang === 'es' ? 'Héroes disponibles (clic para guía)' : lang === 'th' ? 'ฮีโร่ที่ใช้ได้ (คลิกดูไกด์)' : 'Available Heroes (Click for Guide)');
+    s = s.replace(/可用英雄\s*\((\d+)\)：/g, lang === 'ru' ? 'Герои ($1): ' : lang === 'es' ? 'Héroes ($1): ' : lang === 'th' ? 'ฮีโร่ ($1): ' : 'Heroes ($1): ');
     s = s.replace(/更新于\s*([0-9\-: ]+)/g, updatedAtWord);
     s = s.replace(/网站更新\s*\(([^)]+)\)：/g, siteUpdateWord);
     s = s.replace(/命中全服\s*(?:40\s*万|400K)局热门阵容榜\s*#(\d+)！?/g, hitPopularComp);

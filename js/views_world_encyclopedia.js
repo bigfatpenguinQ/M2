@@ -974,6 +974,85 @@
         align-items: center;
         gap: 11px;
       }
+      .hero-pool-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.10);
+        border: 1px solid rgba(229, 193, 107, 0.34);
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+        line-height: 1.4;
+      }
+      .hero-pool-toggle:hover,
+      .hero-pool-toggle.is-open {
+        background: rgba(229, 193, 107, 0.22);
+        border-color: var(--gold-bright);
+      }
+      .hero-pool-toggle .hpt-caret {
+        display: inline-block;
+        font-size: 10px;
+        transition: transform 0.18s ease;
+      }
+      .hero-pool-toggle.is-open .hpt-caret {
+        transform: rotate(180deg);
+      }
+      .hero-pool-drawer {
+        display: none;
+        flex-direction: column;
+        gap: 7px;
+        margin-top: 4px;
+        padding: 9px 10px;
+        border-radius: var(--radius-sm);
+        background: rgba(12, 8, 22, 0.86);
+        border: 1px solid rgba(229, 193, 107, 0.24);
+      }
+      .hero-pool-drawer.is-open {
+        display: flex;
+      }
+      .hero-pool-drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+      .hero-pool-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .hero-pool-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 7px 2px 3px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        text-decoration: none;
+        transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+      }
+      .hero-pool-chip:hover {
+        border-color: var(--gold-bright);
+        background: rgba(229, 193, 107, 0.16);
+        color: var(--gold-bright);
+      }
+      .hero-pool-chip img {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid rgba(229, 193, 107, 0.32);
+        flex-shrink: 0;
+      }
 
       /* --- RICH PARSED PATCH NOTES CARDS --- */
       .patch-diff-list {
@@ -4787,6 +4866,8 @@
     relicHero: 'all',
     relicQuery: '',
     relicPage: 1,
+    // Expanded hero-pool drawers (by key: e.g. 'relic:<id>' or 'shop:<id>')
+    expandedHeroes: new Set(),
     // Hazards state
     eliteFilter: 'all', // 'all' | 'common' | 'high' | 'boss_pool'
     // Accolades state
@@ -4952,15 +5033,43 @@
                 ${ov.length ? `<div class="override-cyan" style="padding:6px 9px;font-size:11.5px">${DC.esc(DC.fmtCleanVal(ov[0]))}</div>` : ''}
 
                 <div class="flex-between" style="margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06)">
-                  <span class="text-muted" style="font-size:11.5px">${heroCount >= 31 ? '全 31 英雄池' : (heroCount > 0 ? `${heroCount} 位英雄商店池` : (it.lto_global ? '限时特惠全局池' : '合成专属'))}</span>
+                  ${heroCount > 0 ? (() => {
+                    const sKey = `shop:${it.id}`;
+                    const sOpen = catState.expandedHeroes.has(sKey);
+                    return `<button type="button" class="hero-pool-toggle${sOpen ? ' is-open' : ''}" data-toggle-heroes="${DC.esc(sKey)}" aria-expanded="${sOpen ? 'true' : 'false'}">🛡️ ${heroCount >= 31 ? '全 31 英雄池' : `${heroCount} 位英雄商店池`} <span class="hpt-caret">▾</span></button>`;
+                  })() : `<span class="text-muted" style="font-size:11.5px">${it.lto_global ? '限时特惠全局池' : '合成专属'}</span>`}
                   <button type="button" class="btn-ghost btn-xs" data-open-recipe="${DC.esc(it.id)}">🌳 合成树</button>
                 </div>
+                ${heroCount > 0 ? renderHeroPoolDrawer(`shop:${it.id}`, it.direct_heroes) : ''}
               </div>
             `;
           }).join('')}
         </div>
         ${renderPagination(catState.shopPage, totalPages, filtered.length, pageSize, 'data-shop-page')}
       ` : '<div class="empty-state">未找到符合条件的装备或古董，请放宽筛选条件。</div>'}
+    `;
+  }
+
+  function renderHeroPoolDrawer(poolKey, heroSlugs) {
+    if (!Array.isArray(heroSlugs) || !heroSlugs.length) return '';
+    const isOpen = catState.expandedHeroes.has(poolKey);
+    const chips = heroSlugs
+      .map((slug) => DC.heroBySlug[slug])
+      .filter(Boolean)
+      .map((h) => {
+        const ico = String(h.icon || '').trim();
+        return `<a href="#/hero/${DC.esc(h.slug)}" class="hero-pool-chip" ${DC.tipAttrs('hero', h.slug)}>${ico ? `<img src="${DC.esc(ico)}" alt="" loading="lazy">` : ''}<span>${DC.esc(h.cn)}</span></a>`;
+      })
+      .join('');
+    if (!chips) return '';
+    return `
+      <div class="hero-pool-drawer${isOpen ? ' is-open' : ''}" data-hero-drawer="${DC.esc(poolKey)}">
+        <div class="hero-pool-drawer-head">
+          <span>可用英雄（点击直达攻略）</span>
+          <span class="text-gold">${heroSlugs.length} / 31</span>
+        </div>
+        <div class="hero-pool-grid">${chips}</div>
+      </div>
     `;
   }
 
@@ -5019,6 +5128,9 @@
             const rows = Array.isArray(e.rows) ? e.rows : [];
             const stats = (Array.isArray(e.stats) ? e.stats : []).filter((s) => !INTERNAL_STAT_SKIP.has(s.key)).slice(0, 4);
             const hObj = e.hero ? DC.heroBySlug[e.hero] : null;
+            const availHeroes = !hObj && Array.isArray(e.heroes) ? e.heroes.filter((slug) => DC.heroBySlug[slug]) : [];
+            const rPoolKey = `relic:${e.id}`;
+            const rPoolOpen = catState.expandedHeroes.has(rPoolKey);
             return `
               <div class="cat-item-card" ${DC.tipAttrs(isAntique ? 'antique' : e.category, e.id)}>
                 <div class="cat-item-head">
@@ -5029,12 +5141,14 @@
                       ${isAntique && e.cost ? `<span class="stat-chip text-gold">🪙 ${DC.fmtNum(e.cost)}g</span>` : ''}
                       ${isAntique ? `<span class="socket-chip">🔩 ${DC.recursiveSockets(e.id)}孔</span>` : ''}
                       ${hObj ? `<a href="#/hero/${DC.esc(hObj.slug)}" class="tag-pill text-gold">${DC.esc(hObj.cn)}专属</a>` : ''}
-                      ${!hObj && Array.isArray(e.heroes) && e.heroes.length ? `<span class="tag-pill">${e.heroes.length} 英雄可用</span>` : ''}
+                      ${availHeroes.length ? `<button type="button" class="hero-pool-toggle${rPoolOpen ? ' is-open' : ''}" data-toggle-heroes="${DC.esc(rPoolKey)}" aria-expanded="${rPoolOpen ? 'true' : 'false'}">🛡️ ${availHeroes.length >= 31 ? '全 31 英雄可用' : `${availHeroes.length} 英雄可用`} <span class="hpt-caret">▾</span></button>` : ''}
                       ${e.patch === 'NEW' ? '<span class="patch-badge-new">NEW</span>' : ''}
                       ${e.patch === 'CHANGED' ? '<span class="patch-badge-changed">改动</span>' : ''}
                     </div>
                   </div>
                 </div>
+
+                ${availHeroes.length ? renderHeroPoolDrawer(rPoolKey, availHeroes) : ''}
 
                 ${e.desc ? `<div style="font-size:12.5px;color:var(--text-dim);line-height:1.55;white-space:pre-line">${DC.esc(e.desc.length > 180 ? e.desc.slice(0, 180) + '…' : e.desc)}</div>` : ''}
 
@@ -5486,6 +5600,22 @@
       container.dataset.weBound = '1';
 
       container.addEventListener('click', (e) => {
+        const heroToggle = e.target.closest('[data-toggle-heroes]');
+        if (heroToggle) {
+          e.preventDefault();
+          e.stopPropagation();
+          const key = heroToggle.getAttribute('data-toggle-heroes');
+          const willOpen = !catState.expandedHeroes.has(key);
+          if (willOpen) catState.expandedHeroes.add(key);
+          else catState.expandedHeroes.delete(key);
+          heroToggle.classList.toggle('is-open', willOpen);
+          heroToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          const card = heroToggle.closest('.cat-item-card');
+          const drawer = card && card.querySelector('[data-hero-drawer]');
+          if (drawer) drawer.classList.toggle('is-open', willOpen);
+          DC.hideTooltip();
+          return;
+        }
         const tabBtn = e.target.closest('[data-cat-tab]');
         if (tabBtn) {
           catState.subtab = tabBtn.getAttribute('data-cat-tab');

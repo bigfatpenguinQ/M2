@@ -2347,6 +2347,12 @@
         ? `<div class="tip-stats" style="grid-template-columns:1fr">${rows.map((r) => `<div class="tip-stat-row"><span class="tip-stat-k">${DC.esc(DC.localizeStatKey(r.label || r.key))}</span><span class="tip-stat-v">${DC.esc(Array.isArray(r.tiers) ? r.tiers.map((t) => DC.fmtCleanVal(t)).join(' / ') : DC.fmtCleanVal(r.raw || ''))}</span></div>`).join('')}</div>`
         : '';
       const entIcon = String(ent.icon || '').trim();
+      const entHeroes = !ent.exclusive && Array.isArray(ent.heroes)
+        ? ent.heroes.map((slug) => DC.heroBySlug[slug]).filter(Boolean)
+        : [];
+      const heroListFoot = entHeroes.length
+        ? `<div class="tip-foot" style="flex-direction:column;align-items:flex-start;gap:3px"><span class="text-gold">🛡️ ${entHeroes.length >= 31 ? '全 31 英雄可用' : `可用英雄 (${entHeroes.length})：${entHeroes.slice(0, 8).map((h) => DC.esc(h.cn)).join('、')}${entHeroes.length > 8 ? '…' : ''}`}</span></div>`
+        : '';
       return `
         <div class="tip-head">
           ${entIcon ? `<img class="tip-icon is-square" src="${DC.esc(entIcon)}" alt="">` : ''}
@@ -2363,6 +2369,7 @@
         </div>
         ${rowHtml}
         ${ent.desc ? `<div class="tip-desc">${DC.esc(ent.desc.slice(0, 220))}</div>` : ''}
+        ${heroListFoot}
       `;
     },
 
