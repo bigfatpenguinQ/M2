@@ -167,9 +167,11 @@
     // 4E: Melee Innate Damage Block Calculator (#/tools/block)
     blockDiff: 100,
     blockHeroLv: 15,
+    blockHeroHp: 4000,
     blockStage: 'all', // 'all' | 'boss' | '1' | '2' | '3' | '4' | '6' | '7' | '8' | '9' | '11' | '12' | '13' | '14' | '16'
     blockForm: 'elite', // 'normal' | 'elite' | 'both'
     blockArmor: 20,
+    blockMr: 25,        // % Magic resistance for unblockable magic creeps
     blockExtra: 0,      // Extra block from item/skill (uses max(innate, extra), does NOT stack!)
     blockDmgRed: 0,     // % extra damage reduction after armor (e.g. Rum 50%)
     blockExtraStrong: false, // Eldritch "Deadly" (致命 / EEnemyEliteType_ExtraStrong) +25% TOTALDAMAGEOUTGOING post-block (creeps/elites only, NOT bosses)
@@ -3145,6 +3147,7 @@
   function calcBlockRows() {
     const diff = Math.max(1, Math.min(999, Math.round(Number(toolsState.blockDiff || 100))));
     const lv = Math.max(1, Math.min(30, Number(toolsState.blockHeroLv || 15)));
+    const heroHp = Math.max(1, Math.min(9999999, Math.round(Number(toolsState.blockHeroHp || 4000))));
     const stgFilter = String(toolsState.blockStage || 'all');
     const form = String(toolsState.blockForm || 'elite');
     const q = String(toolsState.blockSearch || '').trim().toLowerCase();
@@ -3154,8 +3157,18 @@
     const effBlock = Math.max(innate.block, extraBlk);
     const extraStrong = !!toolsState.blockExtraStrong;
     const armMult = armorDmgMult(Number(toolsState.blockArmor || 0));
+    const mrPct = Math.min(95, Math.max(-50, Number(toolsState.blockMr != null ? toolsState.blockMr : 25)));
+    const mrMult = Math.max(0.05, 1 - mrPct / 100);
     const drMult = Math.max(0, 1 - Math.min(95, Math.max(0, Number(toolsState.blockDmgRed || 0))) / 100);
     const takenMult = armMult * drMult;
+    const magicTakenMult = mrMult * drMult;
+
+    const calcHitsToDie = (actMin, actMax) => {
+      if (actMax <= 0) return { hitsMin: Infinity, hitsMax: Infinity };
+      const hitsMin = Math.ceil(heroHp / actMax);
+      const hitsMax = actMin > 0 ? Math.ceil(heroHp / actMin) : Infinity;
+      return { hitsMin, hitsMax };
+    };
 
     const asc = diff - 1;
     const effAscCreep = asc <= 4 ? asc : 4 + (asc - 4) / 3;
@@ -3187,6 +3200,7 @@
       // Verified from m_mapBossEliteTypes in dark_carnival_game_mode.vdata: Bosses NEVER roll Deadly (ExtraStrong)!
       const actMin = Math.round(rawLeakMin * takenMult);
       const actMax = Math.round(rawLeakMax * takenMult);
+      const { hitsMin, hitsMax } = calcHitsToDie(actMin, actMax);
       const reqLv = minHeroLvForFullBlock(atkMax, diff);
       rows.push({
         id: b.id,
@@ -3200,6 +3214,8 @@
         rawLeakMax,
         actMin,
         actMax,
+        hitsMin,
+        hitsMax,
         reqLv,
         strongApplied: false,
         unblockable: false,
@@ -3252,6 +3268,9 @@
           if (magicInfo) {
             const spellMin = Math.round(atkMin * magicInfo.pct);
             const spellMax = Math.round(atkMax * magicInfo.pct);
+            const mActMin = Math.round(spellMin * magicTakenMult * strongMult);
+            const mActMax = Math.round(spellMax * magicTakenMult * strongMult);
+            const { hitsMin, hitsMax } = calcHitsToDie(mActMin, mActMax);
             rows.push({
               id: `${c.id}_${isEl ? 'e' : 'n'}`,
               name: L(zhName, enName),
@@ -3262,8 +3281,10 @@
               atkMax: spellMax,
               rawLeakMin: spellMin,
               rawLeakMax: spellMax,
-              actMin: Math.round(spellMin * 0.75 * drMult * strongMult), // 25% base magic resist
-              actMax: Math.round(spellMax * 0.75 * drMult * strongMult),
+              actMin: mActMin,
+              actMax: mActMax,
+              hitsMin,
+              hitsMax,
               reqLv: Infinity,
               strongApplied: strongMult > 1,
               unblockable: true,
@@ -3277,6 +3298,7 @@
           const rawLeakMax = Math.max(0, atkMax - effBlock);
           const actMin = Math.round(rawLeakMin * takenMult * strongMult);
           const actMax = Math.round(rawLeakMax * takenMult * strongMult);
+          const { hitsMin, hitsMax } = calcHitsToDie(actMin, actMax);
           const reqLv = minHeroLvForFullBlock(atkMax, diff);
           rows.push({
             id: `${c.id}_${isEl ? 'e' : 'n'}`,
@@ -3290,6 +3312,8 @@
             rawLeakMax,
             actMin,
             actMax,
+            hitsMin,
+            hitsMax,
             reqLv,
             strongApplied: strongMult > 1,
             unblockable: false,
@@ -3302,7 +3326,7 @@
     }
 
     rows.sort((a, b) => (a.stg - b.stg) || (b.atkMax - a.atkMax));
-    return { innate, extraBlk, effBlock, armMult, drMult, takenMult, rows, loaded: !!cw };
+    return { innate, heroHp, mrPct, extraBlk, effBlock, armMult, mrMult, drMult, takenMult, rows, loaded: !!cw };
   }
 
   function renderMeleeBlockSubtab() {
@@ -3380,6 +3404,33 @@
           </div>
         </div>
 
+        <div class="tl-arm-ctrl-grid" style="margin-top:12px">
+          <div class="tl-arm-ctrl">
+            <label for="tl-blk-hp-num" style="align-items:center">
+              <span>❤️ ${L('英雄最大血量 (HP · 可直接输入)', 'Hero Max HP (Direct Input)')}</span>
+              <span style="display:inline-flex;align-items:center;gap:4px">
+                <input type="number" id="tl-blk-hp-num" class="dc-input tabular" min="1" max="9999999" step="100" inputmode="numeric" value="${toolsState.blockHeroHp}" style="width:104px;height:28px;padding:0 8px;font-size:13px;font-weight:800;text-align:right;color:#fda4af">
+                <strong style="color:#fda4af;font-size:12px">HP</strong>
+              </span>
+            </label>
+            <input type="range" id="tl-blk-hp" min="500" max="30000" step="100" value="${Math.min(30000, Math.max(500, toolsState.blockHeroHp))}">
+            <div class="tl-arm-presets">
+              ${[2000, 4000, 6000, 10000, 20000].map((h) => `<button type="button" class="tl-mini-btn${toolsState.blockHeroHp === h ? ' is-on' : ''}" data-tl-blk-hp="${h}">${h >= 10000 ? `${h / 1000}k` : h}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="tl-arm-ctrl">
+            <label for="tl-blk-mr">
+              <span>🔮 ${L('英雄魔抗（用于投挞机等纯法伤怪）', 'Hero Magic Resist (for Magic Mobs)')}</span>
+              <strong id="tl-blk-mr-val" style="color:#e879f9">${toolsState.blockMr}%</strong>
+            </label>
+            <input type="range" id="tl-blk-mr" min="0" max="85" step="1" value="${toolsState.blockMr}">
+            <div class="tl-arm-presets">
+              ${[25, 40, 55, 75].map((m) => `<button type="button" class="tl-mini-btn${toolsState.blockMr === m ? ' is-on' : ''}" data-tl-blk-mr="${m}">${m}%</button>`).join('')}
+            </div>
+          </div>
+        </div>
+
         <div class="flex-between" style="flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06)">
           <div class="flex-row" style="gap:6px;flex-wrap:wrap;align-items:center">
             <select id="tl-blk-stage" class="dc-select" style="min-width:170px">
@@ -3411,8 +3462,8 @@
           <div class="s" id="tl-blk-kpi-ratio-sub">—</div>
         </div>
         <div class="tl-arm-kpi">
-          <div class="k">${L('穿盾后综合承伤系数', 'Post-Block Damage Taken')}</div>
-          <div class="v" id="tl-blk-kpi-mult" style="color:#c4b5fd">—</div>
+          <div class="k">${L('会被一刀秒杀的单位', '1-Shot Threats at Current HP')}</div>
+          <div class="v" id="tl-blk-kpi-mult" style="color:#fda4af">—</div>
           <div class="s" id="tl-blk-kpi-mult-sub">—</div>
         </div>
       </div>
@@ -3423,9 +3474,10 @@
             <tr>
               <th>${L('关卡', 'Stage')}</th>
               <th>${L('敌人 / 形态', 'Enemy / Form')}</th>
-              <th>${L('敌方原始普攻', 'Enemy Raw ATK')}</th>
+              <th>${L('敌方原始伤害', 'Enemy Raw DMG')}</th>
               <th>${L('格挡结果判定', 'Block Verdict')}</th>
-              <th>${L('穿盾实际掉血', 'Actual HP Lost')}</th>
+              <th>${L('实际掉血', 'Actual HP Lost')}</th>
+              <th>${L('几下打死', 'Hits to Die')}</th>
               <th>${L('完全零伤所需等级', 'Zero-DMG Hero Lv')}</th>
             </tr>
           </thead>
@@ -3450,15 +3502,20 @@
   function updateMeleeBlockDOM() {
     if (!toolsContainer) return;
     const res = calcBlockRows();
-    const { innate, extraBlk, effBlock, armMult, drMult, takenMult, rows, loaded } = res;
+    const { innate, heroHp, mrPct, extraBlk, effBlock, armMult, drMult, takenMult, rows, loaded } = res;
     const setTxt = (sel, txt) => { const el = toolsContainer.querySelector(sel); if (el) el.textContent = txt; };
 
     const blkDiffNum = toolsContainer.querySelector('#tl-blk-diff-num');
     if (blkDiffNum && document.activeElement !== blkDiffNum) blkDiffNum.value = String(innate.d);
     const blkDiffSlider = toolsContainer.querySelector('#tl-blk-diff');
     if (blkDiffSlider) blkDiffSlider.value = String(Math.min(200, innate.d));
+    const blkHpNum = toolsContainer.querySelector('#tl-blk-hp-num');
+    if (blkHpNum && document.activeElement !== blkHpNum) blkHpNum.value = String(heroHp);
+    const blkHpSlider = toolsContainer.querySelector('#tl-blk-hp');
+    if (blkHpSlider) blkHpSlider.value = String(Math.min(30000, Math.max(500, heroHp)));
     setTxt('#tl-blk-lv-val', `Lv ${innate.lv}`);
     setTxt('#tl-blk-arm-val', `${toolsState.blockArmor}`);
+    setTxt('#tl-blk-mr-val', `${mrPct}%`);
     setTxt('#tl-blk-dr-val', `${toolsState.blockDmgRed}%`);
 
     setTxt('#tl-blk-kpi-innate', DC.fmtNum(innate.block));
@@ -3482,17 +3539,26 @@
       `0-DMG ${fullCnt} · Partial ${partCnt} · Pierced ${pierceCnt}${unblockCnt ? ` · 🚫Magic ${unblockCnt}` : ''}`
     ));
 
-    setTxt('#tl-blk-kpi-mult', `${(takenMult * 100).toFixed(1)}%`);
-    setTxt('#tl-blk-kpi-mult-sub', L(`护甲承伤 ${(armMult * 100).toFixed(1)}% × 减伤 ${(drMult * 100).toFixed(0)}%`, `Armor ${(armMult * 100).toFixed(1)}% × DR ${(drMult * 100).toFixed(0)}%`));
+    const oneShotCnt = rows.filter((r) => r.hitsMin <= 1).length;
+    const twoShotCnt = rows.filter((r) => r.hitsMin === 2).length;
+    const multEl = toolsContainer.querySelector('#tl-blk-kpi-mult');
+    if (multEl) {
+      multEl.textContent = oneShotCnt > 0 ? L(`${oneShotCnt} 种秒杀`, `${oneShotCnt} 1-Shots`) : L('0 秒杀 ✅', '0 1-Shots ✅');
+      multEl.style.color = oneShotCnt > 0 ? '#fda4af' : '#34d399';
+    }
+    setTxt('#tl-blk-kpi-mult-sub', L(
+      `${DC.fmtNum(heroHp)} HP · 2下带走 ${twoShotCnt} 种 · 物理承伤 ${(takenMult * 100).toFixed(1)}%`,
+      `${DC.fmtNum(heroHp)} HP · ${twoShotCnt} 2-shots · Phys ${(takenMult * 100).toFixed(1)}%`
+    ));
 
     const tbody = toolsContainer.querySelector('#tl-blk-tbody');
     if (!tbody) return;
     if (!loaded && toolsState.blockStage !== 'boss') {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:20px">${L('正在加载 36 种关卡小怪与精英数据…', 'Loading 36 creeps & elite scaling data…')}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:20px">${L('正在加载 36 种关卡小怪与精英数据…', 'Loading 36 creeps & elite scaling data…')}</td></tr>`;
       return;
     }
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:20px">${L('当前筛选下无匹配普攻单位', 'No matching auto-attacking enemies')}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-dim);padding:20px">${L('当前筛选下无匹配单位', 'No matching enemies')}</td></tr>`;
       return;
     }
 
@@ -3515,7 +3581,7 @@
       let reqHtml = '';
       if (r.unblockable) {
         verdictHtml = `<span style="color:#c084fc;font-weight:800">${L('🚫 无视格挡（纯法伤）', '🚫 Unblockable (Magic)')}</span>`;
-        lostHtml = `<span class="tabular" style="color:#c084fc;font-weight:700" title="${L('按基础 25% 魔抗估算，不扣格挡', 'Est. at 25% base MR, ignores block')}">${r.actMin === r.actMax ? DC.fmtNum(r.actMax) : `${DC.fmtNum(r.actMin)}–${DC.fmtNum(r.actMax)}`} <small style="opacity:.75">${L('(法)', '(Mag)')}</small></span>`;
+        lostHtml = `<span class="tabular" style="color:#c084fc;font-weight:700" title="${L(`按当前 ${mrPct}% 魔抗 + 减伤结算，不扣格挡`, `Calc at ${mrPct}% MR + DR, ignores block`)}">${r.actMin === r.actMax ? DC.fmtNum(r.actMax) : `${DC.fmtNum(r.actMin)}–${DC.fmtNum(r.actMax)}`} <small style="opacity:.75">${L('(法)', '(Mag)')}</small></span>`;
         reqHtml = `<span style="color:#94a3b8;font-size:11.5px">${L('不吃格挡 · 靠魔抗/BKB', 'Bypasses Block · Use MR/BKB')}</span>`;
       } else {
         if (r.status === 'full') {
@@ -3536,6 +3602,24 @@
           : `<span class="tabular" style="color:#fde68a;font-weight:700">${L(`需升至 Lv ${r.reqLv} (差${r.reqLv - innate.lv}级)`, `Need Lv ${r.reqLv} (+${r.reqLv - innate.lv})`)}</span>`;
       }
 
+      let hitsHtml = '';
+      if (!isFinite(r.hitsMin)) {
+        hitsHtml = `<span style="color:#34d399;font-weight:800">∞ ${L('不死', 'Never')}</span>`;
+      } else if (r.hitsMin <= 1) {
+        hitsHtml = `<span class="tabular" style="color:#fb7185;font-weight:900">💀 ${L('1 下秒杀', '1-Shot!')}</span>`;
+      } else if (r.hitsMin === 2) {
+        hitsHtml = `<span class="tabular" style="color:#fda4af;font-weight:800">⚠️ ${L('2 下带走', '2 Hits')}</span>`;
+      } else if (!isFinite(r.hitsMax)) {
+        const col = r.hitsMin <= 5 ? '#fde68a' : '#7dd3fc';
+        hitsHtml = `<span class="tabular" style="color:${col};font-weight:700">${L(`最少 ${r.hitsMin} 下`, `${r.hitsMin}+ Hits`)}</span>`;
+      } else if (r.hitsMin === r.hitsMax) {
+        const col = r.hitsMin <= 5 ? '#fde68a' : (r.hitsMin <= 15 ? '#7dd3fc' : '#34d399');
+        hitsHtml = `<span class="tabular" style="color:${col};font-weight:700">${L(`${r.hitsMin} 下`, `${r.hitsMin} Hits`)}</span>`;
+      } else {
+        const col = r.hitsMin <= 5 ? '#fde68a' : (r.hitsMin <= 15 ? '#7dd3fc' : '#34d399');
+        hitsHtml = `<span class="tabular" style="color:${col};font-weight:700">${L(`${r.hitsMin}–${r.hitsMax} 下`, `${r.hitsMin}–${r.hitsMax} Hits`)}</span>`;
+      }
+
       return `
         <tr${r.unblockable ? ' style="opacity:0.86;background:rgba(168,85,247,0.04)"' : ''}>
           <td><span class="tag-pill" style="font-size:11px;font-weight:700">${DC.esc(r.stageCode)}</span></td>
@@ -3550,6 +3634,7 @@
           <td class="tabular" style="font-weight:700;color:#fff">${atkStr}</td>
           <td>${verdictHtml}</td>
           <td>${lostHtml}</td>
+          <td>${hitsHtml}</td>
           <td>${reqHtml}</td>
         </tr>
       `;
@@ -4819,6 +4904,42 @@
       updateMeleeBlockDOM();
     });
     bindSlider('#tl-blk-arm', 'blockArmor', updateMeleeBlockDOM);
+    bindSlider('#tl-blk-mr', 'blockMr', () => {
+      toolsContainer.querySelectorAll('[data-tl-blk-mr]').forEach((b) => {
+        b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-mr')) === toolsState.blockMr);
+      });
+      updateMeleeBlockDOM();
+    });
+    const syncBlkHpPresets = () => {
+      toolsContainer.querySelectorAll('[data-tl-blk-hp]').forEach((b) => {
+        b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-hp')) === toolsState.blockHeroHp);
+      });
+    };
+    const blkHpRange = toolsContainer.querySelector('#tl-blk-hp');
+    const blkHpNum = toolsContainer.querySelector('#tl-blk-hp-num');
+    if (blkHpRange) {
+      blkHpRange.oninput = () => {
+        toolsState.blockHeroHp = Math.max(1, Math.min(9999999, Math.round(Number(blkHpRange.value || 4000))));
+        if (blkHpNum) blkHpNum.value = String(toolsState.blockHeroHp);
+        syncBlkHpPresets();
+        updateMeleeBlockDOM();
+      };
+    }
+    if (blkHpNum) {
+      blkHpNum.oninput = () => {
+        const raw = String(blkHpNum.value || '').trim();
+        if (!raw) return;
+        const n = Math.round(Number(raw));
+        if (!Number.isFinite(n)) return;
+        toolsState.blockHeroHp = Math.max(1, Math.min(9999999, n));
+        if (blkHpRange) blkHpRange.value = String(Math.min(30000, Math.max(500, toolsState.blockHeroHp)));
+        syncBlkHpPresets();
+        updateMeleeBlockDOM();
+      };
+      blkHpNum.onblur = () => {
+        blkHpNum.value = String(toolsState.blockHeroHp);
+      };
+    }
     bindSlider('#tl-blk-dr', 'blockDmgRed', () => {
       toolsContainer.querySelectorAll('[data-tl-blk-dr]').forEach((b) => {
         b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-dr')) === toolsState.blockDmgRed);
@@ -5292,6 +5413,30 @@
         if (drEl) drEl.value = String(toolsState.blockDmgRed);
         toolsContainer.querySelectorAll('[data-tl-blk-dr]').forEach((b) => {
           b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-dr')) === toolsState.blockDmgRed);
+        });
+        updateMeleeBlockDOM();
+        return;
+      }
+      const blkHpBtn = target.closest('[data-tl-blk-hp]');
+      if (blkHpBtn) {
+        toolsState.blockHeroHp = Number(blkHpBtn.getAttribute('data-tl-blk-hp') || 4000);
+        const hpEl = toolsContainer.querySelector('#tl-blk-hp');
+        if (hpEl) hpEl.value = String(Math.min(30000, Math.max(500, toolsState.blockHeroHp)));
+        const hpNum = toolsContainer.querySelector('#tl-blk-hp-num');
+        if (hpNum) hpNum.value = String(toolsState.blockHeroHp);
+        toolsContainer.querySelectorAll('[data-tl-blk-hp]').forEach((b) => {
+          b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-hp')) === toolsState.blockHeroHp);
+        });
+        updateMeleeBlockDOM();
+        return;
+      }
+      const blkMrBtn = target.closest('[data-tl-blk-mr]');
+      if (blkMrBtn) {
+        toolsState.blockMr = Number(blkMrBtn.getAttribute('data-tl-blk-mr') || 25);
+        const mrEl = toolsContainer.querySelector('#tl-blk-mr');
+        if (mrEl) mrEl.value = String(toolsState.blockMr);
+        toolsContainer.querySelectorAll('[data-tl-blk-mr]').forEach((b) => {
+          b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-mr')) === toolsState.blockMr);
         });
         updateMeleeBlockDOM();
         return;
