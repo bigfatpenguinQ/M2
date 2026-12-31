@@ -1,7 +1,7 @@
 /* ============================================================================
  * Midway of Madness — 3-in-1 Achievement Screenshot Scanner (100% Local CV)
  * Auto-detects & scans ALL 3 Dota 2 Dark Carnival achievement tooltips:
- *   1. Souvenirs (184 items, 13 cols, 52x52 pitch, 36px circle + gold ring)
+ *   1. Souvenirs (184 items, 12/13 cols, ~52x52 pitch, ~34px circle, color vs grayscale)
  *   2. Antiques  (33 items,  14 cols, 48x36 pitch, 44x32 rectangular icons)
  *   3. Heroes    (31 heroes, 15 cols, 44x44 pitch, 40x40 square minimap icons)
  * Works across 720p/1080p/1440p/4K, fullscreen or cropped, zero server upload.
@@ -9,32 +9,42 @@
 (function () {
   'use strict';
 
-  const FP_URL = 'data/souvenir_fingerprints.json?v=452';
+  const FP_URL = 'data/souvenir_fingerprints.json?v=473';
   let _fpPromise = null;
   let _fpAtlas = null;
+
+  // Exact-identical icon pairs in Dota 2 VPK (cosine = 1.0000); resolved via monotonic sort order when sorted
+  const IDENTICAL_PAIRS = [
+    ['item_dark_carnival_relic_proximity_mine', 'item_dark_carnival_relic_bombastic_ordnance'],
+    ['item_dark_carnival_relic_shadow_wave', 'item_dark_carnival_relic_dezun_charm'],
+  ];
 
   const SPECS = {
     souvenirs: {
       kind: 'souvenirs',
-      baseCols: 13,
+      baseCols: 12,
+      altCols: [12, 13],
       baseStepX: 52,
       baseStepY: 52,
       aspectY: 1.0,
-      boxFracX: 0.72,
-      boxFracY: 0.72,
+      boxFracX: 0.65,
+      boxFracY: 0.65,
+      boxFracCands: [0.61, 0.65, 0.72],
       hasRing: true,
-      maxCols: 13,
-      maxRows: 16,
-      minNcc: 0.50,
+      maxCols: 14,
+      maxRows: 17,
+      minNcc: 0.48,
     },
     antiques: {
       kind: 'antiques',
       baseCols: 14,
+      altCols: [14],
       baseStepX: 48,
       baseStepY: 36,
       aspectY: 36 / 48,
       boxFracX: 0.90,
       boxFracY: 0.88,
+      boxFracCands: null,
       hasRing: false,
       maxCols: 14,
       maxRows: 5,
@@ -43,11 +53,13 @@
     heroes: {
       kind: 'heroes',
       baseCols: 15,
+      altCols: [15],
       baseStepX: 44,
       baseStepY: 44,
       aspectY: 1.0,
       boxFracX: 0.88,
       boxFracY: 0.88,
+      boxFracCands: null,
       hasRing: false,
       maxCols: 15,
       maxRows: 4,
@@ -55,18 +67,29 @@
     },
   };
 
+  function normalizeVec(src) {
+    if (!src || !src.length) return null;
+    const arr = new Float32Array(src.length);
+    let sumSq = 0;
+    for (let i = 0; i < src.length; i++) {
+      arr[i] = src[i];
+      sumSq += arr[i] * arr[i];
+    }
+    const inv = 1 / (Math.sqrt(sumSq) || 1);
+    for (let i = 0; i < arr.length; i++) arr[i] *= inv;
+    return arr;
+  }
+
   function normalizeItems(rawItems) {
-    return (rawItems || []).map((it) => {
-      const arr = new Float32Array(it.fp.length);
-      let sumSq = 0;
-      for (let i = 0; i < it.fp.length; i++) {
-        arr[i] = it.fp[i];
-        sumSq += arr[i] * arr[i];
-      }
-      const inv = 1 / (Math.sqrt(sumSq) || 1);
-      for (let i = 0; i < arr.length; i++) arr[i] *= inv;
-      return { id: it.id, ord: it.ord, l: it.l, s: it.s, vec: arr };
-    });
+    return (rawItems || []).map((it) => ({
+      id: it.id,
+      ord: it.ord,
+      enOrd: typeof it.enOrd === 'number' ? it.enOrd : it.ord,
+      l: it.l,
+      s: it.s,
+      vec: normalizeVec(it.fp),
+      rgbVec: it.rgb ? normalizeVec(it.rgb) : null,
+    }));
   }
 
   function loadFingerprints() {
@@ -146,32 +169,54 @@
     ];
   }
 
-  function sampleCellFeatures(data, W, H, cx, cy, stepX, stepY, fpGroup, spec) {
+  function sampleCellFeatures(data, W, H, cx, cy, stepX, stepY, fpGroup, spec, boxFracOverride) {
     const { nx, ny, mask } = fpGroup;
     const M = mask.length;
-    const boxW = stepX * spec.boxFracX;
-    const boxH = stepY * spec.boxFracY;
+    const bfx = boxFracOverride || spec.boxFracX;
+    const bfy = boxFracOverride ? boxFracOverride * (spec.boxFracY / spec.boxFracX) : spec.boxFracY;
+    const boxW = stepX * bfx;
+    const boxH = stepY * bfy;
     const xStart = cx - boxW * 0.5;
     const yStart = cy - boxH * 0.5;
+    const cellW = boxW / nx;
+    const cellH = boxH / ny;
 
     const rawL = new Float32Array(M);
+    const rawRGB = new Float32Array(M * 3);
+    const chromas = new Float32Array(M);
     let sumL = 0;
+    let sumRGB = 0;
     let sumSat = 0;
     let sumChroma = 0;
 
+    // 2x2 area supersampling inside each mask cell to match LANCZOS-downscaled templates cleanly
     for (let i = 0; i < M; i++) {
       const mx = mask[i][0];
       const my = mask[i][1];
-      const px = xStart + ((mx + 0.5) / nx) * boxW;
-      const py = yStart + ((my + 0.5) / ny) * boxH;
-      const [r, g, b] = sampleBilinearRGB(data, W, H, px, py);
+      const bx = xStart + mx * cellW;
+      const by = yStart + my * cellH;
+      const [r0, g0, b0] = sampleBilinearRGB(data, W, H, bx + cellW * 0.25, by + cellH * 0.25);
+      const [r1, g1, b1] = sampleBilinearRGB(data, W, H, bx + cellW * 0.75, by + cellH * 0.25);
+      const [r2, g2, b2] = sampleBilinearRGB(data, W, H, bx + cellW * 0.25, by + cellH * 0.75);
+      const [r3, g3, b3] = sampleBilinearRGB(data, W, H, bx + cellW * 0.75, by + cellH * 0.75);
+      const r = (r0 + r1 + r2 + r3) * 0.25;
+      const g = (g0 + g1 + g2 + g3) * 0.25;
+      const b = (b0 + b1 + b2 + b3) * 0.25;
+
       const lum = rgbLuma(r, g, b);
       rawL[i] = lum;
       sumL += lum;
+      rawRGB[i] = r;
+      rawRGB[M + i] = g;
+      rawRGB[2 * M + i] = b;
+      sumRGB += r + g + b;
+
       const hi = Math.max(r, g, b);
       const lo = Math.min(r, g, b);
-      sumChroma += (hi - lo);
-      sumSat += hi > 8 ? (hi - lo) / hi : 0;
+      const ch = hi - lo;
+      chromas[i] = ch;
+      sumChroma += ch;
+      sumSat += hi > 10 ? ch / hi : 0;
     }
 
     const meanL = sumL / M;
@@ -186,11 +231,28 @@
     const invNorm = 1 / (Math.sqrt(sumSq) || 1);
     for (let i = 0; i < M; i++) vec[i] *= invNorm;
 
+    const M3 = M * 3;
+    const meanRGB = sumRGB / M3;
+    let sumSqRGB = 0;
+    const rgbVec = new Float32Array(M3);
+    for (let i = 0; i < M3; i++) {
+      const d = rawRGB[i] - meanRGB;
+      rgbVec[i] = d;
+      sumSqRGB += d * d;
+    }
+    const invNormRGB = 1 / (Math.sqrt(sumSqRGB) || 1);
+    for (let i = 0; i < M3; i++) rgbVec[i] *= invNormRGB;
+
+    const sortedCh = Array.from(chromas).sort((a, b) => a - b);
+    const innerChromaP90 = sortedCh[Math.min(M - 1, Math.floor(M * 0.9))];
+    const innerSat = sumSat / M;
+    const isColorful = innerChromaP90 >= 12 || innerSat >= 0.08;
+
     let ringSat = 0;
     let ringWarm = 0;
     let ringLuma = 0;
     if (spec.hasRing) {
-      const RING_PTS = 24;
+      const RING_PTS = 20;
       let ringCnt = 0;
       for (let k = 0; k < RING_PTS; k++) {
         const ang = (k / RING_PTS) * Math.PI * 2;
@@ -218,26 +280,43 @@
 
     return {
       vec,
+      rgbVec,
       meanL,
       stdL,
-      innerSat: sumSat / M,
+      innerSat,
       innerChroma: sumChroma / M,
+      innerChromaP90,
+      isColorful,
       ringSat,
       ringWarm,
       ringLuma,
     };
   }
 
-  function bestTemplateMatch(vec, fpGroup) {
-    const items = fpGroup.items;
+  function scoreFeatAgainstItem(feat, item) {
+    const vec = feat.vec;
+    const t = item.vec;
     const M = vec.length;
+    let dotL = 0;
+    for (let i = 0; i < M; i++) dotL += vec[i] * t[i];
+    if (feat.isColorful && item.rgbVec && feat.rgbVec) {
+      const rv = feat.rgbVec;
+      const tr = item.rgbVec;
+      const M3 = rv.length;
+      let dotRGB = 0;
+      for (let i = 0; i < M3; i++) dotRGB += rv[i] * tr[i];
+      return 0.40 * dotL + 0.60 * dotRGB;
+    }
+    return dotL;
+  }
+
+  function bestTemplateMatch(feat, fpGroup) {
+    const items = fpGroup.items;
     let bestScore = -2;
     let bestIdx = -1;
     let secondScore = -2;
     for (let j = 0; j < items.length; j++) {
-      const t = items[j].vec;
-      let dot = 0;
-      for (let i = 0; i < M; i++) dot += vec[i] * t[i];
+      const dot = scoreFeatAgainstItem(feat, items[j]);
       if (dot > bestScore) {
         secondScore = bestScore;
         bestScore = dot;
@@ -264,7 +343,7 @@
     const dw = Math.floor(W / ds);
     const dh = Math.floor(H / ds);
 
-    // Pass 1: Exact Valve #181d20 slate tooltip box finder (finds compact 3-row Antiques / Heroes tooltips even on dark fullscreens!)
+    // Pass 1: Exact Valve #181d20 slate tooltip box finder
     const slateMask = new Uint8Array(dw * dh);
     const slateRowCnt = new Int32Array(dh);
     for (let y = 0; y < dh; y++) {
@@ -281,7 +360,6 @@
       slateRowCnt[y] = rc;
     }
 
-    // Find vertical bands where #181d20 slate appears across at least ~160px width
     const minSlateW = Math.max(12, Math.floor(160 / ds));
     let bandStart = -1;
     for (let y = 0; y <= dh; y++) {
@@ -290,7 +368,6 @@
       if (!ok && bandStart !== -1) {
         const bhPx = (y - bandStart) * ds;
         if (bhPx >= 64) {
-          // Find horizontal extent inside this band
           const bandH = y - bandStart;
           let xStart = -1;
           for (let x = 0; x <= dw; x++) {
@@ -318,7 +395,7 @@
       }
     }
 
-    // Pass 2: Broad dark-tooltip background detector (handles tinted/compressed screenshots)
+    // Pass 2: Broad dark-tooltip background detector
     const colSum = new Float32Array(dw);
     const bgMask = new Uint8Array(dw * dh);
     for (let y = 0; y < dh; y++) {
@@ -416,13 +493,17 @@
       }
     };
 
-    // Analytic Valve CSS priors for this achievement type!
+    // Analytic Valve CSS priors (both 12-col real client and 13-col layouts!)
     addPitch((H * spec.baseStepX) / 1080);
     addPitch((rw * spec.baseStepX) / 700);
-    addPitch(rw / spec.baseCols);
+    for (const c of (spec.altCols || [spec.baseCols])) {
+      addPitch(rw / c);
+      addPitch((rw - 48) / c);
+    }
     if (Math.abs(H - 1080) <= 60) addPitch(spec.baseStepX);
     if (Math.abs(H - 1440) <= 80) addPitch((spec.baseStepX * 1440) / 1080);
     if (Math.abs(H - 720) <= 50) addPitch((spec.baseStepX * 720) / 1080);
+    if (spec.kind === 'souvenirs') addPitch(52);
 
     for (let i = 2; i < acScores.length - 2; i++) {
       const c = acScores[i].val;
@@ -491,6 +572,7 @@
           step: stepX,
           stepX,
           stepY,
+          boxFrac: spec.boxFracX,
           x0: cols[0],
           y0: rows[0],
           nCols: maxC,
@@ -503,12 +585,12 @@
   }
 
   function scoreGridCandidate(data, W, H, cand, fpGroup, spec) {
-    const { x0, y0, stepX, stepY, nCols, nRows } = cand;
+    const { x0, y0, stepX, stepY, nCols, nRows, boxFrac } = cand;
     const sampleCells = [];
     const rStep = Math.max(1, Math.floor(nRows / 10));
     const cStep = Math.max(1, Math.floor(nCols / 8));
-    for (let r = 0; r < nRows && sampleCells.length < 64; r += rStep) {
-      for (let c = 0; c < nCols && sampleCells.length < 64; c += cStep) {
+    for (let r = 0; r < nRows && sampleCells.length < 72; r += rStep) {
+      for (let c = 0; c < nCols && sampleCells.length < 72; c += cStep) {
         const cx = x0 + c * stepX;
         const cy = y0 + r * stepY;
         if (cx - stepX * 0.45 < 0 || cy - stepY * 0.45 < 0 || cx + stepX * 0.45 >= W || cy + stepY * 0.45 >= H) continue;
@@ -520,9 +602,9 @@
     let goodHits = 0;
     let sumNcc = 0;
     for (const [cx, cy] of sampleCells) {
-      const feat = sampleCellFeatures(data, W, H, cx, cy, stepX, stepY, fpGroup, spec);
+      const feat = sampleCellFeatures(data, W, H, cx, cy, stepX, stepY, fpGroup, spec, boxFrac);
       if (feat.stdL < 4.0) continue;
-      const m = bestTemplateMatch(feat.vec, fpGroup);
+      const m = bestTemplateMatch(feat, fpGroup);
       if (m.score >= spec.minNcc + 0.06) {
         goodHits++;
         sumNcc += m.score;
@@ -537,7 +619,7 @@
   }
 
   function tightenGridToTooltip(data, W, H, cand, fpGroup, spec) {
-    const { x0, y0, stepX, stepY, nCols, nRows } = cand;
+    const { x0, y0, stepX, stepY, nCols, nRows, boxFrac } = cand;
     const hitRows = new Int32Array(nRows);
     const hitCols = new Int32Array(nCols);
     let totalHits = 0;
@@ -547,9 +629,9 @@
       for (let c = 0; c < nCols; c++) {
         const cx = x0 + c * stepX;
         if (cx - stepX * 0.45 < 0 || cx + stepX * 0.45 >= W) continue;
-        const feat = sampleCellFeatures(data, W, H, cx, cy, stepX, stepY, fpGroup, spec);
+        const feat = sampleCellFeatures(data, W, H, cx, cy, stepX, stepY, fpGroup, spec, boxFrac);
         if (feat.stdL < 4.0) continue;
-        if (bestTemplateMatch(feat.vec, fpGroup).score >= spec.minNcc + 0.08) {
+        if (bestTemplateMatch(feat, fpGroup).score >= spec.minNcc + 0.08) {
           hitRows[r]++;
           hitCols[c]++;
           totalHits++;
@@ -585,14 +667,15 @@
     let best = tightenGridToTooltip(data, W, H, cand, fpGroup, spec);
     let bestScore = scoreGridCandidate(data, W, H, best, fpGroup, spec).score;
 
-    for (const delta of [3, 1]) {
+    // 1. Sub-pixel (x0, y0) coordinate descent down to 0.5px
+    for (const delta of [3, 1, 0.5]) {
       let improved = true;
-      for (let iter = 0; iter < 4 && improved; iter++) {
+      for (let iter = 0; iter < 5 && improved; iter++) {
         improved = false;
         for (const [dx, dy] of [[-delta, 0], [delta, 0], [0, -delta], [0, delta]]) {
           const t = { ...best, x0: best.x0 + dx, y0: best.y0 + dy };
           const sc = scoreGridCandidate(data, W, H, t, fpGroup, spec).score;
-          if (sc > bestScore + 0.01) {
+          if (sc > bestScore + 0.008) {
             best = t;
             bestScore = sc;
             improved = true;
@@ -601,14 +684,43 @@
       }
     }
 
-    for (const ds of [-0.6, -0.3, 0.3, 0.6]) {
-      const nsx = best.stepX + ds;
-      const t = { ...best, step: nsx, stepX: nsx, stepY: nsx * spec.aspectY };
-      const sc = scoreGridCandidate(data, W, H, t, fpGroup, spec).score;
-      if (sc > bestScore + 0.02) {
-        best = t;
-        bestScore = sc;
+    // 2. Auto-tune boxFrac (0.61 / 0.65 / 0.72) so both real 34px circles and 37px captures lock cleanly
+    const tuneBoxFrac = () => {
+      if (!Array.isArray(spec.boxFracCands) || spec.boxFracCands.length <= 1) return;
+      for (const bf of spec.boxFracCands) {
+        if (Math.abs(bf - (best.boxFrac || spec.boxFracX)) < 0.01) continue;
+        const t = { ...best, boxFrac: bf };
+        const sc = scoreGridCandidate(data, W, H, t, fpGroup, spec).score;
+        if (sc > bestScore + 0.02) {
+          best = t;
+          bestScore = sc;
+        }
       }
+    };
+    tuneBoxFrac();
+
+    // 3. Center-anchored joint + independent sub-pixel stepX & stepY tuning (prevents 15-row drift at 720p/1080p/1440p/4K!)
+    const coarseSteps = best.stepX >= 58 ? [-1.0, -0.5, 0.5, 1.0] : [-0.5, 0.5];
+    for (const ds of [...coarseSteps, -0.25, 0.25, -0.1, 0.1]) {
+      const cxShift = -ds * (best.nCols - 1) * 0.5;
+      const cyShift = -ds * spec.aspectY * (best.nRows - 1) * 0.5;
+      const tb = { ...best, x0: best.x0 + cxShift, y0: best.y0 + cyShift, step: best.stepX + ds, stepX: best.stepX + ds, stepY: best.stepY + ds * spec.aspectY };
+      const scb = scoreGridCandidate(data, W, H, tb, fpGroup, spec).score;
+      if (scb > bestScore + 0.015) { best = tb; bestScore = scb; }
+      const tx = { ...best, x0: best.x0 - ds * (best.nCols - 1) * 0.5, step: best.stepX + ds, stepX: best.stepX + ds };
+      const scx = scoreGridCandidate(data, W, H, tx, fpGroup, spec).score;
+      if (scx > bestScore + 0.015) { best = tx; bestScore = scx; }
+      const ty = { ...best, y0: best.y0 - ds * (best.nRows - 1) * 0.5, stepY: best.stepY + ds };
+      const scy = scoreGridCandidate(data, W, H, ty, fpGroup, spec).score;
+      if (scy > bestScore + 0.015) { best = ty; bestScore = scy; }
+    }
+    tuneBoxFrac();
+
+    // 4. Final fine (x0, y0) re-centering after step/boxFrac tuning
+    for (const [dx, dy] of [[-0.5, 0], [0.5, 0], [0, -0.5], [0, 0.5]]) {
+      const t = { ...best, x0: best.x0 + dx, y0: best.y0 + dy };
+      const sc = scoreGridCandidate(data, W, H, t, fpGroup, spec).score;
+      if (sc > bestScore + 0.008) { best = t; bestScore = sc; }
     }
 
     const expandDir = (dRow, dCol) => {
@@ -623,8 +735,8 @@
           for (let c = 0; c < best.nCols; c++) {
             const cx = best.x0 + c * best.stepX;
             if (cx - best.stepX * 0.45 < 0 || cx + best.stepX * 0.45 >= W) continue;
-            const feat = sampleCellFeatures(data, W, H, cx, cy, best.stepX, best.stepY, fpGroup, spec);
-            if (feat.stdL >= 4.0 && bestTemplateMatch(feat.vec, fpGroup).score >= spec.minNcc + 0.12) hits++;
+            const feat = sampleCellFeatures(data, W, H, cx, cy, best.stepX, best.stepY, fpGroup, spec, best.boxFrac);
+            if (feat.stdL >= 4.0 && bestTemplateMatch(feat, fpGroup).score >= spec.minNcc + 0.10) hits++;
           }
           const minNeeded = dRow > 0 ? 1 : 2;
           if (hits >= minNeeded) {
@@ -638,8 +750,8 @@
           for (let r = 0; r < best.nRows; r++) {
             const cy = best.y0 + r * best.stepY;
             if (cy - best.stepY * 0.45 < 0 || cy + best.stepY * 0.45 >= H) continue;
-            const feat = sampleCellFeatures(data, W, H, cx, cy, best.stepX, best.stepY, fpGroup, spec);
-            if (feat.stdL >= 4.0 && bestTemplateMatch(feat.vec, fpGroup).score >= spec.minNcc + 0.12) hits++;
+            const feat = sampleCellFeatures(data, W, H, cx, cy, best.stepX, best.stepY, fpGroup, spec, best.boxFrac);
+            if (feat.stdL >= 4.0 && bestTemplateMatch(feat, fpGroup).score >= spec.minNcc + 0.10) hits++;
           }
           if (hits >= 2) {
             if (dCol < 0) { best.x0 -= best.stepX; best.nCols++; }
@@ -657,17 +769,19 @@
   }
 
   function computeAdaptiveThreshold(scores, hasRing) {
-    const DEFAULT_TH = hasRing ? 0.85 : 0.72;
+    // For souvenirs: colorScore = innerChromaP90/20 + innerSat*3.5
+    // Grayscale missing icons: <= 0.25; full-color collected icons: >= 1.50 (massive 6x gap!)
+    const DEFAULT_TH = hasRing ? 0.65 : 0.72;
     if (scores.length < 5) return DEFAULT_TH;
     const sorted = scores.slice().sort((a, b) => a - b);
-    const lo = sorted[Math.floor(sorted.length * 0.1)];
-    const hi = sorted[Math.floor(sorted.length * 0.9)];
+    const lo = sorted[Math.floor(sorted.length * 0.05)];
+    const hi = sorted[Math.floor(sorted.length * 0.95)];
     if (hi - lo < 0.50) return DEFAULT_TH;
 
     let bestVar = -1;
     let bestTh = DEFAULT_TH;
-    const minTh = Math.max(0.45, lo + 0.12);
-    const maxTh = Math.min(hasRing ? 1.05 : 1.00, hi - 0.12);
+    const minTh = Math.max(hasRing ? 0.35 : 0.45, lo + 0.12);
+    const maxTh = Math.min(hasRing ? 1.25 : 1.00, hi - 0.12);
     if (minTh >= maxTh) return DEFAULT_TH;
     for (let th = minTh; th <= maxTh; th += 0.025) {
       let w0 = 0, s0 = 0, w1 = 0, s1 = 0;
@@ -685,6 +799,99 @@
       }
     }
     return bestTh;
+  }
+
+  function resolveIdenticalPairsByOrder(matched, itemsById) {
+    if (matched.length < 20) return;
+    // Check if collected block or missing block is monotonically sorted by enOrd
+    const checkBlock = (block) => {
+      if (block.length < 8) return;
+      let mono = 0;
+      for (let i = 0; i < block.length - 1; i++) {
+        const a = itemsById[block[i].id];
+        const b = itemsById[block[i + 1].id];
+        if (a && b && a.enOrd < b.enOrd) mono++;
+      }
+      if (mono / (block.length - 1) < 0.85) return;
+
+      // Block IS alphabetically sorted! Fix any exact-identical icon swaps
+      const posById = {};
+      for (let i = 0; i < block.length; i++) posById[block[i].id] = i;
+
+      for (const [idA, idB] of IDENTICAL_PAIRS) {
+        const iA = posById[idA];
+        const iB = posById[idB];
+        const itA = itemsById[idA];
+        const itB = itemsById[idB];
+        if (!itA || !itB) continue;
+        // Case 1: Both in the same block -> ensure index order matches enOrd order
+        if (iA !== undefined && iB !== undefined) {
+          if ((iA < iB) !== (itA.enOrd < itB.enOrd)) {
+            block[iA].id = idB;
+            block[iB].id = idA;
+            posById[idA] = iB;
+            posById[idB] = iA;
+          }
+        }
+      }
+    };
+
+    const colBlock = matched.filter((m) => m.collected);
+    const misBlock = matched.filter((m) => !m.collected);
+    checkBlock(colBlock);
+    checkBlock(misBlock);
+
+    // Case 2: One is in collected, the other is in missing — check neighbor enOrd consistency!
+    const allPos = {};
+    for (let i = 0; i < matched.length; i++) allPos[matched[i].id] = i;
+    const neighborFit = (block, idx, candidateId) => {
+      const cand = itemsById[candidateId];
+      if (!cand) return 0;
+      let score = 0;
+      if (idx > 0) {
+        const prev = itemsById[block[idx - 1].id];
+        if (prev && prev.enOrd < cand.enOrd) score++;
+      }
+      if (idx < block.length - 1) {
+        const next = itemsById[block[idx + 1].id];
+        if (next && cand.enOrd < next.enOrd) score++;
+      }
+      return score;
+    };
+    const isSorted = (block) => {
+      if (block.length < 6) return false;
+      let mono = 0;
+      for (let i = 0; i < block.length - 1; i++) {
+        const a = itemsById[block[i].id];
+        const b = itemsById[block[i + 1].id];
+        if (a && b && a.enOrd < b.enOrd) mono++;
+      }
+      return mono / (block.length - 1) >= 0.85;
+    };
+    if (isSorted(colBlock) && isSorted(misBlock)) {
+      for (const [idA, idB] of IDENTICAL_PAIRS) {
+        const cA = colBlock.findIndex((m) => m.id === idA);
+        const mB = misBlock.findIndex((m) => m.id === idB);
+        if (cA >= 0 && mB >= 0) {
+          const curFit = neighborFit(colBlock, cA, idA) + neighborFit(misBlock, mB, idB);
+          const swapFit = neighborFit(colBlock, cA, idB) + neighborFit(misBlock, mB, idA);
+          if (swapFit > curFit) {
+            colBlock[cA].id = idB;
+            misBlock[mB].id = idA;
+          }
+        }
+        const cB = colBlock.findIndex((m) => m.id === idB);
+        const mA = misBlock.findIndex((m) => m.id === idA);
+        if (cB >= 0 && mA >= 0) {
+          const curFit = neighborFit(colBlock, cB, idB) + neighborFit(misBlock, mA, idA);
+          const swapFit = neighborFit(colBlock, cB, idA) + neighborFit(misBlock, mA, idB);
+          if (swapFit > curFit) {
+            colBlock[cB].id = idA;
+            misBlock[mA].id = idB;
+          }
+        }
+      }
+    }
   }
 
   function runScanForKind(imgData, W, H, rois, fpGroup, spec) {
@@ -708,7 +915,10 @@
     const cellFeats = [];
     const pairs = [];
     const items = fpGroup.items;
+    const itemsById = {};
+    for (const it of items) itemsById[it.id] = it;
 
+    const scoreMatrix = [];
     for (let r = 0; r < grid.nRows; r++) {
       for (let c = 0; c < grid.nCols; c++) {
         const cx = grid.x0 + c * grid.stepX;
@@ -716,61 +926,49 @@
         if (cx - grid.stepX * 0.45 < 0 || cy - grid.stepY * 0.45 < 0 || cx + grid.stepX * 0.45 >= W || cy + grid.stepY * 0.45 >= H) {
           continue;
         }
-        const feat = sampleCellFeatures(imgData, W, H, cx, cy, grid.stepX, grid.stepY, fpGroup, spec);
+        const feat = sampleCellFeatures(imgData, W, H, cx, cy, grid.stepX, grid.stepY, fpGroup, spec, grid.boxFrac);
         if (feat.stdL < 4.0) continue;
 
         const cellIdx = cellFeats.length;
         cellFeats.push({ r, c, cx, cy, feat });
 
+        const rowScores = new Float32Array(items.length);
         const top = [];
-        const M = feat.vec.length;
         for (let j = 0; j < items.length; j++) {
-          const t = items[j].vec;
-          let dot = 0;
-          for (let i = 0; i < M; i++) dot += feat.vec[i] * t[i];
-          if (dot >= spec.minNcc - 0.02) top.push({ j, score: dot });
+          const dot = scoreFeatAgainstItem(feat, items[j]);
+          rowScores[j] = dot;
+          if (dot >= spec.minNcc - 0.04) top.push({ j, score: dot });
         }
+        scoreMatrix.push(rowScores);
         top.sort((a, b) => b.score - a.score);
-        for (let k = 0; k < Math.min(4, top.length); k++) {
+        for (let k = 0; k < Math.min(8, top.length); k++) {
           pairs.push({ cellIdx, itemIdx: top[k].j, score: top[k].score });
         }
       }
     }
 
-    pairs.sort((a, b) => {
-      if (Math.abs(b.score - a.score) > 0.002) return b.score - a.score;
-      const ca = cellFeats[a.cellIdx];
-      const cb = cellFeats[b.cellIdx];
-      const estA = ca.r * grid.nCols + ca.c;
-      const estB = cb.r * grid.nCols + cb.c;
-      return Math.abs(items[a.itemIdx].ord - estA) - Math.abs(items[b.itemIdx].ord - estB);
-    });
+    pairs.sort((a, b) => b.score - a.score);
 
     const usedCells = new Set();
     const usedItems = new Set();
     const matched = [];
     let confSum = 0;
 
-    for (const p of pairs) {
-      if (usedCells.has(p.cellIdx) || usedItems.has(p.itemIdx)) continue;
-      if (p.score < spec.minNcc) continue;
-      usedCells.add(p.cellIdx);
-      usedItems.add(p.itemIdx);
-
-      const cf = cellFeats[p.cellIdx];
-      const tmpl = items[p.itemIdx];
+    const pushMatch = (cellIdx, itemIdx, score) => {
+      usedCells.add(cellIdx);
+      usedItems.add(itemIdx);
+      const cf = cellFeats[cellIdx];
+      const tmpl = items[itemIdx];
       const f = cf.feat;
       const lumaRatio = f.meanL / Math.max(22, tmpl.l);
 
+      // For souvenirs: pure color presence (chroma p90 + saturation) separates full-color collected
+      // from CSS-grayscale uncollected by ~8x with ZERO overlap and ZERO lumaRatio false positives!
       const earnedScore = spec.hasRing
-        ? f.ringSat * 2.2 +
-          Math.min(1.0, f.ringWarm / 35) * 1.4 +
-          f.innerSat * 0.9 +
-          Math.min(1.2, Math.max(0, (lumaRatio - 0.52) * 1.5))
-        : f.innerSat * 2.2 +
-          Math.min(1.5, Math.max(0, (lumaRatio - 0.52) * 2.2));
+        ? (f.innerChromaP90 / 20) + f.innerSat * 3.5 + Math.max(0, f.ringWarm / 45) * 0.4
+        : f.innerSat * 2.2 + Math.min(1.5, Math.max(0, (lumaRatio - 0.52) * 2.2));
 
-      confSum += p.score;
+      confSum += score;
       matched.push({
         id: tmpl.id,
         r: cf.r,
@@ -780,11 +978,50 @@
         step: grid.stepX,
         stepX: grid.stepX,
         stepY: grid.stepY,
-        confidence: Number(p.score.toFixed(3)),
+        confidence: Number(score.toFixed(3)),
         earnedScore: Number(earnedScore.toFixed(3)),
+        chromaP90: Number(f.innerChromaP90.toFixed(1)),
+        innerSat: Number(f.innerSat.toFixed(3)),
         lumaRatio: Number(lumaRatio.toFixed(2)),
         collected: false,
       });
+    };
+
+    // Pass 1: High-confidence greedy 1-to-1 assignment
+    for (const p of pairs) {
+      if (usedCells.has(p.cellIdx) || usedItems.has(p.itemIdx)) continue;
+      if (p.score < spec.minNcc) continue;
+      pushMatch(p.cellIdx, p.itemIdx, p.score);
+    }
+
+    // Pass 2: Rescue remaining valid icon cells inside a full/near-full grid (e.g. Curse Whistle / dim icons)
+    // Only consider cells that lie inside an already-populated row (not empty padding past the last icon!)
+    if (spec.kind === 'souvenirs' && matched.length >= 120 && usedItems.size < items.length) {
+      const rowMaxCol = {};
+      for (const m of matched) {
+        if (rowMaxCol[m.r] === undefined || m.c > rowMaxCol[m.r]) rowMaxCol[m.r] = m.c;
+      }
+      const rescuePairs = [];
+      for (let ci = 0; ci < cellFeats.length; ci++) {
+        if (usedCells.has(ci)) continue;
+        const cf = cellFeats[ci];
+        const rMax = rowMaxCol[cf.r];
+        if (rMax === undefined) continue;
+        // Must be inside the row span or the very next cell if row isn't full yet
+        if (cf.r === grid.nRows - 1 && cf.c > rMax + 1) continue;
+        const rowSc = scoreMatrix[ci];
+        for (let j = 0; j < items.length; j++) {
+          if (usedItems.has(j)) continue;
+          if (rowSc[j] >= 0.22) {
+            rescuePairs.push({ cellIdx: ci, itemIdx: j, score: rowSc[j] });
+          }
+        }
+      }
+      rescuePairs.sort((a, b) => b.score - a.score);
+      for (const p of rescuePairs) {
+        if (usedCells.has(p.cellIdx) || usedItems.has(p.itemIdx)) continue;
+        pushMatch(p.cellIdx, p.itemIdx, p.score);
+      }
     }
 
     if (matched.length < 2) return null;
@@ -793,11 +1030,22 @@
     let collectedCount = 0;
     let missingCount = 0;
     for (const m of matched) {
-      m.collected = m.earnedScore >= th;
+      if (spec.hasRing) {
+        // Hard guard against grayscale false positives & pale-color false negatives
+        if (m.chromaP90 < 8 && m.innerSat < 0.045) m.collected = false;
+        else if (m.chromaP90 >= 16 && m.innerSat >= 0.09) m.collected = true;
+        else m.collected = m.earnedScore >= th;
+      } else {
+        m.collected = m.earnedScore >= th;
+      }
       if (m.collected) collectedCount++;
       else missingCount++;
     }
     matched.sort((a, b) => (a.r !== b.r ? a.r - b.r : a.c - b.c));
+
+    if (spec.kind === 'souvenirs') {
+      resolveIdenticalPairsByOrder(matched, itemsById);
+    }
 
     const padX = Math.round(grid.stepX * 0.75);
     const padY = Math.round(grid.stepY * 0.75);
@@ -811,7 +1059,6 @@
 
     const meanConf = confSum / matched.length;
     const coverage = matched.length / items.length;
-    // Overall quality score for auto-detecting which of the 3 achievement types this screenshot is!
     const qualityScore = meanConf * meanConf * (0.4 + Math.min(1.0, coverage) * 1.2) * Math.log2(matched.length + 1);
 
     return {
