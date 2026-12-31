@@ -3034,7 +3034,7 @@
         </button>
         <button type="button" class="tl-ach-subtab${cm === 'kill' ? ' is-active' : ''}" data-tl-calcmode="kill">
           <span>💀 ${L('难N邪异/Boss斩杀', 'Diff-N Kill Calc')}</span>
-          <span class="tl-ach-cnt">Diff 1–110</span>
+          <span class="tl-ach-cnt">Diff 1–999</span>
         </button>
       </div>
     `;
@@ -3115,7 +3115,7 @@
   }
 
   function calcBlockRows() {
-    const diff = Math.max(1, Math.min(150, Number(toolsState.blockDiff || 100)));
+    const diff = Math.max(1, Math.min(999, Math.round(Number(toolsState.blockDiff || 100))));
     const lv = Math.max(1, Math.min(30, Number(toolsState.blockHeroLv || 15)));
     const stgFilter = String(toolsState.blockStage || 'all');
     const form = String(toolsState.blockForm || 'elite');
@@ -3235,7 +3235,7 @@
     return `
       <div class="tl-souv-bar" style="margin-bottom:12px">
         <div>
-          <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🧱 近战英雄先天格挡计算器（难 1–110 · 各关精英/Boss 零伤阈值）', '🧱 Melee Innate Damage Block Calculator (Diff 1–110 · Zero-DMG Thresholds)')}</h2>
+          <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🧱 近战英雄先天格挡计算器（难 1–999 · 各关精英/Boss 零伤阈值）', '🧱 Melee Innate Damage Block Calculator (Diff 1–999 · Zero-DMG Thresholds)')}</h2>
           <p class="text-dim" style="margin:4px 0 0;font-size:12.5px">${L(
             '基于服务端源码 <code>libserver.dylib</code> 实测公式：迷乱奇境近战英雄天生拥有 <strong>100% 必触发</strong> 物理格挡 <code>10 + (英雄等级−1) × (难度+1)</code>（在护甲前扣除！），一眼看穿几级能「完全零伤」站撸各关精英怪与 Boss 普攻。',
             'Powered by verified <code>libserver.dylib</code> mechanics: Midway melee heroes have <strong>100% guaranteed</strong> damage block <code>10 + (HeroLv−1) × (Diff+1)</code> applied BEFORE armor — see exactly when you take 0 damage from elites & bosses.'
@@ -3246,13 +3246,16 @@
       <div class="tl-arm-ctrl-box">
         <div class="tl-arm-ctrl-grid">
           <div class="tl-arm-ctrl">
-            <label for="tl-blk-diff">
-              <span>🔥 ${L('游戏难度 (Diff)', 'Difficulty (Diff)')}</span>
-              <strong id="tl-blk-diff-val" style="color:#fde68a">N${diff}</strong>
+            <label for="tl-blk-diff-num" style="align-items:center">
+              <span>🔥 ${L('游戏难度 (1–999 可直输)', 'Difficulty (1–999)')}</span>
+              <span style="display:inline-flex;align-items:center;gap:4px">
+                <strong style="color:#fde68a;font-size:13px">N</strong>
+                <input type="number" id="tl-blk-diff-num" class="dc-input tabular" min="1" max="999" step="1" inputmode="numeric" value="${diff}" style="width:76px;height:28px;padding:0 8px;font-size:13px;font-weight:800;text-align:right;color:#fde68a">
+              </span>
             </label>
-            <input type="range" id="tl-blk-diff" min="1" max="110" step="1" value="${diff}">
+            <input type="range" id="tl-blk-diff" min="1" max="200" step="1" value="${Math.min(200, diff)}">
             <div class="tl-arm-presets">
-              ${[5, 20, 50, 80, 94, 100].map((d) => `<button type="button" class="tl-mini-btn${diff === d ? ' is-on' : ''}" data-tl-blk-diff="${d}">N${d}</button>`).join('')}
+              ${[5, 20, 50, 80, 100, 150, 200].map((d) => `<button type="button" class="tl-mini-btn${diff === d ? ' is-on' : ''}" data-tl-blk-diff="${d}">N${d}</button>`).join('')}
             </div>
           </div>
 
@@ -3368,7 +3371,10 @@
     const { innate, extraBlk, effBlock, armMult, drMult, takenMult, rows, loaded } = res;
     const setTxt = (sel, txt) => { const el = toolsContainer.querySelector(sel); if (el) el.textContent = txt; };
 
-    setTxt('#tl-blk-diff-val', `N${innate.d}`);
+    const blkDiffNum = toolsContainer.querySelector('#tl-blk-diff-num');
+    if (blkDiffNum && document.activeElement !== blkDiffNum) blkDiffNum.value = String(innate.d);
+    const blkDiffSlider = toolsContainer.querySelector('#tl-blk-diff');
+    if (blkDiffSlider) blkDiffSlider.value = String(Math.min(200, innate.d));
     setTxt('#tl-blk-lv-val', `Lv ${innate.lv}`);
     setTxt('#tl-blk-arm-val', `${toolsState.blockArmor}`);
     setTxt('#tl-blk-dr-val', `${toolsState.blockDmgRed}%`);
@@ -3924,7 +3930,8 @@
   }
 
   function renderKillSubtab() {
-    const d = toolsState.killDiff;
+    const d = Math.max(1, Math.min(999, Math.round(Number(toolsState.killDiff || 98))));
+    toolsState.killDiff = d;
     const targets = getKillTargetsAtDiff(d);
     const active = targets.find((t) => t.id === toolsState.killTarget) || targets[2] || targets[0];
     return `
@@ -3941,12 +3948,15 @@
       <div class="tl-arm-controls">
         <div class="tl-arm-ctrl-box">
           <div class="flex-between">
-            <strong style="font-size:13px;color:#fde68a">🔥 ${L('挑战难度 (Diff 1 – 110)', 'Difficulty Level (1 – 110)')}</strong>
-            <span id="tl-kill-diff-val" class="tag-pill text-gold tabular" style="font-size:13px;font-weight:800">${L(`难 ${d}`, `Diff ${d}`)}</span>
+            <strong style="font-size:13px;color:#fde68a">🔥 ${L('挑战难度 (1 – 999 可直输)', 'Difficulty Level (1 – 999)')}</strong>
+            <span style="display:inline-flex;align-items:center;gap:5px">
+              <strong style="color:#fde68a;font-size:12.5px">${L('难', 'Diff')}</strong>
+              <input type="number" id="tl-kill-diff-num" class="dc-input tabular" min="1" max="999" step="1" inputmode="numeric" value="${d}" style="width:76px;height:28px;padding:0 8px;font-size:13px;font-weight:800;text-align:right;color:#fde68a">
+            </span>
           </div>
-          <input type="range" id="tl-kill-diff" class="tl-arm-slider" min="1" max="110" step="1" value="${d}">
+          <input type="range" id="tl-kill-diff" class="tl-arm-slider" min="1" max="200" step="1" value="${Math.min(200, d)}">
           <div class="flex-row" style="gap:5px;flex-wrap:wrap">
-            ${[5, 20, 50, 80, 98, 109].map((lv) => `<button type="button" class="tl-mini-btn${d === lv ? ' is-on' : ''}" data-tl-kill-diff="${lv}">${L(`难 ${lv}`, `Diff ${lv}`)}</button>`).join('')}
+            ${[5, 20, 50, 80, 100, 150, 200].map((lv) => `<button type="button" class="tl-mini-btn${d === lv ? ' is-on' : ''}" data-tl-kill-diff="${lv}">${L(`难 ${lv}`, `Diff ${lv}`)}</button>`).join('')}
           </div>
           <div style="margin-top:4px">
             <div class="text-muted" style="font-size:11.5px;margin-bottom:4px">${L('选择测算目标：', 'Target Enemy:')}</div>
@@ -3995,7 +4005,8 @@
 
   function updateKillDOM() {
     if (!toolsContainer) return;
-    const d = toolsState.killDiff;
+    const d = Math.max(1, Math.min(999, Math.round(Number(toolsState.killDiff || 98))));
+    toolsState.killDiff = d;
     const targets = getKillTargetsAtDiff(d);
     const active = targets.find((t) => t.id === toolsState.killTarget) || targets[2] || targets[0];
     const burst = Math.max(1, Number(toolsState.killBurst || 50000));
@@ -4018,7 +4029,10 @@
     };
 
     const setTxt = (sel, val) => { const e = toolsContainer.querySelector(sel); if (e) e.textContent = val; };
-    setTxt('#tl-kill-diff-val', L(`难 ${d}`, `Diff ${d}`));
+    const killDiffNumEl = toolsContainer.querySelector('#tl-kill-diff-num');
+    if (killDiffNumEl && document.activeElement !== killDiffNumEl) killDiffNumEl.value = String(d);
+    const killDiffSliderEl = toolsContainer.querySelector('#tl-kill-diff');
+    if (killDiffSliderEl) killDiffSliderEl.value = String(Math.min(200, d));
     setTxt('#tl-kill-shred-val', dtype === 'phys' ? `-${shred} ${L('甲', 'Arm')}` : (dtype === 'magic' ? `-${shred}% ${L('魔抗', 'MR')}` : L('纯粹无视双抗', 'Ignores Armor/MR')));
 
     // Sync target dropdown labels with live HP at Diff N
@@ -4671,12 +4685,36 @@
     bindSlider('#tl-arm-minus', 'armorMinus', updateArmorChartDOM);
 
     // 4E: Melee Block Calculator sliders & controls
-    bindSlider('#tl-blk-diff', 'blockDiff', () => {
+    const syncBlkDiffPresets = () => {
       toolsContainer.querySelectorAll('[data-tl-blk-diff]').forEach((b) => {
         b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-diff')) === toolsState.blockDiff);
       });
-      updateMeleeBlockDOM();
-    });
+    };
+    const blkDiffRange = toolsContainer.querySelector('#tl-blk-diff');
+    const blkDiffNum = toolsContainer.querySelector('#tl-blk-diff-num');
+    if (blkDiffRange) {
+      blkDiffRange.oninput = () => {
+        toolsState.blockDiff = Math.max(1, Math.min(999, Math.round(Number(blkDiffRange.value || 1))));
+        if (blkDiffNum) blkDiffNum.value = String(toolsState.blockDiff);
+        syncBlkDiffPresets();
+        updateMeleeBlockDOM();
+      };
+    }
+    if (blkDiffNum) {
+      blkDiffNum.oninput = () => {
+        const raw = String(blkDiffNum.value || '').trim();
+        if (!raw) return;
+        const n = Math.round(Number(raw));
+        if (!Number.isFinite(n)) return;
+        toolsState.blockDiff = Math.max(1, Math.min(999, n));
+        if (blkDiffRange) blkDiffRange.value = String(Math.min(200, toolsState.blockDiff));
+        syncBlkDiffPresets();
+        updateMeleeBlockDOM();
+      };
+      blkDiffNum.onblur = () => {
+        blkDiffNum.value = String(toolsState.blockDiff);
+      };
+    }
     bindSlider('#tl-blk-lv', 'blockHeroLv', () => {
       toolsContainer.querySelectorAll('[data-tl-blk-lv]').forEach((b) => {
         b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-lv')) === toolsState.blockHeroLv);
@@ -4709,7 +4747,36 @@
     bindSlider('#tl-ehp-mrdelta', 'ehpMrDelta', updateEhpDOM);
     bindSlider('#tl-ehp-dr', 'ehpDmgRed', updateEhpDOM);
 
-    bindSlider('#tl-kill-diff', 'killDiff', updateKillDOM);
+    const syncKillDiffPresets = () => {
+      toolsContainer.querySelectorAll('[data-tl-kill-diff]').forEach((b) => {
+        b.classList.toggle('is-on', Number(b.getAttribute('data-tl-kill-diff')) === toolsState.killDiff);
+      });
+    };
+    const killDiffRange = toolsContainer.querySelector('#tl-kill-diff');
+    const killDiffNum = toolsContainer.querySelector('#tl-kill-diff-num');
+    if (killDiffRange) {
+      killDiffRange.oninput = () => {
+        toolsState.killDiff = Math.max(1, Math.min(999, Math.round(Number(killDiffRange.value || 1))));
+        if (killDiffNum) killDiffNum.value = String(toolsState.killDiff);
+        syncKillDiffPresets();
+        updateKillDOM();
+      };
+    }
+    if (killDiffNum) {
+      killDiffNum.oninput = () => {
+        const raw = String(killDiffNum.value || '').trim();
+        if (!raw) return;
+        const n = Math.round(Number(raw));
+        if (!Number.isFinite(n)) return;
+        toolsState.killDiff = Math.max(1, Math.min(999, n));
+        if (killDiffRange) killDiffRange.value = String(Math.min(200, toolsState.killDiff));
+        syncKillDiffPresets();
+        updateKillDOM();
+      };
+      killDiffNum.onblur = () => {
+        killDiffNum.value = String(toolsState.killDiff);
+      };
+    }
     bindSlider('#tl-kill-shred', 'killShred', updateKillDOM);
     const killBurstRange = toolsContainer.querySelector('#tl-kill-burst');
     const killBurstNum = toolsContainer.querySelector('#tl-kill-burst-num');
@@ -5068,7 +5135,9 @@
       if (killDiffBtn) {
         toolsState.killDiff = Number(killDiffBtn.getAttribute('data-tl-kill-diff') || 50);
         const dEl = toolsContainer.querySelector('#tl-kill-diff');
-        if (dEl) dEl.value = String(toolsState.killDiff);
+        if (dEl) dEl.value = String(Math.min(200, toolsState.killDiff));
+        const dNum = toolsContainer.querySelector('#tl-kill-diff-num');
+        if (dNum) dNum.value = String(toolsState.killDiff);
         toolsContainer.querySelectorAll('[data-tl-kill-diff]').forEach((b) => {
           b.classList.toggle('is-on', Number(b.getAttribute('data-tl-kill-diff')) === toolsState.killDiff);
         });
@@ -5090,7 +5159,9 @@
       if (blkDiffBtn) {
         toolsState.blockDiff = Number(blkDiffBtn.getAttribute('data-tl-blk-diff') || 100);
         const dEl = toolsContainer.querySelector('#tl-blk-diff');
-        if (dEl) dEl.value = String(toolsState.blockDiff);
+        if (dEl) dEl.value = String(Math.min(200, toolsState.blockDiff));
+        const dNum = toolsContainer.querySelector('#tl-blk-diff-num');
+        if (dNum) dNum.value = String(toolsState.blockDiff);
         toolsContainer.querySelectorAll('[data-tl-blk-diff]').forEach((b) => {
           b.classList.toggle('is-on', Number(b.getAttribute('data-tl-blk-diff')) === toolsState.blockDiff);
         });
