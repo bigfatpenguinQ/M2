@@ -928,6 +928,11 @@
     if (luckSlider) {
       luckSlider.oninput = () => {
         state.rubickLuck = Number(luckSlider.value || 0);
+        const valEl = container.querySelector('#tl-rbk-luck-val');
+        if (valEl) valEl.textContent = `+${state.rubickLuck}%`;
+      };
+      luckSlider.onchange = () => {
+        state.rubickLuck = Number(luckSlider.value || 0);
         onRerender();
       };
     }

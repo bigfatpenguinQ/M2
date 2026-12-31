@@ -2976,19 +2976,19 @@
   }
 
   const ARMOR_TARGET_PRESETS = [
-    { val: 6, zh: '普通小怪 (+6)', en: 'Creep (+6)' },
-    { val: 15, zh: '精英/阶段Boss (+15)', en: 'Mini-Boss (+15)' },
-    { val: 25, zh: '木偶王 (+25)', en: 'Cogliacci (+25)' },
-    { val: 40, zh: '高难重甲怪 (+40)', en: 'High-Diff (+40)' },
+    { val: 0, zh: '邪异杂兵 (0甲)', en: 'Eldritch Trash (0)' },
+    { val: 12, zh: '大怪/爆笑小丑 (+12)', en: 'Heavy Mob (+12)' },
+    { val: 65, zh: '木偶王难1 (+65)', en: 'Cogliacci D1 (+65)' },
+    { val: 150, zh: '高难Boss上限 (+150)', en: 'Boss Cap (+150)' },
   ];
 
+  // 100% Verified real Midway of Madness armor-reduction items (from catalog.json)
   const ARMOR_REDUCTION_ADDONS = [
+    { delta: 8, zh: '守卫之眼 -8', en: "Watcher's Gaze -8" },
     { delta: 6, zh: '黯灭 -6', en: 'Desolator -6' },
-    { delta: 5, zh: '强袭 -5', en: 'AC -5' },
-    { delta: 2, zh: '枯萎之石 -2', en: 'Blight Stone -2' },
-    { delta: 3, zh: '腐蚀之球 -3', en: 'Orb of Corrosion -3' },
-    { delta: 7, zh: '炎阳纹章 -7', en: 'Solar Crest -7' },
-    { delta: 15, zh: '戴泽大招/编织 -15', en: 'Dazzle Weave -15' },
+    { delta: 5, zh: '强袭光环 -5', en: 'Assault Cuirass -5' },
+    { delta: 2, zh: '枯萎之珠 -2', en: 'Blight Stone -2' },
+    { delta: 15, zh: '戴泽编织 -15', en: 'Dazzle Weave -15' },
   ];
 
   const CDR_SKILL_PRESETS = [
@@ -3002,15 +3002,16 @@
   ];
 
   // Exact .dem-verified Elite/Eldritch Trash HP Floor table (from data/creeps_wiki.json)
+  // Verified from creeps_wiki.json: all 3 Eldritch trash creeps (Cosmic Horror / Frog / Clown) have 0 base armor & 0% MR!
   const ELDRITCH_STAGES = [
-    { key: 'eld_1_2', stg: 2, code: '1-2', baseFloor: 2450, armor: 10, mr: 25 },
-    { key: 'eld_1_3', stg: 3, code: '1-3', baseFloor: 3900, armor: 12, mr: 25 },
-    { key: 'eld_2_1', stg: 6, code: '2-1', baseFloor: 6925, armor: 15, mr: 30 },
-    { key: 'eld_2_2', stg: 7, code: '2-2', baseFloor: 9175, armor: 16, mr: 30 },
-    { key: 'eld_2_3', stg: 8, code: '2-3', baseFloor: 10725, armor: 17, mr: 30 },
-    { key: 'eld_3_1', stg: 11, code: '3-1', baseFloor: 21450, armor: 22, mr: 35 },
-    { key: 'eld_3_2', stg: 12, code: '3-2', baseFloor: 30750, armor: 24, mr: 35 },
-    { key: 'eld_3_3', stg: 13, code: '3-3', baseFloor: 30750, armor: 25, mr: 35 },
+    { key: 'eld_1_2', stg: 2, code: '1-2', baseFloor: 2450, armor: 0, mr: 0 },
+    { key: 'eld_1_3', stg: 3, code: '1-3', baseFloor: 3900, armor: 0, mr: 0 },
+    { key: 'eld_2_1', stg: 6, code: '2-1', baseFloor: 6925, armor: 0, mr: 0 },
+    { key: 'eld_2_2', stg: 7, code: '2-2', baseFloor: 9175, armor: 0, mr: 0 },
+    { key: 'eld_2_3', stg: 8, code: '2-3', baseFloor: 10725, armor: 0, mr: 0 },
+    { key: 'eld_3_1', stg: 11, code: '3-1', baseFloor: 21450, armor: 0, mr: 0 },
+    { key: 'eld_3_2', stg: 12, code: '3-2', baseFloor: 30750, armor: 0, mr: 0 },
+    { key: 'eld_3_3', stg: 13, code: '3-3', baseFloor: 30750, armor: 0, mr: 0 },
   ];
 
   function calcCreepDiffMult(diffN) {
@@ -3705,11 +3706,11 @@
         </div>
 
         <div class="flex-row" style="gap:7px;flex-wrap:wrap;align-items:center">
-          <span class="text-muted" style="font-size:12px">${L('叠加来源（乘法叠加）：', 'Multiplicative Sources:')}</span>
+          <span class="text-muted" style="font-size:12px">${L('叠加来源（迷乱奇境实装数值 · 乘法叠加）：', 'Midway Verified Sources (Multiplicative):')}</span>
           <button type="button" class="tl-mini-btn${toolsState.cdrCog ? ' is-on' : ''}" data-tl-cdr-tog="cdrCog">${toolsState.cdrCog ? '✅' : '⬜'} ${L('⚙️ 齿轮技能 T3 (5%)', '⚙️ Gear Skill T3 (5%)')}</button>
-          <button type="button" class="tl-mini-btn${toolsState.cdrOctarine ? ' is-on' : ''}" data-tl-cdr-tog="cdrOctarine">${toolsState.cdrOctarine ? '✅' : '⬜'} ${L('🔮 玲珑心 (25%)', '🔮 Octarine Core (25%)')}</button>
-          <button type="button" class="tl-mini-btn${toolsState.cdrQuick ? ' is-on' : ''}" data-tl-cdr-tog="cdrQuick">${toolsState.cdrQuick ? '✅' : '⬜'} ${L('⏱️ 加速护符 (10%)', '⏱️ Quickening Charm (10%)')}</button>
-          <button type="button" class="tl-mini-btn${toolsState.cdrPrism ? ' is-on' : ''}" data-tl-cdr-tog="cdrPrism">${toolsState.cdrPrism ? '✅' : '⬜'} ${L('💎 法术棱镜 (15%)', '💎 Spell Prism (15%)')}</button>
+          <button type="button" class="tl-mini-btn${toolsState.cdrOctarine ? ' is-on' : ''}" data-tl-cdr-tog="cdrOctarine">${toolsState.cdrOctarine ? '✅' : '⬜'} ${L('🔮 玲珑心 (20%)', '🔮 Octarine Core (20%)')}</button>
+          <button type="button" class="tl-mini-btn${toolsState.cdrQuick ? ' is-on' : ''}" data-tl-cdr-tog="cdrQuick">${toolsState.cdrQuick ? '✅' : '⬜'} ${L('⏱️ 加速护符 (12%)', '⏱️ Quickening Charm (12%)')}</button>
+          <button type="button" class="tl-mini-btn${toolsState.cdrPrism ? ' is-on' : ''}" data-tl-cdr-tog="cdrPrism">${toolsState.cdrPrism ? '✅' : '⬜'} ${L('💎 法术棱镜 (20%)', '💎 Spell Prism (20%)')}</button>
         </div>
 
         <div class="tl-arm-kpis" style="margin:10px 0 0">
@@ -3800,11 +3801,13 @@
     const gemPct = Math.max(0, Math.min(80, Number(toolsState.cdrGemPct || 0))) / 100;
     const flatSec = Math.max(0, Number(toolsState.cdrFlatSec || 0));
 
+    // Official Midway of Madness CDR values (from catalog.json item_numeric_stats):
+    // Gear Skill T3 = 5%, Octarine Core = 20%, Quickening Charm = 12%, Spell Prism = 20%
     let mult = 1;
     if (toolsState.cdrCog) mult *= 0.95;
-    if (toolsState.cdrOctarine) mult *= 0.75;
-    if (toolsState.cdrQuick) mult *= 0.90;
-    if (toolsState.cdrPrism) mult *= 0.85;
+    if (toolsState.cdrOctarine) mult *= 0.80;
+    if (toolsState.cdrQuick) mult *= 0.88;
+    if (toolsState.cdrPrism) mult *= 0.80;
     mult *= (1 - gemPct);
     const totalCdrPct = (1 - mult) * 100;
     const finalCd = Math.max(0.2, Math.max(0, baseCd - flatSec) * mult);
@@ -3921,10 +3924,10 @@
           <strong style="font-size:13.5px;color:#c084fc">🔮 ${L('魔抗叠加 & 减魔抗来源', 'Magic Resistance & Shred Sources')}</strong>
           <div class="flex-row" style="gap:6px;flex-wrap:wrap">
             <button type="button" class="tl-mini-btn${toolsState.ehpMrCog ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrCog">${toolsState.ehpMrCog ? '✅' : '⬜'} ${L('⚙️ 齿轮魔抗 (6%)', '⚙️ Gear MR (6%)')}</button>
-            <button type="button" class="tl-mini-btn${toolsState.ehpMrPipe ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrPipe">${toolsState.ehpMrPipe ? '✅' : '⬜'} ${L('🪈 洞察烟斗 (25%+15%)', '🪈 Pipe (25%+15%)')}</button>
-            <button type="button" class="tl-mini-btn${toolsState.ehpMrShroud ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrShroud">${toolsState.ehpMrShroud ? '✅' : '⬜'} ${L('🧥 永恒法衣 (25%)', '🧥 Eternal Shroud (25%)')}</button>
-            <button type="button" class="tl-mini-btn${toolsState.ehpMrGlimmer ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrGlimmer">${toolsState.ehpMrGlimmer ? '✅' : '⬜'} ${L('✨ 微光披风 (25%)', '✨ Glimmer (25%)')}</button>
-            <button type="button" class="tl-mini-btn${toolsState.ehpMrMage ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrMage">${toolsState.ehpMrMage ? '✅' : '⬜'} ${L('🗡️ 法师克星 (20%)', '🗡️ Mage Slayer (20%)')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrPipe ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrPipe">${toolsState.ehpMrPipe ? '✅' : '⬜'} ${L('🪈 洞察烟斗 (28%+8%光环)', '🪈 Pipe (28%+8% aura)')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrShroud ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrShroud">${toolsState.ehpMrShroud ? '✅' : '⬜'} ${L('🛡️ 秘术师铠甲 (40%+10%光环)', "🛡️ Arcanist's Armor (40%+10%)")}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrGlimmer ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrGlimmer">${toolsState.ehpMrGlimmer ? '✅' : '⬜'} ${L('✨ 微光披风 (20%)', '✨ Glimmer (20%)')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrMage ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrMage">${toolsState.ehpMrMage ? '✅' : '⬜'} ${L('🗡️ 法师克星 (18%)', '🗡️ Mage Slayer (18%)')}</button>
           </div>
           <div>
             <div class="flex-between" style="font-size:12px;margin-bottom:3px">
@@ -3951,11 +3954,11 @@
         <div class="tl-arm-ctrl-box">
           <strong style="font-size:13.5px;color:#fde68a">❤️ ${L('面板生存属性', 'Hero Survival Stats')}</strong>
           <div>
-            <div class="flex-between" style="font-size:12px;margin-bottom:3px">
-              <span class="text-dim">${L('最大生命值 (HP)', 'Max Health (HP)')}</span>
-              <strong id="tl-ehp-hp-val" class="text-emerald tabular">${DC.fmtNum(toolsState.ehpHp)}</strong>
+            <div class="flex-between" style="font-size:12px;margin-bottom:3px;align-items:center">
+              <span class="text-dim">${L('最大生命值 (HP · 可直输)', 'Max Health (HP · Direct Input)')}</span>
+              <input type="number" id="tl-ehp-hp-num" class="dc-input tabular" min="100" max="9999999" step="250" inputmode="numeric" value="${toolsState.ehpHp}" style="width:104px;height:26px;padding:0 7px;font-size:12.5px;font-weight:800;text-align:right;color:#34d399">
             </div>
-            <input type="range" id="tl-ehp-hp" class="tl-arm-slider" style="accent-color:#34d399" min="1000" max="30000" step="250" value="${toolsState.ehpHp}">
+            <input type="range" id="tl-ehp-hp" class="tl-arm-slider" style="accent-color:#34d399" min="1000" max="30000" step="250" value="${Math.min(30000, Math.max(1000, toolsState.ehpHp))}">
           </div>
           <div>
             <div class="flex-between" style="font-size:12px;margin-bottom:3px">
@@ -4013,12 +4016,14 @@
     const drMult = 1 - dr;
 
     // Multiplicative MR stacking: taken = Π(1 - r_i)
+    // Official Midway of Madness values (catalog.json item_numeric_stats & desc):
+    // Gear MR = 6%, Pipe = 28% + 8% aura, Arcanist's Armor = 40% + 10% aura, Glimmer = 20%, Mage Slayer = 18%
     let mTaken = 1 - (Number(toolsState.ehpBaseMr || 25) / 100);
     if (toolsState.ehpMrCog) mTaken *= (1 - 0.06);
-    if (toolsState.ehpMrPipe) mTaken *= (1 - 0.25) * (1 - 0.15);
-    if (toolsState.ehpMrShroud) mTaken *= (1 - 0.25);
-    if (toolsState.ehpMrGlimmer) mTaken *= (1 - 0.25);
-    if (toolsState.ehpMrMage) mTaken *= (1 - 0.20);
+    if (toolsState.ehpMrPipe) mTaken *= (1 - 0.28) * (1 - 0.08);
+    if (toolsState.ehpMrShroud) mTaken *= (1 - 0.40) * (1 - 0.10);
+    if (toolsState.ehpMrGlimmer) mTaken *= (1 - 0.20);
+    if (toolsState.ehpMrMage) mTaken *= (1 - 0.18);
     const deltaMr = Number(toolsState.ehpMrDelta || 0) / 100;
     mTaken *= (1 - deltaMr);
     mTaken = Math.max(0.05, mTaken);
@@ -4030,7 +4035,10 @@
     const evaEhp = physEhp / (1 - eva);
     const magicEhp = hp / magicTaken;
 
-    setTxt('#tl-ehp-hp-val', DC.fmtNum(hp));
+    const hpNumEl = toolsContainer.querySelector('#tl-ehp-hp-num');
+    if (hpNumEl && document.activeElement !== hpNumEl) hpNumEl.value = String(hp);
+    const hpSliderEl = toolsContainer.querySelector('#tl-ehp-hp');
+    if (hpSliderEl) hpSliderEl.value = String(Math.min(30000, Math.max(1000, hp)));
     setTxt('#tl-ehp-arm-val', `+${arm}`);
     setTxt('#tl-ehp-eva-val', `${Math.round(eva * 100)}%`);
     setTxt('#tl-ehp-mrdelta-val', `${toolsState.ehpMrDelta > 0 ? '+' : ''}${toolsState.ehpMrDelta}%`);
@@ -4067,7 +4075,7 @@
           note: L(`物理 EHP 提升 +${gArmPhys.toFixed(1)}%（护甲越低收益越大）`, `Phys EHP +${gArmPhys.toFixed(1)}% (best when armor is low)`),
         },
         {
-          title: L('🔮 买 +25% 魔抗（如 笛子/永恒法衣/微光）', '🔮 Buy +25% Magic Resist'),
+          title: L('🔮 买 +25% 魔抗（如 烟斗/欺诈师斗篷/微光）', '🔮 Buy +25% Magic Resist'),
           physPct: 0, magPct: gMrMag,
           score: gMrMag,
           note: L('因乘法叠加，任何时候买 25% 魔抗都稳定 +33.3% 魔法 EHP！', 'Multiplicative stacking always gives +33.3% Magic EHP!'),
@@ -4210,8 +4218,10 @@
       if (dtype === 'phys') {
         mult = armorDmgMult(t.armor - shred);
       } else if (dtype === 'magic') {
-        const effMr = Math.max(-60, t.mr - shred) / 100;
-        mult = Math.max(0.05, 1 - effMr);
+        // Exact Dota 2 multiplicative Magic Resistance reduction:
+        // taken = (1 - baseMR) * (1 + shred%)  (e.g. 90% Boss MR with -25% shred = 0.10 * 1.25 = 0.125, NOT 0.35!)
+        const baseTaken = Math.max(0.05, 1 - t.mr / 100);
+        mult = Math.max(0.05, baseTaken * (1 + shred / 100));
       }
       const actualHit = burst * mult;
       const hits = Math.ceil(t.hp / Math.max(1, actualHit));
@@ -4313,11 +4323,11 @@
 
         <div class="tl-arm-controls">
           <div class="tl-arm-ctrl-box">
-            <div class="flex-between">
-              <strong style="font-size:13px;color:#fde68a">🎯 ${L('目标基础护甲', 'Target Base Armor')}</strong>
-              <span id="tl-arm-base-val" class="tag-pill text-gold tabular" style="font-size:13px;font-weight:800">+${a0}</span>
+            <div class="flex-between" style="align-items:center">
+              <strong style="font-size:13px;color:#fde68a">🎯 ${L('目标基础护甲 (0–150 可直输)', 'Target Base Armor (0–150)')}</strong>
+              <input type="number" id="tl-arm-base-num" class="dc-input tabular" min="0" max="150" step="1" inputmode="numeric" value="${a0}" style="width:72px;height:26px;padding:0 7px;font-size:13px;font-weight:800;text-align:right;color:#fde68a">
             </div>
-            <input type="range" id="tl-arm-base" class="tl-arm-slider" min="0" max="60" step="1" value="${a0}">
+            <input type="range" id="tl-arm-base" class="tl-arm-slider" min="0" max="150" step="1" value="${a0}">
             <div class="flex-row" style="gap:6px;flex-wrap:wrap">
               ${ARMOR_TARGET_PRESETS.map((p) => `<button type="button" class="tl-mini-btn${a0 === p.val ? ' is-on' : ''}" data-tl-arm-base="${p.val}">${DC.esc(L(p.zh, p.en))}</button>`).join('')}
             </div>
@@ -4443,7 +4453,8 @@
     const marg = armorMarginalPct(a1);
 
     const setTxt = (sel, val) => { const e = toolsContainer.querySelector(sel); if (e) e.textContent = val; };
-    setTxt('#tl-arm-base-val', `+${a0}`);
+    const armBaseNum = toolsContainer.querySelector('#tl-arm-base-num');
+    if (armBaseNum && document.activeElement !== armBaseNum) armBaseNum.value = String(a0);
     setTxt('#tl-arm-minus-val', `-${red}`);
     setTxt('#tl-arm-kpi-final', a1 > 0 ? `+${a1}` : `${a1}`);
     setTxt('#tl-arm-kpi-final-sub', `+${a0} → ${a1 > 0 ? '+' + a1 : a1} (${L(`减 ${red} 甲`, `-${red} armor`)})`);
@@ -4610,6 +4621,7 @@
       const px = ((ev.clientX - rect.left) / rect.width) * W;
       const t = Math.max(0, Math.min(1, (px - pad.l) / plotW));
       const a = Math.round(A_MAX - t * (A_MAX - A_MIN));
+      if (a === toolsState.armorHover) return;
       toolsState.armorHover = a;
       const m = armorDmgMult(a);
       const mg = armorMarginalPct(a);
@@ -4644,8 +4656,8 @@
             <div class="section-kicker">CARNIVAL TOOLBOX · IN-GAME UTILITIES</div>
             <h1 class="display-title page-title">${L('🎪 游乐场实用小工具', '🎪 Carnival Toolbox')}</h1>
             <p class="text-dim" style="margin:4px 0 0;font-size:13px">${L(
-              '专为迷乱奇境开黑打造的零安装网页神器：<strong>第 10 关 4×6 洗牌慢放开箱助手</strong> · <strong>31 英雄命运转盘 & 4 人摇阵容</strong> · <strong>184 件纪念品全收集打卡</strong>',
-              'Zero-install browser utilities built for Midway of Madness squads: <strong>Stage 10 Mystery Shuffle 0.25× Slow-Mo Helper</strong> · <strong>31-Hero Roulette & 4P Squad Roller</strong> · <strong>184 Souvenir Checklist</strong>'
+              '专为迷乱奇境开黑打造的零安装网页神器：<strong>洗牌开箱自动追踪</strong> · <strong>31 英雄转盘</strong> · <strong>3合1成就截图查</strong> · <strong>5合1战斗数值</strong> · <strong>拉比克兑换概率</strong> · <strong>商店刷新模拟</strong>',
+              'Zero-install browser utilities for Midway of Madness: <strong>Stage 10 Box Auto-Tracker</strong> · <strong>31-Hero Roulette</strong> · <strong>3-in-1 Achievement Scanner</strong> · <strong>5-in-1 Combat Math</strong> · <strong>Rubick Exchange Odds</strong> · <strong>Authentic Shop Reroll Sim</strong>'
             )}</p>
           </div>
         </div>
@@ -4787,10 +4799,19 @@
     if (keydownBound) return;
     keydownBound = true;
     window.addEventListener('keydown', (e) => {
-      if (!toolsContainer || !window.DC || DC.state.route !== 'tools' || toolsState.subtab !== 'shuffle' || toolsState.shuffleMode !== 'video') return;
-      if (!toolsState.videoUrl || toolsState.isRecording) return;
+      if (!toolsContainer || !window.DC || DC.state.route !== 'tools') return;
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (toolsState.subtab === 'shop' && (e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const btn = toolsContainer.querySelector('[data-sh-reroll]');
+        if (btn && !btn.disabled) {
+          e.preventDefault();
+          btn.click();
+        }
+        return;
+      }
+      if (toolsState.subtab !== 'shuffle' || toolsState.shuffleMode !== 'video') return;
+      if (!toolsState.videoUrl || toolsState.isRecording) return;
       const vid = toolsContainer.querySelector('#tl-shuffle-video');
       if (!vid) return;
 
@@ -4883,7 +4904,34 @@
       const el = toolsContainer.querySelector(sel);
       if (el) el.oninput = () => { toolsState[key] = Number(el.value || 0); fn(); };
     };
-    bindSlider('#tl-arm-base', 'armorBase', updateArmorChartDOM);
+    const armBaseRange = toolsContainer.querySelector('#tl-arm-base');
+    const armBaseNum = toolsContainer.querySelector('#tl-arm-base-num');
+    const syncArmPresets = () => {
+      toolsContainer.querySelectorAll('[data-tl-arm-base]').forEach((b) => {
+        b.classList.toggle('is-on', Number(b.getAttribute('data-tl-arm-base')) === toolsState.armorBase);
+      });
+    };
+    if (armBaseRange) {
+      armBaseRange.oninput = () => {
+        toolsState.armorBase = Math.max(0, Math.min(150, Math.round(Number(armBaseRange.value || 0))));
+        if (armBaseNum) armBaseNum.value = String(toolsState.armorBase);
+        syncArmPresets();
+        updateArmorChartDOM();
+      };
+    }
+    if (armBaseNum) {
+      armBaseNum.oninput = () => {
+        const raw = String(armBaseNum.value || '').trim();
+        if (!raw) return;
+        const n = Math.round(Number(raw));
+        if (!Number.isFinite(n)) return;
+        toolsState.armorBase = Math.max(0, Math.min(150, n));
+        if (armBaseRange) armBaseRange.value = String(toolsState.armorBase);
+        syncArmPresets();
+        updateArmorChartDOM();
+      };
+      armBaseNum.onblur = () => { armBaseNum.value = String(toolsState.armorBase); };
+    }
     bindSlider('#tl-arm-minus', 'armorMinus', updateArmorChartDOM);
 
     // 4E: Melee Block Calculator sliders & controls
@@ -4979,7 +5027,27 @@
     const asHeroSel = toolsContainer.querySelector('#tl-as-hero');
     if (asHeroSel) asHeroSel.onchange = () => { toolsState.asHeroSlug = asHeroSel.value; updateCdrAsDOM(); };
 
-    bindSlider('#tl-ehp-hp', 'ehpHp', updateEhpDOM);
+    const ehpHpRange = toolsContainer.querySelector('#tl-ehp-hp');
+    const ehpHpNum = toolsContainer.querySelector('#tl-ehp-hp-num');
+    if (ehpHpRange) {
+      ehpHpRange.oninput = () => {
+        toolsState.ehpHp = Math.max(100, Math.min(9999999, Math.round(Number(ehpHpRange.value || 5000))));
+        if (ehpHpNum) ehpHpNum.value = String(toolsState.ehpHp);
+        updateEhpDOM();
+      };
+    }
+    if (ehpHpNum) {
+      ehpHpNum.oninput = () => {
+        const raw = String(ehpHpNum.value || '').trim();
+        if (!raw) return;
+        const n = Math.round(Number(raw));
+        if (!Number.isFinite(n)) return;
+        toolsState.ehpHp = Math.max(100, Math.min(9999999, n));
+        if (ehpHpRange) ehpHpRange.value = String(Math.min(30000, Math.max(1000, toolsState.ehpHp)));
+        updateEhpDOM();
+      };
+      ehpHpNum.onblur = () => { ehpHpNum.value = String(toolsState.ehpHp); };
+    }
     bindSlider('#tl-ehp-arm', 'ehpArmor', updateEhpDOM);
     bindSlider('#tl-ehp-eva', 'ehpEvasion', updateEhpDOM);
     bindSlider('#tl-ehp-mrdelta', 'ehpMrDelta', updateEhpDOM);
@@ -5333,12 +5401,13 @@
         return;
       }
 
-      // Tab 4: 4-in-1 Combat Math sub-mode switcher & quick presets
+      // Tab 4: 5-in-1 Combat Math sub-mode switcher & quick presets
       const calcModeBtn = target.closest('[data-tl-calcmode]');
       if (calcModeBtn) {
         const nextCm = calcModeBtn.getAttribute('data-tl-calcmode') || 'armor';
         if (nextCm !== toolsState.calcSubMode) {
           toolsState.calcSubMode = nextCm;
+          window.history.replaceState(null, '', `#/tools/${nextCm}`);
           renderToolsDOM();
         }
         return;
@@ -5360,7 +5429,9 @@
         const k = cdrTog.getAttribute('data-tl-cdr-tog');
         if (k && Object.prototype.hasOwnProperty.call(toolsState, k)) {
           toolsState[k] = !toolsState[k];
-          renderToolsDOM();
+          cdrTog.classList.toggle('is-on', toolsState[k]);
+          cdrTog.textContent = cdrTog.textContent.replace(/^([✅⬜])/, toolsState[k] ? '✅' : '⬜');
+          updateCdrAsDOM();
         }
         return;
       }
@@ -5369,7 +5440,9 @@
         const k = ehpTog.getAttribute('data-tl-ehp-tog');
         if (k && Object.prototype.hasOwnProperty.call(toolsState, k)) {
           toolsState[k] = !toolsState[k];
-          renderToolsDOM();
+          ehpTog.classList.toggle('is-on', toolsState[k]);
+          ehpTog.textContent = ehpTog.textContent.replace(/^([✅⬜])/, toolsState[k] ? '✅' : '⬜');
+          updateEhpDOM();
         }
         return;
       }
@@ -5495,7 +5568,9 @@
       if (armPreset) {
         toolsState.armorBase = Number(armPreset.getAttribute('data-tl-arm-base') || 0);
         const inp = toolsContainer.querySelector('#tl-arm-base');
+        const num = toolsContainer.querySelector('#tl-arm-base-num');
         if (inp) inp.value = String(toolsState.armorBase);
+        if (num) num.value = String(toolsState.armorBase);
         toolsContainer.querySelectorAll('[data-tl-arm-base]').forEach((b) => {
           b.classList.toggle('is-on', Number(b.getAttribute('data-tl-arm-base')) === toolsState.armorBase);
         });

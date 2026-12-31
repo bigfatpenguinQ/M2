@@ -327,7 +327,11 @@
       if (match.payCost > st.maxCost) continue;
 
       let w = it.isAntique ? 0.10 : 1.0;
-      if (match.isUpgrade) w *= 12.0;
+      // Verified vdata L11 & L28: m_flShopUpgradeItemWeightMultiplier = 12.0,
+      // m_flAntiqueUpgradeItemWeightEffectiveness = 0.75 for antique upgrades!
+      if (match.isUpgrade) {
+        w *= it.isAntique ? (12.0 * 0.75) : 12.0;
+      }
 
       const affordable = match.payCost <= gold;
       if (!affordable) {
@@ -345,6 +349,27 @@
       }
     }
     return { candidates, totalW };
+  }
+
+  // Recompute unsold equipment shelf prices & 12x badges whenever inventory changes
+  function refreshCurrentOfferPrices(state) {
+    const offer = state.shopOffer;
+    if (!offer) return;
+    const inv = state.shopInventory || [];
+    for (const slot of (offer.items || [])) {
+      if (!slot || slot.sold) continue;
+      const m = evaluateRecipeMatch(slot.id, inv);
+      slot.isUpgrade = m.isUpgrade;
+      slot.baseCost = m.payCost;
+      slot.cost = Math.floor(m.payCost * (1 - (slot.discountPct || 0) / 100));
+    }
+    for (const lto of (offer.ltos || [])) {
+      if (!lto || lto.sold || lto.type !== 'item') continue;
+      const m = evaluateRecipeMatch(lto.id, inv);
+      lto.isUpgrade = m.isUpgrade;
+      lto.baseCost = m.payCost;
+      lto.cost = Math.floor(m.payCost * (1 - (lto.discountPct || 0) / 100));
+    }
   }
 
   function pickWeighted(list, totalW) {
@@ -415,10 +440,24 @@
     const univTotal = univCands.reduce((s, x) => s + x.weight, 0);
 
     // 90% Hero Skill + Owned Souvenir Affix sub-pool
+    // Verified vdata L208-211: Ability=1.0, Shard/Scepter=1.25, Innate=0.5, Souvenir=1.0
+    const heroAbList = (DC.data && DC.data.hero_abilities && DC.data.hero_abilities[state.shopHero]) || [];
+    const abMetaById = {};
+    for (const a of heroAbList) {
+      abMetaById[a.id] = a;
+    }
     const heroCands = [];
     for (const e of pool.heroAffixes) {
       const key = e.target || e.id;
-      const bias = 1.0 + 0.25 * (targetCounts[key] || 0);
+      const ab = abMetaById[key];
+      const abStr = ab ? `${ab.cn || ''} ${ab.en || ''} ${(ab.midway_changes || []).join(' ')}` : '';
+      let baseW = 1.0;
+      if (/先天|innate/i.test(abStr) || /_innate_/i.test(key)) {
+        baseW = 0.5;
+      } else if (state.shopHasShard && /魔晶|shard/i.test(abStr)) {
+        baseW = 1.25;
+      }
+      const bias = baseW + 0.25 * (targetCounts[key] || 0);
       const valText = formatEntryTierVal(e, tier);
       heroCands.push({
         kind: 'hero',
@@ -574,9 +613,20 @@
         sold: false,
       };
     }
-    // Item LTO (higher-value items allowed up to stage maxCost)
-    const { candidates, totalW } = computeItemPoolWeights(state, pool, true, usedLtoKeys);
-    const pick = pickWeighted(candidates, totalW);
+    // Item LTO: apply verified vdata L35-37 constraints:
+    // - m_nLimitedTimeOfferLateRoundStart = 4 -> min item cost >= 1200g from stage 4+
+    // - m_flLimitedTimeOfferMaxCostPercentOfGold = 150 -> discounted cost <= 150% of current gold (unless infinite gold)
+    const st = getStageObj(state);
+    const { candidates } = computeItemPoolWeights(state, pool, true, usedLtoKeys);
+    const maxGoldCap = state.shopInfiniteGold ? Infinity : Math.max(1000, Number(state.shopGold || 0) * 1.5);
+    const minLtoCost = st.stage >= 4 ? 1200 : 0;
+    let ltoCands = candidates.filter((c) => {
+      const discCost = Math.floor(c.match.payCost * discMult);
+      return c.item.cost >= minLtoCost && discCost <= maxGoldCap;
+    });
+    if (!ltoCands.length) ltoCands = candidates;
+    const ltoTotalW = ltoCands.reduce((s, c) => s + c.weight, 0);
+    const pick = pickWeighted(ltoCands, ltoTotalW);
     if (!pick) return null;
     usedLtoKeys.add(pick.item.id);
     const baseCost = pick.match.payCost;
@@ -929,10 +979,19 @@
     if (!state.shopInfiniteGold) state.shopGold -= slot.cost;
     state.shopTotalBuyGold += slot.cost;
 
-    // Auto-combine: remove matched components (descending index) and add upgraded item
+    // Auto-combine: remove matched components (descending index) and preserve full combined gold value for 10s refund!
+    const { byId } = getItemIndex();
     const sortedDel = [...match.matchedSlots].sort((a, b) => b - a);
-    for (const di of sortedDel) state.shopInventory.splice(di, 1);
-    state.shopInventory.push({ id: slot.id, fresh: true, paid: slot.cost });
+    let consumedVal = 0;
+    for (const di of sortedDel) {
+      const rem = state.shopInventory[di];
+      if (rem) {
+        consumedVal += (rem.paid != null ? rem.paid : (byId[rem.id] ? byId[rem.id].cost : 0));
+      }
+      state.shopInventory.splice(di, 1);
+    }
+    state.shopInventory.push({ id: slot.id, fresh: true, paid: slot.cost + consumedVal });
+    refreshCurrentOfferPrices(state);
 
     if (isLto) {
       slot.sold = true;
@@ -1295,11 +1354,14 @@
               </div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-              <button type="button" data-sh-reroll="1" style="padding:10px 20px;border-radius:10px;border:1.5px solid #e5c16b;background:linear-gradient(135deg,#ca8a04,#a16207);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(202,138,4,0.35)">
-                🔄 ${L('刷新商店', 'Reroll Shop')} (${nextCost === 0 ? L('免费!', 'FREE!') : fmtNum(nextCost) + 'g'})
+              <button type="button" data-sh-reroll="1" style="padding:10px 18px;border-radius:10px;border:1.5px solid #e5c16b;background:linear-gradient(135deg,#ca8a04,#a16207);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(202,138,4,0.35)">
+                🔄 ${L('刷新商店', 'Reroll')} (${nextCost === 0 ? L('免费!', 'FREE!') : fmtNum(nextCost) + 'g'})
               </button>
-              <button type="button" data-sh-autoroll="1" style="padding:10px 14px;border-radius:10px;border:1px solid rgba(192,132,252,0.55);background:rgba(147,51,234,0.22);color:#e9d5ff;font-size:13px;font-weight:700;cursor:pointer">
-                ⏭️ ${L('连刷到出目标', 'Auto-Roll to Target')}
+              <button type="button" data-sh-reroll5="1" style="padding:10px 13px;border-radius:10px;border:1px solid rgba(250,204,21,0.45);background:rgba(250,204,21,0.12);color:#fde68a;font-size:13px;font-weight:700;cursor:pointer" title="${L('连续刷新5次（命中目标自动停）', 'Roll up to 5 times (stops early if target hits)')}">
+                ⚡ ${L('5连刷', 'Roll 5×')}
+              </button>
+              <button type="button" data-sh-autoroll="1" style="padding:10px 13px;border-radius:10px;border:1px solid rgba(192,132,252,0.55);background:rgba(147,51,234,0.22);color:#e9d5ff;font-size:13px;font-weight:700;cursor:pointer">
+                ⏭️ ${L('连刷到出目标', 'Auto-Roll')}
               </button>
             </div>
           </div>
@@ -1334,9 +1396,12 @@
                         </div>
                       </div>
                     </div>
-                    <button type="button" data-sh-buy-item="${i}" ${slot.sold ? 'disabled' : ''} style="width:100%;padding:6px 10px;border-radius:8px;border:1px solid ${canBuy ? 'rgba(229,193,107,0.55)' : 'rgba(255,255,255,0.12)'};background:${canBuy ? 'rgba(229,193,107,0.18)' : 'rgba(255,255,255,0.04)'};color:${canBuy ? '#fde68a' : '#94a3b8'};font-size:12.5px;font-weight:800;cursor:pointer">
-                      ${slot.sold ? L('已售', 'Sold') : `${L('购买', 'Buy')} · ${fmtNum(slot.cost)}g${slot.baseCost < slot.fullCost ? ` (${L('补差价', 'upg')})` : ''}`}
-                    </button>
+                    <div style="display:flex;gap:5px">
+                      <button type="button" data-sh-buy-item="${i}" ${slot.sold ? 'disabled' : ''} style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid ${canBuy ? 'rgba(229,193,107,0.55)' : 'rgba(255,255,255,0.12)'};background:${canBuy ? 'rgba(229,193,107,0.18)' : 'rgba(255,255,255,0.04)'};color:${canBuy ? '#fde68a' : '#94a3b8'};font-size:12px;font-weight:800;cursor:pointer">
+                        ${slot.sold ? L('已售', 'Sold') : `${L('购买', 'Buy')} · ${fmtNum(slot.cost)}g${slot.baseCost < slot.fullCost ? ` (${L('差价', 'upg')})` : ''}`}
+                      </button>
+                      <button type="button" data-sh-pintarget="${esc(slot.id)}" title="${L('设为追踪目标并测概率', 'Track as target & show odds')}" style="padding:5px 8px;border-radius:8px;border:1px solid ${isTarget ? '#4ade80' : 'rgba(255,255,255,0.14)'};background:${isTarget ? 'rgba(74,222,128,0.22)' : 'rgba(255,255,255,0.04)'};color:${isTarget ? '#86efac' : '#94a3b8'};font-size:12px;cursor:pointer">🎯</button>
+                    </div>
                   </div>
                 `;
               }).join('')}
@@ -1371,9 +1436,12 @@
                         </div>
                       </div>
                     </div>
-                    <button type="button" data-sh-buy-aug="${i}" ${aug.sold ? 'disabled' : ''} style="width:100%;padding:5px 10px;border-radius:8px;border:1px solid ${canBuy ? tm.border : 'rgba(255,255,255,0.12)'};background:${canBuy ? 'rgba(0,0,0,0.36)' : 'rgba(255,255,255,0.03)'};color:${canBuy ? '#f8fafc' : '#94a3b8'};font-size:12px;font-weight:700;cursor:pointer">
-                      ${aug.sold ? L('已购', 'Bought') : `${L('购买宝石', 'Buy Gem')} · ${fmtNum(aug.cost)}g`}
-                    </button>
+                    <div style="display:flex;gap:5px">
+                      <button type="button" data-sh-buy-aug="${i}" ${aug.sold ? 'disabled' : ''} style="flex:1;padding:5px 8px;border-radius:8px;border:1px solid ${canBuy ? tm.border : 'rgba(255,255,255,0.12)'};background:${canBuy ? 'rgba(0,0,0,0.36)' : 'rgba(255,255,255,0.03)'};color:${canBuy ? '#f8fafc' : '#94a3b8'};font-size:12px;font-weight:700;cursor:pointer">
+                        ${aug.sold ? L('已购', 'Bought') : `${L('购买宝石', 'Buy Gem')} · ${fmtNum(aug.cost)}g`}
+                      </button>
+                      <button type="button" data-sh-pintarget="aug:${esc(aug.id)}" title="${L('设为追踪目标并测概率', 'Track as target & show odds')}" style="padding:5px 8px;border-radius:8px;border:1px solid ${isTarget ? '#4ade80' : 'rgba(255,255,255,0.14)'};background:${isTarget ? 'rgba(74,222,128,0.22)' : 'rgba(0,0,0,0.28)'};color:${isTarget ? '#86efac' : '#94a3b8'};font-size:12px;cursor:pointer">🎯</button>
+                    </div>
                   </div>
                 `;
               }).join('')}
@@ -1555,6 +1623,7 @@
           return;
         }
         state.shopInventory.push({ id, fresh: false });
+        refreshCurrentOfferPrices(state);
         state.shopMcResult = null;
         rerender();
       };
@@ -1673,6 +1742,7 @@
         const refund = inv.fresh ? (inv.paid != null ? inv.paid : it.cost) : Math.floor(it.cost * 0.75);
         if (!state.shopInfiniteGold) state.shopGold += refund;
         state.shopInventory.splice(idx, 1);
+        refreshCurrentOfferPrices(state);
         state.shopMcResult = null;
         pushLog(
           state,
@@ -1693,12 +1763,39 @@
       rerender();
       return true;
     }
+    const pinBtn = target.closest('[data-sh-pintarget]');
+    if (pinBtn) {
+      const tid = pinBtn.getAttribute('data-sh-pintarget');
+      if (tid) {
+        state.shopTargetId = tid;
+        state.shopMcResult = null;
+        state.shopAutoNotice = '';
+        rerender();
+      }
+      return true;
+    }
     if (target.closest('[data-sh-reroll]')) {
       state.shopAutoNotice = '';
       if (doReroll(state, L)) {
         state.shopMcResult = null;
         rerender();
       }
+      return true;
+    }
+    if (target.closest('[data-sh-reroll5]')) {
+      state.shopAutoNotice = '';
+      let rolled = 0;
+      let hit = false;
+      for (let k = 0; k < 5; k++) {
+        if (!doReroll(state, L)) break;
+        rolled++;
+        if (checkOfferHasTarget(state)) { hit = true; break; }
+      }
+      if (hit) {
+        state.shopAutoNotice = L(`🎯 5连刷第 ${rolled} 次提前出货停手！`, `🎯 5× Roll hit target early on roll #${rolled}!`);
+      }
+      state.shopMcResult = null;
+      rerender();
       return true;
     }
     if (target.closest('[data-sh-autoroll]')) {
