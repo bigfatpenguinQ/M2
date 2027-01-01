@@ -31,8 +31,15 @@
     return lang.startsWith('zh');
   }
 
+  function isRu() {
+    const lang = String((window.DC && window.DC.state && window.DC.state.lang) || 'zh').toLowerCase();
+    return lang.startsWith('ru');
+  }
+
   function L(zh, en) {
-    return isZh() ? zh : en;
+    if (isZh()) return zh;
+    if (isRu() && window.MidwayToolsRu) return window.MidwayToolsRu.tr(en, zh);
+    return en;
   }
 
   const PIN_TYPES = [
@@ -1389,7 +1396,7 @@
       const pNum = playerOfFinal[e.fin];
       const pTag = pNum ? (zh ? `${pNum}P · ${pt.code}` : `P${pNum} · ${pt.code}`) : pt.code;
       return `<div class="tl-auto-pin" style="left:${pt.xPct.toFixed(2)}%;top:${pt.yPct.toFixed(2)}%;border-color:${m.color};background:${m.bg}">
-        <span>${m.icon} ${DC.esc(zh ? m.zh : m.en)}</span>
+        <span>${m.icon} ${DC.esc(L(m.zh, m.en))}</span>
         <span class="tl-ap-sub">${DC.esc(pTag)}</span>
       </div>`;
     }).join('');
@@ -1817,6 +1824,12 @@
         `1P开: ${buckets[0].join(' ') || '补位'} | 2P开: ${buckets[1].join(' ') || '补位'} | 3P开: ${buckets[2].join(' ') || '补位'} | 4P开: ${buckets[3].join(' ') || '补位'}`,
       ].join('\n');
     }
+    if (isRu()) {
+      return [
+        `🎁 Сундуки (Ряд-Кол) | ❤️Жизнь: ${lives.length ? lives.join(' ') : 'нет'} | 💰500g: ${g500.length ? g500.join(' ') : 'нет'}${tomes.length ? ` | 📘Книга: ${tomes.join(' ')}` : ''}`,
+        `1P: ${buckets[0].join(' ') || 'своб.'} | 2P: ${buckets[1].join(' ') || 'своб.'} | 3P: ${buckets[2].join(' ') || 'своб.'} | 4P: ${buckets[3].join(' ') || 'своб.'}`,
+      ].join('\n');
+    }
     return [
       `🎁 Mystery Shuffle (Row-Col) | ❤️Life: ${lives.length ? lives.join(' ') : 'none'} | 💰500g: ${g500.length ? g500.join(' ') : 'none'}${tomes.length ? ` | 📘Tome: ${tomes.join(' ')}` : ''}`,
       `P1: ${buckets[0].join(' ') || 'flex'} | P2: ${buckets[1].join(' ') || 'flex'} | P3: ${buckets[2].join(' ') || 'flex'} | P4: ${buckets[3].join(' ') || 'flex'}`,
@@ -1860,7 +1873,7 @@
                       ${buildSolvedOverlayHtml()}
                       ${toolsState.pins.map((pin, idx) => {
                         const pt = PIN_TYPES.find((p) => p.id === pin.typeId) || PIN_TYPES[0];
-                        return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="${DC.esc(L('点击移除标记', 'Click to remove pin'))}">${pt.icon} ${DC.esc(isZh() ? pt.shortZh : pt.shortEn)}</span>`;
+                        return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="${DC.esc(L('点击移除标记', 'Click to remove pin'))}">${pt.icon} ${DC.esc(L(pt.shortZh, pt.shortEn))}</span>`;
                       }).join('')}
                     </div>
                   </div>
@@ -1935,7 +1948,7 @@
                 <div class="tl-pin-palette">
                   <span class="text-gold" style="font-size:12px;font-weight:700;align-self:center;margin-right:4px">${L('📌 点击画面插旗：', '📌 Click Video to Pin:')}</span>
                   ${PIN_TYPES.map((pt) => `
-                    <button type="button" class="tl-brush-btn${toolsState.activePinType === pt.id ? ' is-active' : ''}" data-tl-pinbrush="${pt.id}">${pt.icon} ${DC.esc(isZh() ? pt.zh : pt.en)}</button>
+                    <button type="button" class="tl-brush-btn${toolsState.activePinType === pt.id ? ' is-active' : ''}" data-tl-pinbrush="${pt.id}">${pt.icon} ${DC.esc(L(pt.zh, pt.en))}</button>
                   `).join('')}
                   <button type="button" class="btn-ghost btn-xs" id="tl-clear-pins" style="margin-left:auto;${toolsState.pins.length ? '' : 'display:none'}">${L(`🗑️ 清空图钉 (${toolsState.pins.length})`, `🗑️ Clear Pins (${toolsState.pins.length})`)}</button>
                 </div>
@@ -2067,7 +2080,7 @@
                 </div>
               </details>
               <div style="margin-top:10px;font-size:12px;color:var(--text-muted)">
-                ${L('当前画笔：', 'Active Pin: ')}<strong id="tl-active-pin-label" style="color:${activePin.color}">${activePin.icon} ${DC.esc(isZh() ? activePin.zh : activePin.en)}</strong>
+                ${L('当前画笔：', 'Active Pin: ')}<strong id="tl-active-pin-label" style="color:${activePin.color}">${activePin.icon} ${DC.esc(L(activePin.zh, activePin.en))}</strong>
               </div>
             </div>
           </div>
@@ -2077,7 +2090,7 @@
               <div class="tl-pin-palette" style="margin-top:0">
                 <span class="text-gold" style="font-size:12px;font-weight:700;align-self:center">${L('1. 标记内容：', '1. Mark Contents:')}</span>
                 ${CHEST_MARKS.map((m) => `
-                  <button type="button" class="tl-brush-btn${!toolsState.swapMode && toolsState.boardBrush === m.id ? ' is-active' : ''}" data-tl-boardbrush="${m.id}">${m.icon} ${DC.esc(isZh() ? m.zh : m.en)}</button>
+                  <button type="button" class="tl-brush-btn${!toolsState.swapMode && toolsState.boardBrush === m.id ? ' is-active' : ''}" data-tl-boardbrush="${m.id}">${m.icon} ${DC.esc(L(m.zh, m.en))}</button>
                 `).join('')}
                 <button type="button" class="tl-brush-btn${toolsState.swapMode ? ' is-active' : ''}" id="tl-toggle-swap" style="border-color:rgba(56,189,248,0.55);color:${toolsState.swapMode ? '#fff' : '#7dd3fc'}">${L(`🔀 2. 交换两箱模式${toolsState.swapMode ? ' (开启中)' : ''}`, `🔀 2. Swap Two Boxes${toolsState.swapMode ? ' (ON)' : ''}`)}</button>
               </div>
@@ -2089,7 +2102,7 @@
                     <div class="tl-chest-cell ${meta.cls}${toolsState.swapFirstIdx === idx ? ' is-swap-src' : ''}" data-tl-chest="${idx}">
                       <span class="tl-chest-num tabular">${c.code}</span>
                       <div class="tl-chest-ico">${meta.icon}</div>
-                      <div class="tl-chest-lbl">${DC.esc(isZh() ? meta.shortZh : meta.shortEn)}</div>
+                      <div class="tl-chest-lbl">${DC.esc(L(meta.shortZh, meta.shortEn))}</div>
                     </div>
                   `;
                 }).join('')}
@@ -2188,7 +2201,7 @@
                   <button type="button" class="btn-ghost btn-xs" id="tl-copy-squad">${L('📋 复制阵容发群里', '📋 Copy Squad')}</button>
                 </div>
                 <div style="margin-top:8px;padding:8px 11px;border-radius:9px;background:rgba(250,204,21,0.1);border:1px solid rgba(250,204,21,0.3);font-size:12.5px;font-weight:700;color:#fde68a">
-                  ${DC.esc(isZh() ? sq.verdictZh : sq.verdictEn)}
+                  ${DC.esc(L(sq.verdictZh, sq.verdictEn))}
                 </div>
                 <div class="flex-wrap" style="gap:6px;margin-top:8px">
                   <span class="tag-pill ${sq.hasTank ? 'text-emerald' : 'text-crimson'}">${sq.hasTank ? L('✅ 有前排/保命', '✅ Frontline / Save') : L('⚠️ 缺前排坦度', '⚠️ No Frontline')}</span>
@@ -4869,7 +4882,7 @@
     if (pinLayer) {
       pinLayer.innerHTML = buildSolvedOverlayHtml() + toolsState.pins.map((pin, idx) => {
         const pt = PIN_TYPES.find((p) => p.id === pin.typeId) || PIN_TYPES[0];
-        return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="${DC.esc(L('点击移除标记', 'Click to remove pin'))}">${pt.icon} ${DC.esc(isZh() ? pt.shortZh : pt.shortEn)}</span>`;
+        return `<span class="tl-pin-dot" data-tl-delpin="${idx}" style="left:${pin.xPct.toFixed(2)}%;top:${pin.yPct.toFixed(2)}%;border-color:${pt.color};background:${pt.bg}" title="${DC.esc(L('点击移除标记', 'Click to remove pin'))}">${pt.icon} ${DC.esc(L(pt.shortZh, pt.shortEn))}</span>`;
       }).join('');
     }
     const clearBtn = toolsContainer.querySelector('#tl-clear-pins');
@@ -5271,7 +5284,7 @@
         const ap = PIN_TYPES.find((p) => p.id === toolsState.activePinType) || PIN_TYPES[0];
         if (lbl && ap) {
           lbl.style.color = ap.color;
-          lbl.textContent = `${ap.icon} ${isZh() ? ap.zh : ap.en}`;
+          lbl.textContent = `${ap.icon} ${L(ap.zh, ap.en)}`;
         }
         return;
       }
@@ -5388,10 +5401,12 @@
       }
       if (target.closest('#tl-copy-squad') && toolsState.squadResult) {
         const names = toolsState.squadResult.picked.map((h, i) => `P${i + 1}: ${getHeroDisplayName(h)}`).join(' · ');
-        const verdict = isZh() ? toolsState.squadResult.verdictZh : toolsState.squadResult.verdictEn;
+        const verdict = L(toolsState.squadResult.verdictZh, toolsState.squadResult.verdictEn);
         const txt = isZh()
           ? `🎡 迷乱奇境命运随机车队：${names}\n${verdict}\n👉 dota2midway.site/#/tools/wheel`
-          : `🎡 Midway of Madness Random 4-Stack: ${names}\n${verdict}\n👉 dota2midway.site/#/tools/wheel`;
+          : isRu()
+            ? `🎡 Случайная пати Midway of Madness: ${names}\n${verdict}\n👉 dota2midway.site/#/tools/wheel`
+            : `🎡 Midway of Madness Random 4-Stack: ${names}\n${verdict}\n👉 dota2midway.site/#/tools/wheel`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(txt).then(() =>
             DC.toast(L('📋 随机车队文案已复制！', '📋 Random squad copied to clipboard!'), 'info', 2200)
@@ -5773,21 +5788,27 @@
           const recLine = recs.length
             ? (isZh()
               ? `\n🎯 推荐优先刷：${recs.map((h) => `${getHeroDisplayName(h.slug)}(可合${h.missingCnt}件)`).join('、')}`
-              : `\n🎯 Best heroes next: ${recs.map((h) => `${getHeroDisplayName(h.slug)} (${h.missingCnt} missing)`).join(', ')}`)
+              : isRu()
+                ? `\n🎯 Лучшие герои: ${recs.map((h) => `${getHeroDisplayName(h.slug)} (нет ${h.missingCnt})`).join(', ')}`
+                : `\n🎯 Best heroes next: ${recs.map((h) => `${getHeroDisplayName(h.slug)} (${h.missingCnt} missing)`).join(', ')}`)
             : '';
           txt = isZh()
             ? `⚔️ 我的迷乱奇境「22 古董成就」进度：已合成 ${cnt} / 22（全库 ${allAnt.length} 种）！${recLine}\n📸 3合1成就截图查 👉 dota2midway.site/#/tools/souvenirs`
-            : `⚔️ My Midway of Madness "Build 22 Antiques" progress: ${cnt} / 22 (${allAnt.length} total)!${recLine}\n📸 3-in-1 Achievement Scanner 👉 dota2midway.site/#/tools/souvenirs`;
+            : isRu()
+              ? `⚔️ Мой прогресс «22 антиквариата» в Midway of Madness: ${cnt} / 22 (всего ${allAnt.length})!${recLine}\n📸 Сканер достижений 👉 dota2midway.site/#/tools/souvenirs`
+              : `⚔️ My Midway of Madness "Build 22 Antiques" progress: ${cnt} / 22 (${allAnt.length} total)!${recLine}\n📸 3-in-1 Achievement Scanner 👉 dota2midway.site/#/tools/souvenirs`;
         } else if (mode === 'heroes') {
           const allH = (DC.data && Array.isArray(DC.data.heroes) ? DC.data.heroes : []);
           const cnt = allH.filter((h) => toolsState.heroPkCollected.has(h.slug)).length;
           const rem = allH.filter((h) => !toolsState.heroPkCollected.has(h.slug)).slice(0, 6).map((h) => getHeroDisplayName(h.slug));
           const remLine = rem.length
-            ? (isZh() ? `\n⬜ 还差：${rem.join('、')}${allH.length - cnt > 6 ? ' 等' : ''}` : `\n⬜ Remaining: ${rem.join(', ')}${allH.length - cnt > 6 ? '…' : ''}`)
+            ? (isZh() ? `\n⬜ 还差：${rem.join('、')}${allH.length - cnt > 6 ? ' 等' : ''}` : isRu() ? `\n⬜ Остались: ${rem.join(', ')}${allH.length - cnt > 6 ? '…' : ''}` : `\n⬜ Remaining: ${rem.join(', ')}${allH.length - cnt > 6 ? '…' : ''}`)
             : '';
           txt = isZh()
             ? `👑 我的迷乱奇境「全英雄通难5木偶王」进度：${cnt} / ${allH.length}！${remLine}\n📸 3合1成就截图查 👉 dota2midway.site/#/tools/souvenirs`
-            : `👑 My Midway of Madness "Puppet King Every Hero" progress: ${cnt} / ${allH.length}!${remLine}\n📸 3-in-1 Achievement Scanner 👉 dota2midway.site/#/tools/souvenirs`;
+            : isRu()
+              ? `👑 Мой прогресс «Король марионеток за всех героев»: ${cnt} / ${allH.length}!${remLine}\n📸 Сканер достижений 👉 dota2midway.site/#/tools/souvenirs`
+              : `👑 My Midway of Madness "Puppet King Every Hero" progress: ${cnt} / ${allH.length}!${remLine}\n📸 3-in-1 Achievement Scanner 👉 dota2midway.site/#/tools/souvenirs`;
         } else {
           const allRelics = (DC.entriesByCategory && DC.entriesByCategory.relic) || [];
           const cnt = allRelics.filter((r) => toolsState.souvCollected.has(r.id)).length;
@@ -5796,11 +5817,15 @@
           const recLine = recs.length
             ? (isZh()
               ? `\n🎯 推荐优先刷：${recs.map((h) => `${getHeroDisplayName(h.slug)}(缺${h.exclMissing}专+${h.univMissing}通)`).join('、')}`
-              : `\n🎯 Best heroes next: ${recs.map((h) => `${getHeroDisplayName(h.slug)} (${h.exclMissing} excl + ${h.univMissing} pool)`).join(', ')}`)
+              : isRu()
+                ? `\n🎯 Лучшие герои: ${recs.map((h) => `${getHeroDisplayName(h.slug)} (${h.exclMissing} экскл. + ${h.univMissing} общ.)`).join(', ')}`
+                : `\n🎯 Best heroes next: ${recs.map((h) => `${getHeroDisplayName(h.slug)} (${h.exclMissing} excl + ${h.univMissing} pool)`).join(', ')}`)
             : '';
           txt = isZh()
             ? `🏺 我的迷乱奇境纪念品图鉴进度：已收集 ${cnt} / ${allRelics.length} (${pct}%)！${recLine}\n📸 3合1成就截图查 👉 dota2midway.site/#/tools/souvenirs`
-            : `🏺 My Midway of Madness Souvenir Codex: ${cnt} / ${allRelics.length} (${pct}%) collected!${recLine}\n📸 3-in-1 Achievement Scanner 👉 dota2midway.site/#/tools/souvenirs`;
+            : isRu()
+              ? `🏺 Мой прогресс сувениров Midway of Madness: собрано ${cnt} / ${allRelics.length} (${pct}%)!${recLine}\n📸 Сканер достижений 👉 dota2midway.site/#/tools/souvenirs`
+              : `🏺 My Midway of Madness Souvenir Codex: ${cnt} / ${allRelics.length} (${pct}%) collected!${recLine}\n📸 3-in-1 Achievement Scanner 👉 dota2midway.site/#/tools/souvenirs`;
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(txt).then(() =>

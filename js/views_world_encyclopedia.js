@@ -2379,8 +2379,9 @@
   function renderCreepsWikiTab(container) {
     const lk = getCreepLangKey();
     const isZh = lk === 'zh';
+    const isRu = lk === 'ru';
     const T = {
-      loading: isZh ? '正在从官方 VPK 加载 36 种小怪与技能机制数据…' : 'Loading 36 Midway creeps & VPK mechanics…',
+      loading: isZh ? '正在从官方 VPK 加载 36 种小怪与技能机制数据…' : (isRu ? 'Загрузка данных 36 мобов и механик из VPK…' : 'Loading 36 Midway creeps & VPK mechanics…'),
       all: { zh: '全部', en: 'All', ru: 'Все', es: 'Todos', th: 'ทั้งหมด' }[lk],
       clown: { zh: '🤡 小丑阵营', en: '🤡 Clown', ru: '🤡 Клоуны', es: '🤡 Payasos', th: '🤡 ตัวตลก' }[lk],
       frog: { zh: '🐸 沼泽蛙族', en: '🐸 Frog', ru: '🐸 Лягушки', es: '🐸 Sapos', th: '🐸 กบ' }[lk],
@@ -2456,7 +2457,7 @@
 
     const st = calcCreepStats(active, curStage, bossState.diff, bossState.creepElite, data.scaling);
     const diffJumps = [1, 5, 6, 10, 20, 30, 50, 60];
-    const diffName = isZh ? `难 ${bossState.diff}` : `Diff ${bossState.diff}`;
+    const diffName = isZh ? `难 ${bossState.diff}` : (isRu ? `Сложн. ${bossState.diff}` : `Diff ${bossState.diff}`);
     const cName = active.names[lk] || active.names.en || active.names.zh;
     const cSubName = isZh ? active.names.en : (lk === 'en' ? '' : active.names.en);
     const fmtCompact = (n) => (n >= 100000 ? `${(n / 1000).toFixed(0)}k` : (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : DC.fmtNum(n)));
@@ -2513,7 +2514,7 @@
               </div>
             </button>
           `;
-        }).join('') : `<div class="text-dim" style="grid-column:1/-1;padding:18px;text-align:center">${isZh ? '没有匹配的小怪，试试清空搜索词' : 'No matching creeps found.'}</div>`}
+        }).join('') : `<div class="text-dim" style="grid-column:1/-1;padding:18px;text-align:center">${isZh ? '没有匹配的小怪，试试清空搜索词' : (isRu ? 'Подходящие мобы не найдены.' : 'No matching creeps found.')}</div>`}
       </div>
     `;
 
@@ -2559,13 +2560,13 @@
                 </div>
                 <div class="flex-wrap" style="gap:5px">
                   ${ab.cd > 0 ? `<span class="stat-chip">⏱ CD ${ab.cd}s</span>` : ''}
-                  ${ab.cast_point > 0 ? `<span class="stat-chip">⏳ ${isZh ? '前摇' : 'Windup'} ${ab.cast_point}s</span>` : ''}
-                  ${ab.range > 0 ? `<span class="stat-chip">🎯 ${isZh ? '距离' : 'Range'} ${ab.range}</span>` : ''}
-                  ${ab.radius > 0 ? `<span class="stat-chip">⭕ ${isZh ? '半径' : 'Radius'} ${ab.radius}</span>` : ''}
-                  ${ab.stun > 0 ? `<span class="stat-chip text-crimson">💫 ${isZh ? '控' : 'CC'} ${ab.stun}s</span>` : ''}
+                  ${ab.cast_point > 0 ? `<span class="stat-chip">⏳ ${isZh ? '前摇' : (isRu ? 'Замах' : 'Windup')} ${ab.cast_point}s</span>` : ''}
+                  ${ab.range > 0 ? `<span class="stat-chip">🎯 ${isZh ? '距离' : (isRu ? 'Дальн.' : 'Range')} ${ab.range}</span>` : ''}
+                  ${ab.radius > 0 ? `<span class="stat-chip">⭕ ${isZh ? '半径' : (isRu ? 'Радиус' : 'Radius')} ${ab.radius}</span>` : ''}
+                  ${ab.stun > 0 ? `<span class="stat-chip text-crimson">💫 ${isZh ? '控' : (isRu ? 'Контроль' : 'CC')} ${ab.stun}s</span>` : ''}
                   ${dtBadge(ab.damage_type)}
                   ${ab.pierces_bkb === 'yes' ? `<span class="boss-role-tag dmg-pure">${T.bkbYes}</span>` : (ab.pierces_bkb === 'no' ? `<span class="tag-pill">${T.bkbNo}</span>` : '')}
-                  ${ab.stagger_pct > 0 ? `<span class="creep-stagger-pill">⚡ ${isZh ? `打掉 ${ab.stagger_pct}% 血可打断` : `Stagger at ${ab.stagger_pct}% HP`}</span>` : ''}
+                  ${ab.stagger_pct > 0 ? `<span class="creep-stagger-pill">⚡ ${isZh ? `打掉 ${ab.stagger_pct}% 血可打断` : (isRu ? `Сбивается при -${ab.stagger_pct}% HP` : `Stagger at ${ab.stagger_pct}% HP`)}</span>` : ''}
                 </div>
                 <div class="creep-skill-guide">${DC.esc(guide)}</div>
               </div>
@@ -2583,7 +2584,7 @@
               <div class="flex-wrap" style="gap:6px;margin-bottom:4px">
                 <span class="tag-pill">${active.faction === 'clown' ? T.clown : (active.faction === 'frog' ? T.frog : T.cosmic)}</span>
                 ${active.cc_immune ? `<span class="creep-cc-immune">${T.ccImm}</span>` : `<span class="tag-pill">${T.ccOk}</span>`}
-                ${active.is_ranged ? `<span class="tag-pill">${isZh ? '🏹 远程单位' : '🏹 Ranged'}</span>` : `<span class="tag-pill">${isZh ? '🗡️ 近战单位' : '🗡️ Melee'}</span>`}
+                ${active.is_ranged ? `<span class="tag-pill">${isZh ? '🏹 远程单位' : (isRu ? '🏹 Дальний бой' : '🏹 Ranged')}</span>` : `<span class="tag-pill">${isZh ? '🗡️ 近战单位' : (isRu ? '🗡️ Ближний бой' : '🗡️ Melee')}</span>`}
               </div>
               <h2 class="display-title" style="margin:0;font-size:22px;color:var(--gold-bright)">
                 ${DC.esc(cName)}${cSubName && cSubName !== cName ? ` <span style="font-size:13px;font-weight:500;color:var(--text-dim)">${DC.esc(cSubName)}</span>` : ''}
@@ -2591,7 +2592,9 @@
               <div class="text-muted" style="font-size:12px;margin-top:3px">
                 ${isZh
                   ? `基础血量 ${DC.fmtNum(active.hp)}（每级 +${DC.fmtNum(active.hp_gain)}）· 基础攻击 ${DC.fmtNum(active.atk_min)}–${DC.fmtNum(active.atk_max)}（每级 +${DC.fmtNum(active.dmg_gain)}）· 基准等级 Lv.${active.base_level}`
-                  : `Base HP ${DC.fmtNum(active.hp)} (+${DC.fmtNum(active.hp_gain)}/lv) · Base ATK ${DC.fmtNum(active.atk_min)}–${DC.fmtNum(active.atk_max)} (+${DC.fmtNum(active.dmg_gain)}/lv) · Base Lv.${active.base_level}`}
+                  : isRu
+                    ? `Баз. HP ${DC.fmtNum(active.hp)} (+${DC.fmtNum(active.hp_gain)}/ур.) · Баз. ATK ${DC.fmtNum(active.atk_min)}–${DC.fmtNum(active.atk_max)} (+${DC.fmtNum(active.dmg_gain)}/ур.) · Баз. ур. ${active.base_level}`
+                    : `Base HP ${DC.fmtNum(active.hp)} (+${DC.fmtNum(active.hp_gain)}/lv) · Base ATK ${DC.fmtNum(active.atk_min)}–${DC.fmtNum(active.atk_max)} (+${DC.fmtNum(active.dmg_gain)}/lv) · Base Lv.${active.base_level}`}
               </div>
             </div>
           </div>
@@ -2608,12 +2611,12 @@
         <div class="diff-bar">
           <div class="diff-stepper">
             <button type="button" class="diff-btn" data-boss-diff-step="-1" aria-label="Decrease Difficulty">−</button>
-            <span class="diff-readout${bossState.diff <= 5 ? ' is-normal' : ''}">${DC.esc(diffName)} · ${isZh ? `升格 ${st.asc}` : `Asc ${st.asc}`}</span>
+            <span class="diff-readout${bossState.diff <= 5 ? ' is-normal' : ''}">${DC.esc(diffName)} · ${isZh ? `升格 ${st.asc}` : (isRu ? `Возн. ${st.asc}` : `Asc ${st.asc}`)}</span>
             <button type="button" class="diff-btn" data-boss-diff-step="1" aria-label="Increase Difficulty">+</button>
           </div>
           <div class="diff-jumps">
             ${diffJumps.map((n) => `
-              <button type="button" class="diff-jump${bossState.diff === n ? ' is-active' : ''}" data-boss-diff="${n}">${isZh ? `难 ${n}` : `D${n}`}</button>
+              <button type="button" class="diff-jump${bossState.diff === n ? ' is-active' : ''}" data-boss-diff="${n}">${isZh ? `难 ${n}` : (isRu ? `Сл.${n}` : `D${n}`)}</button>
             `).join('')}
           </div>
         </div>
@@ -2622,45 +2625,47 @@
           <div class="boss-stat-card">
             <div class="boss-stat-k">${T.hpLbl}</div>
             <div class="boss-stat-v">${DC.fmtNum(st.hp)}</div>
-            <div class="boss-stat-sub">${isZh ? `难度倍率 ×${st.hpMult.toFixed(2)}` : `Diff mult ×${st.hpMult.toFixed(2)}`}</div>
+            <div class="boss-stat-sub">${isZh ? `难度倍率 ×${st.hpMult.toFixed(2)}` : (isRu ? `Множ. сложн. ×${st.hpMult.toFixed(2)}` : `Diff mult ×${st.hpMult.toFixed(2)}`)}</div>
           </div>
           <div class="boss-stat-card">
             <div class="boss-stat-k">${T.atkLbl}</div>
             <div class="boss-stat-v" style="font-size:18px">${st.atkMin === st.atkMax ? DC.fmtNum(st.atkMin) : `${DC.fmtNum(st.atkMin)}–${DC.fmtNum(st.atkMax)}`}</div>
-            <div class="boss-stat-sub">${isZh ? `伤害倍率 ×${st.dmgMult.toFixed(2)} · 普攻DPS ${DC.fmtNum(st.dps)}` : `DMG ×${st.dmgMult.toFixed(2)} · DPS ${DC.fmtNum(st.dps)}`}</div>
+            <div class="boss-stat-sub">${isZh ? `伤害倍率 ×${st.dmgMult.toFixed(2)} · 普攻DPS ${DC.fmtNum(st.dps)}` : (isRu ? `Урон ×${st.dmgMult.toFixed(2)} · ДПС ${DC.fmtNum(st.dps)}` : `DMG ×${st.dmgMult.toFixed(2)} · DPS ${DC.fmtNum(st.dps)}`)}</div>
           </div>
           <div class="boss-stat-card">
             <div class="boss-stat-k">${T.armLbl}</div>
             <div class="boss-stat-v">${st.armor} <span style="font-size:13px;color:var(--amber)">(${st.physRed.toFixed(1)}%)</span></div>
-            <div class="boss-stat-sub">${isZh ? '物理减伤比' : 'Phys reduction'}</div>
+            <div class="boss-stat-sub">${isZh ? '物理减伤比' : (isRu ? 'Физ. снижение урона' : 'Phys reduction')}</div>
           </div>
           <div class="boss-stat-card${st.mr >= 40 ? ' is-warn' : ''}">
             <div class="boss-stat-k">${T.mrLbl}</div>
             <div class="boss-stat-v" style="color:${st.mr >= 40 ? 'var(--crimson-bright)' : 'var(--cyan)'}">${st.mr}%</div>
-            <div class="boss-stat-sub">${st.mr >= 40 ? (isZh ? '⚠ 较高魔抗' : '⚠ High MR') : (isZh ? '常规魔抗' : 'Base MR')}</div>
+            <div class="boss-stat-sub">${st.mr >= 40 ? (isZh ? '⚠ 较高魔抗' : (isRu ? '⚠ Высокий MR' : '⚠ High MR')) : (isZh ? '常规魔抗' : (isRu ? 'Базовый MR' : 'Base MR'))}</div>
           </div>
           <div class="boss-stat-card">
             <div class="boss-stat-k">${T.msLbl}</div>
             <div class="boss-stat-v">${st.ms} <span style="font-size:12px;color:var(--text-dim)">/ ${active.attack_range}</span></div>
-            <div class="boss-stat-sub">${st.ms === 0 ? (isZh ? '固定站桩' : 'Immobile') : (isZh ? '移速 / 攻击距离' : 'MS / Attack Range')}</div>
+            <div class="boss-stat-sub">${st.ms === 0 ? (isZh ? '固定站桩' : (isRu ? 'Неподвижен' : 'Immobile')) : (isZh ? '移速 / 攻击距离' : (isRu ? 'Скорость / Дальность' : 'MS / Attack Range'))}</div>
           </div>
           <div class="boss-stat-card">
             <div class="boss-stat-k">${T.lvLbl}</div>
             <div class="boss-stat-v">Lv.${st.curLv} <span style="font-size:12px;color:var(--text-dim)">/ ${st.bat}s</span></div>
-            <div class="boss-stat-sub">${bossState.creepElite ? (st.isTrash ? (isZh ? '杂兵精英 +14级 + 保底血' : 'Trash Elite +14 Lv + Floor') : (isZh ? '队长精英 +4级 + 额外血' : 'Elite +4 Lv + Bonus HP')) : (isZh ? `关卡成长 +${st.extraLv} 级` : `Stage scale +${st.extraLv} Lv`)}</div>
+            <div class="boss-stat-sub">${bossState.creepElite ? (st.isTrash ? (isZh ? '杂兵精英 +14级 + 保底血' : (isRu ? 'Элитный крип +14 ур. + мин. HP' : 'Trash Elite +14 Lv + Floor')) : (isZh ? '队长精英 +4级 + 额外血' : (isRu ? 'Элита +4 ур. + бонус HP' : 'Elite +4 Lv + Bonus HP'))) : (isZh ? `关卡成长 +${st.extraLv} 级` : (isRu ? `Рост стадии +${st.extraLv} ур.` : `Stage scale +${st.extraLv} Lv`))}</div>
           </div>
         </div>
 
         <div class="text-muted" style="font-size:11.5px;line-height:1.55">
           ${isZh
             ? `📐 录像实测公式（已用难 1 / 难 50 官方 .dem 校验 ±1 血精度）：难 2–5 每级 +9% 血 / +6% 攻，难 6+ 进入 1/3 衰减（每级 +3% 血 / +2% 攻）；当前 <strong>难 ${st.d}</strong> 倍率 <strong>×${st.hpMult.toFixed(2)} 血 / ×${st.dmgMult.toFixed(2)} 攻</strong>。跨关卡刷出按关卡数自动升级（CreatureLevelUp），精英形态额外 +4 级（杂兵精英 +14 级且触发关卡保底血量）。`
-            : `📐 Verified against official Diff 1 & Diff 50 .dem replays (±1 HP): Diff 2–5 adds +9% HP / +6% DMG per level, Diff 6+ scales at 1/3 (+3% HP / +2% DMG); current <strong>Diff ${st.d}</strong> = <strong>×${st.hpMult.toFixed(2)} HP / ×${st.dmgMult.toFixed(2)} DMG</strong>. Multi-stage creeps level up by stage; Elites gain +4 Lv (+14 Lv + stage HP floor for trash elites).`}
+            : isRu
+              ? `📐 Формула проверена по официальным .dem реплеям сложн. 1 и 50 (точность ±1 HP): сложн. 2–5 даёт +9% HP / +6% урона за ур., сложн. 6+ снижается в 3 раза (+3% HP / +2% урона); на текущей <strong>сложн. ${st.d}</strong> множитель <strong>×${st.hpMult.toFixed(2)} HP / ×${st.dmgMult.toFixed(2)} урона</strong>. Элита получает +4 ур. (мелкие крипы +14 ур. и минимальный порог HP стадии).`
+              : `📐 Verified against official Diff 1 & Diff 50 .dem replays (±1 HP): Diff 2–5 adds +9% HP / +6% DMG per level, Diff 6+ scales at 1/3 (+3% HP / +2% DMG); current <strong>Diff ${st.d}</strong> = <strong>×${st.hpMult.toFixed(2)} HP / ×${st.dmgMult.toFixed(2)} DMG</strong>. Multi-stage creeps level up by stage; Elites gain +4 Lv (+14 Lv + stage HP floor for trash elites).`}
         </div>
       </div>
 
       <div class="section-head" style="margin-top:8px">
         <div>
-          <div class="section-kicker">CREEP ABILITIES &amp; CAST BEHAVIOR</div>
+          <div class="section-kicker">${isRu ? 'СПОСОБНОСТИ МОБОВ И ПОВЕДЕНИЕ КАСТА' : 'CREEP ABILITIES &amp; CAST BEHAVIOR'}</div>
           <h3 class="section-title">${T.skillsTitle}（${(active.abilities || []).length}）</h3>
         </div>
       </div>

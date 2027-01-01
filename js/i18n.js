@@ -43,6 +43,19 @@
     '图鉴': { en: 'Wiki', ru: 'Вики', es: 'Wiki', th: 'วิกิ' },
     '百科': { en: 'Wiki', ru: 'Вики', es: 'Wiki', th: 'วิกิ' },
     '更新': { en: 'Updates', ru: 'Патчи', es: 'Parches', th: 'อัปเดต' },
+    '小工具': { en: 'Tools', ru: 'Утилиты', es: 'Herramientas', th: 'เครื่องมือ' },
+    'CARNIVAL TOOLBOX · IN-GAME UTILITIES': { en: 'CARNIVAL TOOLBOX · IN-GAME UTILITIES', ru: 'ИНСТРУМЕНТЫ ЯРМАРКИ · ИГРОВЫЕ УТИЛИТЫ', es: 'HERRAMIENTAS DEL CARNAVAL · UTILIDADES', th: 'เครื่องมือคาร์นิวัล · ตัวช่วยในเกม' },
+    'HERO ROSTER · 31 PLAYABLE CHAMPIONS': { en: 'HERO ROSTER · 31 PLAYABLE CHAMPIONS', ru: 'СПИСОК ГЕРОЕВ · 31 ИГРАБЕЛЬНЫЙ ГЕРОЙ', es: 'PLANTEL DE HÉROES · 31 JUGABLES', th: 'รายชื่อฮีโร่ · 31 ฮีโร่ที่เล่นได้' },
+    'REPLAY-VERIFIED HIGH-DIFFICULTY META · LIVE TELEMETRY': { en: 'REPLAY-VERIFIED HIGH-DIFFICULTY META · LIVE TELEMETRY', ru: 'МЕТА ВЫСОКИХ СЛОЖНОСТЕЙ ПО РЕПЛЕЯМ .DEM', es: 'META DE ALTA DIFICULTAD · REPLAYS .DEM', th: 'เมต้าระดับสูงยืนยันจากรีเพลย์ .DEM' },
+    'DIFFICULTY-CLASSIFIED META ENGINE · REPLAY-VERIFIED & GLOBAL TELEMETRY': { en: 'DIFFICULTY-CLASSIFIED META ENGINE · REPLAY-VERIFIED & GLOBAL TELEMETRY', ru: 'МЕТА ПО УРОВНЯМ СЛОЖНОСТИ · РЕПЛЕИ .DEM', es: 'MOTOR DE META POR DIFICULTAD · .DEM', th: 'เมต้าแยกตามระดับความยาก · รีเพลย์ .DEM' },
+    'DIFFICULTY-SPECIFIC ITEM META · TOP 16': { en: 'DIFFICULTY-SPECIFIC ITEM META · TOP 16', ru: 'ТОП-16 ПРЕДМЕТОВ ПО СЛОЖНОСТИ', es: 'TOP 16 OBJETOS POR DIFICULTAD', th: '16 อันดับไอเทมยอดนิยมตามระดับความยาก' },
+    'MIDWAY OF MADNESS ENCYCLOPEDIA HUB': { en: 'MIDWAY OF MADNESS ENCYCLOPEDIA HUB', ru: 'ЭНЦИКЛОПЕДИЯ MIDWAY OF MADNESS', es: 'ENCICLOPEDIA MIDWAY OF MADNESS', th: 'สารานุกรม MIDWAY OF MADNESS' },
+    'DARK CARNIVAL BESTIARY, CREEPS & STAGE MECHANICS': { en: 'DARK CARNIVAL BESTIARY, CREEPS & STAGE MECHANICS', ru: 'БЕСТИАРИЙ, КРИПЫ И МЕХАНИКИ ЭТАПОВ', es: 'BESTIARIO, CREEPS Y MECÁNICAS', th: 'สารานุกรมบอส มอนสเตอร์ และกลไกด่าน' },
+    'BOSS ABILITIES': { en: 'BOSS ABILITIES', ru: 'СПОСОБНОСТИ БОССОВ', es: 'HABILIDADES DE JEFES', th: 'สกิลของบอส' },
+    'C++ ENGINE AI ROTATION & CAST TRIGGERS': { en: 'C++ ENGINE AI ROTATION & CAST TRIGGERS', ru: 'РОТАЦИЯ ИИ И ТРИГГЕРЫ КАСТА (C++)', es: 'ROTACIÓN DE IA Y TRIGGERS (C++)', th: 'ลำดับ AI และเงื่อนไขการร่าย (C++)' },
+    'ARENA MINIMAP': { en: 'ARENA MINIMAP', ru: 'МИНИ-КАРТА АРЕНЫ', es: 'MINIMAPA DE ARENA', th: 'แผนที่ย่ออารีน่า' },
+    'LIVE GAME HOTFIXES & SITE CHANGELOG': { en: 'LIVE GAME HOTFIXES & SITE CHANGELOG', ru: 'ХОТФИКСЫ ИГРЫ И ОБНОВЛЕНИЯ САЙТА', es: 'HOTFIXES EN VIVO Y CAMBIOS', th: 'อัปเดตแพตช์เกมและบันทึกการเปลี่ยนแปลง' },
+    'LIVE VALVE HOTFIX TIMELINE': { en: 'LIVE VALVE HOTFIX TIMELINE', ru: 'ЛЕНТА ХОТФИКСОВ VALVE', es: 'CRONOLOGÍA DE HOTFIXES DE VALVE', th: 'ไทม์ไลน์แพตช์ฮอตฟิกซ์จาก VALVE' },
     '单英雄构筑台': { en: 'Hero Builder', ru: 'Билдер героя', es: 'Builder de Héroe', th: 'จัดบิลด์ฮีโร่' },
     '6格装备 · 宝石孔位实算': { en: '6-Slot Gear · Gem Math', ru: '6 слотов · Самоцветы', es: '6 Slots · Gemas', th: '6 ช่องไอเทม · อัญมณี' },
     '4人阵容配阵器': { en: '4-Hero Squad Comp', ru: 'Драфт 4 героев', es: 'Comp 4 Héroes', th: 'จัดทีม 4 ฮีโร่' },
@@ -1421,6 +1434,14 @@
       if (Array.isArray(orig.midway_override)) {
         it.midway_override = orig.midway_override.map((line) => translateTextString(line, lang));
       }
+    });
+    Object.entries((cat.shop_matrix && cat.shop_matrix.comp_meta) || {}).forEach(([cid, cm]) => {
+      if (!cm) return;
+      if (iMap[cid]) cm.cn = iMap[cid];
+      else if (eMap[cid] && eMap[cid].n && !/^(item_|event_npc_|scaling_item_)/.test(eMap[cid].n)) cm.cn = eMap[cid].n;
+      else if (cm.en) cm.cn = cm.en;
+      if (idMap[cid]) cm.desc = sanitizeValveDesc(idMap[cid], null);
+      else if (eMap[cid] && eMap[cid].d) cm.desc = sanitizeValveDesc(eMap[cid].d, null);
     });
     (cat.npc_directory || []).forEach((n) => {
       const orig = (zhSnapshot.npcs && zhSnapshot.npcs[n.id]) || {};

@@ -115,10 +115,11 @@
     }
     for (const [cid, meta] of Object.entries(compMeta)) {
       if (!byId[cid]) {
+        const fallbackEn = cid === 'item_boots' ? 'Boots of Speed' : (meta.en || meta.cn || cid);
         byId[cid] = {
           id: cid,
-          cn: meta.cn || meta.en || cid,
-          en: meta.en || meta.cn || cid,
+          cn: meta.cn || fallbackEn,
+          en: fallbackEn,
           icon: meta.icon || '',
           cost: Number(meta.cost || 0),
           kind: 'component',
@@ -370,7 +371,7 @@
     }
     if (picked.type === 2) {
       return {
-        tag: '🏆 纪念品大奖',
+        tag: L('🏆 纪念品大奖', '🏆 Souvenir Jackpot'),
         color: '#f472b6',
         title: L('免费随机纪念品 (Souvenir)！', 'Free Random Souvenir!'),
         sub: L(`超级大奖 (roll=3 · ${(picked.prob * 100).toFixed(1)}%)`, `Jackpot (roll=3 · ${(picked.prob * 100).toFixed(1)}%)`),
@@ -381,7 +382,7 @@
     if (picked.type === 3 && picked.pool && picked.pool.length) {
       const it = picked.pool[Math.floor(Math.random() * picked.pool.length)];
       return {
-        tag: '👑 古董血赚',
+        tag: L('👑 古董血赚', '👑 Antique Hit'),
         color: '#fbbf24',
         title: `${L(it.cn, it.en)} (${DC.fmtNum(it.cost)}g)`,
         sub: L(`T${dist.tier} 同档古董 · 单件概率 ${((picked.prob / picked.pool.length) * 100).toFixed(2)}%`, `Tier ${dist.tier} Antique · ${((picked.prob / picked.pool.length) * 100).toFixed(2)}%`),
@@ -393,7 +394,7 @@
       const am = AUGMENT_TIERS[picked.augTier] || AUGMENT_TIERS[1];
       const isUp = picked.augTier > dist.tier;
       return {
-        tag: isUp ? '💎 升档宝石' : '💎 平换宝石',
+        tag: isUp ? L('💎 升档宝石', '💎 Upgrade Augment') : L('💎 平换宝石', '💎 Base Augment'),
         color: am.color,
         title: L(am.zh, am.en),
         sub: L(`概率 ${(picked.prob * 100).toFixed(1)}%`, `Chance ${(picked.prob * 100).toFixed(1)}%`),
@@ -404,7 +405,7 @@
     if (picked.type === 4 && picked.pool && picked.pool.length) {
       const it = picked.pool[Math.floor(Math.random() * picked.pool.length)];
       return {
-        tag: '🛡️ 商店平换',
+        tag: L('🛡️ 商店平换', '🛡️ Shop Item'),
         color: '#7dd3fc',
         title: `${L(it.cn, it.en)} (${DC.fmtNum(it.cost)}g)`,
         sub: L(`T${dist.tier} 同档商店成品 · 单件概率 ${((picked.prob / picked.pool.length) * 100).toFixed(2)}%`, `Tier ${dist.tier} Shop Item · ${((picked.prob / picked.pool.length) * 100).toFixed(2)}%`),
@@ -414,7 +415,7 @@
     }
     const jk = JUNK_ITEMS[Math.floor(Math.random() * JUNK_ITEMS.length)];
     return {
-      tag: '🤡 拉比克坑人',
+      tag: L('🤡 拉比克坑人', '🤡 Troll Junk'),
       color: '#fda4af',
       title: L(jk.zh, jk.en),
       sub: L('固定 10% 垃圾池 (8选1 · 1.25%)', 'Fixed 10% Junk Pool (1.25% each)'),
@@ -718,7 +719,7 @@
                     <div style="font-size:11.5px;font-weight:700;color:${isSel ? '#fef08a' : '#f1f5f9'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${DC.esc(L(it.cn, it.en))}</div>
                     <div class="tabular" style="font-size:10px;display:flex;gap:5px;align-items:center">
                       <span style="color:var(--text-muted)">${DC.fmtNum(it.cost)}g</span>
-                      <span style="color:${isScep ? '#fde68a' : tm.color};font-weight:800">${isScep ? '✨神杖秘方' : `→ T${t}`}</span>
+                      <span style="color:${isScep ? '#fde68a' : tm.color};font-weight:800">${isScep ? L('✨神杖秘方', '✨Scepter') : `→ T${t}`}</span>
                     </div>
                   </div>
                 </button>
@@ -737,7 +738,7 @@
           </div>
           <div class="tl-arm-kpi">
             <div class="k">${L('拉比克判定档位', 'Rubick Trade Tier')}</div>
-            <div class="v" style="color:${tMeta.color}">${dist.isScepterSpecial ? '✨ 隐藏' : `Tier ${tier}`}</div>
+            <div class="v" style="color:${tMeta.color}">${dist.isScepterSpecial ? L('✨ 隐藏', '✨ Secret') : `Tier ${tier}`}</div>
             <div class="s">${dist.isScepterSpecial ? L('100% 破碎的神杖', '100% Shattered Scepter') : L(tMeta.labelZh, tMeta.labelEn)}</div>
           </div>
           <div class="tl-arm-kpi">
@@ -812,7 +813,7 @@
                   return `
                     <tr>
                       <td><strong style="color:${tm.color}">${L(tm.labelZh, tm.labelEn)}</strong></td>
-                      <td class="tabular">${aCnt > 0 ? `<strong style="color:#fbbf24">${aCnt} 件</strong>` : `<span style="color:var(--text-muted)">0 件</span>`}</td>
+                      <td class="tabular">${aCnt > 0 ? `<strong style="color:#fbbf24">${L(`${aCnt} 件`, `${aCnt}`)}</strong>` : `<span style="color:var(--text-muted)">${L('0 件', '0')}</span>`}</td>
                       <td>${c10 ? `<button type="button" class="tl-mini-btn" data-tl-rbk-quick="${DC.esc(c10.id)}|1">${DC.esc(L(c10.cn, c10.en))} (${DC.fmtNum(c10.cost)}g)</button>` : '<span class="text-muted">—</span>'}</td>
                       <td>${c75 ? `<button type="button" class="tl-mini-btn" data-tl-rbk-quick="${DC.esc(c75.id)}|0">${DC.esc(L(c75.cn, c75.en))} (${DC.fmtNum(c75.cost)}g)</button>` : `<span class="text-muted">${L('需垫宝石或买8000g+古董', 'Needs gem pad / 8k+ antique')}</span>`}</td>
                       <td style="font-size:12px">${rewardSummary}</td>

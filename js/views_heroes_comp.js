@@ -1609,14 +1609,14 @@
   };
 
   const COG_BRANCH_META = {
-    1: { zh: '商店', en: 'Shop', color: '#facc15', k3zh: '限时特惠槽 · 免费刷新', k7zh: '+1 商店物品格', k3en: 'LTO Slot · Free Reroll', k7en: '+1 Shop Item Slot' },
-    2: { zh: '相关资源', en: 'Resources', color: '#34d399', k3zh: '+1 起始命 · 药水效率', k7zh: '+1 起始与最大生命', k3en: '+1 Starting Life · Potion%', k7en: '+1 Max & Starting Life' },
-    3: { zh: '强化', en: 'Reinforce', color: '#a78bfa', k3zh: '开局附魔卷轴 · 属性', k7zh: '开局卷轴品质+2', k3en: 'Start Enchant Scroll · Stats', k7en: 'Start Scroll Quality +2' },
-    4: { zh: '折扣', en: 'Discount', color: '#fb923c', k3zh: '宝石降价 · 买命-15%', k7zh: '更多折扣 +50%', k3en: 'Gem Cost- · Life -15%', k7en: 'More Discounts +50%' },
-    5: { zh: '运气', en: 'Luck', color: '#f472b6', k3zh: '传奇强化概率提升', k7zh: '额外强化掉率', k3en: 'Legendary Augment Chance', k7en: 'Extra Augment Frequency' },
-    6: { zh: '生存', en: 'Survival', color: '#38bdf8', k3zh: '移速 · 护甲 · 闪避4%', k7zh: '移速 +5% · 魔抗', k3en: 'MS · Armor · 4% Evasion', k7en: '+5% Move Speed · MR' },
-    7: { zh: '进攻', en: 'Offense', color: '#fb7185', k3zh: '攻击力 · 攻速 · 射程+80', k7zh: '8% 物理吸血 · 攻速%', k3en: 'DMG · AS · +80 Range', k7en: '8% Lifesteal · AS%' },
-    8: { zh: '技能', en: 'Skill', color: '#818cf8', k3zh: '施法距离 · 5% 冷却缩减', k7zh: 'AoE+50 · 8% 技能吸血', k3en: 'Cast Range · 5% CDR', k7en: '+50 AoE · 8% Spell Lifesteal' },
+    1: { zh: '商店', en: 'Shop', ru: 'Лавка', color: '#facc15', k3zh: '限时特惠槽 · 免费刷新', k7zh: '+1 商店物品格', k3en: 'LTO Slot · Free Reroll', k7en: '+1 Shop Item Slot', k3ru: 'Слот акции · Беспл. реролл', k7ru: '+1 слот предмета в лавке' },
+    2: { zh: '相关资源', en: 'Resources', ru: 'Ресурсы', color: '#34d399', k3zh: '+1 起始命 · 药水效率', k7zh: '+1 起始与最大生命', k3en: '+1 Starting Life · Potion%', k7en: '+1 Max & Starting Life', k3ru: '+1 нач. жизнь · Зелья%', k7ru: '+1 макс. и нач. жизнь' },
+    3: { zh: '强化', en: 'Reinforce', ru: 'Усиление', color: '#a78bfa', k3zh: '开局附魔卷轴 · 属性', k7zh: '开局卷轴品质+2', k3en: 'Start Enchant Scroll · Stats', k7en: 'Start Scroll Quality +2', k3ru: 'Старт. свиток · Статы', k7ru: 'Качество старт. свитка +2' },
+    4: { zh: '折扣', en: 'Discount', ru: 'Скидки', color: '#fb923c', k3zh: '宝石降价 · 买命-15%', k7zh: '更多折扣 +50%', k3en: 'Gem Cost- · Life -15%', k7en: 'More Discounts +50%', k3ru: 'Примочки дешевле · Жизнь -15%', k7ru: 'Больше скидок +50%' },
+    5: { zh: '运气', en: 'Luck', ru: 'Удача', color: '#f472b6', k3zh: '传奇强化概率提升', k7zh: '额外强化掉率', k3en: 'Legendary Augment Chance', k7en: 'Extra Augment Frequency', k3ru: 'Шанс лег. примочек', k7ru: 'Чаще доп. примочки' },
+    6: { zh: '生存', en: 'Survival', ru: 'Выживание', color: '#38bdf8', k3zh: '移速 · 护甲 · 闪避4%', k7zh: '移速 +5% · 魔抗', k3en: 'MS · Armor · 4% Evasion', k7en: '+5% Move Speed · MR', k3ru: 'Скор. · Броня · 4% уклон.', k7ru: '+5% скор. бега · MR' },
+    7: { zh: '进攻', en: 'Offense', ru: 'Атака', color: '#fb7185', k3zh: '攻击力 · 攻速 · 射程+80', k7zh: '8% 物理吸血 · 攻速%', k3en: 'DMG · AS · +80 Range', k7en: '8% Lifesteal · AS%', k3ru: 'Урон · Скор. атаки · +80 дальн.', k7ru: '8% вампиризм · Скор. атаки%' },
+    8: { zh: '技能', en: 'Skill', ru: 'Способности', color: '#818cf8', k3zh: '施法距离 · 5% 冷却缩减', k7zh: 'AoE+50 · 8% 技能吸血', k3en: 'Cast Range · 5% CDR', k7en: '+50 AoE · 8% Spell Lifesteal', k3ru: 'Дальн. каста · 5% CDR', k7ru: '+50 AoE · 8% маг. вампиризм' },
   };
 
   // Official in-game hard cap: players can spend at MOST 80 cogwheel points across all 8 branches (146 total exist in tree)!
@@ -1626,87 +1626,99 @@
   // Branch cumulative costs: B1..B7 -> T0=1, T1=2, T2=3, T3=6, T4=8, T5=10, T6=12, T7=18 | B8(Skill) -> T5=12, T6=14, T7=20
   const COG_PLANS = {
     phys_carry: {
-      roleZh: '物理/平A大核', roleEn: 'Physical Attack Carry',
+      roleZh: '物理/平A大核', roleEn: 'Physical Attack Carry', roleRu: 'Физ. керри (автоатаки)',
       starter: {
         // EXACT 30 / 80 pts: B7 T7(18) + B1 T3(6) + B2 T3(6)
         order: [[7, 7], [1, 3], [2, 3], [6, -1], [4, -1], [5, -1], [8, -1], [3, -1]],
         tipZh: '难1–5 开荒（30/80点）：前期点数紧缺，先点满「进攻 T7」拿 8% 物理吸血直接站撸质变；余下 12 点给「商店 T3（限时特惠）」和「相关资源 T3（+1 起始命）」稳过木偶王。',
         tipEn: 'Diff 1–5 Starter (30/80 pts): Rush Offense T7 (18 pts) for 8% lifesteal sustain, then put 12 pts into Shop T3 (LTO deal) + Resources T3 (+1 Life) for clean Puppet King clears.',
+        tipRu: 'Сложн. 1–5 Старт (30/80 очк.): сначала максите Атаку T7 (18 очк.) ради 8% вампиризма, а оставшиеся 12 очк. вложите в Лавку T3 (акции) и Ресурсы T3 (+1 жизнь) для уверенного Короля марионеток.',
       },
       mid: {
         // EXACT 58 / 80 pts: B7 T7(18) + B1 T7(18) + B4 T4(8) + B5 T3(6) + B2 T3(6) + B6 T1(2)
         order: [[7, 7], [1, 7], [4, 4], [5, 3], [2, 3], [6, 1], [8, -1], [3, -1]],
         tipZh: '难6–20 进阶（58/80点）：保留「进攻 T7」续航的同时补满「商店 T7（+1 物品格 + 2次免费刷新）」，再点出「折扣 T4（宝石降价 + 买命-15%）」与「运气 T3（传奇强化）」。',
         tipEn: 'Diff 6–20 Mid (58/80 pts): Keep Offense T7 while maxing Shop T7 (+1 slot & 2 free rerolls), plus Discount T4 (cheaper gems & lives) and Luck T3 (legendary augments).',
+        tipRu: 'Сложн. 6–20 Мид (58/80 очк.): оставьте Атаку T7, замаксьте Лавку T7 (+1 слот и 2 беспл. реролла), затем доберите Скидки T4 (дешевле примочки и жизни) и Удачу T3 (лег. примочки).',
       },
       high: {
         // EXACT 80 / 80 pts HARD CAP: B5 T7(18) + B1 T7(18) + B4 T7(18) + B6 T7(18) + B8 T3(6) + B7 T1(2) = 80!
         order: [[5, 7], [1, 7], [4, 7], [6, 7], [8, 3], [7, 1], [2, -1], [3, -1]],
         tipZh: '难30–100+ 满配 80/80 点硬上限取舍：高难必须果断洗掉「进攻 T7 / 资源 / 强化」！把 80 点全砸进「运气 + 商店 + 折扣 + 生存（4×18=72点）」+「技能 T3（5% 冷却缩减 6点）」+「进攻 T1（2点）」，靠顶级宝石+满移速躲技能+经济碾压通关！',
         tipEn: 'Diff 30–100+ (80/80 Hard Cap): Drop Offense T7, Resources & Reinforce! Spend all 80 pts on max Luck + Shop + Discount + Survival (72 pts) + Skill T3 (5% CDR, 6 pts) + Offense T1 (2 pts).',
+        tipRu: 'Сложн. 30–100+ (лимит 80/80 очк.): сбрасывайте Атаку T7, Ресурсы и Усиление! Все 80 очк. идут в макс. Удачу + Лавку + Скидки + Выживание (72 очк.) + Способности T3 (5% CDR, 6 очк.) + Атаку T1 (2 очк.).',
       },
     },
     spell_nuker: {
-      roleZh: '法系爆发/技能核', roleEn: 'Spell Nuker / Caster',
+      roleZh: '法系爆发/技能核', roleEn: 'Spell Nuker / Caster', roleRu: 'Маг / Прокастер',
       starter: {
         // EXACT 32 / 80 pts: B8 T7(20) + B1 T3(6) + B2 T3(6)
         order: [[8, 7], [1, 3], [2, 3], [5, -1], [4, -1], [6, -1], [3, -1], [7, -1]],
         tipZh: '难1–5 开荒（32/80点）：优先拉满「技能 T7（20点）」拿下 5% CDR + 50 AoE + 8% 技能吸血直接变永动机，再补商店 T3（限时特惠）和资源 T3（+1 起始命）。',
         tipEn: 'Diff 1–5 Starter (32/80 pts): Max Skill T7 (20 pts) first for 5% CDR, +50 AoE & 8% spell lifesteal, then take Shop T3 + Resources T3 (+1 Life).',
+        tipRu: 'Сложн. 1–5 Старт (32/80 очк.): сначала максите Способности T7 (20 очк.) ради 5% CDR, +50 AoE и 8% маг. вампиризма, затем берите Лавку T3 и Ресурсы T3 (+1 жизнь).',
       },
       mid: {
         // EXACT 60 / 80 pts: B8 T7(20) + B5 T7(18) + B1 T4(8) + B4 T4(8) + B2 T3(6)
         order: [[8, 7], [5, 7], [1, 4], [4, 4], [2, 3], [6, -1], [3, -1], [7, -1]],
         tipZh: '难6–20 进阶（60/80点）：法核最吃宝石数量与品质，直接「技能 T7 + 运气 T7」双满，配「商店 T4（免费刷新）+ 折扣 T4（宝石降价）+ 资源 T3（+1 命）」。',
         tipEn: 'Diff 6–20 Mid (60/80 pts): Casters live on augment quality — dual-max Skill T7 + Luck T7, backed by Shop T4 (free reroll), Discount T4 (cheaper gems) & Resources T3 (+1 Life).',
+        tipRu: 'Сложн. 6–20 Мид (60/80 очк.): магам критично качество примочек — максите Способности T7 + Удачу T7, плюс Лавка T4 (беспл. реролл), Скидки T4 и Ресурсы T3 (+1 жизнь).',
       },
       high: {
         // EXACT 80 / 80 pts HARD CAP: B8 T7(20) + B5 T7(18) + B1 T7(18) + B4 T7(18) + B6 T3(6) = 80!
         order: [[8, 7], [5, 7], [1, 7], [4, 7], [6, 3], [2, -1], [3, -1], [7, -1]],
         tipZh: '难30–100+ 满配 80/80 点硬上限取舍：精准卡满 80 点 ——「技能 T7（20点）+ 运气 T7（18点）+ 商店 T7（18点）+ 折扣 T7（18点）」四大核全满，尾数 6 点给「生存 T3（护甲/魔抗/移速/4%闪避）」，战略放弃资源/强化/进攻！',
         tipEn: 'Diff 30–100+ (80/80 Hard Cap): Exact 80-pt split — max Skill (20) + Luck (18) + Shop (18) + Discount (18), putting the final 6 pts into Survival T3 (armor/MR/MS/4% evasion).',
+        tipRu: 'Сложн. 30–100+ (лимит 80/80 очк.): ровно 80 очков — максите Способности (20) + Удачу (18) + Лавку (18) + Скидки (18), а последние 6 очк. отдайте в Выживание T3 (броня/MR/скорость/4% уклонения).',
       },
     },
     tank_frontline: {
-      roleZh: '前排主坦/控制', roleEn: 'Frontline Tank / Bruiser',
+      roleZh: '前排主坦/控制', roleEn: 'Frontline Tank / Bruiser', roleRu: 'Танк / Фронтлайн',
       starter: {
         // EXACT 30 / 80 pts: B6 T3(6) + B2 T3(6) + B8 T3(6) + B1 T3(6) + B4 T3(6)
         order: [[6, 3], [2, 3], [8, 3], [1, 3], [4, 3], [5, -1], [3, -1], [7, -1]],
         tipZh: '难1–5 开荒（30/80点）：前排前期不必硬砸 18 点冲单个 T7，把 30 点均匀点出 5 个黄金 T3 节点（生存闪避 + 起始+1命 + 5%冷却 + 限时特惠 + 买命打折），性价比拉满！',
         tipEn: 'Diff 1–5 Starter (30/80 pts): Instead of rushing one 18-pt T7, grab five high-value T3 milestones (Survival, +1 Life, 5% CDR, LTO slot & Discount) for maximum early tankiness.',
+        tipRu: 'Сложн. 1–5 Старт (30/80 очк.): вместо одного дорогого T7 (18 очк.) возьмите 5 выгодных узлов T3 (Выживание, +1 жизнь, 5% CDR, слот акции и Скидки) для максимальной живучести.',
       },
       mid: {
         // EXACT 58 / 80 pts: B6 T7(18) + B8 T5(12) + B1 T6(12) + B4 T4(8) + B5 T3(6) + B2 T1(2)
         order: [[6, 7], [8, 5], [1, 6], [4, 4], [5, 3], [2, 1], [3, -1], [7, -1]],
         tipZh: '难6–20 进阶（58/80点）：优先拉满「生存 T7（移速+5%方便聚怪拉扯）」+「技能 T5（5% CDR + 50 AoE 覆盖船油/盾/吼）」+「商店 T6（2次免费刷新）」，其余补折扣与运气。',
         tipEn: 'Diff 6–20 Mid (58/80 pts): Max Survival T7 (% MS for pulling/kiting) + Skill T5 (5% CDR + 50 AoE) + Shop T6 (2 free rerolls), plus Discount T4 & Luck T3.',
+        tipRu: 'Сложн. 6–20 Мид (58/80 очк.): максите Выживание T7 (% скор. бега для кайта) + Способности T5 (5% CDR + 50 AoE) + Лавка T6 (2 беспл. реролла), затем Скидки T4 и Удача T3.',
       },
       high: {
         // EXACT 80 / 80 pts HARD CAP: B6 T7(18) + B5 T7(18) + B1 T7(18) + B8 T5(12) + B4 T6(12) + B2 T1(2) = 80!
         order: [[6, 7], [5, 7], [1, 7], [8, 5], [4, 6], [2, 1], [3, -1], [7, -1]],
         tipZh: '难30–100+ 满配 80/80 点硬上限取舍：「生存 + 运气 + 商店（3×18=54点）」全满，技能点到「T5（12点拿 5% CDR + 50 AoE，省下 8 点法术吸血）」，折扣点到「T6（12点拿满 3 档宝石降价）」，尾数 2 点补血蓝！',
         tipEn: 'Diff 30–100+ (80/80 Hard Cap): Max Survival + Luck + Shop (54 pts), take Skill to T5 (12 pts for CDR + 50 AoE, skipping spell lifesteal), Discount to T6 (12 pts for all 3 gem-cost tiers) + 2 pts Resources.',
+        tipRu: 'Сложн. 30–100+ (лимит 80/80 очк.): максите Выживание + Удачу + Лавку (54 очк.), Способности до T5 (12 очк. за CDR + 50 AoE, без маг. вампиризма), Скидки до T6 (12 очк.) + 2 очк. в Ресурсы.',
       },
     },
     support_aura: {
-      roleZh: '驱散/光环/保命辅', roleEn: 'Dispel / Aura / Save Support',
+      roleZh: '驱散/光环/保命辅', roleEn: 'Dispel / Aura / Save Support', roleRu: 'Саппорт (сейв / развеивание / ауры)',
       starter: {
         // EXACT 30 / 80 pts: B8 T3(6) + B1 T4(8) + B4 T3(6) + B2 T3(6) + B6 T2(3) + B3 T0(1)
         order: [[8, 3], [1, 4], [4, 3], [2, 3], [6, 2], [3, 0], [5, -1], [7, -1]],
         tipZh: '难1–5 开荒（30/80点）：优先「技能 T3（施法距离 + 5% CDR）」保队友不断档，配「商店 T4（免费刷新）+ 折扣 T3（买命/宝石降价）+ 资源 T3（+1 起始命）」。',
         tipEn: 'Diff 1–5 Starter (30/80 pts): Rush Skill T3 (cast range + 5% CDR) for reliable saves/dispels, plus Shop T4 (free reroll), Discount T3 & Resources T3 (+1 Life).',
+        tipRu: 'Сложн. 1–5 Старт (30/80 очк.): сначала Способности T3 (дальность каста + 5% CDR) для надёжного сейва и развеивания, затем Лавка T4 (беспл. реролл), Скидки T3 и Ресурсы T3 (+1 жизнь).',
       },
       mid: {
         // EXACT 58 / 80 pts: B4 T7(18) + B8 T5(12) + B1 T6(12) + B6 T4(8) + B5 T3(6) + B2 T1(2)
         order: [[4, 7], [8, 5], [1, 6], [6, 4], [5, 3], [2, 1], [3, -1], [7, -1]],
         tipZh: '难6–20 进阶（58/80点）：辅助最缺钱做圣洁吊坠/刷新球，优先拉满「折扣 T7（更多折扣+50%）」+「技能 T5（CDR+AoE）」+「商店 T6（双免费刷新）」，再补生存移速与运气。',
         tipEn: 'Diff 6–20 Mid (58/80 pts): Supports starve for gold for Locket/Refresher — max Discount T7 (+50% more deals) + Skill T5 (CDR+AoE) + Shop T6, plus Survival T4 & Luck T3.',
+        tipRu: 'Сложн. 6–20 Мид (58/80 очк.): саппортам не хватает золота на Locket/Refresher — максите Скидки T7 (+50% акций) + Способности T5 (CDR+AoE) + Лавка T6, плюс Выживание T4 и Удача T3.',
       },
       high: {
         // EXACT 80 / 80 pts HARD CAP: B5 T7(18) + B4 T7(18) + B1 T7(18) + B6 T7(18) + B8 T3(6) + B2 T1(2) = 80!
         order: [[5, 7], [4, 7], [1, 7], [6, 7], [8, 3], [2, 1], [3, -1], [7, -1]],
         tipZh: '难30–100+ 满配 80/80 点硬上限取舍：辅助零阵亡铁三角 ——「运气 + 折扣 + 商店 + 生存（4×18=72点）」全满保移速与经济，余下 6 点拿「技能 T3（施法距离+5% CDR）」+ 2 点血蓝（朗戈/戴泽若偏范围治疗，可将生存换到 T3、技能补到 T5 拿 +50 AoE）！',
         tipEn: 'Diff 30–100+ (80/80 Hard Cap): Max Luck + Discount + Shop + Survival (72 pts) for economy & zero-death MS, plus Skill T3 (6 pts CDR) + 2 pts Resources (Largo/Dazzle can swap Survival T3 ↔ Skill T5 for +50 AoE).',
+        tipRu: 'Сложн. 30–100+ (лимит 80/80 очк.): максите Удачу + Скидки + Лавку + Выживание (72 очк.) ради экономики и скорости без смертей, плюс Способности T3 (6 очк. CDR) + 2 очк. Ресурсы (Largo/Dazzle могут поменять Выживание T3 ↔ Способности T5 ради +50 AoE).',
       },
     },
   };
@@ -1715,46 +1727,57 @@
     kez: {
       zh: '凯专属提示：隼影护符双大招循环极度依赖「技能 T3 (5% 冷却)」与「运气 T7 (额外/传奇强化)」刷三技能与大招词缀，冲高难必满！',
       en: 'Kez Tip: Shadowhawk dual-ult loops love Skill T3 (5% CDR) + Luck T7 (extra/legendary augments) for Kazurai Katana & ult gems!',
+      ru: 'Совет для Kez: связка Shadowhawk с двойным ультом обожает Способности T3 (5% CDR) + Удачу T7 (доп./лег. примочки) ради примочек Kazurai Katana и ульты!',
     },
     legion_commander: {
       zh: '军团专属提示：强攻驱散与战鼓光环吃「技能 T3/T5 (施法距离+CDR+AoE)」和「折扣 T7」买刷新球，冲难80–100 必满生存移速防暴毙。',
       en: 'LC Tip: Press the Attack & aura scaling rely on Skill (cast range/CDR/AoE) + Discount T7 for Refresher; max Survival MS at Diff 80+.',
+      ru: 'Совет для LC: Press the Attack и ауры зависят от Способностей (дальность/CDR/AoE) + Скидки T7 под Refresher; на сложн. 80+ обязательно максите скорость в Выживании.',
     },
     kunkka: {
       zh: '昆卡专属提示：船油 50% 延迟减伤 + 洪流控制高度吃「技能 T7 (CDR+AoE)」与「生存 T7 (移速拉怪)」，物理分支在高难可最后补。',
       en: 'Kunkka Tip: Ghostship rum mitigation & Torrent CC scale massively with Skill T7 (CDR/AoE) + Survival T7; Offense can wait.',
+      ru: 'Совет для Kunkka: ром корабля (50% снижения урона) и контроль Torrent сильно скейлятся от Способностей T7 (CDR/AoE) + Выживания T7; Атаку можно отложить.',
     },
     snapfire: {
       zh: '老奶奶专属提示：蜥蜴绝吻/霹雳铁手极吃「技能 T7 (AoE+技能吸血)」与「运气 T7」叠加多重强化，难10+ 起务必拉满运气。',
       en: 'Snapfire Tip: Mortimer Kisses & Lil\' Shredder scale insanely with Skill T7 (AoE/spell lifesteal) + Luck T7 extra augments.',
+      ru: 'Совет для Snapfire: Mortimer Kisses и Lil\' Shredder безумно скейлятся от Способностей T7 (AoE/маг. вампиризм) + Удачи T7 на доп. примочки.',
     },
     ursa: {
       zh: '拍拍熊专属提示：前期开荒「进攻 T7 (8% 物理吸血)」配合激怒直接无伤打怪；难30+ 起转重「生存移速 + 运气 + 商店/折扣」刷满愤怒词缀。',
       en: 'Ursa Tip: Offense T7 (8% lifesteal) + Enrage crushes early diffs; at Diff 30+, prioritize Survival MS, Luck & Shop/Discount for Fury gems.',
+      ru: 'Совет для Ursa: Атака T7 (8% вампиризм) + Enrage легко тащит ранние сложности; с 30+ переходите в скорость Выживания, Удачу и Лавку/Скидки.',
     },
     windrunner: {
       zh: '风行专属提示：集中火力射程与走A极吃「进攻 T3 (+80 射程) + 生存 T7 (移速%) + 运气 T7」，风筝木偶王容错拉满。',
       en: 'WR Tip: Focus Fire kiting shines with Offense T3 (+80 range) + Survival T7 (% MS) + Luck T7 for high-diff Cogliacci.',
+      ru: 'Совет для WR: кайт под Focus Fire отлично работает с Атакой T3 (+80 дальность) + Выживанием T7 (% скорости) + Удачей T7 против Cogliacci.',
     },
     hoodwink: {
       zh: '松鼠专属提示：橡果弹射/一箭穿心同时吃「技能 T7 (施法距离/CDR/技能吸血)」和「进攻 T3 (+80 射程)」，高难务必优先满运气与商店。',
       en: 'Hoodwink Tip: Acorn Shot & Sharpshooter benefit from both Skill T7 (CDR/cast range) and Offense T3 (+80 range); max Luck & Shop early.',
+      ru: 'Совет для Hoodwink: Acorn Shot и Sharpshooter выигрывают от Способностей T7 (CDR/дальность) и Атаки T3 (+80 дальность); раньше максите Удачу и Лавку.',
     },
     dazzle: {
       zh: '戴泽专属提示：薄葬 + 暗影波无缝奶全靠「技能 T7 (CDR+AoE+施法距离)」与「折扣 T7」速出圣洁吊坠/刷新球。',
       en: 'Dazzle Tip: Shallow Grave & Shadow Wave loops hinge on Skill T7 (CDR/AoE/cast range) + Discount T7 for Holy Locket & Refresher.',
+      ru: 'Совет для Dazzle: бесперебойные Shallow Grave и Shadow Wave держатся на Способностях T7 (CDR/AoE/дальность) + Скидках T7 под Holy Locket и Refresher.',
     },
     oracle: {
       zh: '神谕专属提示：虚妄之诺保核与气运之末驱散极度吃「技能 T7 (施法距离+5% CDR)」与「生存 T7 (移速站位)」。',
       en: 'Oracle Tip: False Promise saves & Fortune\'s End dispels depend on Skill T7 (cast range + 5% CDR) and Survival T7 positioning.',
+      ru: 'Совет для Oracle: сейвы False Promise и развеивание Fortune\'s End зависят от Способностей T7 (дальность + 5% CDR) и позиционки через Выживание T7.',
     },
     largo: {
       zh: '朗戈专属提示：乐章范围光环与治疗共振吃满「技能 T7 (AoE+50 & CDR)」与「运气 T7」叠满乐章强化宝石。',
       en: 'Largo Tip: Song auras & healing scale hugely with Skill T7 (+50 AoE & CDR) and Luck T7 to stack Song augments.',
+      ru: 'Совет для Largo: ауры песен и лечение мощно растут от Способностей T7 (+50 AoE и CDR) и Удачи T7 для стака примочек песен.',
     },
     mars: {
       zh: '玛尔斯专属提示：护身甲盾格挡 + 竞技场控场优先「生存 T7 (移速/闪避)」与「技能 T7 (AoE/CDR)」，站桩稳如泰山。',
       en: 'Mars Tip: Bulwark & Arena control shine with Survival T7 (MS/evasion) + Skill T7 (AoE/CDR) for rock-solid frontline uptime.',
+      ru: 'Совет для Mars: щит Bulwark и контроль Arena раскрываются с Выживанием T7 (скорость/уклонение) + Способностями T7 (AoE/CDR).',
     },
   };
 
@@ -1803,8 +1826,10 @@
   function renderHeroCogGuide(hero) {
     const graph = DC.data && DC.data.blessings_graph;
     if (!graph || !Array.isArray(graph.nodes) || !graph.nodes.length) return '';
-    const isZh = !DC.state || !DC.state.lang || DC.state.lang === 'zh';
-    const L = (zh, en) => (isZh ? zh : en);
+    const langCode = String((DC.state && DC.state.lang) || 'zh').toLowerCase();
+    const isZh = langCode.startsWith('zh');
+    const isRu = langCode.startsWith('ru');
+    const L = (zh, en, ru) => (isZh ? zh : (isRu && ru ? ru : en));
     const tierKey = heroViewState.cogTier || 'starter';
     const plan = buildHeroCogPlan(hero.slug, tierKey);
     const heroName = isZh ? (hero.cn || hero.en) : (hero.en || hero.cn);
@@ -1814,32 +1839,33 @@
         <div class="hc-cs-head">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <h2 class="display-title" style="font-size:17.5px;color:#7dd3fc;margin:0">⚙️ ${DC.esc(heroName)} · ${L('推荐齿轮升级加点（分难度）', 'Recommended Cogwheel Tree (By Difficulty)')}</h2>
-              <span class="tag-pill" style="border-color:rgba(125,211,252,0.42);color:#bae6fd;font-size:11px">${DC.esc(isZh ? plan.arch.roleZh : plan.arch.roleEn)}</span>
+              <h2 class="display-title" style="font-size:17.5px;color:#7dd3fc;margin:0">⚙️ ${DC.esc(heroName)} · ${L('推荐齿轮升级加点（分难度）', 'Recommended Cogwheel Tree (By Difficulty)', 'Рекомендуемое древо шестерёнок (по сложности)')}</h2>
+              <span class="tag-pill" style="border-color:rgba(125,211,252,0.42);color:#bae6fd;font-size:11px">${DC.esc(L(plan.arch.roleZh, plan.arch.roleEn, plan.arch.roleRu))}</span>
             </div>
             <p class="text-dim" style="margin:4px 0 0;font-size:12px">
               ${L(
                 '严格遵守游戏内 <strong>最多 80 点上限</strong>（全树共 146 点无法全满），按不同难度给出真实取舍方案，点击下方按钮可一键载入「齿轮树模拟器」。',
-                'Strictly capped at the real in-game <strong>80-point limit</strong> (out of 146 total nodes — you cannot max all 8 branches). Real difficulty trade-offs with 1-click load into the Cog Tree.'
+                'Strictly capped at the real in-game <strong>80-point limit</strong> (out of 146 total nodes — you cannot max all 8 branches). Real difficulty trade-offs with 1-click load into the Cog Tree.',
+                'Строго в рамках реального <strong>лимита 80 очков</strong> (из 146 в древе — все 8 веток не замаксить). Реальные приоритеты по сложности с загрузкой в симулятор в 1 клик.'
               )}
             </p>
           </div>
           <div class="hc-cs-tabs" id="hc-cog-tabs">
             <button type="button" class="hc-cs-tab${tierKey === 'starter' ? ' is-active' : ''}" data-cogtier="starter">
-              🌱 ${L('难1–5 开荒', 'Diff 1–5 Starter')}
+              🌱 ${L('难1–5 开荒', 'Diff 1–5 Starter', 'Сложн. 1–5 Старт')}
             </button>
             <button type="button" class="hc-cs-tab${tierKey === 'mid' ? ' is-active' : ''}" data-cogtier="mid">
-              🔥 ${L('难6–20 进阶', 'Diff 6–20 Mid')}
+              🔥 ${L('难6–20 进阶', 'Diff 6–20 Mid', 'Сложн. 6–20 Мид')}
             </button>
             <button type="button" class="hc-cs-tab${tierKey === 'high' ? ' is-active' : ''}" data-cogtier="high">
-              👑 ${L('难30–100+ 冲层', 'Diff 30–100+ Push')}
+              👑 ${L('难30–100+ 冲层', 'Diff 30–100+ Push', 'Сложн. 30–100+ Пуш')}
             </button>
           </div>
         </div>
 
         <div class="hc-cog-tip-bar">
-          <div><strong style="color:#fde68a">💡 ${L('本档位核心思路：', 'Core Strategy:')}</strong> ${DC.esc(isZh ? plan.tier.tipZh : plan.tier.tipEn)}</div>
-          ${plan.special ? `<div style="margin-top:4px;color:#a7f3d0">✨ ${DC.esc(isZh ? plan.special.zh : plan.special.en)}</div>` : ''}
+          <div><strong style="color:#fde68a">💡 ${L('本档位核心思路：', 'Core Strategy:', 'Главная стратегия:')}</strong> ${DC.esc(L(plan.tier.tipZh, plan.tier.tipEn, plan.tier.tipRu))}</div>
+          ${plan.special ? `<div style="margin-top:4px;color:#a7f3d0">✨ ${DC.esc(L(plan.special.zh, plan.special.en, plan.special.ru))}</div>` : ''}
         </div>
 
         <div class="hc-cog-grid">
@@ -1850,29 +1876,29 @@
             const isCore = !isSkip && br.rank <= 4;
             const rankCls = isSkip ? ' is-low' : (br.rank <= 3 ? '' : (br.rank <= 5 ? ' is-mid' : ' is-low'));
             const statusText = isSkip
-              ? L('放弃 0点', 'Skip 0pt')
+              ? L('放弃 0点', 'Skip 0pt', 'Пропуск 0')
               : isFull
-                ? L(`①②③④⑤⑥⑦⑧`[br.rank - 1] + ' 满T7', `#${br.rank} Max`)
-                : L(`①②③④⑤⑥⑦⑧`[br.rank - 1] + ` 到T${br.maxTier}`, `#${br.rank} T${br.maxTier}`);
+                ? L(`①②③④⑤⑥⑦⑧`[br.rank - 1] + ' 满T7', `#${br.rank} Max`, `#${br.rank} Макс`)
+                : L(`①②③④⑤⑥⑦⑧`[br.rank - 1] + ` 到T${br.maxTier}`, `#${br.rank} T${br.maxTier}`, `#${br.rank} T${br.maxTier}`);
             const milestoneTxt = isSkip
-              ? L('80点上限战略舍弃，把点数留给核心分支', 'Cut under 80-pt cap — save points for core trees')
+              ? L('80点上限战略舍弃，把点数留给核心分支', 'Cut under 80-pt cap — save points for core trees', 'Сброшено под лимит 80 очк. ради ключевых веток')
               : isFull
-                ? `${DC.esc(isZh ? br.meta.k3zh : br.meta.k3en)} · <strong style="color:#fef08a">${DC.esc(isZh ? br.meta.k7zh : br.meta.k7en)}</strong>`
+                ? `${DC.esc(L(br.meta.k3zh, br.meta.k3en, br.meta.k3ru))} · <strong style="color:#fef08a">${DC.esc(L(br.meta.k7zh, br.meta.k7en, br.meta.k7ru))}</strong>`
                 : br.maxTier >= 3
-                  ? `<strong style="color:#e2e8f0">${DC.esc(isZh ? br.meta.k3zh : br.meta.k3en)}</strong>`
-                  : L(`点前 ${br.pickedCount} 个过渡基础节点`, `Take first ${br.pickedCount} base nodes`);
+                  ? `<strong style="color:#e2e8f0">${DC.esc(L(br.meta.k3zh, br.meta.k3en, br.meta.k3ru))}</strong>`
+                  : L(`点前 ${br.pickedCount} 个过渡基础节点`, `Take first ${br.pickedCount} base nodes`, `Первые ${br.pickedCount} базовых узлов`);
             return `
               <div class="hc-cog-br${isCore ? ' is-core' : ''}${isSkip ? ' is-skip' : ''}">
                 <div class="hc-cog-br-top">
-                  <strong style="font-size:13px;color:${br.meta.color}">${DC.esc(isZh ? br.meta.zh : br.meta.en)}</strong>
+                  <strong style="font-size:13px;color:${br.meta.color}">${DC.esc(L(br.meta.zh, br.meta.en, br.meta.ru))}</strong>
                   <span class="hc-cog-rank${rankCls}">${DC.esc(statusText)}</span>
                 </div>
                 <div class="hc-cog-bar-track">
                   <div class="hc-cog-bar-fill" style="width:${pct}%;background:${br.meta.color}"></div>
                 </div>
                 <div class="flex-between" style="font-size:11px;color:var(--text-muted)">
-                  <span class="tabular">${br.pickedCount}/${br.totalCount} ${L('节点', 'nodes')}</span>
-                  <span class="tabular" style="color:${isSkip ? 'var(--text-muted)' : '#fde68a'};font-weight:700">${br.pts} ${L('点', 'pts')}</span>
+                  <span class="tabular">${br.pickedCount}/${br.totalCount} ${L('节点', 'nodes', 'узлов')}</span>
+                  <span class="tabular" style="color:${isSkip ? 'var(--text-muted)' : '#fde68a'};font-weight:700">${br.pts} ${L('点', 'pts', 'очк.')}</span>
                 </div>
                 <div class="hc-cog-miles">${milestoneTxt}</div>
               </div>
@@ -1882,11 +1908,11 @@
 
         <div class="hc-cog-foot">
           <div class="flex-row" style="gap:10px;flex-wrap:wrap;font-size:12px">
-            <span class="tag-pill text-gold tabular">⚙️ ${L(`共 ${plan.totalPts} / ${MAX_COG_POINTS} 点上限`, `${plan.totalPts} / ${MAX_COG_POINTS} pt cap`)}</span>
-            <span class="tag-pill text-cyan tabular">🪙 ${L(`预估总耗 ${DC.fmtNum(plan.cogCost)} 齿轮`, `Est. ${DC.fmtNum(plan.cogCost)} Cogs`)}</span>
-            <span class="text-muted">${L('（官方公式：第 n 点消耗 20 + 2(n-1) 齿轮）', '(Official cost: 20 + 2(n-1) cogs per point)')}</span>
+            <span class="tag-pill text-gold tabular">⚙️ ${L(`共 ${plan.totalPts} / ${MAX_COG_POINTS} 点上限`, `${plan.totalPts} / ${MAX_COG_POINTS} pt cap`, `${plan.totalPts} / ${MAX_COG_POINTS} очк. лимита`)}</span>
+            <span class="tag-pill text-cyan tabular">🪙 ${L(`预估总耗 ${DC.fmtNum(plan.cogCost)} 齿轮`, `Est. ${DC.fmtNum(plan.cogCost)} Cogs`, `Около ${DC.fmtNum(plan.cogCost)} шестер.`)}</span>
+            <span class="text-muted">${L('（官方公式：第 n 点消耗 20 + 2(n-1) 齿轮）', '(Official cost: 20 + 2(n-1) cogs per point)', '(Офиц. формула: 20 + 2(n-1) шестерёнок за очко)')}</span>
           </div>
-          <button type="button" class="btn-gold btn-sm" id="hc-apply-cog-build">⚙️ ${L('一键套用到 64 节点齿轮树 →', 'Load into 64-Node Cog Tree →')}</button>
+          <button type="button" class="btn-gold btn-sm" id="hc-apply-cog-build">⚙️ ${L('一键套用到 64 节点齿轮树 →', 'Load into 64-Node Cog Tree →', 'Загрузить в древо шестерёнок →')}</button>
         </div>
       </section>
     `;
@@ -3212,15 +3238,21 @@
         const plan = buildHeroCogPlan(hero.slug, heroViewState.cogTier || 'starter');
         DC.state.cogNodes = Array.from(new Set(plan.selectedIds));
         if (typeof DC.saveState === 'function') DC.saveState();
-        const isZh = !DC.state || !DC.state.lang || DC.state.lang === 'zh';
+        const langCode = String((DC.state && DC.state.lang) || 'zh').toLowerCase();
+        const isZh = langCode.startsWith('zh');
+        const isRu = langCode.startsWith('ru');
         const hName = isZh ? (hero.cn || hero.en) : (hero.en || hero.cn);
         const tLbl = isZh
           ? ({ starter: '难1–5开荒', mid: '难6–20进阶', high: '难30–100+冲层' }[plan.tierKey] || '')
-          : ({ starter: 'Diff 1–5 Starter', mid: 'Diff 6–20 Mid', high: 'Diff 30–100+ Push' }[plan.tierKey] || '');
+          : isRu
+            ? ({ starter: 'Сложн. 1–5 Старт', mid: 'Сложн. 6–20 Мид', high: 'Сложн. 30–100+ Пуш' }[plan.tierKey] || '')
+            : ({ starter: 'Diff 1–5 Starter', mid: 'Diff 6–20 Mid', high: 'Diff 30–100+ Push' }[plan.tierKey] || '');
         DC.toast(
           isZh
             ? `⚙️ 已为【${hName} · ${tLbl}】一键载入 ${plan.totalPts} 点齿轮方案！`
-            : `⚙️ Loaded ${plan.totalPts}-pt Cogwheel build for ${hName} (${tLbl})!`,
+            : isRu
+              ? `⚙️ Загружен билд шестерёнок (${plan.totalPts} очк.) для ${hName} (${tLbl})!`
+              : `⚙️ Loaded ${plan.totalPts}-pt Cogwheel build for ${hName} (${tLbl})!`,
           'success',
           3200
         );

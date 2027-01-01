@@ -90,7 +90,7 @@
       icon: 'art/antiques/dark_carnival_affix_item_active_bonus.png',
       weight: 75,
       minTier: 4,
-      vals: ['—', '—', '—', '+1 充能'],
+      vals: ['—', '—', '—', '+1'],
     },
   ];
 
@@ -161,10 +161,11 @@
     }
     for (const [cid, meta] of Object.entries(compMeta)) {
       if (!byId[cid]) {
+        const fbEn = cid === 'item_boots' ? 'Boots of Speed' : (meta.en || meta.cn || cid);
         byId[cid] = {
           id: cid,
-          cn: meta.cn || meta.en || cid,
-          en: meta.en || meta.cn || cid,
+          cn: meta.cn || fbEn,
+          en: fbEn,
           icon: meta.icon || '',
           cost: Number(meta.cost || 0),
           kind: 'component',
@@ -1150,19 +1151,19 @@
     const targetItemOpts = pool.shopItems.map((it) => {
       const m = evaluateRecipeMatch(it.id, state.shopInventory);
       const locked = m.payCost > st.maxCost;
-      const tag = it.isAntique ? (isZh() ? ' [古董]' : ' [Antique]') : (m.isUpgrade ? (isZh() ? ' [⬆️12×升级]' : ' [⬆️12× Upgrade]') : '');
-      const lockTag = locked ? (isZh() ? ` [超限>${st.maxCost}g]` : ` [Cap>${st.maxCost}g]`) : '';
+      const tag = it.isAntique ? L(' [古董]', ' [Antique]') : (m.isUpgrade ? L(' [⬆️12×升级]', ' [⬆️12× Upgrade]') : '');
+      const lockTag = locked ? L(` [超限>${st.maxCost}g]`, ` [Cap>${st.maxCost}g]`) : '';
       return `<option value="${esc(it.id)}"${state.shopTargetId === it.id ? ' selected' : ''}>${esc(isZh() ? it.cn : it.en)} (${fmtNum(m.payCost)}g)${tag}${lockTag}</option>`;
     }).join('');
 
     const targetUnivOpts = UNIVERSAL_ITEM_AFFIXES.map((a) => {
       const val = 'aug:' + a.id;
-      return `<option value="${esc(val)}"${state.shopTargetId === val ? ' selected' : ''}>💎 ${esc(isZh() ? a.zh : a.en)}</option>`;
+      return `<option value="${esc(val)}"${state.shopTargetId === val ? ' selected' : ''}>💎 ${esc(L(a.zh, a.en))}</option>`;
     }).join('');
 
     const targetHeroAugOpts = pool.heroAffixes.map((e) => {
       const val = 'aug:' + e.id;
-      return `<option value="${esc(val)}"${state.shopTargetId === val ? ' selected' : ''}>⚡ ${esc(isZh() ? (e.title || e.en) : (e.en || e.title))}</option>`;
+      return `<option value="${esc(val)}"${state.shopTargetId === val ? ' selected' : ''}>⚡ ${esc(isZh() ? (e.title || e.en) : (e.title && !/[\u4e00-\u9fff]/.test(e.title) ? e.title : (e.en || e.title)))}</option>`;
     }).join('');
 
     // Upcoming reroll cost ladder preview (next 5 paid rolls)
@@ -1230,7 +1231,7 @@
               </button>
             </div>
             <select id="sh-stage-sel" style="width:100%;padding:6px 10px;border-radius:8px;background:#160d26;color:#f8fafc;border:1px solid rgba(229,193,107,0.32);font-size:13px;font-weight:700;margin-bottom:8px">
-              ${STAGES.map((s) => `<option value="${s.idx}"${s.idx === st.idx ? ' selected' : ''}>${esc(isZh() ? s.zh : s.en)} · ${L('上限', 'Cap')} ${fmtNum(s.maxCost)}g · ${L('底价', 'Base')} ${s.rerollBase}g</option>`).join('')}
+              ${STAGES.map((s) => `<option value="${s.idx}"${s.idx === st.idx ? ' selected' : ''}>${esc(L(s.zh, s.en))} · ${L('上限', 'Cap')} ${fmtNum(s.maxCost)}g · ${L('底价', 'Base')} ${s.rerollBase}g</option>`).join('')}
             </select>
             <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px">
               <span style="padding:3px 8px;border-radius:6px;background:rgba(250,204,21,0.12);color:#fde68a">🏷️ ${L('装备上限', 'Max Item')}: <b>${fmtNum(st.maxCost)}g</b></span>
@@ -1342,7 +1343,7 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08)">
             <div>
               <div style="font-size:15px;font-weight:800;color:#fde68a;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                <span>🏪 ${esc(isZh() ? st.zh : st.en)} · ${L('当前货架', 'Live Shop')}</span>
+                <span>🏪 ${esc(L(st.zh, st.en))} · ${L('当前货架', 'Live Shop')}</span>
                 <span style="font-size:12px;padding:2px 9px;border-radius:999px;background:rgba(250,204,21,0.16);color:#facc15;font-variant-numeric:tabular-nums">
                   💰 ${state.shopInfiniteGold ? '∞' : fmtNum(state.shopGold) + 'g'}
                 </span>
@@ -1420,7 +1421,7 @@
                 const tm = TIER_META[aug.tier] || TIER_META[1];
                 const isTarget = state.shopTargetId === ('aug:' + aug.id);
                 const canBuy = aug.cost <= goldNum;
-                const nm = isZh() ? aug.zh : aug.en;
+                const nm = aug.kind === 'universal' ? L(aug.zh, aug.en) : (isZh() ? aug.zh : (aug.zh && !/[\u4e00-\u9fff]/.test(aug.zh) ? aug.zh : aug.en));
                 return `
                   <div style="padding:10px 11px;border-radius:11px;background:${isTarget ? 'rgba(74,222,128,0.16)' : tm.bg};border:1.5px solid ${isTarget ? '#4ade80' : tm.border};display:flex;flex-direction:column;justify-content:space-between;gap:8px;opacity:${aug.sold ? 0.42 : 1}">
                     <div style="display:flex;align-items:center;gap:8px">
@@ -1428,7 +1429,7 @@
                       <div style="min-width:0;flex:1">
                         <div style="font-size:12.5px;font-weight:800;color:${tm.color};line-height:1.3">${esc(nm)}</div>
                         <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;font-size:10.5px">
-                          <span style="padding:1px 5px;border-radius:4px;background:rgba(0,0,0,0.35);color:${tm.color}">${esc(isZh() ? tm.zh : tm.en)} T${aug.tier}</span>
+                          <span style="padding:1px 5px;border-radius:4px;background:rgba(0,0,0,0.35);color:${tm.color}">${esc(L(tm.zh, tm.en))} T${aug.tier}</span>
                           ${aug.valText ? `<span style="padding:1px 5px;border-radius:4px;background:rgba(0,0,0,0.3);color:#f8fafc">${esc(aug.valText)}</span>` : ''}
                           ${aug.kind === 'universal' ? `<span style="padding:1px 5px;border-radius:4px;background:rgba(250,204,21,0.22);color:#fde68a">${L('通用10%', 'Univ 10%')}</span>` : ''}
                           ${aug.kind === 'souvenir' ? `<span style="padding:1px 5px;border-radius:4px;background:rgba(192,132,252,0.25);color:#e9d5ff">${L('纪念品', 'Souv')}</span>` : ''}
@@ -1458,7 +1459,7 @@
                 if (!lto) return '';
                 const isTarget = lto.type === 'item' && state.shopTargetId === lto.id;
                 const canBuy = lto.cost <= goldNum;
-                const nm = isZh() ? lto.zh : lto.en;
+                const nm = lto.type === 'item' || lto.type === 'souvenir' ? (isZh() ? lto.zh : lto.en) : L(lto.zh, lto.en);
                 const typeBadge = lto.type === 'shard' ? L('魔晶', 'Shard')
                   : lto.type === 'souvenir' ? L('纪念品', 'Souvenir')
                   : lto.type === 'upgrader' ? L('升阶卷', 'Upgrader')
@@ -1619,7 +1620,8 @@
         const id = addItemSel.value;
         if (!id) return;
         if (state.shopInventory.length >= 6) {
-          if (window.DC && DC.toast) DC.toast(isZh() ? '🎒 装备栏已满 (6/6)' : '🎒 Inventory full (6/6)', 'warn', 1800);
+          const msg = isZh() ? '🎒 装备栏已满 (6/6)' : (window.MidwayToolsRu && String((window.DC && DC.state && DC.state.lang) || '').startsWith('ru') ? window.MidwayToolsRu.tr('🎒 Inventory full (6/6)') : '🎒 Inventory full (6/6)');
+          if (window.DC && DC.toast) DC.toast(msg, 'warn', 1800);
           return;
         }
         state.shopInventory.push({ id, fresh: false });
@@ -1634,7 +1636,8 @@
         const rid = addSouvSel.value;
         if (!rid) return;
         if (state.shopSouvenirs.length >= 4) {
-          if (window.DC && DC.toast) DC.toast(isZh() ? '🏺 纪念品已满 (4/4)' : '🏺 Souvenirs full (4/4)', 'warn', 1800);
+          const msg = isZh() ? '🏺 纪念品已满 (4/4)' : (window.MidwayToolsRu && String((window.DC && DC.state && DC.state.lang) || '').startsWith('ru') ? window.MidwayToolsRu.tr('🏺 Souvenirs full (4/4)') : '🏺 Souvenirs full (4/4)');
+          if (window.DC && DC.toast) DC.toast(msg, 'warn', 1800);
           return;
         }
         if (!state.shopSouvenirs.includes(rid)) state.shopSouvenirs.push(rid);
