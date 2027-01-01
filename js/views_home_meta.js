@@ -2800,6 +2800,19 @@
         </a>
       </section>
 
+      <!-- 1.18. Direct 1-Click Calculators & Simulators Bar -->
+      <section class="velvet-card" aria-label="实用计算器直达" style="margin:0 0 18px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-color:rgba(229,193,107,0.26)">
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--gold-bright);white-space:nowrap">
+          <span>🧮 核心计算器 &amp; 模拟器直达</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;flex:1;justify-content:flex-end">
+          <a href="#/tools/block" class="hm-cta-pill is-emerald" style="padding:6px 12px;font-size:12.5px">🧱 近战格挡计算器 →</a>
+          <a href="#/tools/shop" class="hm-cta-pill is-gold" style="padding:6px 12px;font-size:12.5px">🛒 商店刷新模拟器 →</a>
+          <a href="#/tools/rubick" class="hm-cta-pill" style="padding:6px 12px;font-size:12.5px;border-color:rgba(192,132,252,0.45);color:#e9d5ff">🎭 拉比克兑换概率 →</a>
+          <a href="#/tools/armor" class="hm-cta-pill" style="padding:6px 12px;font-size:12.5px">🛡️ 减甲 / CDR / 斩杀 →</a>
+        </div>
+      </section>
+
       <!-- 1.2. Beginner & High-Diff One-Click Build Guide Entry -->
       <section class="hm-guide-strip" aria-label="新手一键抄作业：推荐纪念品、天赋强化与毕业出装">
         <div class="hm-guide-head">

@@ -4821,8 +4821,8 @@
             <span class="tl-tab-badge tabular">${L('纪念品/古董/全英雄', '3 Modes')}</span>
           </button>
           <button type="button" class="tl-tab-btn${toolsState.subtab === 'armor' ? ' is-active' : ''}" data-tl-tab="armor">
-            <span>${L('⚔️ 战斗数值计算器', '⚔️ Combat Math Calc')}</span>
-            <span class="tl-tab-badge">${L('减甲/格挡/CDR/EHP/斩杀', '5-in-1')}</span>
+            <span>${L('🧱 格挡 / 减甲 / 斩杀', '🧱 Block / Armor / Kill')}</span>
+            <span class="tl-tab-badge">${L('5合1', '5-in-1')}</span>
           </button>
           <button type="button" class="tl-tab-btn${toolsState.subtab === 'rubick' ? ' is-active' : ''}" data-tl-tab="rubick">
             <span>${L('🎭 拉比克兑换计算器', '🎭 Rubick Exchange')}</span>

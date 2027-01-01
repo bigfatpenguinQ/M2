@@ -2947,6 +2947,33 @@
         });
       });
 
+      // Carnival Toolbox Utilities (all 10 interactive tools searchable via "/" Spotlight!)
+      const toolEntries = [
+        { id: 'tool_block', title: '近战英雄先天格挡计算器', en: 'Melee Innate Damage Block Calculator', sub: '难1–999 零伤阈值 · 邪异/精英/Boss 格挡判定', icon: 'art/items/crimson_guard.png', keywords: 'block melee innate damage zero dmg eldritch elite boss crimson vanguard 格挡 近战 先天 零伤 邪异 блок ближний', hash: '#/tools/block' },
+        { id: 'tool_shop', title: '奇境真实商店刷新模拟器', en: 'Authentic Shop Reroll Simulator', sub: '幕数物价上限 · 12×小件升级权重 · 实时精确概率', icon: 'art/antiques/dark_carnival_gold_bag_pickup.png', keywords: 'shop reroll simulator odds weight active gem necro 商店 刷新 模拟 概率 死灵书 主动宝石 лавка реролл', hash: '#/tools/shop' },
+        { id: 'tool_rubick', title: '拉比克装备兑换概率计算器', en: 'Rubick Exchange Probability Calculator', sub: '全31英雄 · 10秒原价/垫宝石 · 古董与T6神圣概率', icon: 'art/antiques/dark_carnival_souvenir_upgrader.png', keywords: 'rubick exchange trade antique divine scepter shattered 拉比克 兑换 古董 神圣宝石 破碎神杖 рубик обмен', hash: '#/tools/rubick' },
+        { id: 'tool_armor', title: 'Dota 2 减甲增伤曲线计算器', en: 'Armor Reduction & Physical DPS Curve', sub: '正甲破甲收益 · 负甲递减与 2.00× 封顶曲线', icon: 'art/items/desolator.png', keywords: 'armor reduction minus physical dps curve desolator assault 减甲 护甲 增伤 物理 броня', hash: '#/tools/armor' },
+        { id: 'tool_kill', title: '难N 邪异怪 / Boss 血量与斩杀线计算器', en: 'Diff-N Eldritch Mob & Boss Kill Calculator', sub: '官方 .dem ±1 血公式 · 一刀秒杀与击杀刀数', icon: 'art/bosses/cogliacci.png', keywords: 'kill oneshot burst eldritch boss hp cogliacci aghanim 斩杀 秒杀 血量 邪异 木偶王 ваншот', hash: '#/tools/kill' },
+        { id: 'tool_cdr', title: '冷却缩减 (CDR) & 攻速 BAT 阈值计算器', en: 'Multiplicative CDR & Attack Speed BAT Calc', sub: '乘法减CD无缝覆盖 · 全31英雄 BAT 与 700 攻速上限', icon: 'art/items/octarine_core.png', keywords: 'cdr cooldown reduction attack speed bat uptime octarine 冷却 缩减 攻速 阈值 перезарядка скорость', hash: '#/tools/cdr' },
+        { id: 'tool_ehp', title: '魔抗乘法叠加 & 综合肉度 EHP 计算器', en: 'Magic Resistance & Combined EHP Calculator', sub: '物理/魔法有效血量 · 闪避/减伤与下一件防御对比', icon: 'art/items/pipe.png', keywords: 'ehp magic resist mr pipe shroud glimmer tank survival 魔抗 肉度 有效血量 烟斗 сопротивление магии', hash: '#/tools/ehp' },
+        { id: 'tool_shuffle', title: '第10关洗牌开箱自动追踪器 (24箱)', en: 'Stage 10 Mystery Shuffle 24-Box Auto-Tracker', sub: '0.2秒本地自动解算 7 轮洗牌 · 4人500金报点', icon: 'art/antiques/dark_carnival_life_pickup.png', keywords: 'shuffle box chest mystery stage 10 tracker 500g 洗牌 开箱 24箱 盲盒 追踪 сундуки', hash: '#/tools/shuffle' },
+        { id: 'tool_souvenirs', title: '3合1 成就截图扫描器 (纪念品/古董/全英雄)', en: '3-in-1 Achievement Screenshot Scanner', sub: '粘贴截图自动查 184纪念品 / 22古董 / 31全英雄缺漏', icon: 'art/antiques/dark_carnival_aghanims_tome.png', keywords: 'souvenir antique achievement scanner screenshot missing 纪念品 古董 成就 截图 扫描 缺漏 сувениры достижения', hash: '#/tools/souvenirs' },
+        { id: 'tool_wheel', title: '31英雄命运转盘 & 4人随机车队', en: 'Dark Carnival 31-Hero Roulette Wheel', sub: '一键随机摇英雄或4人开黑阵容体检', icon: 'art/antiques/dark_carnival_curiosity_pickup.png', keywords: 'wheel roulette random hero squad 4p 转盘 选人 随机 车队 рулетка', hash: '#/tools/wheel' },
+      ];
+      toolEntries.forEach((t) => {
+        idx.push({
+          group: 'tool',
+          tag: '小工具',
+          id: t.id,
+          title: t.title,
+          en: t.en,
+          sub: t.sub,
+          icon: t.icon,
+          keywords: `${t.title} ${t.en} ${t.sub} ${t.keywords}`.toLowerCase(),
+          action: () => DC.navigate(t.hash),
+        });
+      });
+
       DC._searchIndex = idx;
     },
 
@@ -3013,11 +3040,12 @@
         matched = list
           .map((item) => {
             let score = 0;
-            const tl = item.title.toLowerCase();
-            if (tl === ql) score = 100;
-            else if (tl.startsWith(ql)) score = 70;
-            else if (tl.includes(ql)) score = 45;
-            else if (item.keywords.includes(ql)) score = 20;
+            const tl = (item.title || '').toLowerCase();
+            const el = (item.en || '').toLowerCase();
+            if (tl === ql || el === ql) score = 100;
+            else if (tl.startsWith(ql) || el.startsWith(ql)) score = 75;
+            else if (tl.includes(ql) || el.includes(ql)) score = item.group === 'tool' ? 68 : 48;
+            else if (item.keywords.includes(ql)) score = item.group === 'tool' ? 36 : 20;
             return score > 0 ? { item, score } : null;
           })
           .filter(Boolean)

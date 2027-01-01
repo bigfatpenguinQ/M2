@@ -22,6 +22,8 @@
     '📸 3-in-1 Achievement Scanner': '📸 Сканер 3 достижений',
     '3 Modes': '3 режима',
     '⚔️ Combat Math Calc': '⚔️ Боевые расчёты',
+    '🧱 Block / Armor / Kill': '🧱 Блок / Броня / Урон',
+    '格挡 / 减甲 / 斩杀': 'Блок / Броня / Урон',
     '5-in-1': '5-в-1',
     '🎭 Rubick Exchange': '🎭 Обмен у Rubick',
     'Exact Odds': 'Точные %',
