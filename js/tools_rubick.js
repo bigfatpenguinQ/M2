@@ -41,8 +41,8 @@
     { id: 'item_enchanted_mango', zh: '魔法芒果', en: 'Enchanted Mango', cost: 65, icon: 'art/items/enchanted_mango.png' },
     { id: 'item_flying_courier', zh: '飞行信使', en: 'Flying Courier', cost: 100, icon: 'art/items/flying_courier.png' },
     { id: 'item_quelling_blade', zh: '压制之刃', en: 'Quelling Blade', cost: 100, icon: 'art/items/quelling_blade.png' },
-    { id: 'item_dc_mango_tree', zh: '芒果树', en: 'Mango Tree', cost: 0, icon: 'art/antiques/dc_mango_tree.png' },
-    { id: 'item_dc_repair_kit', zh: '维修器具', en: 'Repair Kit', cost: 0, icon: 'art/antiques/dc_repair_kit.png' },
+    { id: 'item_dc_mango_tree', zh: '芒果树', en: 'Mango Tree', cost: 0, icon: 'art/items/mango_tree.png' },
+    { id: 'item_dc_repair_kit', zh: '维修器具', en: 'Repair Kit', cost: 0, icon: 'art/items/repair_kit.png' },
   ];
 
   const AUGMENT_TIERS = {
