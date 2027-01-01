@@ -801,32 +801,97 @@
     return bestTh;
   }
 
+  function buildClientOrderMaps(itemsById) {
+    const allIds = Object.keys(itemsById);
+    const entries = (typeof window !== 'undefined' && window.DC && window.DC.entryById) || {};
+
+    const makeRankMap = (sortedIds) => {
+      const m = {};
+      for (let i = 0; i < sortedIds.length; i++) m[sortedIds[i]] = i;
+      return m;
+    };
+
+    const maps = [
+      {
+        name: 'enOrd',
+        rank: Object.fromEntries(allIds.map((id) => [id, itemsById[id].enOrd])),
+      },
+      {
+        name: 'idOrd',
+        rank: makeRankMap(allIds.slice().sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))),
+      },
+    ];
+
+    // If catalog Chinese titles are loaded, also test Chinese UTF-16/UTF-8 codepoint & Pinyin orders!
+    const hasZh = allIds.some((id) => entries[id] && entries[id].title);
+    if (hasZh) {
+      const zhOf = (id) => String((entries[id] && (entries[id].title || entries[id].en)) || id).trim();
+      maps.push({
+        name: 'zhUtf16',
+        rank: makeRankMap(allIds.slice().sort((a, b) => {
+          const za = zhOf(a), zb = zhOf(b);
+          return za < zb ? -1 : za > zb ? 1 : (a < b ? -1 : 1);
+        })),
+      });
+      maps.push({
+        name: 'zhPinyin',
+        rank: makeRankMap(allIds.slice().sort((a, b) => zhOf(a).localeCompare(zhOf(b), 'zh-CN'))),
+      });
+    }
+    return maps;
+  }
+
   function resolveIdenticalPairsByOrder(matched, itemsById) {
-    if (matched.length < 20) return;
-    // Check if collected block or missing block is monotonically sorted by enOrd
-    const checkBlock = (block) => {
-      if (block.length < 8) return;
+    const ambiguousPairs = [];
+    if (matched.length < 10) return ambiguousPairs;
+
+    const colBlock = matched.filter((m) => m.collected);
+    const misBlock = matched.filter((m) => !m.collected);
+    const entries = (typeof window !== 'undefined' && window.DC && window.DC.entryById) || {};
+
+    const orderMaps = buildClientOrderMaps(itemsById);
+    const monoRatio = (block, rankMap) => {
+      if (block.length < 4) return 0;
       let mono = 0;
       for (let i = 0; i < block.length - 1; i++) {
-        const a = itemsById[block[i].id];
-        const b = itemsById[block[i + 1].id];
-        if (a && b && a.enOrd < b.enOrd) mono++;
+        const ra = rankMap[block[i].id];
+        const rb = rankMap[block[i + 1].id];
+        if (ra !== undefined && rb !== undefined && ra < rb) mono++;
       }
-      if (mono / (block.length - 1) < 0.85) return;
+      return mono / (block.length - 1);
+    };
 
-      // Block IS alphabetically sorted! Fix any exact-identical icon swaps
+    // Auto-detect which client sort order best matches the screenshot (English / Chinese / Internal ID)
+    let bestMap = orderMaps[0];
+    let bestScore = -1;
+    for (const om of orderMaps) {
+      const wCol = colBlock.length >= 6 ? colBlock.length : 0;
+      const wMis = misBlock.length >= 6 ? misBlock.length : 0;
+      const totW = wCol + wMis;
+      if (totW <= 0) continue;
+      const sc = (monoRatio(colBlock, om.rank) * wCol + monoRatio(misBlock, om.rank) * wMis) / totW;
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestMap = om;
+      }
+    }
+
+    const rank = bestMap.rank;
+    const colSorted = colBlock.length >= 6 && monoRatio(colBlock, rank) >= 0.85;
+    const misSorted = misBlock.length >= 4 && monoRatio(misBlock, rank) >= 0.85;
+
+    // Case 1: Both icons in the same block (both collected OR both missing)
+    const fixSameBlock = (block, isBlkSorted) => {
+      if (!isBlkSorted) return;
       const posById = {};
       for (let i = 0; i < block.length; i++) posById[block[i].id] = i;
-
       for (const [idA, idB] of IDENTICAL_PAIRS) {
         const iA = posById[idA];
         const iB = posById[idB];
-        const itA = itemsById[idA];
-        const itB = itemsById[idB];
-        if (!itA || !itB) continue;
-        // Case 1: Both in the same block -> ensure index order matches enOrd order
         if (iA !== undefined && iB !== undefined) {
-          if ((iA < iB) !== (itA.enOrd < itB.enOrd)) {
+          const rA = rank[idA];
+          const rB = rank[idB];
+          if (rA !== undefined && rB !== undefined && (iA < iB) !== (rA < rB)) {
             block[iA].id = idB;
             block[iB].id = idA;
             posById[idA] = iB;
@@ -835,63 +900,72 @@
         }
       }
     };
+    fixSameBlock(colBlock, colSorted);
+    fixSameBlock(misBlock, misSorted);
 
-    const colBlock = matched.filter((m) => m.collected);
-    const misBlock = matched.filter((m) => !m.collected);
-    checkBlock(colBlock);
-    checkBlock(misBlock);
-
-    // Case 2: One is in collected, the other is in missing — check neighbor enOrd consistency!
-    const allPos = {};
-    for (let i = 0; i < matched.length; i++) allPos[matched[i].id] = i;
+    // Case 2: One is collected, the other is missing — works even when misBlock has only 1..5 items!
     const neighborFit = (block, idx, candidateId) => {
-      const cand = itemsById[candidateId];
-      if (!cand) return 0;
+      const rCand = rank[candidateId];
+      if (rCand === undefined) return 0;
       let score = 0;
       if (idx > 0) {
-        const prev = itemsById[block[idx - 1].id];
-        if (prev && prev.enOrd < cand.enOrd) score++;
+        const rPrev = rank[block[idx - 1].id];
+        if (rPrev !== undefined && rPrev < rCand) score++;
       }
       if (idx < block.length - 1) {
-        const next = itemsById[block[idx + 1].id];
-        if (next && cand.enOrd < next.enOrd) score++;
+        const rNext = rank[block[idx + 1].id];
+        if (rNext !== undefined && rCand < rNext) score++;
       }
       return score;
     };
-    const isSorted = (block) => {
-      if (block.length < 6) return false;
-      let mono = 0;
-      for (let i = 0; i < block.length - 1; i++) {
-        const a = itemsById[block[i].id];
-        const b = itemsById[block[i + 1].id];
-        if (a && b && a.enOrd < b.enOrd) mono++;
+
+    const colFrac = colBlock.length / Math.max(1, matched.length);
+    for (const [idA, idB] of IDENTICAL_PAIRS) {
+      let cCell = colBlock.find((m) => m.id === idA || m.id === idB);
+      let mCell = misBlock.find((m) => m.id === idA || m.id === idB);
+      if (!cCell || !mCell || cCell.id === mCell.id) continue;
+
+      const cIdx = colBlock.indexOf(cCell);
+      const mIdx = misBlock.indexOf(mCell);
+      const curColId = cCell.id;
+      const curMisId = mCell.id;
+
+      let curFit = 0;
+      let swapFit = 0;
+      if (colSorted) {
+        curFit += neighborFit(colBlock, cIdx, curColId);
+        swapFit += neighborFit(colBlock, cIdx, curMisId);
       }
-      return mono / (block.length - 1) >= 0.85;
-    };
-    if (isSorted(colBlock) && isSorted(misBlock)) {
-      for (const [idA, idB] of IDENTICAL_PAIRS) {
-        const cA = colBlock.findIndex((m) => m.id === idA);
-        const mB = misBlock.findIndex((m) => m.id === idB);
-        if (cA >= 0 && mB >= 0) {
-          const curFit = neighborFit(colBlock, cA, idA) + neighborFit(misBlock, mB, idB);
-          const swapFit = neighborFit(colBlock, cA, idB) + neighborFit(misBlock, mB, idA);
-          if (swapFit > curFit) {
-            colBlock[cA].id = idB;
-            misBlock[mB].id = idA;
-          }
+      if (misSorted) {
+        curFit += neighborFit(misBlock, mIdx, curMisId);
+        swapFit += neighborFit(misBlock, mIdx, curColId);
+      }
+
+      if (swapFit > curFit) {
+        cCell.id = curMisId;
+        mCell.id = curColId;
+      } else if (swapFit === curFit) {
+        // Truly tied (e.g. byte-identical icons that are ALSO adjacent in Chinese sort order: 爆炸性军械 #95 & 爆炸靴 #96!).
+        // Smart prior: universal souvenir (hero==='') is much more common than single-hero exclusive (e.g. Techies-only),
+        // so when player has >=40% collected, default the universal one to Collected & exclusive to Missing, AND flag 1-click swap!
+        const eCol = entries[cCell.id];
+        const eMis = entries[mCell.id];
+        const colIsExcl = Boolean(eCol && eCol.hero);
+        const misIsExcl = Boolean(eMis && eMis.hero);
+        if (colFrac >= 0.40 && colIsExcl && !misIsExcl) {
+          cCell.id = curMisId;
+          mCell.id = curColId;
         }
-        const cB = colBlock.findIndex((m) => m.id === idB);
-        const mA = misBlock.findIndex((m) => m.id === idA);
-        if (cB >= 0 && mA >= 0) {
-          const curFit = neighborFit(colBlock, cB, idB) + neighborFit(misBlock, mA, idA);
-          const swapFit = neighborFit(colBlock, cB, idA) + neighborFit(misBlock, mA, idB);
-          if (swapFit > curFit) {
-            colBlock[cB].id = idA;
-            misBlock[mA].id = idB;
-          }
-        }
+        ambiguousPairs.push({
+          idA,
+          idB,
+          ownedId: cCell.id,
+          missingId: mCell.id,
+          orderUsed: bestMap.name,
+        });
       }
     }
+    return ambiguousPairs;
   }
 
   function runScanForKind(imgData, W, H, rois, fpGroup, spec) {
@@ -1043,8 +1117,9 @@
     }
     matched.sort((a, b) => (a.r !== b.r ? a.r - b.r : a.c - b.c));
 
+    let ambiguousPairs = [];
     if (spec.kind === 'souvenirs') {
-      resolveIdenticalPairsByOrder(matched, itemsById);
+      ambiguousPairs = resolveIdenticalPairsByOrder(matched, itemsById);
     }
 
     const padX = Math.round(grid.stepX * 0.75);
@@ -1075,6 +1150,7 @@
       totalPool: items.length,
       collectedCount,
       missingCount,
+      ambiguousPairs,
       cells: matched,
     };
   }

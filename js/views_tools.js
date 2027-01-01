@@ -2575,6 +2575,22 @@
             <div class="tl-scan-canvas-frame">
               <canvas id="tl-souv-scan-canvas"></canvas>
             </div>
+            ${Array.isArray(scanRes.ambiguousPairs) && scanRes.ambiguousPairs.length ? `
+              <div style="margin-top:8px;padding:8px 11px;border-radius:9px;background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.42);font-size:12px;color:#fef08a;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+                <span>⚠️ ${L('V社官方复用同图标提示（像素100%完全相同且相邻）：已按通用纪念品优先自动归类，如实际相反可一键互换：', 'Valve reuses 100% identical icon art for this pair (auto-prioritized universal souvenir; click to swap if reversed):')}</span>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  ${scanRes.ambiguousPairs.map((ap) => {
+                    const e1 = DC.entryById && DC.entryById[ap.idA];
+                    const e2 = DC.entryById && DC.entryById[ap.idB];
+                    const n1 = e1 ? DC.cleanName(isZh() ? (e1.title || e1.en) : (e1.en || e1.title)) : ap.idA;
+                    const n2 = e2 ? DC.cleanName(isZh() ? (e2.title || e2.en) : (e2.en || e2.title)) : ap.idB;
+                    const o1 = scanColSet.has(ap.idA);
+                    const o2 = scanColSet.has(ap.idB);
+                    return `<button type="button" class="tl-mini-btn is-on" data-tl-souv-swap="${DC.esc(ap.idA)}|${DC.esc(ap.idB)}" style="border-color:rgba(250,204,21,0.65);color:#fef08a">🔄 ${DC.esc(o1 ? '✅' : '⬜')}${DC.esc(n1)} ⇄ ${DC.esc(o2 ? '✅' : '⬜')}${DC.esc(n2)}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
             <div id="tl-souv-scan-hover" class="text-dim" style="font-size:12px;min-height:18px">${DC.esc(toolsState.souvScanPreviewHover || L('把鼠标移到预览图图标上查看识别名称，点击可快速切换已完成/未完成。', 'Hover over any detected icon to inspect its name; click to toggle Owned / Missing.'))}</div>
           </div>
         ` : ''}
@@ -5641,6 +5657,26 @@
         toolsState.souvScanResult = null;
         toolsState.souvScanError = '';
         renderToolsDOM();
+        return;
+      }
+      const swapPairBtn = target.closest('[data-tl-souv-swap]');
+      if (swapPairBtn) {
+        const [idA, idB] = String(swapPairBtn.getAttribute('data-tl-souv-swap') || '').split('|');
+        if (idA && idB) {
+          const hasA = toolsState.souvCollected.has(idA);
+          const hasB = toolsState.souvCollected.has(idB);
+          if (hasB) toolsState.souvCollected.add(idA); else toolsState.souvCollected.delete(idA);
+          if (hasA) toolsState.souvCollected.add(idB); else toolsState.souvCollected.delete(idB);
+          saveJsonLS(STORAGE_SOUV_COL, Array.from(toolsState.souvCollected));
+          if (toolsState.souvScanResult && Array.isArray(toolsState.souvScanResult.cells)) {
+            for (const c of toolsState.souvScanResult.cells) {
+              if (c.id === idA) c.id = idB;
+              else if (c.id === idB) c.id = idA;
+            }
+          }
+          renderToolsDOM();
+          DC.toast(L('🔄 已一键互换同图标纪念品状态！', '🔄 Swapped identical-icon pair!'), 'info', 1800);
+        }
         return;
       }
       if (target.closest('#tl-souv-reset-all')) {
