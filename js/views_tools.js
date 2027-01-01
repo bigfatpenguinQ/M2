@@ -230,33 +230,62 @@
     const style = document.createElement('style');
     style.id = 'dc-tools-styles';
     style.textContent = `
-      .tl-tabs-bar {
+      .tl-tabs-wrap {
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
+        flex-direction: column;
+        gap: 8px;
         margin-bottom: 18px;
-        padding: 6px;
+        padding: 10px 12px;
         border-radius: 14px;
-        background: rgba(16, 10, 30, 0.78);
-        border: 1px solid rgba(229, 193, 107, 0.22);
+        background: rgba(16, 10, 30, 0.82);
+        border: 1px solid rgba(229, 193, 107, 0.24);
+      }
+      .tl-tabs-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .tl-tabs-group + .tl-tabs-group {
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .tl-tabs-glabel {
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        padding-left: 2px;
+      }
+      .tl-tabs-bar {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+      }
+      @media (max-width: 1040px) {
+        .tl-tabs-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @media (max-width: 620px) {
+        .tl-tabs-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       .tl-tab-btn {
-        flex: 1 1 auto;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 8px 11px;
+        padding: 8px 10px;
         border-radius: 10px;
-        border: 1px solid transparent;
-        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(10, 7, 20, 0.52);
         color: var(--text-dim);
         font-family: var(--font-sans);
         font-size: 12.5px;
         font-weight: 700;
         cursor: pointer;
         white-space: nowrap;
-        transition: all 0.18s ease;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: all 0.16s ease;
       }
       .tl-tab-btn:hover {
         color: var(--gold-bright);
@@ -4438,23 +4467,22 @@
   function renderArmorTab() {
     const cm = toolsState.calcSubMode || 'armor';
     if (cm === 'block') {
-      return `<div class="theater-frame card-pad">${renderCalcSubtabsHtml()}${renderMeleeBlockSubtab()}</div>`;
+      return `<div class="theater-frame card-pad">${renderMeleeBlockSubtab()}</div>`;
     }
     if (cm === 'cdr') {
-      return `<div class="theater-frame card-pad">${renderCalcSubtabsHtml()}${renderCdrAsSubtab()}</div>`;
+      return `<div class="theater-frame card-pad">${renderCdrAsSubtab()}</div>`;
     }
     if (cm === 'ehp') {
-      return `<div class="theater-frame card-pad">${renderCalcSubtabsHtml()}${renderEhpSubtab()}</div>`;
+      return `<div class="theater-frame card-pad">${renderEhpSubtab()}</div>`;
     }
     if (cm === 'kill') {
-      return `<div class="theater-frame card-pad">${renderCalcSubtabsHtml()}${renderKillSubtab()}</div>`;
+      return `<div class="theater-frame card-pad">${renderKillSubtab()}</div>`;
     }
 
     const a0 = toolsState.armorBase;
     const red = toolsState.armorMinus;
     return `
       <div class="theater-frame card-pad">
-        ${renderCalcSubtabsHtml()}
         <div class="tl-souv-bar" style="margin-bottom:14px">
           <div>
             <h2 class="display-title text-gold-bright" style="font-size:18px;margin:0">${L('🛡️ Dota 2 减甲增伤曲线 & 边际收益计算器', '🛡️ Dota 2 Armor Reduction & Physical DPS Curve Calculator')}</h2>
@@ -4794,6 +4822,7 @@
     const savedTime = prevVid ? prevVid.currentTime : null;
     const wasPaused = prevVid ? prevVid.paused : false;
 
+    const activeKey = toolsState.subtab === 'armor' ? (toolsState.calcSubMode || 'armor') : toolsState.subtab;
     toolsContainer.innerHTML = `
       <div class="tl-root" data-no-i18n>
         <div class="page-head">
@@ -4801,37 +4830,64 @@
             <div class="section-kicker">CARNIVAL TOOLBOX · IN-GAME UTILITIES</div>
             <h1 class="display-title page-title">${L('🎪 游乐场实用小工具', '🎪 Carnival Toolbox')}</h1>
             <p class="text-dim" style="margin:4px 0 0;font-size:13px">${L(
-              '专为迷乱奇境开黑打造的零安装网页神器：<strong>洗牌开箱自动追踪</strong> · <strong>31 英雄转盘</strong> · <strong>3合1成就截图查</strong> · <strong>5合1战斗数值</strong> · <strong>拉比克兑换概率</strong> · <strong>商店刷新模拟</strong>',
-              'Zero-install browser utilities for Midway of Madness: <strong>Stage 10 Box Auto-Tracker</strong> · <strong>31-Hero Roulette</strong> · <strong>3-in-1 Achievement Scanner</strong> · <strong>5-in-1 Combat Math</strong> · <strong>Rubick Exchange Odds</strong> · <strong>Authentic Shop Reroll Sim</strong>'
+              '10 款零安装网页神器一字排开，点即直达（全部基于官方 <code>libserver.dylib</code> 与 <code>.dem</code> 录像实测）',
+              'All 10 zero-install Midway of Madness utilities laid out directly — 1 click to any simulator or calculator (verified from <code>libserver.dylib</code> &amp; <code>.dem</code> replays).'
             )}</p>
           </div>
         </div>
 
-        <div class="tl-tabs-bar" role="tablist">
-          <button type="button" class="tl-tab-btn${toolsState.subtab === 'shuffle' ? ' is-active' : ''}" data-tl-tab="shuffle">
-            <span>${L('🎁 洗牌开箱助手', '🎁 Mystery Shuffle Helper')}</span>
-            <span class="tl-tab-badge">${L('自动追踪', 'Auto-Track')}</span>
-          </button>
-          <button type="button" class="tl-tab-btn${toolsState.subtab === 'wheel' ? ' is-active' : ''}" data-tl-tab="wheel">
-            <span>${L('🎡 今天玩谁转盘', '🎡 Who to Play? Wheel')}</span>
-            <span class="tl-tab-badge">${L('4人摇阵容', '4P Roll')}</span>
-          </button>
-          <button type="button" class="tl-tab-btn${toolsState.subtab === 'souvenirs' ? ' is-active' : ''}" data-tl-tab="souvenirs">
-            <span>${L('📸 3合1成就截图查', '📸 3-in-1 Achievement Scanner')}</span>
-            <span class="tl-tab-badge tabular">${L('纪念品/古董/全英雄', '3 Modes')}</span>
-          </button>
-          <button type="button" class="tl-tab-btn${toolsState.subtab === 'armor' ? ' is-active' : ''}" data-tl-tab="armor">
-            <span>${L('🧱 格挡 / 减甲 / 斩杀', '🧱 Block / Armor / Kill')}</span>
-            <span class="tl-tab-badge">${L('5合1', '5-in-1')}</span>
-          </button>
-          <button type="button" class="tl-tab-btn${toolsState.subtab === 'rubick' ? ' is-active' : ''}" data-tl-tab="rubick">
-            <span>${L('🎭 拉比克兑换计算器', '🎭 Rubick Exchange')}</span>
-            <span class="tl-tab-badge">${L('全31英雄精确概率', 'Exact Odds')}</span>
-          </button>
-          <button type="button" class="tl-tab-btn${toolsState.subtab === 'shop' ? ' is-active' : ''}" data-tl-tab="shop">
-            <span>${L('🛒 商店刷新模拟器', '🛒 Shop Reroll Sim')}</span>
-            <span class="tl-tab-badge">${L('真实幕数+背包模拟', 'Full Run Sim')}</span>
-          </button>
+        <div class="tl-tabs-wrap" role="tablist">
+          <div class="tl-tabs-group">
+            <div class="tl-tabs-glabel">${L('🎪 局内工具 & 模拟器', '🎪 In-Game Tools & Simulators')}</div>
+            <div class="tl-tabs-bar">
+              <button type="button" class="tl-tab-btn${activeKey === 'shuffle' ? ' is-active' : ''}" data-tl-tab="shuffle">
+                <span>${L('🎁 开箱追踪', '🎁 Box Tracker')}</span>
+                <span class="tl-tab-badge">24</span>
+              </button>
+              <button type="button" class="tl-tab-btn${activeKey === 'shop' ? ' is-active' : ''}" data-tl-tab="shop">
+                <span>${L('🛒 商店模拟', '🛒 Shop Reroll')}</span>
+                <span class="tl-tab-badge">12×</span>
+              </button>
+              <button type="button" class="tl-tab-btn${activeKey === 'rubick' ? ' is-active' : ''}" data-tl-tab="rubick">
+                <span>${L('🎭 拉比克兑换', '🎭 Rubick Trade')}</span>
+                <span class="tl-tab-badge">T1–T6</span>
+              </button>
+              <button type="button" class="tl-tab-btn${activeKey === 'souvenirs' ? ' is-active' : ''}" data-tl-tab="souvenirs">
+                <span>${L('📸 成就扫描', '📸 Achievements')}</span>
+                <span class="tl-tab-badge">${L('3合1', '3-in-1')}</span>
+              </button>
+              <button type="button" class="tl-tab-btn${activeKey === 'wheel' ? ' is-active' : ''}" data-tl-tab="wheel">
+                <span>${L('🎡 英雄转盘', '🎡 Hero Wheel')}</span>
+                <span class="tl-tab-badge">31</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="tl-tabs-group">
+            <div class="tl-tabs-glabel">${L('⚔️ 战斗数值计算器', '⚔️ Combat Calculators')}</div>
+            <div class="tl-tabs-bar">
+              <button type="button" class="tl-tab-btn${activeKey === 'block' ? ' is-active' : ''}" data-tl-tab="block">
+                <span>${L('🧱 近战格挡', '🧱 Melee Block')}</span>
+                <span class="tl-tab-badge">100%</span>
+              </button>
+              <button type="button" class="tl-tab-btn${activeKey === 'armor' ? ' is-active' : ''}" data-tl-tab="armor">
+                <span>${L('🛡️ 减甲增伤', '🛡️ Armor Calc')}</span>
+                <span class="tl-tab-badge">2.00×</span>
+              </button>
+              <button type="button" class="tl-tab-btn${activeKey === 'kill' ? ' is-active' : ''}" data-tl-tab="kill">
+                <span>${L('💀 难N斩杀', '💀 Kill Calc')}</span>
+                <span class="tl-tab-badge">1–999</span>
+              </button>
+              <button type="button" class="tl-tab-btn${activeKey === 'cdr' ? ' is-active' : ''}" data-tl-tab="cdr">
+                <span>${L('⚡ CDR & 攻速', '⚡ CDR & AS')}</span>
+                <span class="tl-tab-badge">700</span>
+              </button>
+              <button type="button" class="tl-tab-btn${activeKey === 'ehp' ? ' is-active' : ''}" data-tl-tab="ehp">
+                <span>${L('🔮 魔抗 & EHP', '🔮 MR & EHP')}</span>
+                <span class="tl-tab-badge">EHP</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         ${toolsState.subtab === 'shuffle' ? renderShuffleTab()
@@ -5267,10 +5323,19 @@
       const tabBtn = target.closest('[data-tl-tab]');
       if (tabBtn) {
         const nextTab = tabBtn.getAttribute('data-tl-tab');
-        if (nextTab && nextTab !== toolsState.subtab) {
-          toolsState.subtab = nextTab;
-          window.history.replaceState(null, '', `#/tools/${nextTab}`);
-          renderToolsDOM();
+        if (nextTab) {
+          const isCalc = nextTab === 'block' || nextTab === 'armor' || nextTab === 'kill' || nextTab === 'cdr' || nextTab === 'ehp';
+          const curKey = toolsState.subtab === 'armor' ? (toolsState.calcSubMode || 'armor') : toolsState.subtab;
+          if (nextTab !== curKey) {
+            if (isCalc) {
+              toolsState.subtab = 'armor';
+              toolsState.calcSubMode = nextTab;
+            } else {
+              toolsState.subtab = nextTab;
+            }
+            window.history.replaceState(null, '', `#/tools/${nextTab}`);
+            renderToolsDOM();
+          }
         }
         return;
       }
