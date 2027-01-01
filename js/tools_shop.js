@@ -1142,7 +1142,10 @@
     const tier = rollAugmentTier(state);
     const { univCands, univTotal, heroCands, heroTotal } = buildAugmentCandidatePool(state, pool, tier);
 
-    const pickUniv = Math.random() < 0.10;
+    // Exact vdata L219 & L246:
+    // - m_flNonAbilityAffixChanceForComponents = 0  -> Pre-socketed component augments NEVER roll universal item affixes!
+    // - m_flItemAffixChanceInAugmentSlot = 10       -> ONLY the 1 standalone AUGMENTS scroll slot has 10% universal chance!
+    const pickUniv = Boolean(isStandaloneScroll) && Math.random() < 0.10;
     let chosen = null;
     if (pickUniv && univCands.length) {
       const avail = univCands.filter((c) => !usedIds.has(c.id));
@@ -1503,24 +1506,32 @@
 
     if (targetId.startsWith('aug:')) {
       const augId = targetId.slice(4);
+      const isUnivTarget = UNIVERSAL_ITEM_AFFIXES.some((a) => a.id === augId);
       const tierOdds = calcTierOdds(state);
-      let pOneRoll = 0;
+      let pScroll = 0;
+      let pComp = 0;
       for (const tier of [1, 2, 3, 4]) {
         const pt = tierOdds['p' + tier];
         if (pt <= 0) continue;
         const { univCands, univTotal, heroCands, heroTotal } = buildAugmentCandidatePool(state, pool, tier);
-        const u = univCands.find((x) => x.id === augId);
-        if (u && univTotal > 0) pOneRoll += pt * 0.10 * (u.weight / univTotal);
-        else {
+        if (isUnivTarget) {
+          const u = univCands.find((x) => x.id === augId);
+          // Only standalone scroll slot rolls universal item affixes (m_flNonAbilityAffixChanceForComponents = 0!)
+          if (u && univTotal > 0) pScroll += pt * 0.10 * (u.weight / univTotal);
+        } else {
           const h = heroCands.find((x) => x.id === augId);
-          if (h && heroTotal > 0) pOneRoll += pt * 0.90 * (h.weight / heroTotal);
+          if (h && heroTotal > 0) {
+            pScroll += pt * 0.90 * (h.weight / heroTotal);
+            pComp += pt * 1.00 * (h.weight / heroTotal);
+          }
         }
       }
-      // Real in-game augments per reroll = 1 standalone scroll + (affixFactor 2.5 + blessing extraComponentAugs)
-      const totalAugRolls = bl.scrollSlots + st.affixFactor + bl.extraComponentAugs;
-      const pScrollOnly = pOneRoll;
-      const pRoll = 1 - Math.pow(Math.max(0, 1 - pOneRoll), totalAugRolls);
-      return { kind: 'aug', pSlot: pOneRoll, pScrollOnly, pRoll, slots: totalAugRolls, stageBlocked: false };
+      const compAugs = st.affixFactor + bl.extraComponentAugs;
+      if (isUnivTarget) {
+        return { kind: 'aug', isUniv: true, pSlot: pScroll, pRoll: pScroll, slots: bl.scrollSlots, stageBlocked: false };
+      }
+      const pRoll = 1 - (1 - pScroll) * Math.pow(Math.max(0, 1 - pComp), compAugs);
+      return { kind: 'aug', isUniv: false, pSlot: pComp, pScroll, pRoll, slots: bl.scrollSlots + compAugs, stageBlocked: false };
     }
 
     // Target = Finished item/antique column
@@ -2431,7 +2442,9 @@
               <div style="font-size:11.5px;color:#94a3b8;line-height:1.55">
                 ${prob.kind === 'item'
                   ? `${L(`单列权重 ${prob.weight.toFixed(2)} / ${prob.totalW.toFixed(1)} (${(prob.pSlot * 100).toFixed(2)}%/列 · ${prob.slots}列)`, `Column weight ${prob.weight.toFixed(2)} / ${prob.totalW.toFixed(1)} (${(prob.pSlot * 100).toFixed(2)}%/col · ${prob.slots} cols)`)}${prob.isUpgrade ? ` · <span style="color:#4ade80;font-weight:700">${L('12× 升级权重已激活！', '12× Upgrade Weight ACTIVE!')}</span>` : ''}${!prob.affordable ? ` · <span style="color:#fbbf24;font-weight:700">${L('金币不足最便宜件：权重受 0.20× 惩罚！', 'Unaffordable: 0.20× weight penalty!')}</span>` : ''}`
-                  : L(`单颗宝石出率 ${(prob.pSlot * 100).toFixed(2)}% × 每次刷新约 ${prob.slots.toFixed(1)} 颗（1张独立卷轴 + 约 ${(prob.slots - 1).toFixed(1)} 颗小件预镶嵌）。注：买主动装备不会提高主动宝石概率，1-1 单颗 5.00% 为全游戏峰值。`, `Per-gem ${(prob.pSlot * 100).toFixed(2)}% × ~${prob.slots.toFixed(1)} gems/roll (1 scroll + ~${(prob.slots - 1).toFixed(1)} pre-socketed). Note: owning an active item does NOT boost active-gem odds (1-1 peaks at 5.00%/gem).`)}
+                  : prob.isUniv
+                    ? L(`仅右侧「1张独立强化卷轴」可出通用物品强化（小件预镶嵌 0% 出通用！），单次刷新命中率 ${(prob.pRoll * 100).toFixed(2)}%。注：1-1 封顶 T1 时主动强化 5.00% 为全游戏峰值，买主动装备与运气 T7 均不提升此概率。`, `ONLY the 1 standalone Augment Scroll can roll Universal Item Affixes (pre-socketed components = 0%!). Exact per-reroll hit: ${(prob.pRoll * 100).toFixed(2)}%. Note: 1-1 T1-only peaks at 5.00%; neither owning an active item nor Extra Augments T7 boosts this.`)
+                    : L(`英雄/纪念品强化：右侧 1 张卷轴 (${(prob.pScroll * 100).toFixed(2)}%) + 约 ${(prob.slots - 1).toFixed(1)} 颗小件预镶嵌 (${(prob.pSlot * 100).toFixed(2)}%/颗，吃运气 T7 +1 颗加成！)。`, `Hero/Souvenir Augment: 1 scroll (${(prob.pScroll * 100).toFixed(2)}%) + ~${(prob.slots - 1).toFixed(1)} pre-socketed components (${(prob.pSlot * 100).toFixed(2)}%/ea — boosted by Fortune T7 Extra Augments!).`)}
               </div>
             ` : ''}
 
