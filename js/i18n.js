@@ -43,6 +43,8 @@
     '图鉴': { en: 'Wiki', ru: 'Вики', es: 'Wiki', th: 'วิกิ' },
     '百科': { en: 'Wiki', ru: 'Вики', es: 'Wiki', th: 'วิกิ' },
     '更新': { en: 'Updates', ru: 'Патчи', es: 'Parches', th: 'อัปเดต' },
+    '🔮 阿哈利姆隐藏关榜': { en: '🔮 Secret Boss Aghanim', ru: '🔮 Секретный босс Aghanim', es: '🔮 Jefe Secreto Aghanim', th: '🔮 บอสลับ Aghanim' },
+    '隐藏终局': { en: 'Secret Stage', ru: 'Секрет. этап', es: 'Fase Secreta', th: 'ด่านลับ' },
     '小工具': { en: 'Tools', ru: 'Утилиты', es: 'Herramientas', th: 'เครื่องมือ' },
     'CARNIVAL TOOLBOX · IN-GAME UTILITIES': { en: 'CARNIVAL TOOLBOX · IN-GAME UTILITIES', ru: 'ИНСТРУМЕНТЫ ЯРМАРКИ · ИГРОВЫЕ УТИЛИТЫ', es: 'HERRAMIENTAS DEL CARNAVAL · UTILIDADES', th: 'เครื่องมือคาร์นิวัล · ตัวช่วยในเกม' },
     'HERO ROSTER · 31 PLAYABLE CHAMPIONS': { en: 'HERO ROSTER · 31 PLAYABLE CHAMPIONS', ru: 'СПИСОК ГЕРОЕВ · 31 ИГРАБЕЛЬНЫЙ ГЕРОЙ', es: 'PLANTEL DE HÉROES · 31 JUGABLES', th: 'รายชื่อฮีโร่ · 31 ฮีโร่ที่เล่นได้' },

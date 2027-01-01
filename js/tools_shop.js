@@ -1176,14 +1176,14 @@
     const targetHitNow = checkOfferHasTarget(state);
 
     return `
-      <div class="tl-card" style="padding:18px;border:1px solid rgba(229,193,107,0.28);background:linear-gradient(180deg,rgba(26,15,44,0.92),rgba(14,9,26,0.96))">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px">
+      <div class="theater-frame card-pad">
+        <div class="tl-souv-bar" style="margin-bottom:14px">
           <div>
-            <h2 style="margin:0 0 6px;font-size:20px;color:#fde68a;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <h2 class="display-title text-gold-bright" style="margin:0 0 5px;font-size:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <span>🛒 ${L('奇境真实商店刷新模拟器', 'Midway Authentic Shop Reroll Simulator')}</span>
-              <span style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(74,222,128,0.14);border:1px solid rgba(74,222,128,0.4);color:#86efac">${L('vdata + 二进制实证权重', '100% Binary-Verified Odds')}</span>
+              <span style="font-family:var(--font-sans);font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(74,222,128,0.14);border:1px solid rgba(74,222,128,0.4);color:#86efac">${L('vdata + 二进制实证权重', '100% Binary-Verified Odds')}</span>
             </h2>
-            <p style="margin:0;font-size:12.5px;color:#cbd5e1;line-height:1.55">
+            <p class="text-dim" style="margin:0;font-size:12.5px;line-height:1.55">
               ${L(
                 '还原局内全流程：<strong>幕数物价上限</strong>（1-1 仅1000g+普通宝石）· <strong>全局累计刷新涨价</strong>（跨幕不重置！）· <strong>小件升级 12× 权重</strong> · <strong>买装 0g 免费补货 + 10秒原价退款</strong> · <strong>实时精确概率 & 1000次期望模拟</strong>。',
                 'Full in-run fidelity: <strong>Stage item price caps</strong> (1-1 max 1000g + T1 gems) · <strong>Cumulative reroll cost</strong> (never resets!) · <strong>12× component upgrade weight</strong> · <strong>0g column refill + 10s full refund</strong> · <strong>Live exact odds & 1,000-run Monte Carlo</strong>.'

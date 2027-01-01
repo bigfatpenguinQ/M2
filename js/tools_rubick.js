@@ -733,7 +733,10 @@
         <div class="tl-arm-kpis" style="margin-bottom:12px">
           <div class="tl-arm-kpi">
             <div class="k">${L('当前投入装备 & 评估价', 'Offered Item & Eval Value')}</div>
-            <div class="v" style="color:${tMeta.color};font-size:18px">${curItem ? DC.esc(L(curItem.cn, curItem.en)) : '—'}</div>
+            <div class="v" style="color:${tMeta.color};font-size:17px;display:flex;align-items:center;gap:7px">
+              ${curItem && curItem.icon ? `<img src="${DC.esc(curItem.icon)}" alt="" style="width:26px;height:19px;border-radius:4px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,0.18)">` : ''}
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${curItem ? DC.esc(L(curItem.cn, curItem.en)) : '—'}</span>
+            </div>
             <div class="s">${curItem ? L(`原价 ${DC.fmtNum(curItem.cost)}g${state.rubickGemGold ? ` + 宝石 ${state.rubickGemGold}g` : ''} → 评估 ${DC.fmtNum(evalCost)}g`, `Cost ${DC.fmtNum(curItem.cost)}g -> Eval ${DC.fmtNum(evalCost)}g`) : '—'}</div>
           </div>
           <div class="tl-arm-kpi">
@@ -814,8 +817,8 @@
                     <tr>
                       <td><strong style="color:${tm.color}">${L(tm.labelZh, tm.labelEn)}</strong></td>
                       <td class="tabular">${aCnt > 0 ? `<strong style="color:#fbbf24">${L(`${aCnt} 件`, `${aCnt}`)}</strong>` : `<span style="color:var(--text-muted)">${L('0 件', '0')}</span>`}</td>
-                      <td>${c10 ? `<button type="button" class="tl-mini-btn" data-tl-rbk-quick="${DC.esc(c10.id)}|1">${DC.esc(L(c10.cn, c10.en))} (${DC.fmtNum(c10.cost)}g)</button>` : '<span class="text-muted">—</span>'}</td>
-                      <td>${c75 ? `<button type="button" class="tl-mini-btn" data-tl-rbk-quick="${DC.esc(c75.id)}|0">${DC.esc(L(c75.cn, c75.en))} (${DC.fmtNum(c75.cost)}g)</button>` : `<span class="text-muted">${L('需垫宝石或买8000g+古董', 'Needs gem pad / 8k+ antique')}</span>`}</td>
+                      <td>${c10 ? `<button type="button" class="tl-mini-btn" data-tl-rbk-quick="${DC.esc(c10.id)}|1">${c10.icon ? `<img class="tl-ico-btn" src="${DC.esc(c10.icon)}" alt="">` : ''}<span>${DC.esc(L(c10.cn, c10.en))} (${DC.fmtNum(c10.cost)}g)</span></button>` : '<span class="text-muted">—</span>'}</td>
+                      <td>${c75 ? `<button type="button" class="tl-mini-btn" data-tl-rbk-quick="${DC.esc(c75.id)}|0">${c75.icon ? `<img class="tl-ico-btn" src="${DC.esc(c75.icon)}" alt="">` : ''}<span>${DC.esc(L(c75.cn, c75.en))} (${DC.fmtNum(c75.cost)}g)</span></button>` : `<span class="text-muted">${L('需垫宝石或买8000g+古董', 'Needs gem pad / 8k+ antique')}</span>`}</td>
                       <td style="font-size:12px">${rewardSummary}</td>
                     </tr>
                   `;

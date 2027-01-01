@@ -2564,12 +2564,14 @@
 
   function syncLeaderboardUrl() {
     if (DC.state.route !== 'leaderboard') return;
-    let nextHash = '#/leaderboard';
+    const qp = [];
+    if (lbState.boss) qp.push(`boss=${encodeURIComponent(lbState.boss)}`);
     if (lbState.diffExact) {
-      nextHash = `#/leaderboard?diff=${encodeURIComponent(lbState.diffExact)}`;
+      qp.push(`diff=${encodeURIComponent(lbState.diffExact)}`);
     } else if (lbState.diffBucket && lbState.diffBucket !== 'verified') {
-      nextHash = `#/leaderboard?diff_bucket=${encodeURIComponent(lbState.diffBucket)}`;
+      qp.push(`diff_bucket=${encodeURIComponent(lbState.diffBucket)}`);
     }
+    const nextHash = qp.length ? `#/leaderboard?${qp.join('&')}` : '#/leaderboard';
     if (window.location.hash !== nextHash) {
       try { window.history.replaceState(null, '', nextHash); } catch { /* ignore */ }
     }
@@ -2980,11 +2982,18 @@
     const proBadgeTxt = verifiedPros > 0
       ? `${verifiedPros}人实证 · 最高难${maxProDiff}`
       : `${totalPros}位职业`;
+    const isAghMode = activeMode === 'global' && lbState.boss === 'aghanim';
+    const isGlobalOnly = activeMode === 'global' && lbState.boss !== 'aghanim';
+    const aghCnt = lbState.aghanimTotal || Number((DC.meta && DC.meta.d1_counts && DC.meta.d1_counts.aghanim_runs) || 0);
     return `
       <div class="lb-mode-switcher" role="tablist" aria-label="排行榜切换">
-        <a href="#/leaderboard" class="lb-mode-tab${activeMode === 'global' ? ' is-active' : ''}" role="tab" aria-selected="${activeMode === 'global' ? 'true' : 'false'}">
+        <a href="#/leaderboard" class="lb-mode-tab${isGlobalOnly ? ' is-active' : ''}" data-lb-boss-tab="" role="tab" aria-selected="${isGlobalOnly ? 'true' : 'false'}">
           <span>🏆 全球难度总榜</span>
           <span class="lb-mode-pill">全服含职业</span>
+        </a>
+        <a href="#/leaderboard?boss=aghanim" class="lb-mode-tab${isAghMode ? ' is-active' : ''}" data-lb-boss-tab="aghanim" role="tab" aria-selected="${isAghMode ? 'true' : 'false'}" style="border-color:${isAghMode ? 'rgba(192,132,252,0.75)' : 'rgba(192,132,252,0.32)'}">
+          <span>🔮 阿哈利姆隐藏关榜</span>
+          <span class="lb-mode-pill">${aghCnt > 0 ? `${DC.fmtNum(aghCnt)} 局` : '隐藏终局'}</span>
         </a>
         <a href="#/pro" class="lb-mode-tab is-pro${activeMode === 'pro' ? ' is-active' : ''}" role="tab" aria-selected="${activeMode === 'pro' ? 'true' : 'false'}">
           <span>🌟 职业选手 & 主播榜</span>
@@ -3396,6 +3405,19 @@
         return;
       }
 
+      const bossTab = target.closest('[data-lb-boss-tab]');
+      if (bossTab) {
+        e.preventDefault();
+        const nextBoss = bossTab.getAttribute('data-lb-boss-tab') || '';
+        if (lbState.boss !== nextBoss) {
+          lbState.boss = nextBoss;
+          lbState.page = 1;
+          syncLeaderboardUrl();
+          fetchLeaderboardRuns();
+        }
+        return;
+      }
+
       const bucketBtn = target.closest('[data-lb-bucket]');
       if (bucketBtn) {
         const b = normalizeDiffBucket(bucketBtn.getAttribute('data-lb-bucket'));
@@ -3525,6 +3547,14 @@
       if (lbState.diffBucket !== nb || lbState.diffExact !== '') {
         lbState.diffBucket = nb;
         lbState.diffExact = '';
+        lbState.page = 1;
+        filterChanged = true;
+      }
+    }
+    if (params && params.boss !== undefined) {
+      const nextBoss = String(params.boss || '').trim().toLowerCase();
+      if (lbState.boss !== nextBoss) {
+        lbState.boss = nextBoss;
         lbState.page = 1;
         filterChanged = true;
       }

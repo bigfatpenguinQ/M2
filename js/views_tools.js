@@ -233,25 +233,29 @@
       .tl-tabs-bar {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
         margin-bottom: 18px;
-        padding: 7px;
+        padding: 6px;
         border-radius: 14px;
         background: rgba(16, 10, 30, 0.78);
         border: 1px solid rgba(229, 193, 107, 0.22);
       }
       .tl-tab-btn {
+        flex: 1 1 auto;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 9px 16px;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 11px;
         border-radius: 10px;
         border: 1px solid transparent;
         background: transparent;
         color: var(--text-dim);
-        font-size: 13.5px;
+        font-family: var(--font-sans);
+        font-size: 12.5px;
         font-weight: 700;
         cursor: pointer;
+        white-space: nowrap;
         transition: all 0.18s ease;
       }
       .tl-tab-btn:hover {
@@ -265,15 +269,41 @@
         box-shadow: 0 4px 16px rgba(245, 197, 66, 0.26);
       }
       .tl-tab-badge {
-        font-size: 10.5px;
+        font-size: 10px;
         font-weight: 800;
         padding: 1px 6px;
         border-radius: 999px;
         background: rgba(0, 0, 0, 0.22);
+        flex-shrink: 0;
       }
       .tl-tab-btn:not(.is-active) .tl-tab-badge {
         background: rgba(229, 193, 107, 0.14);
         color: #f7dc94;
+      }
+      .tl-root {
+        font-family: var(--font-sans);
+      }
+      .tl-root code {
+        padding: 1px 6px;
+        border-radius: 5px;
+        background: rgba(250, 204, 21, 0.10);
+        border: 1px solid rgba(250, 204, 21, 0.22);
+        font-family: var(--font-mono);
+        font-size: 0.88em;
+        color: #fde68a;
+      }
+      .tl-ico-btn {
+        width: 18px;
+        height: 13px;
+        border-radius: 3px;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      .tl-mini-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
       }
 
       /* ===== SHUFFLE HELPER ===== */
@@ -976,60 +1006,136 @@
         filter: grayscale(0.65) brightness(0.76);
       }
 
-      /* ===== ARMOR REDUCTION CALCULATOR ===== */
-      .tl-arm-controls {
+      /* ===== ARMOR REDUCTION & COMBAT MATH CALCULATORS ===== */
+      .tl-arm-controls,
+      .tl-arm-ctrl-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
         margin-bottom: 14px;
       }
+      .tl-arm-ctrl-box > .tl-arm-ctrl-grid {
+        margin-bottom: 0;
+      }
       @media (max-width: 820px) {
-        .tl-arm-controls { grid-template-columns: 1fr; }
+        .tl-arm-controls,
+        .tl-arm-ctrl-grid { grid-template-columns: 1fr; }
       }
       .tl-arm-ctrl-box {
-        padding: 13px 15px;
+        padding: 14px 16px;
         border-radius: 13px;
         background: rgba(14, 10, 26, 0.86);
         border: 1px solid rgba(229, 193, 107, 0.24);
         display: flex;
         flex-direction: column;
-        gap: 9px;
+        gap: 10px;
       }
+      .tl-arm-ctrl {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        padding: 11px 13px;
+        border-radius: 11px;
+        background: rgba(9, 6, 18, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .tl-arm-ctrl > label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text-dim);
+      }
+      .tl-arm-ctrl > label > strong {
+        font-size: 13.5px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .tl-arm-ctrl input[type="range"],
       .tl-arm-slider {
         width: 100%;
         accent-color: #facc15;
         cursor: pointer;
+        margin: 1px 0;
+      }
+      .tl-arm-presets {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
       }
       .tl-arm-kpis {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 10px;
-        margin-bottom: 14px;
+        margin: 14px 0;
       }
       @media (max-width: 820px) {
         .tl-arm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       .tl-arm-kpi {
-        padding: 11px 13px;
+        padding: 12px 14px;
         border-radius: 12px;
-        background: rgba(12, 8, 22, 0.86);
+        background: rgba(12, 8, 22, 0.88);
         border: 1px solid rgba(255, 255, 255, 0.09);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
       }
-      .tl-arm-kpi-lbl {
+      .tl-arm-kpi-lbl,
+      .tl-arm-kpi > .k {
         font-size: 11.5px;
         color: var(--text-muted);
         font-weight: 700;
+        letter-spacing: 0.01em;
       }
-      .tl-arm-kpi-val {
-        font-size: 23px;
+      .tl-arm-kpi-val,
+      .tl-arm-kpi > .v {
+        font-size: 22px;
         font-weight: 900;
-        margin-top: 3px;
+        line-height: 1.2;
+        margin-top: 4px;
         font-variant-numeric: tabular-nums;
       }
-      .tl-arm-kpi-sub {
-        font-size: 11px;
+      .tl-arm-kpi-sub,
+      .tl-arm-kpi > .s {
+        font-size: 11.5px;
         color: var(--text-dim);
-        margin-top: 2px;
+        margin-top: 3px;
+        line-height: 1.35;
+      }
+      .tl-arm-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        background: rgba(10, 7, 20, 0.65);
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(229, 193, 107, 0.20);
+      }
+      .tl-arm-table thead th {
+        text-align: left;
+        padding: 10px 12px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--gold-bright);
+        background: rgba(24, 16, 44, 0.88);
+        border-bottom: 1px solid rgba(229, 193, 107, 0.22);
+        white-space: nowrap;
+      }
+      .tl-arm-table tbody td {
+        padding: 9px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        vertical-align: middle;
+        color: var(--text);
+      }
+      .tl-arm-table tbody tr:last-child td {
+        border-bottom: none;
+      }
+      .tl-arm-table tbody tr:hover {
+        background: rgba(229, 193, 107, 0.055);
       }
       .tl-arm-chart-wrap {
         position: relative;
@@ -1056,11 +1162,14 @@
       }
       .tl-calc-subtabs {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 8px;
         margin-bottom: 14px;
       }
-      @media (max-width: 860px) {
+      @media (max-width: 1020px) {
+        .tl-calc-subtabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @media (max-width: 640px) {
         .tl-calc-subtabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       .tl-ehp-cmp-row {
@@ -2230,7 +2339,7 @@
               <div class="flex-wrap" style="gap:5px">
                 ${Object.values(DC.heroBySlug || {}).sort((a, b) => getHeroDisplayName(a).localeCompare(getHeroDisplayName(b), isZh() ? 'zh' : 'en')).map((h) => {
                   const ex = toolsState.wheelExcluded.has(h.slug);
-                  return `<button type="button" class="tl-mini-btn${ex ? '' : ' is-on'}" data-tl-toggle-excl="${DC.esc(h.slug)}" style="${ex ? 'opacity:0.42;text-decoration:line-through' : ''}">${DC.esc(getHeroDisplayName(h))}</button>`;
+                  return `<button type="button" class="tl-mini-btn${ex ? '' : ' is-on'}" data-tl-toggle-excl="${DC.esc(h.slug)}" style="${ex ? 'opacity:0.42;text-decoration:line-through' : ''}"><img class="tl-ico-btn" src="${DC.esc(getHeroPortrait(h.slug))}" alt="" loading="lazy"><span>${DC.esc(getHeroDisplayName(h))}</span></button>`;
                 }).join('')}
               </div>
             </div>
@@ -3013,11 +3122,11 @@
 
   // 100% Verified real Midway of Madness armor-reduction items (from catalog.json)
   const ARMOR_REDUCTION_ADDONS = [
-    { delta: 8, zh: '守卫之眼 -8', en: "Watcher's Gaze -8" },
-    { delta: 6, zh: '黯灭 -6', en: 'Desolator -6' },
-    { delta: 5, zh: '强袭光环 -5', en: 'Assault Cuirass -5' },
-    { delta: 2, zh: '枯萎之珠 -2', en: 'Blight Stone -2' },
-    { delta: 15, zh: '戴泽编织 -15', en: 'Dazzle Weave -15' },
+    { delta: 8, zh: '守卫之眼 -8', en: "Watcher's Gaze -8", icon: 'art/items/watchers_gaze.png' },
+    { delta: 6, zh: '黯灭 -6', en: 'Desolator -6', icon: 'art/items/desolator.png' },
+    { delta: 5, zh: '强袭光环 -5', en: 'Assault Cuirass -5', icon: 'art/items/assault.png' },
+    { delta: 2, zh: '枯萎之珠 -2', en: 'Blight Stone -2', icon: 'art/items/blight_stone.png' },
+    { delta: 15, zh: '戴泽编织 -15', en: 'Dazzle Weave -15', icon: 'art/heroes/dazzle.png' },
   ];
 
   const CDR_SKILL_PRESETS = [
@@ -3096,15 +3205,15 @@
   // - Lifestealer Swipe (0xd558ba) & Sven Cleaving Strike (0xdc5387) call PerformAbilityAttack -> PerformAttack (100% BLOCKABLE!).
   // - Tidehunter Anchor Smash (0xdca892) also calls PerformAttack (100% BLOCKABLE!).
   const BLOCK_AUTO_BOSSES = [
-    { id: 'tidehunter_automaton', stg: 4, code: '1-4', zh: '麦尔朗恩的造物 (潮汐构造体 · 平A)', en: "Maelrawn's Fabrication (Tide Auto)", atkMin: 275, atkMax: 325, isBoss: true },
-    { id: 'tidehunter_anchor', stg: 4, code: '1-4', zh: '潮汐构造体 · 锚击 (瞬发攻击)', en: 'Tide Automaton · Anchor Smash (PerformAttack)', atkMin: 275, atkMax: 325, bonusTiers: [200, 210, 220, 230, 240], isBoss: true, isPerformAttack: true },
-    { id: 'lifestealer_swipe', stg: 4, code: '1-4', zh: '噬魂鬼构造体 · 挥爪 (瞬发攻击)', en: 'Lifestealer Automaton · Swipe (PerformAttack)', tiers: [180, 200, 220, 240, 260], isBoss: true, isPerformAttack: true },
-    { id: 'lifestealer_rage_swipe', stg: 4, code: '1-4', zh: '噬魂鬼构造体 · 狂暴爪击 (瞬发攻击)', en: 'Lifestealer Automaton · Rage Swipe (PerformAttack)', tiers: [300, 340, 380, 420, 460], isBoss: true, isPerformAttack: true },
-    { id: 'axe_automaton', stg: 9, code: '2-4', zh: '斧王构造体 (平A)', en: 'Axe Automaton (Auto)', atkMin: 320, atkMax: 360, isBoss: true },
-    { id: 'sven_cleave', stg: 9, code: '2-4', zh: '斯温构造体 · 顺劈斩 (瞬发攻击)', en: 'Sven Automaton · Cleaving Strike (PerformAttack)', tiers: [975, 1075, 1170, 1270, 1365], isBoss: true, isPerformAttack: true },
-    { id: 'sven_gods_cleave', stg: 9, code: '2-4', zh: '斯温构造体 · 神之力量大劈 (瞬发攻击)', en: "Sven Automaton · God's Strength Cleave (PerformAttack)", tiers: [1950, 2145, 2340, 2535, 2730], isBoss: true, isPerformAttack: true },
-    { id: 'cogliacci_box_clown', stg: 14, code: '3-4', zh: '木偶王召唤 · 混蛋盒子 (平A)', en: 'Cogliacci Box Clown (Auto)', atkMin: 800, atkMax: 800, isBoss: false },
-    { id: 'aghanim_minion', stg: 16, code: 'S16', zh: '阿哈利姆召唤傀儡 (平A)', en: 'Aghanim Minion (Auto)', atkMin: 1225, atkMax: 1225, isBoss: false },
+    { id: 'tidehunter_automaton', stg: 4, code: '1-4', zh: '麦尔朗恩的造物 (潮汐构造体 · 平A)', en: "Maelrawn's Fabrication (Tide Auto)", atkMin: 275, atkMax: 325, isBoss: true, icon: 'art/bosses/tidehunter_carnival.png' },
+    { id: 'tidehunter_anchor', stg: 4, code: '1-4', zh: '潮汐构造体 · 锚击 (瞬发攻击)', en: 'Tide Automaton · Anchor Smash (PerformAttack)', atkMin: 275, atkMax: 325, bonusTiers: [200, 210, 220, 230, 240], isBoss: true, isPerformAttack: true, icon: 'art/bosses/tidehunter_carnival.png' },
+    { id: 'lifestealer_swipe', stg: 4, code: '1-4', zh: '噬魂鬼构造体 · 挥爪 (瞬发攻击)', en: 'Lifestealer Automaton · Swipe (PerformAttack)', tiers: [180, 200, 220, 240, 260], isBoss: true, isPerformAttack: true, icon: 'art/bosses/life_stealer_carnival.png' },
+    { id: 'lifestealer_rage_swipe', stg: 4, code: '1-4', zh: '噬魂鬼构造体 · 狂暴爪击 (瞬发攻击)', en: 'Lifestealer Automaton · Rage Swipe (PerformAttack)', tiers: [300, 340, 380, 420, 460], isBoss: true, isPerformAttack: true, icon: 'art/bosses/life_stealer_carnival.png' },
+    { id: 'axe_automaton', stg: 9, code: '2-4', zh: '斧王构造体 (平A)', en: 'Axe Automaton (Auto)', atkMin: 320, atkMax: 360, isBoss: true, icon: 'art/bosses/axe_carnival.png' },
+    { id: 'sven_cleave', stg: 9, code: '2-4', zh: '斯温构造体 · 顺劈斩 (瞬发攻击)', en: 'Sven Automaton · Cleaving Strike (PerformAttack)', tiers: [975, 1075, 1170, 1270, 1365], isBoss: true, isPerformAttack: true, icon: 'art/bosses/sven_carnival.png' },
+    { id: 'sven_gods_cleave', stg: 9, code: '2-4', zh: '斯温构造体 · 神之力量大劈 (瞬发攻击)', en: "Sven Automaton · God's Strength Cleave (PerformAttack)", tiers: [1950, 2145, 2340, 2535, 2730], isBoss: true, isPerformAttack: true, icon: 'art/bosses/sven_carnival.png' },
+    { id: 'cogliacci_box_clown', stg: 14, code: '3-4', zh: '木偶王召唤 · 混蛋盒子 (平A)', en: 'Cogliacci Box Clown (Auto)', atkMin: 800, atkMax: 800, isBoss: false, icon: 'art/bosses/cogliacci.png' },
+    { id: 'aghanim_minion', stg: 16, code: 'S16', zh: '阿哈利姆召唤傀儡 (平A)', en: 'Aghanim Minion (Auto)', atkMin: 1225, atkMax: 1225, isBoss: false, icon: 'art/bosses/aghanim.png' },
   ];
 
   // Verified from npc_units_custom.txt + libserver.dylib:
@@ -3261,7 +3370,7 @@
         unblockable: false,
         note: b.isPerformAttack ? L('底层调用 PerformAttack · 100% 吃近战格挡', 'Uses PerformAttack() · 100% blockable') : '',
         status: rawLeakMax <= 0 ? 'full' : (rawLeakMin <= 0 ? 'partial' : 'pierce'),
-        icon: '',
+        icon: b.icon || '',
       });
     });
 
@@ -3737,9 +3846,9 @@
         <div class="flex-row" style="gap:7px;flex-wrap:wrap;align-items:center">
           <span class="text-muted" style="font-size:12px">${L('叠加来源（迷乱奇境实装数值 · 乘法叠加）：', 'Midway Verified Sources (Multiplicative):')}</span>
           <button type="button" class="tl-mini-btn${toolsState.cdrCog ? ' is-on' : ''}" data-tl-cdr-tog="cdrCog">${toolsState.cdrCog ? '✅' : '⬜'} ${L('⚙️ 齿轮技能 T3 (5%)', '⚙️ Gear Skill T3 (5%)')}</button>
-          <button type="button" class="tl-mini-btn${toolsState.cdrOctarine ? ' is-on' : ''}" data-tl-cdr-tog="cdrOctarine">${toolsState.cdrOctarine ? '✅' : '⬜'} ${L('🔮 玲珑心 (20%)', '🔮 Octarine Core (20%)')}</button>
-          <button type="button" class="tl-mini-btn${toolsState.cdrQuick ? ' is-on' : ''}" data-tl-cdr-tog="cdrQuick">${toolsState.cdrQuick ? '✅' : '⬜'} ${L('⏱️ 加速护符 (12%)', '⏱️ Quickening Charm (12%)')}</button>
-          <button type="button" class="tl-mini-btn${toolsState.cdrPrism ? ' is-on' : ''}" data-tl-cdr-tog="cdrPrism">${toolsState.cdrPrism ? '✅' : '⬜'} ${L('💎 法术棱镜 (20%)', '💎 Spell Prism (20%)')}</button>
+          <button type="button" class="tl-mini-btn${toolsState.cdrOctarine ? ' is-on' : ''}" data-tl-cdr-tog="cdrOctarine">${toolsState.cdrOctarine ? '✅' : '⬜'} <img class="tl-ico-btn" src="art/items/octarine_core.png" alt=""> ${L('🔮 玲珑心 (20%)', '🔮 Octarine Core (20%)')}</button>
+          <button type="button" class="tl-mini-btn${toolsState.cdrQuick ? ' is-on' : ''}" data-tl-cdr-tog="cdrQuick">${toolsState.cdrQuick ? '✅' : '⬜'} <img class="tl-ico-btn" src="art/items/quickening_charm.png" alt=""> ${L('⏱️ 加速护符 (12%)', '⏱️ Quickening Charm (12%)')}</button>
+          <button type="button" class="tl-mini-btn${toolsState.cdrPrism ? ' is-on' : ''}" data-tl-cdr-tog="cdrPrism">${toolsState.cdrPrism ? '✅' : '⬜'} <img class="tl-ico-btn" src="art/items/spell_prism.png" alt=""> ${L('💎 法术棱镜 (20%)', '💎 Spell Prism (20%)')}</button>
         </div>
 
         <div class="tl-arm-kpis" style="margin:10px 0 0">
@@ -3953,10 +4062,10 @@
           <strong style="font-size:13.5px;color:#c084fc">🔮 ${L('魔抗叠加 & 减魔抗来源', 'Magic Resistance & Shred Sources')}</strong>
           <div class="flex-row" style="gap:6px;flex-wrap:wrap">
             <button type="button" class="tl-mini-btn${toolsState.ehpMrCog ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrCog">${toolsState.ehpMrCog ? '✅' : '⬜'} ${L('⚙️ 齿轮魔抗 (6%)', '⚙️ Gear MR (6%)')}</button>
-            <button type="button" class="tl-mini-btn${toolsState.ehpMrPipe ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrPipe">${toolsState.ehpMrPipe ? '✅' : '⬜'} ${L('🪈 洞察烟斗 (28%+8%光环)', '🪈 Pipe (28%+8% aura)')}</button>
-            <button type="button" class="tl-mini-btn${toolsState.ehpMrShroud ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrShroud">${toolsState.ehpMrShroud ? '✅' : '⬜'} ${L('🛡️ 秘术师铠甲 (40%+10%光环)', "🛡️ Arcanist's Armor (40%+10%)")}</button>
-            <button type="button" class="tl-mini-btn${toolsState.ehpMrGlimmer ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrGlimmer">${toolsState.ehpMrGlimmer ? '✅' : '⬜'} ${L('✨ 微光披风 (20%)', '✨ Glimmer (20%)')}</button>
-            <button type="button" class="tl-mini-btn${toolsState.ehpMrMage ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrMage">${toolsState.ehpMrMage ? '✅' : '⬜'} ${L('🗡️ 法师克星 (18%)', '🗡️ Mage Slayer (18%)')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrPipe ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrPipe">${toolsState.ehpMrPipe ? '✅' : '⬜'} <img class="tl-ico-btn" src="art/items/pipe.png" alt=""> ${L('🪈 洞察烟斗 (28%+8%光环)', '🪈 Pipe (28%+8% aura)')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrShroud ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrShroud">${toolsState.ehpMrShroud ? '✅' : '⬜'} <img class="tl-ico-btn" src="art/items/force_field.png" alt=""> ${L('🛡️ 秘术师铠甲 (40%+10%光环)', "🛡️ Arcanist's Armor (40%+10%)")}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrGlimmer ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrGlimmer">${toolsState.ehpMrGlimmer ? '✅' : '⬜'} <img class="tl-ico-btn" src="art/items/glimmer_cape.png" alt=""> ${L('✨ 微光披风 (20%)', '✨ Glimmer (20%)')}</button>
+            <button type="button" class="tl-mini-btn${toolsState.ehpMrMage ? ' is-on' : ''}" data-tl-ehp-tog="ehpMrMage">${toolsState.ehpMrMage ? '✅' : '⬜'} <img class="tl-ico-btn" src="art/items/mage_slayer.png" alt=""> ${L('🗡️ 法师克星 (18%)', '🗡️ Mage Slayer (18%)')}</button>
           </div>
           <div>
             <div class="flex-between" style="font-size:12px;margin-bottom:3px">
@@ -4135,6 +4244,7 @@
       armor: e.armor,
       mr: e.mr,
       hpMult: cm.hpMult,
+      icon: e.stg <= 3 ? 'art/creeps/clown_melee.png' : 'art/creeps/clown_giga.png',
     }));
 
     const bestiary = (DC.data && Array.isArray(DC.data.bestiary)) ? DC.data.bestiary : [];
@@ -4152,6 +4262,7 @@
           armor: Number(bs.armor.toFixed(1)),
           mr: Number(bs.mr.toFixed(1)),
           hpMult: bs.hpMult,
+          icon: bid === 'cogliacci' ? 'art/bosses/cogliacci.png' : (bid === 'cogliacci_transformed' ? 'art/bosses/cogliacci_alt.png' : 'art/bosses/aghanim.png'),
         });
       }
     }
@@ -4308,7 +4419,12 @@
         const isAct = active && active.id === t.id;
         return `
           <tr style="${isAct ? 'background:rgba(250,204,21,0.09)' : ''}">
-            <td><strong>${DC.esc(L(t.zh, t.en))}</strong></td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                ${t.icon ? `<img src="${DC.esc(t.icon)}" alt="" style="width:22px;height:22px;border-radius:5px;object-fit:cover;flex-shrink:0;border:1px solid rgba(229,193,107,0.3)" loading="lazy">` : ''}
+                <strong>${DC.esc(L(t.zh, t.en))}</strong>
+              </div>
+            </td>
             <td class="tabular" style="color:#fde68a;font-weight:800">${DC.fmtNum(t.hp)}</td>
             <td class="tabular">${t.armor} / ${t.mr}%</td>
             <td class="tabular" style="color:#7dd3fc;font-weight:700">${DC.fmtNum(r.oneShotRaw)}</td>
@@ -4372,7 +4488,7 @@
             </div>
             <input type="range" id="tl-arm-minus" class="tl-arm-slider" style="accent-color:#34d399" min="0" max="80" step="1" value="${red}">
             <div class="flex-row" style="gap:5px;flex-wrap:wrap">
-              ${ARMOR_REDUCTION_ADDONS.map((p) => `<button type="button" class="tl-mini-btn" data-tl-arm-add="${p.delta}" title="${DC.esc(L('点击叠加减甲', 'Click to add reduction'))}">+ ${DC.esc(L(p.zh, p.en))}</button>`).join('')}
+              ${ARMOR_REDUCTION_ADDONS.map((p) => `<button type="button" class="tl-mini-btn" data-tl-arm-add="${p.delta}" title="${DC.esc(L('点击叠加减甲', 'Click to add reduction'))}">${p.icon ? `<img class="tl-ico-btn" src="${DC.esc(p.icon)}" alt="">` : ''}+ ${DC.esc(L(p.zh, p.en))}</button>`).join('')}
             </div>
           </div>
         </div>
