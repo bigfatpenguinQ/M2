@@ -119,13 +119,17 @@ def parse_items_3d_metadata(items_game_txt: str, target_slugs: set[str]) -> tupl
             elif depth == 2 and cur is not None:
                 matched_heroes = [h for h in cur["heroes"] if h in target_slugs]
                 if matched_heroes:
-                    slot = cur["slot"] or "wearable"
+                    raw_slot = cur["slot"]
+                    is_persona_slot = bool(re.search(r"_persona_\d+$", raw_slot))
+                    # In Valve items_game.txt, omitting item_slot on a wearable defaults to "weapon"!
+                    slot = raw_slot or ("bundle" if cur["prefab"] == "bundle" else "weapon")
                     if cur["baseitem"] or cur["prefab"] == "default_item":
-                        if cur["model"] and slot not in ("taunt", "voice", "summon_unit", "ambient_effects"):
+                        if cur["model"] and not is_persona_slot and slot not in ("taunt", "voice", "summon_unit", "ambient_effects"):
                             for hs in matched_heroes:
                                 if slot not in defaults[hs]:
                                     defaults[hs][slot] = cur["model"]
                     else:
+                        cur["slot"] = slot
                         by_id[cur["id"]] = cur
                         if cur["en"]:
                             by_en[cur["en"].lower()] = cur
@@ -278,12 +282,68 @@ def pack_glb_textures(src_glb: Path, out_glb: Path, max_tex: int = 512) -> bool:
     return True
 
 
-def export_one_vmdl(vmdl_path: str, out_glb: Path, with_anims: bool = False) -> bool:
-    if out_glb.exists() and out_glb.stat().st_size > 2000:
+def pick_best_animations(vmdl_c: str) -> list[str]:
+    """Export geometry+anims without textures (fast ~0.6s) to read exact real animation names and select best 4."""
+    with tempfile.TemporaryDirectory(prefix="vrfanim_") as td:
+        probe = Path(td) / "probe.glb"
+        try:
+            subprocess.run(
+                [str(VRF_CLI), "-i", str(ex.VPK_PATH), "-f", vmdl_c, "-o", str(probe), "--gltf_export_format", "glb", "--gltf_export_animations", "-q"],
+                capture_output=True, text=True, timeout=45, check=False,
+            )
+            if not probe.exists():
+                return []
+            raw = probe.read_bytes()
+            jl = struct.unpack("<I", raw[12:16])[0]
+            g = json.loads(raw[20:20 + jl].decode("utf-8"))
+            names = [a.get("name", "") for a in g.get("animations", []) if a.get("name")]
+        except Exception:
+            return []
+
+    bad = ("@", "injured", "death", "die", "stun", "flail", "portrait", "teleport", "haste", "fast", "drop", "agg_", "_agg", "turns", "turn_", "ef_", "effigy", "versus", "spawn")
+    clean = [n for n in names if not any(b in n.lower() for b in bad)]
+    pool = clean or names
+
+    chosen: list[str] = []
+    buckets = [
+        lambda n: "loadout" in n.lower() and "idle" in n.lower(),
+        lambda n: "loadout" in n.lower() and "spawn" not in n.lower(),
+        lambda n: re.search(r"(^|_)idle(_alt|_anim)?$", n, re.I) is not None,
+        lambda n: "idle" in n.lower(),
+        lambda n: re.search(r"(^|_)run(_anim)?$", n, re.I) is not None,
+        lambda n: re.search(r"(^|_)attack(1|01|_01|_anim)?$", n, re.I) is not None,
+        lambda n: "attack" in n.lower() and "cast" not in n.lower(),
+        lambda n: re.search(r"(^|_)victory", n, re.I) is not None,
+    ]
+    # Pick at most 1 loadout/idle + 1 idle + 1 run + 1 attack + 1 victory (up to 4 total!)
+    groups = [
+        buckets[0:2],  # loadout
+        buckets[2:4],  # idle
+        buckets[4:5],  # run
+        buckets[5:7],  # attack
+        buckets[7:8],  # victory
+    ]
+    for grp in groups:
+        for pred in grp:
+            hits = sorted([n for n in pool if pred(n) and n not in chosen], key=len)
+            if hits:
+                chosen.append(hits[0])
+                break
+        if len(chosen) >= 4:
+            break
+    return chosen
+
+
+def export_one_vmdl(vmdl_path: str, out_glb: Path, with_anims: bool = False, force: bool = False) -> bool:
+    if not force and out_glb.exists() and out_glb.stat().st_size > 2000:
         return True
     vmdl_c = to_vmdl_c(vmdl_path)
     if not vmdl_c:
         return False
+
+    anim_list: list[str] = []
+    if with_anims:
+        anim_list = pick_best_animations(vmdl_c)
 
     with tempfile.TemporaryDirectory(prefix="vrf3d_") as td:
         tmp_glb = Path(td) / "model.glb"
@@ -294,12 +354,10 @@ def export_one_vmdl(vmdl_path: str, out_glb: Path, with_anims: bool = False) -> 
             "--gltf_textures_adapt",
             "-q",
         ]
-        if with_anims:
-            # First export with standard animation keywords so every hero has idle/run/attack
-            anim_candidates = "idle,idle_alt,idle_rare,loadout,loadout_default_anim,run,attack,attack1,attack01,attack_01,victory,spawn,pudge_idle,juggernaut_idle,axe_idle,pa_idle,invoker_idle,sf_idle,rubick_idle,undying_idle"
-            cmd.extend(["--gltf_animation_list", anim_candidates])
+        if anim_list:
+            cmd.extend(["--gltf_animation_list", ",".join(anim_list)])
         try:
-            subprocess.run(cmd, capture_output=True, text=True, timeout=45, check=False)
+            subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
         except Exception:
             return False
         if not tmp_glb.exists():
@@ -312,7 +370,8 @@ def main() -> None:
         print(f"ERROR: {VRF_CLI} not found!")
         sys.exit(1)
 
-    target_heroes = sys.argv[1:] if len(sys.argv) > 1 else DEFAULT_HEROES
+    cli_heroes = [a for a in sys.argv[1:] if not a.startswith("-")]
+    target_heroes = cli_heroes if cli_heroes else DEFAULT_HEROES
     target_set = set(target_heroes)
     cos_core = json.loads((DATA_DIR / "cosmetics_core.json").read_text(encoding="utf-8"))
 
@@ -334,7 +393,8 @@ def main() -> None:
 
         h_dir = OUT_3D_DIR / slug
         base_glb = h_dir / "base.glb"
-        ok_base = export_one_vmdl(base_vmdl, base_glb, with_anims=True)
+        force_base = "--force-anims" in sys.argv
+        ok_base = export_one_vmdl(base_vmdl, base_glb, with_anims=True, force=force_base)
         print(f"\n[{slug}] base={base_vmdl} -> {'OK ' + str(base_glb.stat().st_size//1024) + 'KB' if ok_base else 'FAIL'}", flush=True)
         if not ok_base:
             continue
@@ -348,12 +408,14 @@ def main() -> None:
                 def_map[slot] = f"art/3d/{slug}/def_{slot}_{dh}.glb"
         print(f"  default slots exported: {list(def_map.keys())}", flush=True)
 
-        # Export Arcanas, Personas, Immortals, Ancients & top Legendaries (up to 18 iconic cosmetics per hero!)
+        # Export Arcanas, Personas, Immortals, Ancients & top Legendaries!
         hero_cos = cos_core.get(slug, [])
         item_map: dict[str, dict] = {}
         exported_n = 0
         for c in hero_cos:
-            if exported_n >= 18 and c["r"] not in ("arcana", "persona", "immortal"):
+            if c.get("p") and c["slot"] != "persona":
+                continue
+            if exported_n >= 22 and c["r"] not in ("arcana", "persona", "immortal"):
                 continue
             if c["r"] not in ("arcana", "persona", "ancient", "immortal", "legendary"):
                 continue
@@ -366,9 +428,7 @@ def main() -> None:
                 continue
 
             entry: dict = {}
-            # Case A: Arcana/Persona with full hero entity_model replacement!
             ent_mdl = meta.get("entity_model", "")
-            # Also check bundle parts for entity_model or part models!
             part_models: list[tuple[str, str]] = []
             if meta.get("model"):
                 part_models.append((c["slot"], meta["model"]))
@@ -380,12 +440,12 @@ def main() -> None:
                     if po.get("entity_model") and not ent_mdl:
                         ent_mdl = po["entity_model"]
                     if po.get("model"):
-                        part_models.append((po.get("slot") or "wearable", po["model"]))
+                        part_models.append((po.get("slot") or "weapon", po["model"]))
 
             if ent_mdl:
                 eh = model_hash(ent_mdl)
                 e_glb = h_dir / f"base_{eh}.glb"
-                if export_one_vmdl(ent_mdl, e_glb, with_anims=True):
+                if export_one_vmdl(ent_mdl, e_glb, with_anims=True, force=force_base):
                     entry["base"] = f"art/3d/{slug}/base_{eh}.glb"
 
             glbs: list[dict] = []

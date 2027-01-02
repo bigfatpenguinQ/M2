@@ -27,8 +27,18 @@ function fixMaterials(root) {
       if (!m) continue;
       m.side = THREE.DoubleSide;
       if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-      if (m.roughness !== undefined && m.roughness < 0.25) m.roughness = 0.55;
-      if (m.metalness !== undefined && m.metalness > 0.85) m.metalness = 0.45;
+      // Source 2 hero.vfx _orm_ / specmask textures pack low roughness & high specular into channels
+      // that blow out into bright white/pink glare under standard glTF PBR. Normalize cleanly:
+      if (m.roughness !== undefined) m.roughness = Math.max(m.roughness, 0.78);
+      if (m.metalness !== undefined) m.metalness = Math.min(m.metalness, 0.2);
+      if (m.specularIntensity !== undefined) m.specularIntensity = Math.min(m.specularIntensity, 0.16);
+      if (m.specularColor && m.specularColor.isColor) m.specularColor.setRGB(0.45, 0.45, 0.48);
+      if (m.emissiveIntensity !== undefined) m.emissiveIntensity = Math.min(m.emissiveIntensity, 0.5);
+      // Avoid blown-out mirror spots from Source 2 detailmask packed as roughnessMap/metalnessMap
+      if (m.roughnessMap && m.metalnessMap && m.roughnessMap === m.metalnessMap) {
+        m.metalness = 0.15;
+        m.roughness = 0.85;
+      }
       m.needsUpdate = true;
     }
   });
@@ -91,24 +101,24 @@ export class DotaWardrobe3D {
     this.renderer.setSize(w, h);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.35;
+    this.renderer.toneMappingExposure = 1.18;
     container.innerHTML = "";
     container.appendChild(this.renderer.domElement);
 
-    // Dota 2 Armory 3-Point Studio Lighting (meter scale)
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x2a1842, 1.55);
+    // Balanced Dota 2 Armory 3-Point Studio Lighting (bright & crisp, no glare!)
+    const hemi = new THREE.HemisphereLight(0xe0e7ff, 0x2f1d4a, 1.55);
     this.scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff4e0, 2.5);
-    keyLight.position.set(3.5, 5.5, 4.5);
+    const keyLight = new THREE.DirectionalLight(0xfff6ea, 1.95);
+    keyLight.position.set(3.2, 5.2, 4.8);
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.55);
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.15);
     rimLight.position.set(-4.0, 3.5, -3.5);
     this.scene.add(rimLight);
 
-    const fillLight = new THREE.DirectionalLight(0xe4b863, 0.9);
-    fillLight.position.set(-3.0, 1.5, 3.5);
+    const fillLight = new THREE.DirectionalLight(0xf3d48c, 0.85);
+    fillLight.position.set(-3.0, 1.8, 3.8);
     this.scene.add(fillLight);
 
     // Subtle Dota 2 Loadout Podium Disc (meter scale: radius 1.35)
@@ -195,22 +205,21 @@ export class DotaWardrobe3D {
     const center = new THREE.Vector3();
     box.getSize(size);
     box.getCenter(center);
-    const maxDim = Math.max(size.x, size.y, size.z, 1.4);
-    const dist = maxDim * 1.95;
-    this.controls.target.set(center.x, center.y, center.z);
-    this.camera.position.set(center.x + dist * 0.2, center.y + maxDim * 0.14, center.z + dist);
-    this.controls.minDistance = maxDim * 0.75;
-    this.controls.maxDistance = maxDim * 4.2;
+    const maxDim = Math.max(size.x, size.y, size.z, 1.5);
+    const dist = maxDim * 2.15;
+    this.controls.target.set(center.x, center.y + 0.08, center.z);
+    this.camera.position.set(center.x + dist * 0.2, center.y + maxDim * 0.16, center.z + dist);
+    this.controls.minDistance = maxDim * 0.8;
+    this.controls.maxDistance = maxDim * 4.5;
     this.controls.update();
   }
 
-  async loadOutfit(hero3d, equippedList, ver = "498") {
+  async loadOutfit(hero3d, equippedList, ver = "499", preserveCamera = false) {
     const seq = ++this.loadSeq;
-    if (this.onStatus) this.onStatus("loading");
+    if (this.onStatus && !preserveCamera) this.onStatus("loading");
 
     // 1. Decide base hero model (default base OR Arcana/Persona replacement base!)
     let baseUrl = hero3d.base;
-    let isReplacedBase = false;
     const eqParts = [];
     const replacedSlots = new Set();
 
@@ -219,7 +228,6 @@ export class DotaWardrobe3D {
       if (!it3d) continue;
       if (it3d.base) {
         baseUrl = it3d.base;
-        isReplacedBase = true;
       }
       if (it3d.parts) {
         for (const p of it3d.parts) {
@@ -229,14 +237,12 @@ export class DotaWardrobe3D {
       }
     }
 
-    // 2. Collect default slot models not covered by equipped cosmetics
+    // 2. Collect default slot models strictly NOT covered by equipped cosmetics (never strip head/mask!)
     const defParts = [];
     if (hero3d.defaults) {
       for (const [slot, url] of Object.entries(hero3d.defaults)) {
         if (slot.includes("persona")) continue;
         if (replacedSlots.has(slot)) continue;
-        // Skip default hero_base/head/body when Arcana full base model replaces body unless slot is weapon/back/shoulder
-        if (isReplacedBase && (slot === "hero_base" || slot === "head" || slot === "armor")) continue;
         defParts.push({ slot, glb: url });
       }
     }
@@ -287,8 +293,10 @@ export class DotaWardrobe3D {
           this.actions.set(clip.name, this.mixer.clipAction(clip));
         }
         const preferred =
+          clips.find((c) => /loadout.*idle/i.test(c.name)) ||
+          clips.find((c) => /loadout/i.test(c.name)) ||
           clips.find((c) => /^idle$/i.test(c.name)) ||
-          clips.find((c) => /idle|loadout/i.test(c.name)) ||
+          clips.find((c) => /idle/i.test(c.name)) ||
           clips[0];
         if (preferred) this.playAnimation(preferred.name);
         if (this.onAnimsReady) this.onAnimsReady(clips.map((c) => c.name), preferred ? preferred.name : "");
@@ -313,8 +321,10 @@ export class DotaWardrobe3D {
         scaledBox.getCenter(scCenter);
         this.heroGroup.position.set(-scCenter.x, -scaledBox.min.y, -scCenter.z);
         this.heroGroup.updateMatrixWorld(true);
-        const finalBox = new THREE.Box3().setFromObject(this.heroGroup);
-        this.resetCamera(finalBox);
+        if (!preserveCamera) {
+          const finalBox = new THREE.Box3().setFromObject(this.heroGroup);
+          this.resetCamera(finalBox);
+        }
       }
 
       if (this.onStatus) this.onStatus("ready");

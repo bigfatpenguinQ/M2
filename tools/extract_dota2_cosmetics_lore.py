@@ -133,9 +133,22 @@ def stream_parse_items_game(text: str, valid_slugs: set[str]) -> tuple[list[dict
                 in_visuals = False
             elif depth == 2 and cur is not None:
                 prefab = cur["prefab"]
-                slot = cur["slot"]
-                is_persona = (prefab == "persona_selector" or slot == "persona_selector" or "persona" in slot) and prefab != "taunt"
-                rarity = "persona" if is_persona else (cur["rarity"] or "common")
+                raw_slot = cur["slot"]
+                is_persona_sel = (prefab == "persona_selector" or raw_slot == "persona_selector")
+                is_persona_part = bool(re.search(r"_persona_\d+$", raw_slot))
+                clean_slot = re.sub(r"_persona_\d+$", "", raw_slot) if is_persona_part else raw_slot
+                if prefab == "bundle":
+                    slot = "bundle"
+                elif prefab == "taunt" or clean_slot == "taunt":
+                    slot = "taunt"
+                elif is_persona_sel:
+                    slot = "persona"
+                else:
+                    # In Valve items_game.txt, omitting item_slot on wearables defaults to Slot 0 ("weapon")!
+                    slot = clean_slot or "weapon"
+                rarity = "persona" if (is_persona_sel or is_persona_part) and cur["rarity"] in ("", "common", "mythical", "immortal", "rare", "legendary", "persona") and is_persona_sel else (cur["rarity"] or "common")
+                if is_persona_sel:
+                    rarity = "persona"
                 if (
                     cur["heroes"]
                     and prefab not in SKIP_PREFABS
@@ -150,7 +163,8 @@ def stream_parse_items_game(text: str, valid_slugs: set[str]) -> tuple[list[dict
                         "tok": cur["tok"],
                         "prefab": prefab,
                         "r": rarity,
-                        "slot": "bundle" if prefab == "bundle" else ("taunt" if prefab == "taunt" else ("persona" if is_persona else (slot or "wearable"))),
+                        "slot": slot,
+                        "persona": 1 if (is_persona_sel or is_persona_part or "persona" in cur["name"].lower()) else 0,
                         "date": cur["date"][:10] if cur["date"] else "",
                         "img_inv": cur["img_inv"].lower().strip("/"),
                         "model": cur["model"],
@@ -269,16 +283,21 @@ def main() -> None:
     all_items, by_en_name = stream_parse_items_game(raw.get("scripts/items/items_game.txt", ""), valid_slugs)
 
     bundled_names: set[str] = set()
+    high_bundle_parts: set[str] = set()
     for it in all_items:
         if it["prefab"] == "bundle":
             for pname in it["parts"]:
-                bundled_names.add(pname.lower())
+                pl = pname.lower()
+                bundled_names.add(pl)
+                if it["r"] in ("arcana", "persona", "ancient", "immortal"):
+                    high_bundle_parts.add(pl)
 
     by_hero: dict[str, list[dict]] = {s: [] for s in valid_slugs}
     for it in all_items:
         is_top = (
             it["prefab"] in ("bundle", "taunt", "persona_selector")
             or it["r"] in ("arcana", "persona", "ancient", "immortal", "legendary")
+            or it["en"].lower() in high_bundle_parts
             or it["en"].lower() not in bundled_names
         )
         if not is_top:
@@ -474,13 +493,17 @@ def main() -> None:
                             style_loc[lc][f"{cid}:{sk}"] = ln
 
             part_slots = []
+            part_ids = []
             if it["parts"]:
                 for pn in it["parts"]:
                     po = by_en_name.get(pn.lower())
-                    if po and po["slot"] and po["slot"] not in ("wearable", "bundle"):
-                        part_slots.append(po["slot"])
+                    if po:
+                        if po["slot"] and po["slot"] != "bundle":
+                            part_slots.append(po["slot"])
+                            part_ids.append(po["id"])
 
             rec: dict = {"id": cid, "en": en_name, "r": it["r"], "slot": it["slot"], "img": f"art/cos/{cid}.webp"}
+            if it.get("persona"): rec["p"] = 1
             if it["date"]: rec["d"] = it["date"]
             if it["excl"]: rec["ex"] = 1
             if ab_mods: rec["ab"] = ab_mods[:6]
@@ -509,6 +532,7 @@ def main() -> None:
                 stats_cnt["fx_items"] += 1
             if it["parts"]: rec["pc"] = len(it["parts"])
             if part_slots: rec["ps"] = part_slots[:8]
+            if part_ids: rec["pi"] = part_ids[:8]
             if it["model"]: rec["mdl"] = it["model"]
 
             kept.append(rec)
