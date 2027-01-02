@@ -161,7 +161,7 @@ def parse_vdf(text: str) -> dict[str, Any]:
     return root
 
 
-LINE_KV_RE = re.compile(r'^\s*"([^"]+)"\s+"(.*)"\s*$')
+LINE_KV_RE = re.compile(r'^\s*"([^"]+)"\s*"(.*)"\s*$')
 
 
 def parse_loc_tokens(text: str) -> dict[str, str]:
@@ -222,22 +222,25 @@ def norm_val_entry(val: Any) -> str:
     return str(val or "").strip()
 
 
-def extract_ability_values(ab_dict: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+def extract_ability_values(ab_dict: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, str], dict[str, str], dict[str, str]]:
     av = ab_dict.get("AbilityValues")
     if not isinstance(av, dict):
-        return [], {}
+        return [], {}, {}, {}
     rows = []
     flat_map: dict[str, str] = {}
+    scep_map: dict[str, str] = {}
+    shard_map: dict[str, str] = {}
     for k, v in av.items():
         if k.startswith("LinkedSpecialBonus"):
             continue
+        kl = k.lower()
         if isinstance(v, dict):
             base = str(v.get("value", "")).strip()
             scep = str(v.get("special_bonus_scepter", "")).strip()
             shard = str(v.get("special_bonus_shard", "")).strip()
             facet_notes = {fk: str(fv).strip() for fk, fv in v.items() if fk.startswith("special_bonus_facet_")}
             if base:
-                flat_map[k.lower()] = base
+                flat_map[kl] = base
                 row = {"k": k, "v": base}
                 if scep:
                     row["scep"] = scep
@@ -246,12 +249,20 @@ def extract_ability_values(ab_dict: dict[str, Any]) -> tuple[list[dict[str, Any]
                 if facet_notes:
                     row["facets"] = facet_notes
                 rows.append(row)
+            if scep:
+                sc_clean = scep.lstrip("+=-xX")
+                scep_map[kl] = sc_clean
+                scep_map[f"bonus_{kl}"] = sc_clean
+            if shard:
+                sh_clean = shard.lstrip("+=-xX")
+                shard_map[kl] = sh_clean
+                shard_map[f"bonus_{kl}"] = sh_clean
         else:
             sv = str(v or "").strip()
             if sv:
-                flat_map[k.lower()] = sv
+                flat_map[kl] = sv
                 rows.append({"k": k, "v": sv})
-    return rows[:14], flat_map
+    return rows[:14], flat_map, scep_map, shard_map
 
 
 def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any]:
@@ -284,7 +295,21 @@ def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any
     else:
         dispel = "none"
 
-    # 3. Breakable (Silver Edge / Viper / Shadow Demon)
+    # 2b. Distinguish whether dispellable effect is a self/ally BUFF vs enemy DEBUFF
+    target_team_str = str(ab.get("AbilityUnitTargetTeam") or "")
+    is_ally_only = ("DOTA_UNIT_TARGET_TEAM_FRIENDLY" in target_team_str) and ("ENEMY" not in target_team_str)
+    is_no_dmg = not dmg or "DAMAGE_TYPE_NONE" in dmg
+    is_no_target = "DOTA_ABILITY_BEHAVIOR_NO_TARGET" in beh
+    is_aoe_or_enemy = ("DOTA_UNIT_TARGET_TEAM_ENEMY" in target_team_str) or ("DOTA_ABILITY_BEHAVIOR_AOE" in beh) or ("DOTA_ABILITY_BEHAVIOR_POINT" in beh)
+    if dispel in ("basic", "strong"):
+        if is_ally_only or "SPELL_IMMUNITY_ALLIES_YES" in imm or (is_no_target and is_no_dmg and "SPELL_IMMUNITY_ENEMIES" not in imm):
+            dispel_target = "buff"
+        elif is_no_target and not is_aoe_or_enemy and "SPELL_IMMUNITY_ENEMIES" not in imm:
+            dispel_target = "buff"
+        else:
+            dispel_target = "debuff"
+    else:
+        dispel_target = "none"
     # Note: Valve occasionally sets IsBreakable=1 on active abilities that have a passive component (e.g. Counterspell, Borrowed Time).
     is_passive_beh = ("DOTA_ABILITY_BEHAVIOR_PASSIVE" in beh) or ("DOTA_ABILITY_BEHAVIOR_AURA" in beh) or ("DOTA_ABILITY_BEHAVIOR_AUTOCAST" in beh) or ("DOTA_ABILITY_BEHAVIOR_TOGGLE" in beh)
     passive_active_whitelist = {
@@ -343,9 +368,11 @@ def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any
     if "DOTA_ABILITY_BEHAVIOR_AURA" in beh: btags.append("aura")
     if "DOTA_ABILITY_BEHAVIOR_AUTOCAST" in beh: btags.append("autocast")
 
+    # 3. Breakable (Silver Edge / Viper / Shadow Demon)
     return {
         "bkb": bkb,
         "dispel": dispel,
+        "dispel_target": dispel_target,
         "breakable": breakable,
         "linkens": linkens,
         "lotus": lotus,
@@ -541,7 +568,7 @@ def main() -> None:
                 # Also extract from shared special_bonus_* definition in npc_abilities.txt
                 t_def = all_abilities_vdf.get(ab_name)
                 if isinstance(t_def, dict):
-                    _, t_flat = extract_ability_values(t_def)
+                    _, t_flat, _, _ = extract_ability_values(t_def)
                     for tk2, tv2 in t_flat.items():
                         t_vmap.setdefault(tk2, tv2)
                         t_vmap.setdefault(f"bonus_{tk2}", tv2)
@@ -576,11 +603,13 @@ def main() -> None:
                 continue
 
             ab_low = ab_name.lower()
-            vals, flat_map = extract_ability_values(ab_vdf)
+            vals, flat_map, scep_map, shard_map = extract_ability_values(ab_vdf)
             for _top_k in ("AbilityDuration", "AbilityChannelTime", "AbilityCastRange", "AbilityCastPoint", "AbilityCooldown", "AbilityManaCost", "AbilityCharges", "AbilityChargeRestoreTime", "AbilityDamage"):
                 _tv = norm_val_entry(ab_vdf.get(_top_k))
                 if _tv and _top_k.lower() not in flat_map:
                     flat_map[_top_k.lower()] = _tv
+            full_scep_map = {**flat_map, **scep_map}
+            full_shard_map = {**flat_map, **shard_map}
 
             # Skip internal/sub-abilities with no description at all (e.g. *_end toggles)
             desc_en_check = clean_html_desc(locs["en"].get(f"dota_tooltip_ability_{ab_low}_description", ""), flat_map)
@@ -657,14 +686,14 @@ def main() -> None:
 
             for lc in ("zh", "en", "ru"):
                 desc = clean_html_desc(locs[lc].get(f"dota_tooltip_ability_{ab_low}_description", ""), flat_map)
-                scep_txt = clean_html_desc(locs[lc].get(f"dota_tooltip_ability_{ab_low}_scepter_description", ""), flat_map)
-                shard_txt = clean_html_desc(locs[lc].get(f"dota_tooltip_ability_{ab_low}_shard_description", ""), flat_map)
+                scep_txt = clean_html_desc(locs[lc].get(f"dota_tooltip_ability_{ab_low}_scepter_description", ""), full_scep_map)
+                shard_txt = clean_html_desc(locs[lc].get(f"dota_tooltip_ability_{ab_low}_shard_description", ""), full_shard_map)
                 vlabels = {}
                 for vr in vals[:10]:
                     vk = vr["k"]
                     lbl = locs[lc].get(f"dota_tooltip_ability_{ab_low}_{vk.lower()}")
                     if lbl:
-                        vlabels[vk] = lbl.strip().lstrip("%").rstrip(":").rstrip("：")
+                        vlabels[vk] = clean_html_desc(lbl).lstrip("%").rstrip(":").rstrip("：").strip()
                 loc_pack[lc]["ab"][ab_name] = {
                     "d": desc,
                     **({"s": scep_txt} if scep_txt else {}),
@@ -698,6 +727,7 @@ def main() -> None:
                 "arm": float(hval(hd, "ArmorPhysical", 0)),
                 "mr": int(float(hval(hd, "MagicalResistance", 25))),
                 "bat": float(hval(hd, "AttackRate", 1.7)),
+                "bas": int(float(hval(hd, "BaseAttackSpeed", 100))),
                 "ap": float(hval(hd, "AttackAnimationPoint", 0.3)),
                 "rng": int(float(hval(hd, "AttackRange", 150))),
                 "proj": int(float(hval(hd, "ProjectileSpeed", 0))),
@@ -706,6 +736,7 @@ def main() -> None:
                 "day": int(float(hval(hd, "VisionDaytimeRange", 1800))),
                 "night": int(float(hval(hd, "VisionNighttimeRange", 800))),
                 "hpr": float(hval(hd, "StatusHealthRegen", 0.25)),
+                "smana": int(float(hval(hd, "StatusMana", 75))),
             },
             "facets": facets,
             "abilities": hero_abs,
@@ -752,7 +783,7 @@ def main() -> None:
         if cost == 0 and ntier == 0 and ik not in ("item_ward_observer", "item_ward_dispenser", "item_aegis", "item_cheese", "item_refresher_shard"):
             continue
 
-        vals, flat_map = extract_ability_values(iv)
+        vals, flat_map, _, _ = extract_ability_values(iv)
         inter = infer_interactions(iv, [])
         cd = norm_val_entry(iv.get("AbilityCooldown"))
         mc = norm_val_entry(iv.get("AbilityManaCost"))

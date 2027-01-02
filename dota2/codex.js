@@ -1,8 +1,22 @@
 (() => {
   "use strict";
 
-  const VER = "493";
+  const VER = "494";
   const CDN_ITEMS = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items";
+
+  const RAW_COMPONENTS = new Set([
+    "ogre_axe", "staff_of_wizardry", "blade_of_alacrity", "mithril_hammer", "broadsword",
+    "reaver", "point_booster", "vitality_booster", "energy_booster", "soul_booster",
+    "diadem", "claymore", "platemail", "hyperstone", "ultimate_orb", "mystic_staff",
+    "eagle", "relic", "demon_edge", "talisman_of_evasion", "javelin", "blitz_knuckles",
+    "tiara_of_selemene", "ring_of_tarrasque", "crown", "cornucopia", "helm_of_iron_will",
+    "chainmail", "quarterstaff", "void_stone", "ring_of_health", "cloak", "gloves",
+    "belt_of_strength", "boots_of_elves", "robe", "fluffy_hat", "ring_of_regen",
+    "sobi_mask", "wind_lace", "ring_of_protection", "blades_of_attack", "blight_stone",
+    "orb_of_venom", "voodoo_mask", "lifesteal", "shadow_amulet", "band_of_elvenskin",
+    "boots", "tango", "branches", "flask", "clarity", "enchanted_mango", "faerie_fire",
+    "quelling_blade", "gauntlets", "slippers", "mantle", "circlet",
+  ]);
 
   const ROLE_I18N = {
     Carry: { zh: "核心", en: "Carry", ru: "Керри" },
@@ -131,9 +145,10 @@
       ih_linken_yes: (n) => `本英雄有 ${n} 个关键指向技能会被林肯格挡或莲花反弹，出林肯/莲花收益极高：`,
       ih_linken_no: "本英雄技能以非指向或范围技能为主，林肯/莲花对其直接克制有限。",
       ih_dispel_title: "✨ 驱散（Dispel）对策建议",
-      ih_dispel_strong: "存在【仅强驱散可解】的高危控制/状态！推荐用强驱散英雄（亚巴顿/神谕/军团/全能）或提前开 BKB 规避：",
-      ih_dispel_basic: "以下减益/控制可用【弱驱散】轻松化解（分身斧、吹风、莲花、撒旦、散失/大鞋）：",
-      ih_dispel_none: "本英雄几乎没有需要专门靠驱散解除的持续减益，优先考虑护甲/魔抗或切入装备。",
+      ih_dispel_buff: "本英雄有以下【可被进攻驱散的自身/友军增益】！推荐出否决挂件（Nullifier）、吹风或选神谕/暗影恶魔直接扒掉：",
+      ih_dispel_strong: "本英雄有【仅强驱散可解】的高危控制/减益！推荐强驱散救人（亚巴顿/神谕/军团/全能）或提前开 BKB：",
+      ih_dispel_basic: "以下敌方减益/控制可用【防御弱驱散】化解（分身斧、吹风、莲花、撒旦、大鞋）：",
+      ih_dispel_none: "本英雄几乎没有需要专门靠驱散解除的持续减益或关键可驱散增益，优先考虑护甲/魔抗或切入装备。",
       ih_sig_title: "📚 Fandom 级深度英雄交互与冷知识",
       ih_sig_empty: "已为你完整解析上方 6 维引擎机制针对方案；更多本英雄冷门实战交互持续扩充中。",
       // Lore & Cosmetics
@@ -246,9 +261,10 @@
       ih_linken_yes: (n) => `This hero has ${n} key unit-target spells blocked by Linken's or reflected by Lotus:`,
       ih_linken_no: "Primarily AoE or non-targeted spells; Linken's Sphere / Lotus Orb provide limited direct counter value.",
       ih_dispel_title: "✨ Dispel Counter Strategy",
+      ih_dispel_buff: "Purgeable Enemy Self/Ally Buffs! Use Offensive Dispels (Nullifier, Eul's, Oracle Q, Shadow Demon) to strip them:",
       ih_dispel_strong: "Applies Strong-Dispel-Only disables/debuffs! Pair with Strong Dispel saves (Abaddon, Oracle, Legion, Omniknight) or early BKB:",
-      ih_dispel_basic: "These debuffs can be cleanly removed by Basic Dispels (Manta Style, Eul's, Lotus Orb, Satanic, Greaves):",
-      ih_dispel_none: "Minimal dispellable debuffs in kit; prioritize raw survivability or mobility items.",
+      ih_dispel_basic: "Enemy debuffs cleanly removed by Defensive Basic Dispels (Manta Style, Eul's, Lotus Orb, Satanic, Greaves):",
+      ih_dispel_none: "Minimal dispellable debuffs or buffs in kit; prioritize raw survivability or mobility items.",
       ih_sig_title: "📚 Deep Hero-vs-Hero Interactions & Trivia",
       ih_sig_empty: "Full engine-derived counter matrix shown above; additional hero-specific edge cases are continuously expanded.",
       lore_title: "📜 Official Hero Lore",
@@ -359,9 +375,10 @@
       ih_linken_yes: (n) => `У героя ${n} направленных заклинаний, которые блокирует Linken's или отражает Lotus Orb:`,
       ih_linken_no: "Преимущественно ненаправленные или AoE-умения; Линка и Лотос менее эффективны.",
       ih_dispel_title: "✨ Советы по развеиванию (Dispel)",
-      ih_dispel_strong: "Есть эффекты, снимаемые только сильным развеиванием (Abaddon, Oracle, Legion, Omniknight):",
-      ih_dispel_basic: "Эти дебаффы снимаются базовым развеиванием (Manta, Eul's, Lotus Orb, Satanic, Greaves):",
-      ih_dispel_none: "Минимум развеиваемых дебаффов — делайте упор на выживаемость или мобильность.",
+      ih_dispel_buff: "Снимаемые баффы героя! Используйте атакующее развеивание (Nullifier, Eul's, Oracle Q, Shadow Demon):",
+      ih_dispel_strong: "Есть дебаффы, снимаемые только сильным развеиванием (Abaddon, Oracle, Legion, Omniknight):",
+      ih_dispel_basic: "Эти вражеские дебаффы снимаются защитным базовым развеиванием (Manta, Eul's, Lotus Orb, Satanic):",
+      ih_dispel_none: "Минимум развеиваемых баффов и дебаффов — делайте упор на выживаемость или мобильность.",
       ih_sig_title: "📚 Особые взаимодействия и фишки героя",
       ih_sig_empty: "Выше собрана полная матрица контры из VPK; база особых взаимодействий постоянно пополняется.",
       lore_title: "📜 Официальная история героя (Лор)",
@@ -506,8 +523,8 @@
     const agi = s.agi + s.agi_g * d;
     const intel = s.int + s.int_g * d;
     const hp = Math.round(120 + str * 22);
-    const mana = Math.round(75 + intel * 12);
-    const armor = s.arm + agi * 0.167;
+    const mana = Math.round((s.smana ?? 75) + intel * 12);
+    const armor = s.arm + agi / 6;
     const physRed = (0.06 * armor) / (1 + 0.06 * Math.abs(armor));
     const ehp = Math.round(hp / Math.max(0.05, 1 - physRed));
     let mainBonus = 0;
@@ -517,10 +534,38 @@
     else mainBonus = (str + agi + intel) * 0.45;
     const dmin = Math.round(s.amin + mainBonus);
     const dmax = Math.round(s.amax + mainBonus);
-    const ias = 100 + agi;
+    const ias = (s.bas ?? 100) + agi;
     const aps = (ias / 100) / Math.max(0.5, s.bat);
     const hpRegen = Math.max(0.1, s.hpr + str * 0.1);
-    return { str, agi, intel, hp, mana, armor, physRed, ehp, dmin, dmax, aps, hpRegen };
+    const baseMr = (s.mr ?? 25) / 100;
+    const mrTotal = (1 - (1 - baseMr) * (1 - intel * 0.001)) * 100;
+    return { str, agi, intel, hp, mana, armor, physRed, ehp, dmin, dmax, aps, hpRegen, mrTotal };
+  }
+
+  function renderHeroStatGridInner(h, lvl) {
+    const st = calcHeroStats(h, lvl);
+    const s = h.stats;
+    return `
+      <div class="cx-stat-cell"><span>${t("stat_hp")}</span><strong class="green">${st.hp.toLocaleString()}</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_mana")}</span><strong class="blue">${st.mana.toLocaleString()}</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_dmg")}</span><strong class="gold">${st.dmin}–${st.dmax}</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_arm")}</span><strong>${st.armor.toFixed(1)} (${(st.physRed * 100).toFixed(1)}%)</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_ehp")}</span><strong>${st.ehp.toLocaleString()}</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_aps")}</span><strong>${st.aps.toFixed(2)}/s · ${s.bat}</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_ap")}</span><strong>${s.ap}s</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_ms")}</span><strong>${s.ms}</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_turn")}</span><strong>${s.turn}</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_rng")}</span><strong>${s.rng}${h.atk === "Ranged" && s.proj ? " / " + s.proj : " · " + t(h.atk.toLowerCase())}</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_vis")}</span><strong>${s.day} / ${s.night}</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_hpr")}</span><strong>+${st.hpRegen.toFixed(1)}/s · ${st.mrTotal.toFixed(1)}%</strong></div>
+    `;
+  }
+
+  function filterPhaseItems(arr, phaseKey) {
+    if (!arr || !arr.length) return [];
+    if (phaseKey !== "mid" && phaseKey !== "late") return arr;
+    const finished = arr.filter((it) => !RAW_COMPONENTS.has(it.k));
+    return finished.length >= 2 ? finished : arr;
   }
 
   function renderAbilityBadges(ab) {
@@ -590,7 +635,7 @@
     return `<span class="cx-mini-entity"><img src="${esc(ab.icon)}" alt="" loading="lazy" onerror="this.style.opacity=0.25">${esc(nameOf(ab))}</span>`;
   }
 
-  function renderHeroesView() {
+  function buildHeroesResults() {
     const q = state.hSearch.trim().toLowerCase();
     let list = state.core.heroes.filter((h) => {
       if (state.hAttr !== "all" && h.attr !== state.hAttr) return false;
@@ -641,10 +686,17 @@
           </div>
         </article>`;
     }).join("");
+    return {
+      countText: t("heroes_shown", list.length, state.core.heroes.length),
+      html: list.length ? `<div class="cx-hero-grid">${cards}</div>` : `<div class="cx-loading">${esc(t("empty"))}</div>`,
+    };
+  }
 
+  function renderHeroesView() {
+    const res = buildHeroesResults();
     return `
       <div class="cx-source-bar">
-        <span class="cx-source-pill">${esc(t("src_meta", state.meta.updated_at || ""))}</span>
+        <span class="cx-source-pill">${esc(t("src_vpk", state.core.generated_at || ""))}</span>
       </div>
       <div class="cx-toolbar">
         <div class="cx-search-wrap">
@@ -666,17 +718,13 @@
             <option value="${sk}" ${state.hSort === sk ? "selected" : ""}>${t("sort_" + sk)}</option>
           `).join("")}
         </select>
-        <span class="cx-count-tag">${t("heroes_shown", list.length, state.core.heroes.length)}</span>
+        <span class="cx-count-tag" id="cx-count-tag">${res.countText}</span>
       </div>
-      ${list.length ? `<div class="cx-hero-grid">${cards}</div>` : `<div class="cx-loading">${esc(t("empty"))}</div>`}
+      <div id="cx-results">${res.html}</div>
     `;
   }
 
-  function renderMetaTableView() {
-    if (!state.meta) {
-      ensureExtraData("meta").then(() => render());
-      return `<div class="cx-loading"><div class="cx-spinner"></div><span>${esc(t("meta_syncing"))}</span></div>`;
-    }
+  function buildMetaResults() {
     const q = state.mSearch.trim().toLowerCase();
     let rows = state.core.heroes.map((h) => {
       const m = (state.meta.heroes && state.meta.heroes[h.slug]) || {};
@@ -684,7 +732,7 @@
     }).filter(({ h }) => {
       if (state.mAttr !== "all" && h.attr !== state.mAttr) return false;
       if (!q) return true;
-      return `${h.zh} ${h.en} ${h.ru} ${h.roles.join(" ")}`.toLowerCase().includes(q);
+      return `${h.zh} ${h.en} ${h.ru} ${h.roles.map(roleLabel).join(" ")} ${h.roles.join(" ")}`.toLowerCase().includes(q);
     });
 
     rows.sort((a, b) => {
@@ -694,7 +742,7 @@
     });
 
     const tbody = rows.map(({ h, m, wr, picks, pro }, i) => {
-      const coreItems = ((m.builds && m.builds.mid) || []).slice(0, 4);
+      const coreItems = filterPhaseItems((m.builds && m.builds.mid) || [], "mid").slice(0, 4);
       const worst = (m.worst && m.worst[0]) || null;
       const wHero = worst ? state.heroMap.get(worst.s) : null;
       const wrColor = wr >= 52 ? "var(--ok)" : wr < 48 ? "#fb7185" : "#fff";
@@ -719,11 +767,38 @@
             </div>
           </td>
           <td>
-            ${wHero ? `<span style="color:#fda4af;font-weight:700">${esc(nameOf(wHero))} (${worst.adv > 0 ? "+" : ""}${worst.adv}%)</span>` : "—"}
+            ${wHero ? `<span style="color:#fda4af;font-weight:700">${esc(nameOf(wHero))} (${worst.adv > 0 ? "+" : ""}${worst.adv.toFixed(1)}%)</span>` : "—"}
           </td>
         </tr>`;
     }).join("");
+    return {
+      countText: t("heroes_shown", rows.length, state.core.heroes.length),
+      html: `
+        <div class="cx-meta-table-wrap">
+          <table class="cx-meta-table">
+            <thead>
+              <tr>
+                <th>${t("th_rank")}</th>
+                <th>${t("th_hero")}</th>
+                <th>${t("th_hiwr")}</th>
+                <th>${t("th_picks")}</th>
+                <th>${t("th_pro")}</th>
+                <th>${t("th_core")}</th>
+                <th>${t("th_counter")}</th>
+              </tr>
+            </thead>
+            <tbody>${tbody}</tbody>
+          </table>
+        </div>`,
+    };
+  }
 
+  function renderMetaTableView() {
+    if (!state.meta) {
+      ensureExtraData("meta").then(() => render());
+      return `<div class="cx-loading"><div class="cx-spinner"></div><span>${esc(t("meta_syncing"))}</span></div>`;
+    }
+    const res = buildMetaResults();
     return `
       <div class="cx-source-bar">
         <span class="cx-source-pill">${esc(t("src_meta", state.meta.updated_at || ""))}</span>
@@ -743,24 +818,9 @@
           <option value="picks" ${state.mSort === "picks" ? "selected" : ""}>${t("sort_picks")}</option>
           <option value="pro" ${state.mSort === "pro" ? "selected" : ""}>${t("sort_pro")}</option>
         </select>
-        <span class="cx-count-tag">${state.meta.updated_at ? esc(t("meta_updated", state.meta.updated_at)) : ""}</span>
+        <span class="cx-count-tag" id="cx-count-tag">${res.countText}</span>
       </div>
-      <div class="cx-meta-table-wrap">
-        <table class="cx-meta-table">
-          <thead>
-            <tr>
-              <th>${t("th_rank")}</th>
-              <th>${t("th_hero")}</th>
-              <th>${t("th_hiwr")}</th>
-              <th>${t("th_picks")}</th>
-              <th>${t("th_pro")}</th>
-              <th>${t("th_core")}</th>
-              <th>${t("th_counter")}</th>
-            </tr>
-          </thead>
-          <tbody>${tbody}</tbody>
-        </table>
-      </div>
+      <div id="cx-results">${res.html}</div>
     `;
   }
 
@@ -849,7 +909,8 @@
       ["late", "ph_late"],
     ];
     const buildCards = phases.map(([pk, tk]) => {
-      const arr = (hm.builds && hm.builds[pk]) || [];
+      const arr = filterPhaseItems((hm.builds && hm.builds[pk]) || [], pk);
+      const maxC = arr.length ? Math.max(1, arr[0].c) : 1;
       return `
         <div class="cx-phase-card">
           <h4 class="cx-phase-title">${t(tk)}</h4>
@@ -859,7 +920,7 @@
                 <img src="${esc(itemIconByKey(it.k))}" alt="" loading="lazy" onerror="this.style.opacity=0.2">
                 <div class="cx-build-info">
                   <div class="cx-build-name">${esc(itemNameByKey(it.k))}</div>
-                  <div class="cx-bar-track"><div class="cx-bar-fill" style="width:${Math.max(8, it.p)}%"></div></div>
+                  <div class="cx-bar-track"><div class="cx-bar-fill" style="width:${Math.max(8, Math.round(100 * it.c / maxC))}%"></div></div>
                 </div>
                 <span class="cx-build-cnt">${it.c.toLocaleString()}</span>
               </div>`).join("") || `<span style="font-size:12px;color:var(--text-dim)">—</span>`}
@@ -912,8 +973,9 @@
     const threats = abs.filter((a) => a.bkb === "yes" || a.dmg === "pure" || a.dispel === "no");
     const breakables = abs.filter((a) => a.breakable === "yes");
     const targeted = abs.filter((a) => a.linkens === "yes" || a.lotus === "yes");
-    const strongDisp = abs.filter((a) => a.dispel === "strong");
-    const basicDisp = abs.filter((a) => a.dispel === "basic");
+    const strongDebuffs = abs.filter((a) => a.dispel === "strong" && a.dispel_target !== "buff");
+    const basicDebuffs = abs.filter((a) => a.dispel === "basic" && a.dispel_target !== "buff");
+    const purgeBuffs = abs.filter((a) => (a.dispel === "basic" || a.dispel === "strong") && a.dispel_target === "buff");
 
     // Bidirectional curated interactions: direct entries + cross-referenced entries mentioning this hero in `vs`!
     const direct = (state.interactions && state.interactions[h.slug]) || [];
@@ -956,15 +1018,22 @@
 
         <div class="cx-inter-box">
           <h4>${t("ih_dispel_title")}</h4>
-          ${strongDisp.length ? `
+          ${strongDebuffs.length ? `
             <p class="cx-inter-sub">${t("ih_dispel_strong")}</p>
-            <div class="cx-chip-list">${strongDisp.map((a) => abChipHtml(a)).join("")}</div>
+            <div class="cx-chip-list">${strongDebuffs.map((a) => abChipHtml(a)).join("")}</div>
             <div class="cx-chip-list">${heroChipHtml("abaddon")}${heroChipHtml("oracle")}${heroChipHtml("legion_commander")}${itemChipHtml("black_king_bar")}</div>
-          ` : basicDisp.length ? `
+          ` : ""}
+          ${basicDebuffs.length ? `
             <p class="cx-inter-sub">${t("ih_dispel_basic")}</p>
-            <div class="cx-chip-list">${basicDisp.map((a) => abChipHtml(a)).join("")}</div>
+            <div class="cx-chip-list">${basicDebuffs.map((a) => abChipHtml(a)).join("")}</div>
             <div class="cx-chip-list">${itemChipHtml("manta")}${itemChipHtml("cyclone")}${itemChipHtml("lotus_orb")}${itemChipHtml("satanic")}</div>
-          ` : `<p class="cx-inter-sub">${t("ih_dispel_none")}</p>`}
+          ` : ""}
+          ${purgeBuffs.length ? `
+            <p class="cx-inter-sub">${t("ih_dispel_buff")}</p>
+            <div class="cx-chip-list">${purgeBuffs.map((a) => abChipHtml(a)).join("")}</div>
+            <div class="cx-chip-list">${itemChipHtml("nullifier")}${itemChipHtml("cyclone")}${heroChipHtml("oracle")}${heroChipHtml("shadow_demon")}</div>
+          ` : ""}
+          ${(!strongDebuffs.length && !basicDebuffs.length && !purgeBuffs.length) ? `<p class="cx-inter-sub">${t("ih_dispel_none")}</p>` : ""}
         </div>
       </div>
 
@@ -1119,18 +1188,7 @@
               </div>
             </div>
             <div class="cx-stat-grid" id="dossier-stat-grid">
-              <div class="cx-stat-cell"><span>${t("stat_hp")}</span><strong class="green">${st.hp.toLocaleString()}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_mana")}</span><strong class="blue">${st.mana.toLocaleString()}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_dmg")}</span><strong class="gold">${st.dmin}–${st.dmax}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_arm")}</span><strong>${st.armor.toFixed(1)} (${(st.physRed * 100).toFixed(1)}%)</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_ehp")}</span><strong>${st.ehp.toLocaleString()}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_aps")}</span><strong>${st.aps.toFixed(2)}/s · ${s.bat}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_ap")}</span><strong>${s.ap}s</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_ms")}</span><strong>${s.ms}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_turn")}</span><strong>${s.turn}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_rng")}</span><strong>${s.rng}${h.atk === "Ranged" && s.proj ? " / " + s.proj : " · " + t(h.atk.toLowerCase())}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_vis")}</span><strong>${s.day} / ${s.night}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_hpr")}</span><strong>+${st.hpRegen.toFixed(1)}/s · ${s.mr}%</strong></div>
+              ${renderHeroStatGridInner(h, state.heroLvl)}
             </div>
           </div>
         </div>
@@ -1162,7 +1220,7 @@
     return true;
   }
 
-  function renderLabView() {
+  function buildLabResults() {
     const loc = state.locCache[state.lang] || { ab: {} };
     const q = state.lSearch.trim().toLowerCase();
     const activeFlags = Array.from(state.lFlags);
@@ -1177,13 +1235,6 @@
       const blob = `${ab.zh} ${ab.en} ${ab.ru} ${h ? h.zh + " " + h.en : ""} ${l.d || ""} ${(l.n || []).join(" ")}`.toLowerCase();
       return blob.includes(q);
     });
-
-    const flagDefs = [
-      ["bkb", "lab_f_bkb"], ["strong", "lab_f_strong"], ["basic", "lab_f_basic"],
-      ["undisp", "lab_f_undisp"], ["brk", "lab_f_brk"], ["lnk", "lab_f_lnk"],
-      ["lotus", "lab_f_lotus"], ["pure", "lab_f_pure"], ["innate", "lab_f_innate"],
-      ["scep", "lab_f_scep"], ["shard", "lab_f_shard"], ["chan", "lab_f_chan"],
-    ];
 
     const slice = matched.slice(0, state.lLimit);
     const cards = slice.map((ab) => {
@@ -1211,8 +1262,28 @@
         </article>`;
     }).join("");
 
+    return {
+      countText: t("abs_shown", matched.length, state.core.abilities.length),
+      html: matched.length ? `
+        <div class="cx-lab-grid">${cards}</div>
+        ${matched.length > state.lLimit ? `<button type="button" class="cx-btn primary cx-load-more" id="lab-more">${t("load_more", matched.length - state.lLimit)}</button>` : ""}
+      ` : `<div class="cx-loading">${esc(t("empty"))}</div>`,
+    };
+  }
+
+  function renderLabView() {
+    const flagDefs = [
+      ["bkb", "lab_f_bkb"], ["strong", "lab_f_strong"], ["basic", "lab_f_basic"],
+      ["undisp", "lab_f_undisp"], ["brk", "lab_f_brk"], ["lnk", "lab_f_lnk"],
+      ["lotus", "lab_f_lotus"], ["pure", "lab_f_pure"], ["innate", "lab_f_innate"],
+      ["scep", "lab_f_scep"], ["shard", "lab_f_shard"], ["chan", "lab_f_chan"],
+    ];
     const presets = (I18N[state.lang] || I18N.en).presets;
+    const res = buildLabResults();
     return `
+      <div class="cx-source-bar">
+        <span class="cx-source-pill">${esc(t("src_vpk", state.core.generated_at || ""))}</span>
+      </div>
       <div class="cx-lab-presets">
         ${presets.map((p, idx) => `<button type="button" class="cx-preset-btn" data-preset="${idx}">${esc(p.label)}</button>`).join("")}
         <button type="button" class="cx-btn" id="lab-copy" style="margin-left:auto">${t("copy_link")}</button>
@@ -1223,21 +1294,18 @@
           <input type="search" id="l-search" class="cx-search-input" value="${esc(state.lSearch)}" placeholder="${esc(t("search_lab"))}">
         </div>
         <button type="button" class="cx-btn" id="lab-reset">${t("lab_reset")}</button>
-        <span class="cx-count-tag">${t("abs_shown", matched.length, state.core.abilities.length)}</span>
+        <span class="cx-count-tag" id="cx-count-tag">${res.countText}</span>
         <div class="cx-lab-filters">
           ${flagDefs.map(([fk, tk]) => `
             <button type="button" class="cx-pill ${state.lFlags.has(fk) ? "is-active" : ""}" data-lflag="${fk}">${t(tk)}</button>
           `).join("")}
         </div>
       </div>
-      ${matched.length ? `
-        <div class="cx-lab-grid">${cards}</div>
-        ${matched.length > state.lLimit ? `<button type="button" class="cx-btn primary cx-load-more" id="lab-more">${t("load_more", matched.length - state.lLimit)}</button>` : ""}
-      ` : `<div class="cx-loading">${esc(t("empty"))}</div>`}
+      <div id="cx-results">${res.html}</div>
     `;
   }
 
-  function renderItemsView() {
+  function buildItemsResults() {
     const loc = state.locCache[state.lang] || { it: {} };
     const q = state.iSearch.trim().toLowerCase();
     const list = state.core.items.filter((it) => {
@@ -1285,9 +1353,17 @@
         </article>`;
     }).join("");
 
+    return {
+      countText: t("items_shown", list.length, state.core.items.length),
+      html: list.length ? `<div class="cx-item-grid">${cards}</div>` : `<div class="cx-loading">${esc(t("empty"))}</div>`,
+    };
+  }
+
+  function renderItemsView() {
+    const res = buildItemsResults();
     return `
       <div class="cx-source-bar">
-        <span class="cx-source-pill">${esc(t("src_meta", state.meta.updated_at || ""))}</span>
+        <span class="cx-source-pill">${esc(t("src_vpk", state.core.generated_at || ""))}</span>
       </div>
       <div class="cx-toolbar">
         <div class="cx-search-wrap">
@@ -1299,36 +1375,46 @@
             <button type="button" class="cx-pill ${state.iCat === ck ? "is-active" : ""}" data-icat="${ck}">${t(tk)}</button>
           `).join("")}
         </div>
-        <span class="cx-count-tag">${t("items_shown", list.length, state.core.items.length)}</span>
+        <span class="cx-count-tag" id="cx-count-tag">${res.countText}</span>
       </div>
-      ${list.length ? `<div class="cx-item-grid">${cards}</div>` : `<div class="cx-loading">${esc(t("empty"))}</div>`}
+      <div id="cx-results">${res.html}</div>
     `;
+  }
+
+  function buildCompareRowsHtml(hA, hB, lvl) {
+    const sA = calcHeroStats(hA, lvl);
+    const sB = calcHeroStats(hB, lvl);
+    const cmpHi = (a, b) => (a > b ? 1 : b > a ? 2 : 0);
+    const cmpLo = (a, b) => (a < b ? 1 : b < a ? 2 : 0);
+    const countFlag = (h, fn) => h.abilities.filter((id) => { const a = state.abMap.get(id); return a && fn(a); }).length;
+    const rows = [
+      [t("wr_label"), `${hA.wr.toFixed(1)}%`, `${hB.wr.toFixed(1)}%`, cmpHi(hA.wr, hB.wr)],
+      [t("stat_hp"), sA.hp.toLocaleString(), sB.hp.toLocaleString(), cmpHi(sA.hp, sB.hp)],
+      [t("stat_mana"), sA.mana.toLocaleString(), sB.mana.toLocaleString(), cmpHi(sA.mana, sB.mana)],
+      [t("stat_dmg"), `${sA.dmin}–${sA.dmax}`, `${sB.dmin}–${sB.dmax}`, cmpHi(sA.dmin + sA.dmax, sB.dmin + sB.dmax)],
+      [t("stat_arm"), `${sA.armor.toFixed(1)}`, `${sB.armor.toFixed(1)}`, cmpHi(sA.armor, sB.armor)],
+      [t("stat_ehp"), sA.ehp.toLocaleString(), sB.ehp.toLocaleString(), cmpHi(sA.ehp, sB.ehp)],
+      [t("stat_hpr"), `+${sA.hpRegen.toFixed(1)}/s · ${sA.mrTotal.toFixed(1)}%`, `+${sB.hpRegen.toFixed(1)}/s · ${sB.mrTotal.toFixed(1)}%`, cmpHi(sA.hpRegen, sB.hpRegen)],
+      [t("stat_ms"), `${hA.stats.ms}`, `${hB.stats.ms}`, cmpHi(hA.stats.ms, hB.stats.ms)],
+      ["BAT / APS", `${hA.stats.bat} (${sA.aps.toFixed(2)}/s)`, `${hB.stats.bat} (${sB.aps.toFixed(2)}/s)`, cmpHi(sA.aps, sB.aps)],
+      [t("stat_ap"), `${hA.stats.ap}s`, `${hB.stats.ap}s`, cmpLo(hA.stats.ap, hB.stats.ap)],
+      [t("stat_turn"), `${hA.stats.turn}`, `${hB.stats.turn}`, cmpHi(hA.stats.turn, hB.stats.turn)],
+      [t("stat_vis"), `${hA.stats.day} / ${hA.stats.night}`, `${hB.stats.day} / ${hB.stats.night}`, cmpHi(hA.stats.day + hA.stats.night, hB.stats.day + hB.stats.night)],
+      [t("cmp_bkb_spells"), countFlag(hA, (a) => a.bkb === "yes"), countFlag(hB, (a) => a.bkb === "yes"), 0],
+      [t("cmp_brk_spells"), countFlag(hA, (a) => a.breakable === "yes"), countFlag(hB, (a) => a.breakable === "yes"), 0],
+      [t("cmp_strong_spells"), countFlag(hA, (a) => a.dispel === "strong"), countFlag(hB, (a) => a.dispel === "strong"), 0],
+    ];
+    return rows.map(([lbl, va, vb, w]) => `
+      <tr>
+        <td class="${w === 1 ? "cx-win" : ""}">${esc(va)}</td>
+        <td>${esc(lbl)}</td>
+        <td class="${w === 2 ? "cx-win" : ""}">${esc(vb)}</td>
+      </tr>`).join("");
   }
 
   function renderCompareView() {
     const hA = state.heroMap.get(state.cmpA) || state.core.heroes[0];
     const hB = state.heroMap.get(state.cmpB) || state.core.heroes[1];
-    const sA = calcHeroStats(hA, state.cmpLvl);
-    const sB = calcHeroStats(hB, state.cmpLvl);
-
-    const countFlag = (h, fn) => h.abilities.filter((id) => { const a = state.abMap.get(id); return a && fn(a); }).length;
-    const rows = [
-      [t("wr_label"), `${hA.wr.toFixed(1)}%`, `${hB.wr.toFixed(1)}%`, hA.wr > hB.wr ? 1 : hB.wr > hA.wr ? 2 : 0],
-      [t("stat_hp"), sA.hp.toLocaleString(), sB.hp.toLocaleString(), sA.hp > sB.hp ? 1 : sB.hp > sA.hp ? 2 : 0],
-      [t("stat_mana"), sA.mana.toLocaleString(), sB.mana.toLocaleString(), sA.mana > sB.mana ? 1 : sB.mana > sA.mana ? 2 : 0],
-      [t("stat_dmg"), `${sA.dmin}–${sA.dmax}`, `${sB.dmin}–${sB.dmax}`, (sA.dmin + sA.dmax) > (sB.dmin + sB.dmax) ? 1 : 2],
-      [t("stat_arm"), `${sA.armor.toFixed(1)}`, `${sB.armor.toFixed(1)}`, sA.armor > sB.armor ? 1 : 2],
-      [t("stat_ehp"), sA.ehp.toLocaleString(), sB.ehp.toLocaleString(), sA.ehp > sB.ehp ? 1 : 2],
-      [t("stat_ms"), `${hA.stats.ms}`, `${hB.stats.ms}`, hA.stats.ms > hB.stats.ms ? 1 : hB.stats.ms > hA.stats.ms ? 2 : 0],
-      ["BAT", `${hA.stats.bat}`, `${hB.stats.bat}`, hA.stats.bat < hB.stats.bat ? 1 : hB.stats.bat < hA.stats.bat ? 2 : 0],
-      [t("stat_ap"), `${hA.stats.ap}s`, `${hB.stats.ap}s`, hA.stats.ap < hB.stats.ap ? 1 : hB.stats.ap < hA.stats.ap ? 2 : 0],
-      [t("stat_turn"), `${hA.stats.turn}`, `${hB.stats.turn}`, hA.stats.turn > hB.stats.turn ? 1 : hB.stats.turn > hA.stats.turn ? 2 : 0],
-      [t("stat_vis"), `${hA.stats.day} / ${hA.stats.night}`, `${hB.stats.day} / ${hB.stats.night}`, (hA.stats.day + hA.stats.night) > (hB.stats.day + hB.stats.night) ? 1 : (hB.stats.day + hB.stats.night) > (hA.stats.day + hA.stats.night) ? 2 : 0],
-      [t("cmp_bkb_spells"), countFlag(hA, (a) => a.bkb === "yes"), countFlag(hB, (a) => a.bkb === "yes"), 0],
-      [t("cmp_brk_spells"), countFlag(hA, (a) => a.breakable === "yes"), countFlag(hB, (a) => a.breakable === "yes"), 0],
-      [t("cmp_strong_spells"), countFlag(hA, (a) => a.dispel === "strong"), countFlag(hB, (a) => a.dispel === "strong"), 0],
-    ];
-
     const opts = (sel) => state.core.heroes.map((h) => `<option value="${esc(h.slug)}" ${h.slug === sel ? "selected" : ""}>${esc(nameOf(h))} (${esc(h.en)})</option>`).join("");
 
     return `
@@ -1346,7 +1432,7 @@
       </div>
 
       <div class="cx-toolbar" style="justify-content:center">
-        <strong>${t("cmp_lv")}: Lv ${state.cmpLvl}</strong>
+        <strong>${t("cmp_lv")}: Lv <span id="cmp-lvl-val">${state.cmpLvl}</span></strong>
         <input type="range" id="cmp-lvl" class="cx-lvl-slider" style="max-width:300px" min="1" max="30" value="${state.cmpLvl}">
         <div class="cx-lvl-presets">
           ${[1, 6, 12, 18, 25, 30].map((lv) => `<button type="button" class="${state.cmpLvl === lv ? "is-active" : ""}" data-cmplvl="${lv}">${lv}</button>`).join("")}
@@ -1357,17 +1443,12 @@
         <thead>
           <tr>
             <th style="text-align:right">${esc(nameOf(hA))}</th>
-            <th style="text-align:center">Lv ${state.cmpLvl}</th>
+            <th style="text-align:center" id="cmp-th-lvl">Lv ${state.cmpLvl}</th>
             <th style="text-align:left">${esc(nameOf(hB))}</th>
           </tr>
         </thead>
-        <tbody>
-          ${rows.map(([lbl, va, vb, w]) => `
-            <tr>
-              <td class="${w === 1 ? "cx-win" : ""}">${esc(va)}</td>
-              <td>${esc(lbl)}</td>
-              <td class="${w === 2 ? "cx-win" : ""}">${esc(vb)}</td>
-            </tr>`).join("")}
+        <tbody id="cmp-tbody">
+          ${buildCompareRowsHtml(hA, hB, state.cmpLvl)}
         </tbody>
       </table>
     `;
@@ -1399,7 +1480,7 @@
     bindViewEvents();
   }
 
-  function syncHash() {
+  function syncHash(push = false) {
     let h = "#heroes";
     if (state.tab === "heroes" && state.heroSlug) {
       h = state.heroSub === "skills" ? `#hero/${state.heroSlug}` : `#hero/${state.heroSlug}/${state.heroSub}`;
@@ -1409,7 +1490,10 @@
       h = f ? `#lab/${f}` : "#lab";
     } else if (state.tab === "items") h = "#items";
     else if (state.tab === "compare") h = `#compare/${state.cmpA}/${state.cmpB}`;
-    if (location.hash !== h) history.replaceState(null, "", h);
+    if (location.hash !== h) {
+      if (push) history.pushState(null, "", h);
+      else history.replaceState(null, "", h);
+    }
   }
 
   function parseHash() {
@@ -1441,54 +1525,116 @@
     }
   }
 
-  function bindViewEvents() {
-    const view = document.getElementById("cx-view");
-    if (!view) return;
-
-    // Open Hero Dossier
-    view.querySelectorAll("[data-open-hero]").forEach((el) => {
+  function bindCardClicks(container) {
+    if (!container) return;
+    container.querySelectorAll("[data-open-hero]").forEach((el) => {
       const open = () => {
         state.tab = "heroes";
         state.heroSlug = el.dataset.openHero;
         state.heroSub = "skills";
         state.cosFilter = "all";
-        syncHash();
+        syncHash(true);
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
       el.addEventListener("click", open);
       el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
     });
-
-    // Open Hero directly on Meta/Builds tab from Meta Table
-    view.querySelectorAll("[data-open-hero-meta]").forEach((el) => {
+    container.querySelectorAll("[data-open-hero-meta]").forEach((el) => {
       el.addEventListener("click", () => {
         state.tab = "heroes";
         state.heroSlug = el.dataset.openHeroMeta;
         state.heroSub = "meta";
-        syncHash();
+        syncHash(true);
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
     });
-
-    // Jump to item in Items tab
-    view.querySelectorAll("[data-jump-item]").forEach((el) => {
+    container.querySelectorAll("[data-jump-item]").forEach((el) => {
       el.addEventListener("click", () => {
         state.tab = "items";
         state.heroSlug = null;
         state.iCat = "all";
         state.iSearch = itemNameByKey(el.dataset.jumpItem);
-        syncHash();
+        syncHash(true);
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
     });
+    const lMore = container.querySelector("#lab-more");
+    if (lMore) lMore.addEventListener("click", () => { state.lLimit += 60; updateResultsOnly(); });
+  }
+
+  function updateResultsOnly() {
+    const resEl = document.getElementById("cx-results");
+    const cntEl = document.getElementById("cx-count-tag");
+    if (!resEl) return;
+    let res = null;
+    if (state.tab === "heroes" && !state.heroSlug) res = buildHeroesResults();
+    else if (state.tab === "meta" && state.meta) res = buildMetaResults();
+    else if (state.tab === "lab") res = buildLabResults();
+    else if (state.tab === "items") res = buildItemsResults();
+    if (!res) return;
+    resEl.innerHTML = res.html;
+    if (cntEl) cntEl.textContent = res.countText;
+    bindCardClicks(resEl);
+  }
+
+  function bindSearchImeSafe(inputEl, onCommit) {
+    if (!inputEl) return;
+    let composing = false;
+    inputEl.addEventListener("compositionstart", () => { composing = true; });
+    inputEl.addEventListener("compositionend", () => {
+      composing = false;
+      onCommit(inputEl.value);
+    });
+    inputEl.addEventListener("input", (e) => {
+      if (composing || e.isComposing) return;
+      onCommit(inputEl.value);
+    });
+  }
+
+  function updateHeroLvlInPlace(newLvl) {
+    state.heroLvl = newLvl;
+    const h = state.heroMap.get(state.heroSlug);
+    if (!h) return;
+    const lvSpan = document.getElementById("lvl-val");
+    const grid = document.getElementById("dossier-stat-grid");
+    const slider = document.getElementById("lvl-slider");
+    if (lvSpan) lvSpan.textContent = String(newLvl);
+    if (slider) slider.value = String(newLvl);
+    if (grid) grid.innerHTML = renderHeroStatGridInner(h, newLvl);
+    document.querySelectorAll("[data-set-lvl]").forEach((b) => {
+      b.classList.toggle("is-active", Number(b.dataset.setLvl) === newLvl);
+    });
+  }
+
+  function updateCmpLvlInPlace(newLvl) {
+    state.cmpLvl = newLvl;
+    const hA = state.heroMap.get(state.cmpA) || state.core.heroes[0];
+    const hB = state.heroMap.get(state.cmpB) || state.core.heroes[1];
+    const lvSpan = document.getElementById("cmp-lvl-val");
+    const thLv = document.getElementById("cmp-th-lvl");
+    const tb = document.getElementById("cmp-tbody");
+    const slider = document.getElementById("cmp-lvl");
+    if (lvSpan) lvSpan.textContent = String(newLvl);
+    if (thLv) thLv.textContent = `Lv ${newLvl}`;
+    if (slider) slider.value = String(newLvl);
+    if (tb) tb.innerHTML = buildCompareRowsHtml(hA, hB, newLvl);
+    document.querySelectorAll("[data-cmplvl]").forEach((b) => {
+      b.classList.toggle("is-active", Number(b.dataset.cmplvl) === newLvl);
+    });
+  }
+
+  function bindViewEvents() {
+    const view = document.getElementById("cx-view");
+    if (!view) return;
+    bindCardClicks(view);
 
     // Dossier Sub-tabs
     view.querySelectorAll("[data-hsub]").forEach((b) => b.addEventListener("click", () => {
       state.heroSub = b.dataset.hsub;
-      syncHash();
+      syncHash(false);
       render();
     }));
     view.querySelectorAll("[data-cosf]").forEach((b) => b.addEventListener("click", () => {
@@ -1496,36 +1642,22 @@
       render();
     }));
 
-    // Heroes filters
-    const hs = document.getElementById("h-search");
-    if (hs) hs.addEventListener("input", () => {
-      const pos = hs.selectionStart;
-      state.hSearch = hs.value;
-      render();
-      const el = document.getElementById("h-search");
-      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
-    });
+    // Heroes filters (IME-safe: never destroys search <input>!)
+    bindSearchImeSafe(document.getElementById("h-search"), (v) => { state.hSearch = v; updateResultsOnly(); });
     view.querySelectorAll("[data-hattr]").forEach((b) => b.addEventListener("click", () => { state.hAttr = b.dataset.hattr; render(); }));
     view.querySelectorAll("[data-hatk]").forEach((b) => b.addEventListener("click", () => { state.hAtk = b.dataset.hatk; render(); }));
     const hsort = document.getElementById("h-sort");
-    if (hsort) hsort.addEventListener("change", () => { state.hSort = hsort.value; render(); });
+    if (hsort) hsort.addEventListener("change", () => { state.hSort = hsort.value; updateResultsOnly(); });
 
-    // Meta table filters
-    const ms = document.getElementById("m-search");
-    if (ms) ms.addEventListener("input", () => {
-      const pos = ms.selectionStart;
-      state.mSearch = ms.value;
-      render();
-      const el = document.getElementById("m-search");
-      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
-    });
+    // Meta table filters (IME-safe)
+    bindSearchImeSafe(document.getElementById("m-search"), (v) => { state.mSearch = v; updateResultsOnly(); });
     view.querySelectorAll("[data-mattr]").forEach((b) => b.addEventListener("click", () => { state.mAttr = b.dataset.mattr; render(); }));
     const msort = document.getElementById("m-sort");
-    if (msort) msort.addEventListener("change", () => { state.mSort = msort.value; render(); });
+    if (msort) msort.addEventListener("change", () => { state.mSort = msort.value; updateResultsOnly(); });
 
     // Dossier header actions
     const dBack = document.getElementById("dossier-back");
-    if (dBack) dBack.addEventListener("click", () => { state.heroSlug = null; syncHash(); render(); });
+    if (dBack) dBack.addEventListener("click", () => { state.heroSlug = null; syncHash(true); render(); });
     const dCopy = document.getElementById("dossier-copy");
     if (dCopy) dCopy.addEventListener("click", () => {
       navigator.clipboard?.writeText(location.href).catch(() => {});
@@ -1537,28 +1669,20 @@
       if (state.cmpB === state.cmpA) state.cmpB = state.cmpA === "axe" ? "antimage" : "axe";
       state.tab = "compare";
       state.heroSlug = null;
-      syncHash();
+      syncHash(true);
       render();
     });
     const lvlS = document.getElementById("lvl-slider");
-    if (lvlS) lvlS.addEventListener("input", () => { state.heroLvl = Number(lvlS.value); render(); });
-    view.querySelectorAll("[data-set-lvl]").forEach((b) => b.addEventListener("click", () => { state.heroLvl = Number(b.dataset.setLvl); render(); }));
+    if (lvlS) lvlS.addEventListener("input", () => updateHeroLvlInPlace(Number(lvlS.value)));
+    view.querySelectorAll("[data-set-lvl]").forEach((b) => b.addEventListener("click", () => updateHeroLvlInPlace(Number(b.dataset.setLvl))));
 
-    // Lab events
-    const ls = document.getElementById("l-search");
-    if (ls) ls.addEventListener("input", () => {
-      const pos = ls.selectionStart;
-      state.lSearch = ls.value;
-      state.lLimit = 48;
-      render();
-      const el = document.getElementById("l-search");
-      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
-    });
+    // Lab events (IME-safe)
+    bindSearchImeSafe(document.getElementById("l-search"), (v) => { state.lSearch = v; state.lLimit = 48; updateResultsOnly(); });
     view.querySelectorAll("[data-lflag]").forEach((b) => b.addEventListener("click", () => {
       const fk = b.dataset.lflag;
       if (state.lFlags.has(fk)) state.lFlags.delete(fk); else state.lFlags.add(fk);
       state.lLimit = 48;
-      syncHash();
+      syncHash(false);
       render();
     }));
     view.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => {
@@ -1567,39 +1691,30 @@
         state.lFlags = new Set(p.f);
         state.lSearch = "";
         state.lLimit = 48;
-        syncHash();
+        syncHash(false);
         render();
       }
     }));
     const lReset = document.getElementById("lab-reset");
-    if (lReset) lReset.addEventListener("click", () => { state.lFlags.clear(); state.lSearch = ""; state.lLimit = 48; syncHash(); render(); });
+    if (lReset) lReset.addEventListener("click", () => { state.lFlags.clear(); state.lSearch = ""; state.lLimit = 48; syncHash(false); render(); });
     const lCopy = document.getElementById("lab-copy");
     if (lCopy) lCopy.addEventListener("click", () => {
       navigator.clipboard?.writeText(location.href).catch(() => {});
       toast(t("copied"));
     });
-    const lMore = document.getElementById("lab-more");
-    if (lMore) lMore.addEventListener("click", () => { state.lLimit += 60; render(); });
 
-    // Items events
-    const is = document.getElementById("i-search");
-    if (is) is.addEventListener("input", () => {
-      const pos = is.selectionStart;
-      state.iSearch = is.value;
-      render();
-      const el = document.getElementById("i-search");
-      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
-    });
+    // Items events (IME-safe)
+    bindSearchImeSafe(document.getElementById("i-search"), (v) => { state.iSearch = v; updateResultsOnly(); });
     view.querySelectorAll("[data-icat]").forEach((b) => b.addEventListener("click", () => { state.iCat = b.dataset.icat; render(); }));
 
-    // Compare events
+    // Compare events (60fps in-place slider)
     const cmpA = document.getElementById("cmp-a");
     const cmpB = document.getElementById("cmp-b");
-    if (cmpA) cmpA.addEventListener("change", () => { state.cmpA = cmpA.value; syncHash(); render(); });
-    if (cmpB) cmpB.addEventListener("change", () => { state.cmpB = cmpB.value; syncHash(); render(); });
+    if (cmpA) cmpA.addEventListener("change", () => { state.cmpA = cmpA.value; syncHash(false); render(); });
+    if (cmpB) cmpB.addEventListener("change", () => { state.cmpB = cmpB.value; syncHash(false); render(); });
     const cmpLvl = document.getElementById("cmp-lvl");
-    if (cmpLvl) cmpLvl.addEventListener("input", () => { state.cmpLvl = Number(cmpLvl.value); render(); });
-    view.querySelectorAll("[data-cmplvl]").forEach((b) => b.addEventListener("click", () => { state.cmpLvl = Number(b.dataset.cmplvl); render(); }));
+    if (cmpLvl) cmpLvl.addEventListener("input", () => updateCmpLvlInPlace(Number(cmpLvl.value)));
+    view.querySelectorAll("[data-cmplvl]").forEach((b) => b.addEventListener("click", () => updateCmpLvlInPlace(Number(b.dataset.cmplvl))));
   }
 
   async function init() {
@@ -1610,7 +1725,7 @@
       btn.addEventListener("click", () => {
         state.tab = btn.dataset.tab;
         if (state.tab === "heroes") state.heroSlug = null;
-        syncHash();
+        syncHash(true);
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
@@ -1629,10 +1744,12 @@
       e.preventDefault();
       state.tab = "heroes";
       state.heroSlug = null;
-      syncHash();
+      syncHash(true);
       render();
     });
-    window.addEventListener("hashchange", () => { parseHash(); render(); });
+    const onNavBack = () => { parseHash(); render(); };
+    window.addEventListener("hashchange", onNavBack);
+    window.addEventListener("popstate", onNavBack);
 
     try {
       const [coreRes, locData] = await Promise.all([

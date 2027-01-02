@@ -153,6 +153,19 @@ def main() -> None:
         if ip_raw is None and prev and prev.get("builds"):
             builds = prev["builds"]
         else:
+            raw_components = {
+                "ogre_axe", "staff_of_wizardry", "blade_of_alacrity", "mithril_hammer", "broadsword",
+                "reaver", "point_booster", "vitality_booster", "energy_booster", "soul_booster",
+                "diadem", "claymore", "platemail", "hyperstone", "ultimate_orb", "mystic_staff",
+                "eagle", "relic", "demon_edge", "talisman_of_evasion", "javelin", "blitz_knuckles",
+                "tiara_of_selemene", "ring_of_tarrasque", "crown", "cornucopia", "helm_of_iron_will",
+                "chainmail", "quarterstaff", "void_stone", "ring_of_health", "cloak", "gloves",
+                "belt_of_strength", "boots_of_elves", "robe", "fluffy_hat", "ring_of_regen",
+                "sobi_mask", "wind_lace", "ring_of_protection", "blades_of_attack", "blight_stone",
+                "orb_of_venom", "voodoo_mask", "lifesteal", "shadow_amulet", "band_of_elvenskin",
+                "ring_of_basilius", "boots", "tango", "branches", "flask", "clarity", "enchanted_mango",
+                "faerie_fire", "quelling_blade", "gauntlets", "slippers", "mantle", "circlet",
+            }
             builds = {}
             for phase_k, short_k in (
                 ("start_game_items", "start"),
@@ -165,6 +178,8 @@ def main() -> None:
                 for iid_s, cnt in raw_map.items():
                     ik = item_ids_map.get(str(iid_s))
                     if not ik or ik.startswith("recipe_"):
+                        continue
+                    if short_k in ("mid", "late") and ik in raw_components:
                         continue
                     pairs.append((ik, int(cnt)))
                 pairs.sort(key=lambda x: x[1], reverse=True)
