@@ -992,6 +992,23 @@ def write_sitemap(all_specs: list[dict]) -> int:
                 f'    <xhtml:link rel="alternate" hreflang="x-default" href="{en_u}"/>',
                 "  </url>",
             ])
+    # Standalone Main Dota 2 Mechanics Codex (/dota2/)
+    codex_zh = f"{BASE_URL}/dota2/"
+    codex_en = f"{BASE_URL}/dota2/?lang=en"
+    codex_ru = f"{BASE_URL}/dota2/?lang=ru"
+    total += 1
+    lines.extend([
+        "  <url>",
+        f"    <loc>{codex_zh}</loc>",
+        f"    <lastmod>{TODAY}</lastmod>",
+        "    <changefreq>weekly</changefreq>",
+        "    <priority>0.95</priority>",
+        f'    <xhtml:link rel="alternate" hreflang="zh-CN" href="{codex_zh}"/>',
+        f'    <xhtml:link rel="alternate" hreflang="en" href="{codex_en}"/>',
+        f'    <xhtml:link rel="alternate" hreflang="ru" href="{codex_ru}"/>',
+        f'    <xhtml:link rel="alternate" hreflang="x-default" href="{codex_en}"/>',
+        "  </url>",
+    ])
     lines.append("</urlset>\n")
     (ROOT / "sitemap.xml").write_text("\n".join(lines), encoding="utf-8")
     return total
@@ -1036,6 +1053,9 @@ def write_llms_txt(hero_specs: list[dict]) -> None:
         name = hs["en"]["h1"].split(" — ")[0]
         lines.append(f"- [{name} Build Guide]({BASE_URL}/en{bp}) | [RU]({BASE_URL}/ru{bp}) | [ZH]({BASE_URL}{bp})")
     lines.extend([
+        "",
+        "## Main Dota 2 Mechanics Codex & Interaction Lab (128 Heroes / 745 Abilities / 193 Items)",
+        f"- [Dota 2 Mechanics Codex & Reverse Interaction Lab]({BASE_URL}/dota2/?lang=en) | [RU]({BASE_URL}/dota2/?lang=ru) | [ZH]({BASE_URL}/dota2/): Valve pak01_dir.vpk-verified database of all 128 heroes, 745 abilities (BKB Pierce, Basic/Strong/Undispellable, Breakable by Silver Edge, Linken's/Lotus, Pure Damage, Cast Point, Valve notes), Lv 1–30 stat calculator, Hero vs Hero compare, and 193 shop & neutral items.",
         "",
         "## Contact",
         "- Official Contact / Partnerships / Bug Reports: contact@dota2midway.site",

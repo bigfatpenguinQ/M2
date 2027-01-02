@@ -61,5 +61,8 @@
 - [Windranger Build Guide](https://dota2midway.site/en/heroes/windrunner/) | [RU](https://dota2midway.site/ru/heroes/windrunner/) | [ZH](https://dota2midway.site/heroes/windrunner/)
 - [Dark Seer Build Guide](https://dota2midway.site/en/heroes/dark_seer/) | [RU](https://dota2midway.site/ru/heroes/dark_seer/) | [ZH](https://dota2midway.site/heroes/dark_seer/)
 
+## Main Dota 2 Mechanics Codex & Interaction Lab (128 Heroes / 745 Abilities / 193 Items)
+- [Dota 2 Mechanics Codex & Reverse Interaction Lab](https://dota2midway.site/dota2/?lang=en) | [RU](https://dota2midway.site/dota2/?lang=ru) | [ZH](https://dota2midway.site/dota2/): Valve pak01_dir.vpk-verified database of all 128 heroes, 745 abilities (BKB Pierce, Basic/Strong/Undispellable, Breakable by Silver Edge, Linken's/Lotus, Pure Damage, Cast Point, Valve notes), Lv 1–30 stat calculator, Hero vs Hero compare, and 193 shop & neutral items.
+
 ## Contact
 - Official Contact / Partnerships / Bug Reports: contact@dota2midway.site

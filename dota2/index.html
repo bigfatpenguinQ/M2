@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Dota 2 机制百科 & 交互实验室 — 全 128 英雄、745 技能穿 BKB / 驱散 / 破被动 / 林肯反查 | dota2midway</title>
+  <meta name="description" content="基于 Valve Dota 2 最新客户端 pak01_dir.vpk 实提取的全 128 英雄硬数据、745 技能 6 维交互反查实验室（穿 BKB、强/弱/不可驱散、大隐刀破被动、林肯、莲花、纯粹伤害、施法前摇、天赋树）与 193 装备/中立物品底层图鉴，支持中/英/俄三语秒切。">
+  <meta name="keywords" content="Dota 2 wiki,Dota 2 mechanics,Dota 2 BKB piercing abilities,Dota 2 strong dispel,Dota 2 breakable passives,Dota 2 机制百科,Dota 2 穿BKB技能,Dota 2 强驱散,Dota 2 大隐刀破被动,Dota 2 英雄数据,Dota 2 механики,Dota 2 способности сквозь БКБ">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://dota2midway.site/dota2/">
+  <link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/dota2/">
+  <link rel="alternate" hreflang="en" href="https://dota2midway.site/dota2/?lang=en">
+  <link rel="alternate" hreflang="ru" href="https://dota2midway.site/dota2/?lang=ru">
+  <link rel="alternate" hreflang="x-default" href="https://dota2midway.site/dota2/?lang=en">
+  <meta name="theme-color" content="#0b0712">
+  <meta property="og:site_name" content="dota2midway · Dota 2 Mechanics Codex">
+  <meta property="og:title" content="Dota 2 Mechanics Codex & Interaction Lab — 128 Heroes, 745 Abilities, 193 Items">
+  <meta property="og:description" content="Valve VPK-verified Dota 2 encyclopedia & reverse interaction filter: BKB-piercing spells, Strong Dispel only, Breakable passives, Linken's/Lotus flags, BAT/Turn Rate/Vision, Lv 1–30 stat calculator & Hero vs Hero compare.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dota2midway.site/dota2/">
+  <meta property="og:image" content="https://dota2midway.site/art/brand/og_cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Dota 2 Mechanics Codex & Interaction Lab",
+    "url": "https://dota2midway.site/dota2/",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Web",
+    "inLanguage": ["zh-CN", "en", "ru"],
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "description": "Valve VPK-extracted Dota 2 Mechanics Wiki & reverse interaction filter covering all 128 heroes, 745 abilities (BKB pierce, Basic/Strong/Undispellable, Breakable, Linken's, Lotus, Pure damage, Cast Point, Valve notes), and 193 items."
+  }
+  </script>
+  <link rel="icon" type="image/webp" href="../art/brand/emblem_act2.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="codex.css?v=489">
+</head>
+<body>
+  <header class="cx-header">
+    <div class="cx-header-inner">
+      <div class="cx-brand-group">
+        <a href="#heroes" class="cx-brand" id="cx-brand-link">
+          <span class="cx-brand-orb" aria-hidden="true">⚔️</span>
+          <div>
+            <div class="cx-brand-title" data-t="brand_title">Dota 2 机制百科</div>
+            <div class="cx-brand-sub" data-t="brand_sub">VPK 实提取 · 交互实验室</div>
+          </div>
+        </a>
+        <a href="../" class="cx-back-hub" id="cx-back-hub" data-t="back_midway">← 迷乱奇境主站</a>
+      </div>
+
+      <nav class="cx-nav" aria-label="Codex navigation">
+        <button type="button" class="cx-nav-btn is-active" data-tab="heroes" id="tab-heroes">
+          <span>⚔️</span> <span data-t="nav_heroes">全 128 英雄</span>
+        </button>
+        <button type="button" class="cx-nav-btn" data-tab="lab" id="tab-lab">
+          <span>🧪</span> <span data-t="nav_lab">交互实验室</span>
+        </button>
+        <button type="button" class="cx-nav-btn" data-tab="items" id="tab-items">
+          <span>🎒</span> <span data-t="nav_items">装备图鉴</span>
+        </button>
+        <button type="button" class="cx-nav-btn" data-tab="compare" id="tab-compare">
+          <span>⚖️</span> <span data-t="nav_compare">英雄对比</span>
+        </button>
+      </nav>
+
+      <div class="cx-header-right">
+        <div class="cx-lang-switch" role="group" aria-label="Language">
+          <button type="button" class="cx-lang-btn" data-lang="zh">中文</button>
+          <button type="button" class="cx-lang-btn" data-lang="en">EN</button>
+          <button type="button" class="cx-lang-btn" data-lang="ru">RU</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="cx-main" id="cx-app">
+    <!-- Hero Summary Strip -->
+    <section class="cx-hero-banner" id="cx-hero-banner">
+      <div class="cx-hero-copy">
+        <div class="cx-kicker" data-t="kicker">VALVE PAK01_DIR.VPK LIVE MECHANICS</div>
+        <h1 class="cx-h1" data-t="hero_h1">Dota 2 全英雄底层机制百科 & 交互反查实验室</h1>
+        <p class="cx-lead" data-t="hero_lead">直读官方客户端 VPK 底层参数：秒查全 745 技能穿 BKB、强/弱驱散、大隐刀破被动、林肯/莲花触发、施法前摇、BAT/转身速率、Lv 1–30 属性成长与 Valve 官方交互注释。</p>
+      </div>
+      <div class="cx-kpi-row" id="cx-kpi-row">
+        <div class="cx-kpi"><strong id="kpi-heroes">128</strong><span data-t="kpi_heroes">全英雄档案</span></div>
+        <div class="cx-kpi"><strong id="kpi-abilities">745</strong><span data-t="kpi_abilities">交互技能库</span></div>
+        <div class="cx-kpi"><strong id="kpi-bkb">125</strong><span data-t="kpi_bkb">穿 BKB 技能</span></div>
+        <div class="cx-kpi"><strong id="kpi-items">193</strong><span data-t="kpi_items">装备 & 中立</span></div>
+      </div>
+    </section>
+
+    <!-- Dynamic View Mount -->
+    <div id="cx-view" class="cx-view">
+      <div class="cx-loading">
+        <div class="cx-spinner"></div>
+        <span data-t="loading">正在载入 Valve VPK 底层机制数据库…</span>
+      </div>
+    </div>
+  </main>
+
+  <footer class="cx-footer">
+    <div class="cx-footer-inner">
+      <div class="cx-footer-left">
+        <strong data-t="footer_brand">Dota 2 机制百科 & 交互实验室</strong> · <span id="cx-sync-date">VPK Sync</span> · <a href="../" data-t="back_midway_short">返回迷乱奇境主站</a> · <a href="mailto:contact@dota2midway.site">contact@dota2midway.site</a>
+      </div>
+      <div class="cx-footer-right" data-t="footer_disclaimer">
+        Dota 2 is a registered trademark of Valve Corporation. This community mechanics database is not affiliated with or endorsed by Valve.
+      </div>
+    </div>
+  </footer>
+
+  <div id="cx-toast" class="cx-toast" role="status" aria-live="polite"></div>
+
+  <script defer src="codex.js?v=489"></script>
+</body>
+</html>
