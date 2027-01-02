@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/theater.css?v=441">
+  <link rel="stylesheet" href="css/theater.css?v=485">
 </head>
 <body>
   <!-- Architectural Scalloped Circus Tent Canopy -->
@@ -360,6 +360,24 @@
           </div>
         </a>
       </div>
+
+      <div class="footer-contact-bar">
+        <div class="footer-contact-left">
+          <span class="footer-contact-ico" aria-hidden="true">✉️</span>
+          <div>
+            <div class="footer-contact-title">
+              <span>意见反馈与商务联系</span>
+              <a href="mailto:contact@dota2midway.site" class="footer-contact-email" data-no-i18n>contact@dota2midway.site</a>
+            </div>
+            <div class="footer-contact-sub">Bug 反馈 · 数据纠错 · 功能建议 · 商务合作 / 广告投放（中/EN/RU 均直达站长）</div>
+          </div>
+        </div>
+        <div class="footer-contact-actions">
+          <button type="button" class="fc-contact-btn is-primary" data-open-feedback>📝 在线反馈</button>
+          <button type="button" class="fc-contact-btn" data-copy-email="contact@dota2midway.site">📋 复制邮箱</button>
+          <a href="mailto:contact@dota2midway.site" class="fc-contact-btn">✉️ 发邮件</a>
+        </div>
+      </div>
     </div>
 
     <div class="footer-inner">
@@ -383,6 +401,7 @@
         <a href="#/catalog">全图鉴百科</a>
         <a href="#/updates">📡 实时热修与更新</a>
         <a href="https://space.bilibili.com/3877539" target="_blank" rel="noopener">📺 B站主页</a>
+        <a href="#feedback" data-open-feedback>✉️ 反馈与联系</a>
         <a href="#sponsor" data-open-sponsor>☕ 支持站长</a>
       </div>
     </div>
@@ -478,6 +497,9 @@
           <button type="button" class="wechat-act-btn is-sponsor" data-open-sponsor>
             <span>☕ 请站长喝杯奶茶 · 点亮官网徽章 &amp; 暗金名片框</span>
           </button>
+          <button type="button" class="wechat-act-btn is-feedback" data-open-feedback>
+            <span>✉️ 意见反馈 / 商务合作：contact@dota2midway.site</span>
+          </button>
         </div>
       </div>
     </div>
@@ -520,6 +542,10 @@
                 <button type="button" class="btn-ghost btn-xs" data-copy-steam="359749304">📋 复制站长好友码：359749304</button>
                 <a href="#/player/359749304" class="btn-ghost btn-xs" data-modal-close>👀 预览暗金名片效果 →</a>
               </div>
+            </div>
+            <div class="sponsor-contact-note">
+              <span>✉️ 商务合作 / 广告投放：<a href="mailto:contact@dota2midway.site" data-no-i18n>contact@dota2midway.site</a></span>
+              <button type="button" class="btn-ghost btn-xs" data-open-feedback="business">📝 联系站长</button>
             </div>
           </div>
 
@@ -566,6 +592,61 @@
     </div>
   </div>
 
+  <!-- Feedback & Contact Modal (D1-backed + Direct Email) -->
+  <div class="modal-backdrop" id="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title" aria-hidden="true">
+    <div class="modal-panel modal-md">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 class="modal-title display-title" id="feedback-modal-title">✉️ 意见反馈与商务联系</h2>
+        </div>
+        <button type="button" class="modal-close" data-modal-close aria-label="关闭反馈弹窗">✕</button>
+      </div>
+      <div class="modal-body fb-modal-body">
+        <div class="fb-email-box">
+          <div>
+            <div class="fb-email-label">官方联系邮箱（Bug 截图 / 商务合作 / 广告投放）</div>
+            <div class="fb-email-addr" data-no-i18n>contact@dota2midway.site</div>
+          </div>
+          <div class="fb-email-actions">
+            <button type="button" class="fc-contact-btn" data-copy-email="contact@dota2midway.site">📋 复制邮箱</button>
+            <a href="mailto:contact@dota2midway.site" class="fc-contact-btn is-primary">✉️ 发邮件</a>
+          </div>
+        </div>
+
+        <form id="feedback-form" class="fb-form" novalidate>
+          <div>
+            <span class="fb-field-label">反馈类型</span>
+            <div class="fb-cat-row" id="fb-cat-row">
+              <button type="button" class="fb-cat-btn is-active" data-fb-cat="bug">🐛 Bug 反馈</button>
+              <button type="button" class="fb-cat-btn" data-fb-cat="feature">💡 功能建议</button>
+              <button type="button" class="fb-cat-btn" data-fb-cat="business">🤝 商务合作</button>
+              <button type="button" class="fb-cat-btn" data-fb-cat="other">💬 其他</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="fb-message" class="fb-field-label">详细内容（可附对局 ID、工具名或具体复现步骤）</label>
+            <textarea id="fb-message" class="fb-textarea" maxlength="2000" required placeholder="请描述你遇到的问题、数据纠错、想要的新功能，或合作意向…"></textarea>
+          </div>
+
+          <div>
+            <label for="fb-contact" class="fb-field-label">你的联系方式（选填，方便站长回复）</label>
+            <input type="text" id="fb-contact" class="fb-input" maxlength="140" placeholder="邮箱 / Discord / 微信 / Steam 好友码（选填）">
+          </div>
+
+          <input type="text" id="fb-website" class="fb-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+          <div class="fb-status" id="fb-status" role="status" aria-live="polite"></div>
+
+          <div class="fb-submit-row">
+            <span class="fb-page-note" id="fb-page-note">直达站长后台 · 无需登录</span>
+            <button type="submit" class="fb-submit-btn" id="fb-submit-btn">🚀 提交反馈</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Global Floating Rich Hover Tooltip Portal -->
   <div id="dc-tooltip" class="dc-tooltip" role="tooltip" aria-hidden="true"></div>
 
@@ -573,8 +654,8 @@
   <div id="dc-toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Core, 5-Language i18n & 7 Modular Views -->
-  <script defer src="js/core.js?v=481"></script>
-  <script defer src="js/i18n.js?v=481"></script>
+  <script defer src="js/core.js?v=485"></script>
+  <script defer src="js/i18n.js?v=485"></script>
   <script defer src="js/views_home_meta.js?v=481"></script>
   <script defer src="js/views_heroes_comp.js?v=479"></script>
   <script defer src="js/views_builder.js?v=417"></script>

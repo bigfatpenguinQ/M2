@@ -224,6 +224,28 @@
 
   // High-priority multi-character inline phrases (always applied before regexes)
   const INLINE_PHRASES = [
+    ['Bug 反馈 · 数据纠错 · 功能建议 · 商务合作 / 广告投放（中/EN/RU 均直达站长）', 'Bug reports · Data fixes · Feature ideas · Sponsorships & Ads (EN/RU/CN welcome)', 'Баги · Исправления · Идеи · Реклама и сотрудничество (RU/EN/CN)', 'Reportes de bugs · Correcciones · Sugerencias · Publicidad y patrocinios', 'แจ้งบั๊ก · แก้ไขข้อมูล · เสนอฟีเจอร์ · ติดต่อโฆษณาและสปอนเซอร์'],
+    ['官方联系邮箱（Bug 截图 / 商务合作 / 广告投放）', 'Official Contact Email (Bug screenshots / Sponsorships / Ads)', 'Официальная почта (Скриншоты багов / Реклама / Партнёрство)', 'Correo oficial (Capturas de bugs / Patrocinios / Publicidad)', 'อีเมลติดต่อทางการ (ส่งภาพบั๊ก / โฆษณา / สปอนเซอร์)'],
+    ['详细内容（可附对局 ID、工具名或具体复现步骤）', 'Details (include Match ID, tool name, or repro steps if applicable)', 'Подробности (укажите ID матча, инструмент или шаги воспроизведения)', 'Detalles (incluye ID de partida, herramienta o pasos)', 'รายละเอียด (แนบ Match ID ชื่อเครื่องมือ หรือวิธีทำให้เกิดซ้ำได้)'],
+    ['请描述你遇到的问题、数据纠错、想要的新功能，或合作意向…', 'Describe a bug, data fix, feature idea, or business inquiry…', 'Опишите баг, ошибку в данных, идею новой функции или предложение о сотрудничестве…', 'Describe un bug, corrección de datos, sugerencia o consulta comercial…', 'อธิบายปัญหา ข้อมูลที่ผิด ฟีเจอร์ที่อยากได้ หรือข้อเสนอความร่วมมือ…'],
+    ['你的联系方式（选填，方便站长回复）', 'Your Contact (optional, so we can reply)', 'Ваши контакты (необязательно, для ответа)', 'Tu contacto (opcional, para responderte)', 'ช่องทางติดต่อกลับ (ไม่บังคับ)'],
+    ['邮箱 / Discord / 微信 / Steam 好友码（选填）', 'Email / Discord / Steam Friend ID (optional)', 'Email / Discord / Steam ID (необязательно)', 'Email / Discord / Steam ID (opcional)', 'อีเมล / Discord / Steam Friend ID (ไม่บังคับ)'],
+    ['✉️ 意见反馈 / 商务合作：contact@dota2midway.site', '✉️ Feedback & Business: contact@dota2midway.site', '✉️ Обратная связь и реклама: contact@dota2midway.site', '✉️ Comentarios y negocios: contact@dota2midway.site', '✉️ ข้อเสนอแนะและติดต่องาน: contact@dota2midway.site'],
+    ['✉️ 商务合作 / 广告投放：', '✉️ Business / Sponsorships: ', '✉️ Реклама и партнёрство: ', '✉️ Negocios / Patrocinios: ', '✉️ ติดต่อโฆษณา / สปอนเซอร์: '],
+    ['直达站长后台 · 无需登录', 'Sent straight to the maintainer · No login required', 'Напрямую автору сайта · без входа', 'Directo al creador · Sin registro', 'ส่งตรงถึงผู้ดูแลเว็บ · ไม่ต้องล็อกอิน'],
+    ['✉️ 意见反馈与商务联系', '✉️ Feedback & Contact', '✉️ Обратная связь и контакты', '✉️ Comentarios y Contacto', '✉️ แจ้งปัญหาและติดต่อเรา'],
+    ['意见反馈与商务联系', 'Feedback & Contact', 'Обратная связь и контакты', 'Comentarios y Contacto', 'แจ้งปัญหาและติดต่อเรา'],
+    ['✉️ 反馈与联系', '✉️ Feedback / Contact', '✉️ Связь / Отзыв', '✉️ Contacto', '✉️ ติดต่อ / แจ้งปัญหา'],
+    ['📝 在线反馈', '📝 Send Feedback', '📝 Написать отзыв', '📝 Enviar comentario', '📝 ส่งข้อความ'],
+    ['📋 复制邮箱', '📋 Copy Email', '📋 Копировать', '📋 Copiar email', '📋 คัดลอกอีเมล'],
+    ['✉️ 发邮件', '✉️ Email Us', '✉️ Написать', '✉️ Enviar correo', '✉️ ส่งอีเมล'],
+    ['📝 联系站长', '📝 Contact', '📝 Связаться', '📝 Contactar', '📝 ติดต่อแอดมิน'],
+    ['🐛 Bug 反馈', '🐛 Bug Report', '🐛 Баг', '🐛 Error / Bug', '🐛 แจ้งบั๊ก'],
+    ['💡 功能建议', '💡 Feature Idea', '💡 Идея', '💡 Sugerencia', '💡 เสนอฟีเจอร์'],
+    ['🤝 商务合作', '🤝 Business / Ads', '🤝 Реклама', '🤝 Negocios', '🤝 โฆษณา / งาน'],
+    ['💬 其他', '💬 Other', '💬 Другое', '💬 Otro', '💬 อื่นๆ'],
+    ['反馈类型', 'Category', 'Категория', 'Categoría', 'หมวดหมู่'],
+    ['🚀 提交反馈', '🚀 Send Feedback', '🚀 Отправить', '🚀 Enviar', '🚀 ส่งข้อความ'],
     ['🏆 排行榜 · 全球榜 / 职业榜', '🏆 Ranks · Global / Pro Players', '🏆 Топ · Мировой / Про-игроки', '🏆 Ranking · Global / Jugadores Pro', '🏆 อันดับ · โลก / โปรเพลเยอร์'],
     ['录像实证数据库 · 24h 自动扩库进度条', 'Replay-Verified Database · 24h Auto-Expansion Progress', 'База реплеев · 24ч авто-пополнение', 'Base de Replays Verificados · Progreso 24h', 'ฐานข้อมูลรีเพลย์ · แถบอัปเดตอัตโนมัติ 24 ชม.'],
     ['目前微信综合群与高难冲层群均已满 200 人，无法直接扫码入群，只能由好友邀请进群！请', 'Both General & High-Diff WeChat groups reached the 200-member cap (invite-only). Please ', 'Оба WeChat-чата достигли лимита 200 чел. (только по инвайту). Пожалуйста, ', 'Ambos grupos de WeChat llegaron al límite de 200 (solo invitación). Por favor, ', 'กลุ่ม WeChat ทั้งสองเต็ม 200 คนแล้ว (ต้องเชิญเข้าเท่านั้น) กรุณา '],
@@ -1527,6 +1549,7 @@
       document.getElementById('recipe-modal'),
       document.getElementById('wechat-modal'),
       document.getElementById('sponsor-modal'),
+      document.getElementById('feedback-modal'),
     ].filter(Boolean);
 
     chromeRoots.forEach((root) => {

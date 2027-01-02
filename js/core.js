@@ -2761,6 +2761,45 @@
       modal.setAttribute('aria-hidden', 'false');
     },
 
+    openFeedbackModal(defaultCat) {
+      const modal = document.getElementById('feedback-modal');
+      if (!modal) return;
+      DC.closeModals('feedback-modal');
+      DC.closeMobileDrawer();
+      DC.hideTooltip();
+      const cat = ['bug', 'feature', 'business', 'other'].includes(String(defaultCat || '').toLowerCase())
+        ? String(defaultCat).toLowerCase()
+        : 'bug';
+      DC._fbCategory = cat;
+      modal.querySelectorAll('[data-fb-cat]').forEach((b) => {
+        b.classList.toggle('is-active', b.getAttribute('data-fb-cat') === cat);
+      });
+      const statusEl = document.getElementById('fb-status');
+      if (statusEl) {
+        statusEl.className = 'fb-status';
+        statusEl.textContent = '';
+      }
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      const msgEl = document.getElementById('fb-message');
+      if (msgEl) setTimeout(() => msgEl.focus(), 60);
+    },
+
+    async copyEmail(email) {
+      const clean = String(email || 'contact@dota2midway.site').trim();
+      if (!clean) return;
+      const ok = await DC.copyText(clean);
+      const lang = (DC.state && DC.state.lang) || 'zh';
+      const T = {
+        zh: [`✅ 已复制联系邮箱：${clean}`, `请手动复制邮箱：${clean}`],
+        en: [`✅ Copied email: ${clean}`, `Please copy manually: ${clean}`],
+        ru: [`✅ Почта скопирована: ${clean}`, `Скопируйте вручную: ${clean}`],
+        es: [`✅ Correo copiado: ${clean}`, `Cópialo manualmente: ${clean}`],
+        th: [`✅ คัดลอกอีเมลแล้ว: ${clean}`, `กรุณาคัดลอกด้วยตนเอง: ${clean}`],
+      }[lang] || [`✅ Copied email: ${clean}`, `Please copy manually: ${clean}`];
+      DC.toast(ok ? T[0] : T[1], ok ? 'success' : 'warn');
+    },
+
     async copyText(text) {
       const str = String(text || '').trim();
       if (!str) return false;
@@ -3203,6 +3242,20 @@
           return;
         }
 
+        const feedbackTrigger = e.target.closest('[data-open-feedback]');
+        if (feedbackTrigger) {
+          e.preventDefault();
+          DC.openFeedbackModal(feedbackTrigger.getAttribute('data-open-feedback'));
+          return;
+        }
+
+        const copyEmailTrigger = e.target.closest('[data-copy-email]');
+        if (copyEmailTrigger) {
+          e.preventDefault();
+          DC.copyEmail(copyEmailTrigger.getAttribute('data-copy-email'));
+          return;
+        }
+
         const modalCloseEl = e.target.closest('[data-modal-close]');
         if (modalCloseEl && modalCloseEl.tagName === 'A') {
           DC.closeModals();
@@ -3251,6 +3304,121 @@
       window.addEventListener('hashchange', () => {
         DC._applyRoute(window.location.hash);
       });
+
+      // Feedback Modal Category Pills & Submit
+      const fbCatRow = document.getElementById('fb-cat-row');
+      if (fbCatRow) {
+        fbCatRow.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-fb-cat]');
+          if (!btn) return;
+          DC._fbCategory = btn.getAttribute('data-fb-cat') || 'bug';
+          fbCatRow.querySelectorAll('[data-fb-cat]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        });
+      }
+
+      const fbForm = document.getElementById('feedback-form');
+      if (fbForm) {
+        fbForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const msgEl = document.getElementById('fb-message');
+          const contactEl = document.getElementById('fb-contact');
+          const hpEl = document.getElementById('fb-website');
+          const btnEl = document.getElementById('fb-submit-btn');
+          const statusEl = document.getElementById('fb-status');
+          const lang = (DC.state && DC.state.lang) || 'zh';
+          const MSG = {
+            zh: {
+              short: '请至少输入 4 个字的反馈内容。',
+              sending: '提交中…',
+              ok: '✅ 已收到你的反馈！站长会尽快查看（如需发截图也可直接发邮件至 contact@dota2midway.site）。',
+              err: '提交失败，请稍后重试或直接发邮件至 contact@dota2midway.site。',
+              submit: '🚀 提交反馈',
+            },
+            en: {
+              short: 'Please enter at least 4 characters.',
+              sending: 'Sending…',
+              ok: '✅ Feedback received! Thanks — for screenshots you can also email contact@dota2midway.site.',
+              err: 'Failed to submit. Please try again or email contact@dota2midway.site directly.',
+              submit: '🚀 Send Feedback',
+            },
+            ru: {
+              short: 'Введите минимум 4 символа.',
+              sending: 'Отправка…',
+              ok: '✅ Спасибо! Сообщение получено. Скриншоты также можно прислать на contact@dota2midway.site.',
+              err: 'Ошибка отправки. Попробуйте позже или напишите на contact@dota2midway.site.',
+              submit: '🚀 Отправить',
+            },
+            es: {
+              short: 'Escribe al menos 4 caracteres.',
+              sending: 'Enviando…',
+              ok: '✅ ¡Recibido! Gracias — para capturas también puedes escribir a contact@dota2midway.site.',
+              err: 'Error al enviar. Inténtalo de nuevo o escribe a contact@dota2midway.site.',
+              submit: '🚀 Enviar',
+            },
+            th: {
+              short: 'กรุณากรอกอย่างน้อย 4 ตัวอักษร',
+              sending: 'กำลังส่ง…',
+              ok: '✅ ได้รับข้อความแล้ว ขอบคุณครับ! (ส่งภาพหน้าจอเพิ่มได้ที่ contact@dota2midway.site)',
+              err: 'ส่งไม่สำเร็จ กรุณาลองใหม่หรือส่งอีเมลมาที่ contact@dota2midway.site',
+              submit: '🚀 ส่งข้อความ',
+            },
+          }[lang] || {};
+
+          const message = (msgEl ? msgEl.value : '').trim();
+          if (message.length < 4) {
+            if (statusEl) {
+              statusEl.className = 'fb-status is-err';
+              statusEl.textContent = MSG.short || 'Please enter at least 4 characters.';
+            }
+            if (msgEl) msgEl.focus();
+            return;
+          }
+
+          if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = MSG.sending || 'Sending…';
+          }
+          if (statusEl) {
+            statusEl.className = 'fb-status';
+            statusEl.textContent = '';
+          }
+
+          try {
+            const resp = await fetch(`${DC.API_BASE}/api/feedback`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                category: DC._fbCategory || 'bug',
+                message,
+                contact: (contactEl ? contactEl.value : '').trim(),
+                page: window.location.hash || '#/',
+                lang,
+                website: hpEl ? hpEl.value : '',
+              }),
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.ok) {
+              throw new Error(data.error || `HTTP ${resp.status}`);
+            }
+            if (msgEl) msgEl.value = '';
+            if (statusEl) {
+              statusEl.className = 'fb-status is-ok';
+              statusEl.textContent = MSG.ok;
+            }
+            DC.toast(MSG.ok, 'success', 4200);
+          } catch (err) {
+            if (statusEl) {
+              statusEl.className = 'fb-status is-err';
+              statusEl.textContent = (err && err.message && /wait|too many/i.test(err.message)) ? err.message : MSG.err;
+            }
+          } finally {
+            if (btnEl) {
+              btnEl.disabled = false;
+              btnEl.textContent = MSG.submit || '🚀 Send Feedback';
+            }
+          }
+        });
+      }
     },
 
     reloadHeroGuides() {
