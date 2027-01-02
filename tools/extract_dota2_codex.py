@@ -20,8 +20,10 @@ Outputs:
 
 from __future__ import annotations
 import json
+import os
 import re
 import struct
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -344,8 +346,35 @@ def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any
     }
 
 
-def main() -> None:
+def read_dir_batch(base_dir: str, predicate) -> dict[str, str]:
+    out = {}
+    root = Path(base_dir)
+    for p in root.rglob("*.txt"):
+        rel = p.relative_to(root).as_posix()
+        if predicate(rel):
+            raw = p.read_bytes()
+            if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+                out[rel] = raw.decode("utf-16", errors="replace")
+            else:
+                out[rel] = raw.decode("utf-8-sig", errors="replace")
+    return out
+
+
+def load_source_batch(predicate) -> dict[str, str]:
+    dir_arg = None
+    for idx, a in enumerate(sys.argv):
+        if a == "--dir" and idx + 1 < len(sys.argv):
+            dir_arg = sys.argv[idx + 1]
+    if not dir_arg:
+        dir_arg = os.environ.get("DOTA2_UNPACKED_DIR", "").strip() or None
+    if dir_arg and Path(dir_arg).is_dir():
+        print(f"Reading unpacked Dota 2 files from {dir_arg}...")
+        return read_dir_batch(dir_arg, predicate)
     print("Reading Valve pak01_dir.vpk...")
+    return extract_vpk_batch(VPK_PATH, predicate)
+
+
+def main() -> None:
     wanted = {
         "scripts/npc/npc_abilities.txt",
         "scripts/npc/items.txt",
@@ -360,8 +389,7 @@ def main() -> None:
         "resource/localization/richpresence_english.txt",
         "resource/localization/richpresence_russian.txt",
     }
-    raw_files = extract_vpk_batch(
-        VPK_PATH,
+    raw_files = load_source_batch(
         lambda p: p in wanted or (p.startswith("scripts/npc/heroes/") and p.endswith(".txt")) or (p.startswith("scripts/npc/abilities/") and p.endswith(".txt")),
     )
     print(f"Extracted {len(raw_files)} files from VPK.")

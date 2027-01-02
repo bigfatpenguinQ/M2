@@ -1,0 +1,86 @@
+{
+  "axe": [
+    {"vs": ["dazzle", "abaddon", "oracle"], "zh": "淘汰之刃在斩杀血线内直接无视戴泽【薄葬】、亚巴顿【回光返照】、神谕者【虚妄之诺】、黑皇杖与一切减伤护盾，直接击杀目标。", "en": "Culling Blade kills through Dazzle's Shallow Grave, Abaddon's Borrowed Time, Oracle's False Promise, BKB, and all damage barriers when the target is below the HP threshold.", "ru": "Culling Blade убивает сквозь Shallow Grave (Dazzle), Borrowed Time (Abaddon), False Promise (Oracle), БКБ и любые барьеры, если здоровье цели ниже порога."},
+    {"vs": ["rubick", "phantom_assassin", "troll_warlord"], "zh": "狂战士之吼穿 BKB 且不可驱散，强迫敌方普攻自己——天然触发刃甲反伤与反击螺旋；对阵高攻速物理核心（PA/巨魔）效果极佳。", "en": "Berserker's Call pierces BKB and is undispellable, forcing enemies to right-click Axe—guaranteeing Blade Mail return damage and rapid Counter Helix procs.", "ru": "Berserker's Call пробивает БКБ и не развеивается, заставляя врагов бить Акса — это гарантирует урон от Blade Mail и частые срабатывания Counter Helix."},
+    {"vs": ["viper", "shadow_demon"], "zh": "反击螺旋与一人之军均可被【破坏（Break）】禁用（大隐刀/毒龙幽冥剧毒/暗影恶魔A杖），后期面对高爆发时需提防先手破被动。", "en": "Both Counter Helix and One Man Army are disabled by Break (Silver Edge, Viper Nethertoxin, Shadow Demon Aghanim's)—watch out for Break before jumping in.", "ru": "Counter Helix и One Man Army отключаются истощением (Silver Edge, Nethertoxin у Viper, Аганим у Shadow Demon)."}
+  ],
+  "antimage": [
+    {"vs": ["medusa", "storm_spirit", "leshrac"], "zh": "法力损毁与法力虚空天克高蓝池核心（美杜莎/蓝猫/老鹿）：美杜莎魔法盾被打空后，法力虚空可直接炸出全屏毁灭性AOE爆发。", "en": "Mana Break + Mana Void devastatingly counter massive mana-pool cores (Medusa, Storm Spirit, Leshrac)—draining Medusa's mana turns her into a walking nuke for her entire team.", "ru": "Mana Break и Mana Void уничтожают героев с огромным запасом маны (Medusa, Storm Spirit, Leshrac), превращая их в бомбу для всей команды."},
+    {"vs": ["doom_bringer", "lion", "shadow_shaman"], "zh": "法术反制主动盾可反弹指向性大招与控制（如末日、莱恩死亡一指、小Y妖术）；但其被动魔抗会被【破坏（Break）】禁用。", "en": "Counterspell active reflects single-target ultimates and disables (Doom, Finger of Death, Hex); however, its passive magic resistance is disabled by Break.", "ru": "Активная фаза Counterspell отражает направленные ультимейты и дизейблы (Doom, Finger of Death, Hex), но пассивное сопротивление магии отключается истощением."},
+    {"vs": ["bloodseeker", "axe", "legion_commander"], "zh": "法术反制无法挡住非指向穿 BKB 强控（斧王吼、军团决斗可被反弹但会触发反决斗）；血魔割裂直接锁死闪烁机动性。", "en": "Bloodseeker's Rupture punishes Blink mobility, while non-targeted BKB-piercing disables like Axe's Call bypass Counterspell completely.", "ru": "Rupture Бладсикера жёстко наказывает за Blink, а ненаправленный контроль сквозь БКБ (как Call Акса) полностью игнорирует Counterspell."}
+  ],
+  "dazzle": [
+    {"vs": ["axe", "ancient_apparition"], "zh": "薄葬无法抵挡斧王【淘汰之刃】的斩杀判定；冰魂【冰晶爆轰】不仅禁疗，其低温斩杀同样可直接击穿薄葬。", "en": "Shallow Grave is bypassed by Axe's Culling Blade; Ancient Apparition's Ice Blast prevents all healing and its shatter threshold kills straight through Shallow Grave.", "ru": "Shallow Grave пробивается Culling Blade Акса, а Ice Blast Аппарата блокирует лечение и разбивает цель прямо сквозь крест."}
+  ],
+  "abaddon": [
+    {"vs": ["axe", "ancient_apparition", "viper", "shadow_demon"], "zh": "【破坏（Break）】会阻止回光返照在低血量时自动触发——但只要未被沉默/眩晕，亚巴顿依然可以手动按下 R 强行开启回光返照并瞬间强驱散自己！", "en": "Break stops Borrowed Time from auto-triggering at low HP, but Abaddon can STILL manually cast R unless silenced—instantly strong-dispelling himself even while stunned!", "ru": "Истощение не даёт Borrowed Time сработать автоматически, но Абаддон всё равно может нажать R вручную (даже в стане!), мгновенно применив сильное развеивание."},
+    {"vs": ["bane", "batrider", "mirana"], "zh": "无光之盾提供低冷却【强驱散】，可直接秒解帕吉咬、蝙蝠拉、痛苦之源魔爪、米拉娜神箭与兽王吼。", "en": "Aphotic Shield applies a low-cooldown Strong Dispel that instantly frees allies from Fiend's Grip, Flaming Lasso, Dismember, Sacred Arrow, and Primal Roar.", "ru": "Aphotic Shield даёт сильное развеивание с коротким КД, мгновенно снимая Fiend's Grip, Flaming Lasso, Dismember, Sacred Arrow и Primal Roar."}
+  ],
+  "oracle": [
+    {"vs": ["axe", "ancient_apparition", "abaddon"], "zh": "虚妄之诺施放瞬间提供【强驱散】且期间治疗翻倍；但斧王淘汰之刃可直接斩穿虚妄之诺，冰魂大招会令期间所有治疗失效。", "en": "False Promise applies a Strong Dispel on cast and doubles all healing received during it; however, Axe's Culling Blade kills through it and AA's Ice Blast blocks all healing.", "ru": "False Promise даёт сильное развеивание при применении и удваивает лечение, но Culling Blade Акса убивает сквозь него, а ульт Аппарата блокирует хил."},
+    {"vs": ["dark_seer", "omniknight", "necrolyte"], "zh": "气运之末（Q）为大范围基础驱散，可直接驱散死灵法师绿杖、全能守护天使/ Repel、兔子奔腾与敌方吹风。", "en": "Fortune's End (Q) is an AoE basic dispel that purges Necrophos Ghost Shroud, Omniknight buffs, Dark Seer Surge, and Eul's Scepter.", "ru": "Fortune's End (Q) — массовое базовое развеивание, снимающее Ghost Shroud Некрофоса, баффы Омника, Surge и Eul's."}
+  ],
+  "morphling": [
+    {"vs": ["ancient_apparition", "axe", "elder_titan"], "zh": "冰魂【冰晶爆轰】直接禁用转力量回血效果；上古巨神【自然秩序】光环会把水人极高的全敏基础护甲直接归零，一碰就碎。", "en": "Ancient Apparition's Ice Blast disables Strength-shift HP recovery; Elder Titan's Natural Order strips Morphling's massive base agility armor straight to 0.", "ru": "Ice Blast Аппарата полностью ломает перекачку в силу, а аура Natural Order у Elder Titan обнуляет всю базовую броню Морфа от ловкости."},
+    {"vs": ["earthshaker", "rubick"], "zh": "变形复制队友/敌方牛头、小歪等核心小技能可打出爆炸联动，但注意变形无法偷取终极技能。", "en": "Morph copies non-ultimate abilities of target heroes, enabling explosive combos with Earthshaker Enchant Totem or Shadow Shaman disables.", "ru": "Morph копирует обычные способности цели, создавая мощные комбинации вроде Enchant Totem Шейкера."}
+  ],
+  "medusa": [
+    {"vs": ["antimage", "nyx_assassin", "lion", "invoker"], "zh": "魔法盾是美杜莎的核心生存机制，但极怕削蓝（敌法、小强法力燃烧、莱恩抽蓝、卡尔电磁脉冲、散失之刃）；注意魔法盾在护甲和魔抗结算之前吸收伤害。", "en": "Mana Shield absorbs damage BEFORE armor and magic resistance, making mana-burn heroes (Anti-Mage, Nyx, Lion, Invoker EMP, Diffusal) extreme counters.", "ru": "Mana Shield поглощает урон ДО расчёта брони и сопротивления магии, поэтому сжигание маны (Anti-Mage, Nyx, Lion, EMP, Diffusal) жёстко контрит Медузу."},
+    {"vs": ["axe"], "zh": "美杜莎基础血量极低，若未堆血量或被破盾，极易直接落入斧王淘汰之刃斩杀线。", "en": "Because Medusa has minimal raw HP, Axe's Culling Blade threshold can instantly kill her right through a full Mana Shield if her HP is below the kill limit.", "ru": "Из-за крайне низкого базового здоровья Culling Blade Акса может мгновенно убить Медузу прямо сквозь полный щит маны."}
+  ],
+  "bristleback": [
+    {"vs": ["viper", "shadow_demon", "hoodwink", "slark"], "zh": "刚毛后背的减伤与自动喷刺会被【破坏（Break）】完全禁用（大隐刀、毒龙二技能、森海飞霞大招、暗影恶魔A杖），是击杀钢背兽的第一法则。", "en": "Break (Silver Edge, Viper Nethertoxin, Hoodwink Sharpshooter, Shadow Demon Aghanim's) completely disables Bristleback's rear damage reduction and passive Quill Sprays.", "ru": "Истощение (Silver Edge, Nethertoxin, Sharpshooter, Аганим SD) полностью отключает пассивное снижение урона со спины и автоматические иглы."}
+  ],
+  "phantom_assassin": [
+    {"vs": ["viper", "monkey_king", "axe", "mars"], "zh": "魅影无形闪避与恩赐解脱暴击均可被【破坏（Break）】禁用；同时金箍棒（MKB）与血棘提供克敌机先无视闪避，斧王刃甲吼天克无 BKB 的 PA。", "en": "Both Blur evasion and Coup de Grace crits are disabled by Break; MKB and Bloodthorn grant True Strike, while Axe's Call + Blade Mail shreds PA.", "ru": "Уклонение от Blur и криты Coup de Grace отключаются истощением; MKB и Bloodthorn дают True Strike, а Акс с Blade Mail уничтожает PA."}
+  ],
+  "juggernaut": [
+    {"vs": ["axe", "bane", "beastmaster", "enigma", "faceless_void"], "zh": "剑刃风暴提供减益免疫与魔抗，但所有【穿 BKB 控制】（斧王吼、兽王吼、痛苦之源拉、谜团黑洞、虚空大）均可直接打断剑刃风暴 TP 逃生。", "en": "Blade Fury grants Debuff Immunity, so BKB-piercing disables (Axe Call, Beastmaster Roar, Fiend's Grip, Black Hole, Chronosphere) cancel Blade Fury + TP escapes.", "ru": "Blade Fury даёт невосприимчивость к эффектам, но дизейблы сквозь БКБ (Call, Primal Roar, Fiend's Grip, Black Hole, Chronosphere) сбивают крутилку + ТП."},
+    {"vs": ["outworld_destroyer", "shadow_demon", "pugna"], "zh": "无敌斩期间极怕绿杖/虚灵刀、吹风、隐身与星体禁锢/崩裂禁锢——敌方一开保命装就会导致无敌斩提前断斩。", "en": "Omnislash stops immediately if no valid visible non-invulnerable target remains—Ghost Scepter, Eul's, Astral Imprisonment, Disruption, and Lotus Orb counter it hard.", "ru": "Omnislash мгновенно прерывается, если нет доступной цели — Ghost Scepter, Eul's, Astral, Disruption и Lotus Orb жёстко контрят ультимейт."}
+  ],
+  "enigma": [
+    {"vs": ["rubick", "silencer", "vengefulspirit", "warlock", "clockwerk"], "zh": "黑洞是顶级【穿 BKB 不可驱散】持续施法团控；核心克星是跨屏穿 BKB 打断技（沉默全球静默、VS 换、术士砸地狱火、发条钩、拉比克偷黑洞）。", "en": "Black Hole is a premier BKB-piercing, undispellable channelled disable; key counters are long-range BKB-piercing interrupts (Global Silence, Nether Swap, Chaotic Offering, Hookshot, Rubick).", "ru": "Black Hole пробивает БКБ и не развеивается; главные контры — дальние сбивания сквозь БКБ (Global Silence, Nether Swap, Chaotic Offering, Hookshot, Rubick)."}
+  ],
+  "faceless_void": [
+    {"vs": ["vengefulspirit", "winter_wyvern", "dazzle", "oracle", "rubick"], "zh": "时间结界穿 BKB 且禁用闪避，但无法阻止大招外围的救人技能：冰龙冰箱、VS 换人、神谕大、暗影恶魔关均可化解罩大集火。", "en": "Chronosphere pierces BKB and disables evasion, but outside saves (Winter's Embrace, Nether Swap, False Promise, Disruption, Ethereal Blade) ruin Void's kill window.", "ru": "Chronosphere пробивает БКБ и отключает уклонение, но сейвы снаружи купола (Cold Embrace, Nether Swap, False Promise, Disruption) ломают фокус Войда."}
+  ],
+  "doom_bringer": [
+    {"vs": ["antimage", "rubick", "oracle"], "zh": "末日大招穿 BKB、不可驱散且禁疗，但会被【林肯法球】完整格挡、被【莲花宝珠】或敌法反制盾反弹，施放前务必先用焦土/吹风/推推破林肯。", "en": "Doom pierces BKB, is undispellable, and blocks healing—but is blocked by Linken's Sphere and reflected by Lotus Orb / Counterspell. Always pop Linken's first!", "ru": "Doom пробивает БКБ, не развеивается и блокирует хил, но блокируется Линкой и отражается Лотосом / Counterspell. Всегда сбивайте Линку заранее!"}
+  ],
+  "legion_commander": [
+    {"vs": ["winter_wyvern", "dazzle", "oracle", "shadow_demon", "outworld_destroyer"], "zh": "决斗穿 BKB 且不可驱散，但可被林肯格挡；强攻（W）自带【强驱散】可解队友硬控。最怕外围救人（冰龙冷酷严冬、薄葬、虚妄之诺、星体禁锢/关）。", "en": "Duel pierces BKB and is undispellable (blocked by Linken's), while Press the Attack gives a Strong Dispel. Outside saves (Cold Embrace, Grave, False Promise, Disruption, Astral) shut down Duel snowballs.", "ru": "Duel пробивает БКБ и не развеивается (блокируется Линкой), а Press the Attack даёт сильное развеивание. Сейвы (Cold Embrace, Grave, Astral, Disruption) сбивают сноуболл."}
+  ],
+  "huskar": [
+    {"vs": ["ancient_apparition", "necrolyte", "viper", "axe"], "zh": "狂战士之血的攻速与巨额回血会被【破坏（Break）】禁用；冰魂大招彻底封死回血，瘟疫法师死神镰刀与斧王淘汰之刃直接收割低血量哈斯卡。", "en": "Break disables Berserker's Blood attack speed and regen; AA's Ice Blast prevents healing, while Necrophos Reaper's Scythe and Axe Culling Blade punish Huskar's low-HP playstyle.", "ru": "Истощение отключает Berserker's Blood; Ice Blast Аппарата блокирует реген, а Reaper's Scythe и Culling Blade мгновенно казнят Хускара на низком ХП."}
+  ],
+  "slark": [
+    {"vs": ["bloodseeker", "axe", "leshrac", "disruptor", "faceless_void"], "zh": "黑暗契约每秒触发多次【强驱散】，能解绝大多数指向控制；但无法驱散血魔割裂、斧王吼、干扰者静态风暴与虚空时间结界，且非指向 AOE 爆发（老鹿/牛头）可直接在大招黑雾里灌死小鱼人。", "en": "Dark Pact applies repeated Strong Dispels, shrugging off most targeted disables—but non-targeted AoE magic/physical damage (Leshrac, Axe Call, Chronosphere, Static Storm) hits Slark right inside Shadow Dance.", "ru": "Dark Pact многократно применяет сильное развеивание, но ненаправленный AoE-урон и контроль (Leshrac, Axe Call, Chronosphere, Static Storm) достают Сларка прямо в Shadow Dance."}
+  ],
+  "rubick": [
+    {"vs": ["enigma", "magnataur", "tidehunter", "invoker", "jakiro"], "zh": "拉比克施法前摇固定为极快的 0.1 秒，偷到长前摇神技（如裂地沟壑、冰路径、黑洞、毁灭）比原英雄施法快得多！且魔杖/奥术至尊提供额外施法距离与技能增强。", "en": "Rubick casts almost all stolen spells with a lightning-fast 0.1s cast point—making slow-cast ultimates (Fissure, Ice Path, Black Hole, Ravage) far deadlier in his hands than on the original hero.", "ru": "Rubick применяет почти все украденные заклинания с мгновенной анимацией 0.1с — медленные скиллы вроде Fissure, Ice Path или Black Hole в его руках намного опаснее."}
+  ],
+  "invoker": [
+    {"vs": ["nyx_assassin", "silencer", "antimage", "faceless_void"], "zh": "卡尔极度依赖连续技能连招与蓝量：面对强沉默（沉默术士/紫苑）、小强尖刺外壳打断吹风陨石连招、或 BKB 冲脸英雄时必须尽早补推推/吹风/BKB。", "en": "Invoker relies heavily on combo sequencing and mana: Nyx's Spiked Carapace interrupts Tornado/Meteor setups, while Silencer and BKB gap-closers force defensive Eul's/Force Staff/BKB.", "ru": "Invoker зависит от тайминга комбинаций и маны: Spiked Carapace Никса ломает связку Торнадо+Метеор, а Silencer и герои с БКБ вынуждают брать защитные артефакты."}
+  ],
+  "pudge": [
+    {"vs": ["abaddon", "oracle", "lifestealer", "ursa"], "zh": "肢解（R）为【穿 BKB】持续施法强控，但会被林肯格挡、被莲花反弹，也可被亚巴顿盾/神谕大等强驱散解救；肉钩为纯粹伤害且能把无敌/魔免单位（含友军）直接拉出危险区。", "en": "Dismember pierces BKB (blocked by Linken's, reflected by Lotus, purged by Strong Dispel); Meat Hook deals Pure damage and can rescue BKB'd or disabled allies out of Chronosphere/Black Hole.", "ru": "Dismember пробивает БКБ (блок Линкой, отражение Лотосом, снимается сильным развеиванием); Meat Hook наносит чистый урон и спасает союзников даже из купола или Black Hole."}
+  ],
+  "necrolyte": [
+    {"vs": ["oracle", "dazzle", "shadow_demon", "ancient_apparition"], "zh": "幽魂护罩（W）怕基础驱散（否决挂件、神谕 Q、萨满、暗影恶魔大招）；死神镰刀在 BKB 开启时仍会被眩晕但可免除魔法斩杀伤害（若无增伤破盾）。", "en": "Ghost Shroud is easily purged by Nullifier, Oracle Fortune's End, and Shadow Demon Demonic Purge; Reaper's Scythe stun pierces BKB while Debuff Immunity heavily reduces its magical execution damage.", "ru": "Ghost Shroud легко снимается Nullifier, Fortune's End и Demonic Purge; оглушение Reaper's Scythe проходит сквозь БКБ, но невосприимчивость сильно режет магический урон казни."}
+  ],
+  "spectre": [
+    {"vs": ["viper", "shadow_demon", "hoodwink", "undying"], "zh": "折射（Dispersion）与荒芜（Desolate）均会被【破坏（Break）】禁用——后期打大后期幽鬼，大隐刀或毒龙/暗影恶魔破被动可直接让其硬度暴跌一半。", "en": "Both Dispersion and Desolate are disabled by Break—Silver Edge, Viper, or Shadow Demon cuts late-game Spectre's effective tankiness and damage drastically.", "ru": "И Dispersion, и Desolate отключаются истощением — Silver Edge, Viper или Shadow Demon резко снижают живучесть и урон Спектры в лейте."}
+  ],
+  "tidehunter": [
+    {"vs": ["viper", "shadow_demon", "slark"], "zh": "海妖外壳在承受累计伤害后自动触发【强驱散】，能硬解大多数控制并反手踩毁灭；但【破坏（Break）】会禁用海妖外壳的格挡与自动驱散，可直接控到死！", "en": "Kraken Shell automatically triggers a Strong Dispel after taking enough damage—guaranteeing Ravage casts unless Tidehunter is hit by Break first!", "ru": "Kraken Shell автоматически срабатывает как сильное развеивание при получении урона, гарантируя каст Ravage — если только на Тайда заранее не повесить истощение!"}
+  ],
+  "storm_spirit": [
+    {"vs": ["antimage", "silencer", "disruptor", "doom_bringer", "orchid"], "zh": "蓝猫在球状闪电飞行期间处于无敌状态，但最怕瞬发沉默/妖术/干扰者静态风暴与敌法削蓝；出林肯或 BKB 前极易被紫苑瞬秒。", "en": "Storm Spirit is invulnerable during Ball Lightning, making instant silences/hexes (Orchid, Disruptor Static Storm, Silencer, Lion Hex) and Anti-Mage Mana Void his deadliest counters.", "ru": "Шторм неуязвим в полёте Ball Lightning, поэтому его главные враги — мгновенные сайленсы и хексы (Orchid, Static Storm, Silencer, Lion) и Anti-Mage."}
+  ],
+  "wraith_king": [
+    {"vs": ["antimage", "invoker", "nyx_assassin", "phantom_lancer"], "zh": "没有 20 级无蓝耗重生天赋前，重生需要消耗魔法——敌法、散失分身系（猴子/小娜迦）、卡尔 EMP、莱恩抽蓝可直接把冥魂大帝抽空蓝原地暴毙。", "en": "Until he takes his no-mana Reincarnation talent, mana burners (Anti-Mage, Phantom Lancer, Diffusal, Invoker EMP, Lion) can drain WK dry and deny his ultimate completely.", "ru": "Пока у ВК нет таланта на бесплатное перерождение, сжигание маны (Anti-Mage, PL, Diffusal, EMP, Lion) полностью лишает его ультимейта."}
+  ],
+  "ursa": [
+    {"vs": ["shadow_demon", "oracle", "viper", "windrunner"], "zh": "激怒（R）施放时自带【强驱散】且减伤极高，不可驱散；但怒意狂击叠加机制怕【破坏（Break）】与风筝拉扯（吹风/推推/暗影恶魔大招减速穿 BKB）。", "en": "Enrage applies a Strong Dispel on cast and is undispellable; counter Ursa with kiting items (Eul's, Force Staff, Ghost Scepter, Halberd) and BKB-piercing slows like Shadow Demon's Demonic Purge.", "ru": "Enrage даёт сильное развеивание и не снимается; против Урсы лучше всего работают кайт-предметы (Eul's, Force Staff, Ghost, Halberd) и замедления сквозь БКБ."}
+  ]
+}

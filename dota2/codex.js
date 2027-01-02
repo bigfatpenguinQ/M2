@@ -1,20 +1,24 @@
 (() => {
   "use strict";
 
+  const VER = "492";
+  const CDN_ITEMS = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items";
+
   const I18N = {
     zh: {
-      page_title: "Dota 2 机制百科 & 交互实验室 — 全 128 英雄、745 技能穿 BKB / 驱散 / 破被动反查",
+      page_title: "Dota 2 机制百科 & 交互实验室 — 128 英雄出装克制、745 技能交互、至宝不朽饰品图鉴",
       brand_title: "Dota 2 机制百科",
       brand_sub: "VPK 实提取 · 交互实验室",
       back_midway: "← 迷乱奇境主站",
       back_midway_short: "返回迷乱奇境主站",
       nav_heroes: "全 128 英雄",
+      nav_meta: "版本 Meta 榜",
       nav_lab: "交互实验室",
       nav_items: "装备图鉴",
       nav_compare: "英雄对比",
-      kicker: "VALVE PAK01_DIR.VPK LIVE MECHANICS",
-      hero_h1: "Dota 2 全英雄底层机制百科 & 交互反查实验室",
-      hero_lead: "直读官方客户端 VPK 底层参数：秒查全 745 技能穿 BKB、强/弱驱散、大隐刀破被动、林肯/莲花触发、施法前摇、BAT/转身速率、Lv 1–30 属性成长与 Valve 官方交互注释。",
+      kicker: "VALVE PAK01_DIR.VPK LIVE MECHANICS + META",
+      hero_h1: "Dota 2 终极英雄百科 · 版本出装克制 & 交互实验室",
+      hero_lead: "一页看完单个英雄全部细节：当前版本高分局出装与天克/被克、745 技能 6 维交互（穿 BKB/强弱驱散/破被动/林肯/莲花）、英雄专属针对手册、全至宝/身心/不朽饰品图鉴与三语官方背景故事。",
       kpi_heroes: "全英雄档案",
       kpi_abilities: "交互技能库",
       kpi_bkb: "穿 BKB 技能",
@@ -25,10 +29,12 @@
       search_heroes: "搜索英雄或技能名（中文 / 英文，如 斧王、敌法、Black Hole）…",
       search_lab: "搜索技能名、英雄名或机制说明（如 眩晕、沉默、Axe、BKB）…",
       search_items: "搜索装备或中立物品（如 黑皇杖、大隐刀、BKB、莲花）…",
+      search_meta: "搜索英雄名或位置角色（如 斧王、Carry、Support）…",
       all: "全部",
       str: "力量", agi: "敏捷", int: "智力", uni: "全才",
       melee: "近战", ranged: "远程",
       sort_name: "默认排序", sort_wr: "高分局胜率 ↓", sort_ms: "移动速度 ↓", sort_bat: "基础攻击间隔 (BAT) ↑", sort_ap: "攻击前摇 ↑", sort_arm: "初始护甲 ↓",
+      sort_picks: "高分局出场 ↓", sort_pro: "职业赛 BP ↓",
       heroes_shown: (n, t) => `显示 ${n} / ${t} 位英雄`,
       abs_shown: (n, t) => `命中 ${n} / ${t} 个技能`,
       items_shown: (n, t) => `显示 ${n} / ${t} 件物品`,
@@ -37,6 +43,12 @@
       copy_link: "🔗 复制直达链接",
       compare_hero: "⚖️ 对比其他英雄",
       copied: "已复制分享链接！",
+      // 4 Dossier sub-tabs
+      sub_skills: "⚔️ 技能数值 & 天赋",
+      sub_meta: "🔥 版本出装 & 克制",
+      sub_inter: "🧪 机制交互与针对",
+      sub_cos: "👑 皮肤饰品 & 传记",
+      // Stats & Abilities
       lvl_calc: "等级动态属性演算",
       stat_hp: "生命值 (HP)", stat_mana: "魔法值 (MP)", stat_dmg: "攻击力", stat_arm: "护甲 / 物理减伤",
       stat_ehp: "物理等效血量", stat_aps: "每秒攻击 / BAT", stat_ap: "攻击前摇", stat_ms: "移动速度",
@@ -53,6 +65,41 @@
       tag_scep_new: "📘 A 杖新增技能", tag_shard_new: "💎 魔晶新增技能",
       scep_label: "📘 阿哈利姆神杖升级：", shard_label: "💎 阿哈利姆魔晶升级：",
       notes_title: "Valve 官方底层交互注释",
+      // Builds & Matchups
+      sec_builds: "🛒 当前版本分阶段热门出装（OpenDota 实时统计）",
+      ph_start: "🌱 出门装 (Start)", ph_early: "🥾 前期过渡 (Early)", ph_mid: "⚔️ 中期核心 (Mid)", ph_late: "👑 后期神装 (Late)",
+      sec_matchups: "⚔️ 实时对局克制关系（点击直达对手百科）",
+      mu_best: "✅ 最克制的对手（胜率优势最高）",
+      mu_worst: "⚠️ 最怕遇到的克星（劣势最大）",
+      games_n: (n) => `${n} 局`,
+      meta_syncing: "正在加载当前版本实时出装与克制数据…",
+      meta_updated: (d) => `云端同步：${d}`,
+      // Meta table
+      th_rank: "#", th_hero: "英雄", th_hiwr: "高分局胜率", th_picks: "高分样本", th_pro: "职业 BP", th_core: "核心出装", th_counter: "最大克星",
+      // Hero Interaction Handbook
+      ih_threats_title: "⚡ 本英雄核心机制威胁",
+      ih_threats_desc: "敌方与本英雄对线或团战时，必须重点提防的穿透/高优先级机制技能：",
+      ih_no_threats: "本英雄技能以常规物理/魔法输出与功能为主，无穿 BKB 或纯粹伤害硬穿透技能。",
+      ih_break_title: "🗡️ 破坏（Break）针对分析",
+      ih_break_yes: (n) => `本英雄有 ${n} 个技能可被【破坏】禁用！对局中推荐出【白银之锋（大隐刀）】或选择带破坏技能的克星：`,
+      ih_break_no: "本英雄核心技能不依赖可被大隐刀破坏的被动，一般无需专门为其出白银之锋。",
+      ih_linken_title: "🔮 林肯法球 & 🪷 莲花宝珠价值",
+      ih_linken_yes: (n) => `本英雄有 ${n} 个关键指向技能会被林肯格挡或莲花反弹，出林肯/莲花收益极高：`,
+      ih_linken_no: "本英雄技能以非指向或范围技能为主，林肯/莲花对其直接克制有限。",
+      ih_dispel_title: "✨ 驱散（Dispel）对策建议",
+      ih_dispel_strong: "存在【仅强驱散可解】的高危控制/状态！推荐用强驱散英雄（亚巴顿/神谕/军团/全能）或提前开 BKB 规避：",
+      ih_dispel_basic: "以下减益/控制可用【弱驱散】轻松化解（分身斧、吹风、莲花、撒旦、散失/大鞋）：",
+      ih_dispel_none: "本英雄几乎没有需要专门靠驱散解除的持续减益，优先考虑护甲/魔抗或切入装备。",
+      ih_sig_title: "📚 Fandom 级深度英雄交互与冷知识",
+      ih_sig_empty: "已为你完整解析上方 6 维引擎机制针对方案；更多本英雄冷门实战交互持续扩充中。",
+      // Lore & Cosmetics
+      lore_title: "📜 官方英雄背景故事（Lore）",
+      cos_title: (n) => `👑 皮肤与饰品图鉴（收录高稀有度 ${n} 件）`,
+      cos_all: "全部", cos_arcana: "至宝 / 身心", cos_immortal: "不朽", cos_high: "传说 / 神话",
+      r_arcana: "至宝 Arcana", r_persona: "身心 Persona", r_immortal: "不朽 Immortal", r_ancient: "远古 Ancient", r_legendary: "传说", r_mythical: "神话",
+      cos_mods: "改变技能特效",
+      steam_market: "🛒 Steam 市场查价",
+      // Lab
       lab_f_bkb: "🛡️ 穿 BKB", lab_f_strong: "✨ 仅强驱散", lab_f_basic: "✨ 弱驱散可解",
       lab_f_undisp: "🔒 不可驱散", lab_f_brk: "🗡️ 大隐刀可破", lab_f_lnk: "🔮 触发林肯",
       lab_f_lotus: "🪷 莲花反弹", lab_f_pure: "💎 纯粹伤害", lab_f_innate: "🌟 先天技能",
@@ -76,18 +123,19 @@
       empty: "当前筛选条件下无匹配结果，试试放宽条件或清空搜索词。",
     },
     en: {
-      page_title: "Dota 2 Mechanics Codex & Interaction Lab — 128 Heroes, 745 Abilities, BKB / Dispel / Break Filter",
+      page_title: "Dota 2 Mechanics Codex — 128 Hero Builds, Matchups, BKB/Dispel/Break Lab & Cosmetics",
       brand_title: "Dota 2 Mechanics Codex",
-      brand_sub: "Live VPK · Interaction Lab",
+      brand_sub: "Live VPK · Meta & Lab",
       back_midway: "← Midway Hub",
       back_midway_short: "Back to Midway of Madness Hub",
       nav_heroes: "128 Heroes",
+      nav_meta: "Live Meta",
       nav_lab: "Interaction Lab",
       nav_items: "Items",
-      nav_compare: "Hero Compare",
-      kicker: "VALVE PAK01_DIR.VPK LIVE MECHANICS",
-      hero_h1: "Dota 2 Deep Mechanics Wiki & Reverse Interaction Lab",
-      hero_lead: "Extracted directly from Valve's live pak01_dir.vpk: filter all 745 abilities by BKB Pierce, Strong/Basic/Undispellable, Breakable by Silver Edge, Linken's/Lotus, Pure Damage, Cast Point, BAT, Turn Rate, Lv 1–30 stats & Valve interaction notes.",
+      nav_compare: "Compare",
+      kicker: "VALVE PAK01_DIR.VPK LIVE MECHANICS + META",
+      hero_h1: "Dota 2 Deep Hero Encyclopedia, Live Builds & Interaction Lab",
+      hero_lead: "Everything about every Dota 2 hero in one ad-free place: live current-patch item builds & counters, 745 abilities 6-axis interaction filter (BKB/Dispel/Break/Linken's/Lotus), Hero Counter Playbooks, Arcana/Persona/Immortal gallery & official Lore.",
       kpi_heroes: "All Heroes",
       kpi_abilities: "Abilities",
       kpi_bkb: "BKB-Piercing",
@@ -98,10 +146,12 @@
       search_heroes: "Search hero or ability (e.g. Axe, Anti-Mage, Black Hole)…",
       search_lab: "Search ability, hero, or mechanic (e.g. stun, silence, Axe, BKB)…",
       search_items: "Search shop or neutral items (e.g. Black King Bar, Silver Edge, Lotus)…",
+      search_meta: "Search hero or role (e.g. Axe, Carry, Support)…",
       all: "All",
       str: "Strength", agi: "Agility", int: "Intelligence", uni: "Universal",
       melee: "Melee", ranged: "Ranged",
       sort_name: "Name A–Z", sort_wr: "Immortal+ WR ↓", sort_ms: "Move Speed ↓", sort_bat: "Lowest BAT ↑", sort_ap: "Fastest Attack Pt ↑", sort_arm: "Base Armor ↓",
+      sort_picks: "High-MMR Picks ↓", sort_pro: "Pro Pick+Ban ↓",
       heroes_shown: (n, t) => `Showing ${n} / ${t} heroes`,
       abs_shown: (n, t) => `Matched ${n} / ${t} abilities`,
       items_shown: (n, t) => `Showing ${n} / ${t} items`,
@@ -110,6 +160,10 @@
       copy_link: "🔗 Copy Share Link",
       compare_hero: "⚖️ Compare Hero",
       copied: "Share link copied!",
+      sub_skills: "⚔️ Abilities & Stats",
+      sub_meta: "🔥 Builds & Matchups",
+      sub_inter: "🧪 Interactions & Counters",
+      sub_cos: "👑 Cosmetics & Lore",
       lvl_calc: "Dynamic Level Stat Calculator",
       stat_hp: "Max HP", stat_mana: "Max Mana", stat_dmg: "Attack Damage", stat_arm: "Armor / Phys Red.",
       stat_ehp: "Physical EHP", stat_aps: "Attacks/s · BAT", stat_ap: "Attack Point", stat_ms: "Move Speed",
@@ -126,6 +180,36 @@
       tag_scep_new: "📘 Granted by Scepter", tag_shard_new: "💎 Granted by Shard",
       scep_label: "📘 Aghanim's Scepter: ", shard_label: "💎 Aghanim's Shard: ",
       notes_title: "Valve Official Interaction Notes",
+      sec_builds: "🛒 Current-Patch Popular Item Builds (Live OpenDota)",
+      ph_start: "🌱 Starting Items", ph_early: "🥾 Early Game", ph_mid: "⚔️ Mid Game Core", ph_late: "👑 Late Game",
+      sec_matchups: "⚔️ Live Hero Matchups (Click any hero to open dossier)",
+      mu_best: "✅ Best Against (Highest Advantage)",
+      mu_worst: "⚠️ Worst Against (Hardest Counters)",
+      games_n: (n) => `${n} games`,
+      meta_syncing: "Loading live current-patch builds & matchups…",
+      meta_updated: (d) => `Cloud Sync: ${d}`,
+      th_rank: "#", th_hero: "Hero", th_hiwr: "High-MMR WR", th_picks: "Picks", th_pro: "Pro P+B", th_core: "Core Items", th_counter: "Hardest Counter",
+      ih_threats_title: "⚡ Signature Kit Threats",
+      ih_threats_desc: "High-priority piercing or undispellable mechanics opponents must plan around:",
+      ih_no_threats: "No BKB-piercing or Pure damage threats in base kit; standard defensive itemization applies.",
+      ih_break_title: "🗡️ Break (Silver Edge) Value",
+      ih_break_yes: (n) => `This hero has ${n} ability/abilities disabled by Break! Buy Silver Edge or draft Break heroes:`,
+      ih_break_no: "No critical Break-vulnerable passives — Silver Edge is generally not required specifically for this hero.",
+      ih_linken_title: "🔮 Linken's Sphere & 🪷 Lotus Orb Value",
+      ih_linken_yes: (n) => `This hero has ${n} key unit-target spells blocked by Linken's or reflected by Lotus:`,
+      ih_linken_no: "Primarily AoE or non-targeted spells; Linken's Sphere / Lotus Orb provide limited direct counter value.",
+      ih_dispel_title: "✨ Dispel Counter Strategy",
+      ih_dispel_strong: "Applies Strong-Dispel-Only disables/debuffs! Pair with Strong Dispel saves (Abaddon, Oracle, Legion, Omniknight) or early BKB:",
+      ih_dispel_basic: "These debuffs can be cleanly removed by Basic Dispels (Manta Style, Eul's, Lotus Orb, Satanic, Greaves):",
+      ih_dispel_none: "Minimal dispellable debuffs in kit; prioritize raw survivability or mobility items.",
+      ih_sig_title: "📚 Deep Hero-vs-Hero Interactions & Trivia",
+      ih_sig_empty: "Full engine-derived counter matrix shown above; additional hero-specific edge cases are continuously expanded.",
+      lore_title: "📜 Official Hero Lore",
+      cos_title: (n) => `👑 Cosmetics Gallery (${n} Curated High-Rarity Items)`,
+      cos_all: "All", cos_arcana: "Arcana / Persona", cos_immortal: "Immortal", cos_high: "Legendary / Mythical",
+      r_arcana: "Arcana", r_persona: "Persona", r_immortal: "Immortal", r_ancient: "Ancient", r_legendary: "Legendary", r_mythical: "Mythical",
+      cos_mods: "Modifies Ability",
+      steam_market: "🛒 Steam Market",
       lab_f_bkb: "🛡️ Pierces BKB", lab_f_strong: "✨ Strong Dispel", lab_f_basic: "✨ Basic Dispel",
       lab_f_undisp: "🔒 Undispellable", lab_f_brk: "🗡️ Breakable", lab_f_lnk: "🔮 Linken's",
       lab_f_lotus: "🪷 Lotus", lab_f_pure: "💎 Pure DMG", lab_f_innate: "🌟 Innate",
@@ -149,18 +233,19 @@
       empty: "No matches for this filter combination. Try clearing a pill or search term.",
     },
     ru: {
-      page_title: "База механик Dota 2 и лаборатория взаимодействий — 128 героев, 745 способностей, БКБ / Развеивание / Истощение",
+      page_title: "Энциклопедия Dota 2 — Билды, Контрпики, Лаборатория БКБ/Истощения и Арканы/Имморталки",
       brand_title: "Механики Dota 2",
-      brand_sub: "Из VPK · Лаборатория",
+      brand_sub: "Из VPK · Мета и база",
       back_midway: "← Ярмарка безумия",
       back_midway_short: "На главную Ярмарки безумия",
       nav_heroes: "128 Героев",
+      nav_meta: "Мета патча",
       nav_lab: "Лаборатория",
       nav_items: "Предметы",
       nav_compare: "Сравнение",
-      kicker: "VALVE PAK01_DIR.VPK LIVE MECHANICS",
-      hero_h1: "Энциклопедия механик Dota 2 и фильтр взаимодействий",
-      hero_lead: "Данные напрямую из клиента Valve pak01_dir.vpk: мгновенный поиск по 745 способностям — сквозь БКБ, сильное/базовое развеивание, истощение (Silver Edge), Линка, Лотос, чистый урон, анимация, BAT и заметки Valve.",
+      kicker: "VALVE PAK01_DIR.VPK LIVE MECHANICS + META",
+      hero_h1: "Полная база героев Dota 2: билды, контрпики, взаимодействия и скины",
+      hero_lead: "Всё об одном герое на одной странице без рекламы: актуальные сборки и контрпики, 6-мерная матрица взаимодействий 745 способностей, руководство по контре, все Арканы/Личности/Имморталки и официальный лор.",
       kpi_heroes: "Все герои",
       kpi_abilities: "Способности",
       kpi_bkb: "Сквозь БКБ",
@@ -171,10 +256,12 @@
       search_heroes: "Поиск героя или способности (Axe, Invoker, Black Hole)…",
       search_lab: "Поиск способности, героя или механики…",
       search_items: "Поиск предметов и нейтральных артефактов…",
+      search_meta: "Поиск героя или роли…",
       all: "Все",
       str: "Сила", agi: "Ловкость", int: "Интеллект", uni: "Универсал",
       melee: "Ближний", ranged: "Дальний",
       sort_name: "По имени", sort_wr: "Винрейт ↓", sort_ms: "Скорость ↓", sort_bat: "Мин. BAT ↑", sort_ap: "Анимация ↑", sort_arm: "Броня ↓",
+      sort_picks: "Пики (Хай-ММР) ↓", sort_pro: "Про P+B ↓",
       heroes_shown: (n, t) => `Показано ${n} / ${t} героев`,
       abs_shown: (n, t) => `Найдено ${n} / ${t} способностей`,
       items_shown: (n, t) => `Показано ${n} / ${t} предметов`,
@@ -183,6 +270,10 @@
       copy_link: "🔗 Скопировать ссылку",
       compare_hero: "⚖️ Сравнить героя",
       copied: "Ссылка скопирована!",
+      sub_skills: "⚔️ Способности и статы",
+      sub_meta: "🔥 Сборки и контрпики",
+      sub_inter: "🧪 Взаимодействия и контра",
+      sub_cos: "👑 Скины и Лор",
       lvl_calc: "Калькулятор статов по уровню",
       stat_hp: "Макс. здоровье", stat_mana: "Макс. мана", stat_dmg: "Урон с руки", stat_arm: "Броня / Физ. блок",
       stat_ehp: "Физ. EHP", stat_aps: "Атак/с · BAT", stat_ap: "Анимация атаки", stat_ms: "Скорость передв.",
@@ -199,6 +290,36 @@
       tag_scep_new: "📘 Даётся Аганимом", tag_shard_new: "💎 Даётся Осколком",
       scep_label: "📘 Aghanim's Scepter: ", shard_label: "💎 Aghanim's Shard: ",
       notes_title: "Официальные заметки Valve",
+      sec_builds: "🛒 Актуальные сборки патча (OpenDota Live)",
+      ph_start: "🌱 Старт", ph_early: "🥾 Ранняя игра", ph_mid: "⚔️ Мидгейм кор", ph_late: "👑 Лейтгейм",
+      sec_matchups: "⚔️ Матчапы и контрпики (нажмите на героя)",
+      mu_best: "✅ Лучше всего против",
+      mu_worst: "⚠️ Главные контрпики",
+      games_n: (n) => `${n} игр`,
+      meta_syncing: "Загрузка актуальных сборок и матчапов…",
+      meta_updated: (d) => `Обновлено: ${d}`,
+      th_rank: "#", th_hero: "Герой", th_hiwr: "Винрейт", th_picks: "Игры", th_pro: "Про P+B", th_core: "Основные предметы", th_counter: "Главный контр",
+      ih_threats_title: "⚡ Ключевые угрозы героя",
+      ih_threats_desc: "Способности сквозь БКБ, чистый урон или неразвеиваемые эффекты, к которым нужно готовиться:",
+      ih_no_threats: "Нет пробивающих БКБ или чистых угроз в базовом наборе умений.",
+      ih_break_title: "🗡️ Эффективность истощения (Silver Edge)",
+      ih_break_yes: (n) => `У героя ${n} способностей отключаются истощением! Рекомендуем Silver Edge или героев с истощением:`,
+      ih_break_no: "Нет критичных пассивок под истощение — Silver Edge обычно не обязателен.",
+      ih_linken_title: "🔮 Линка и 🪷 Лотос против героя",
+      ih_linken_yes: (n) => `У героя ${n} направленных заклинаний, которые блокирует Linken's или отражает Lotus Orb:`,
+      ih_linken_no: "Преимущественно ненаправленные или AoE-умения; Линка и Лотос менее эффективны.",
+      ih_dispel_title: "✨ Советы по развеиванию (Dispel)",
+      ih_dispel_strong: "Есть эффекты, снимаемые только сильным развеиванием (Abaddon, Oracle, Legion, Omniknight):",
+      ih_dispel_basic: "Эти дебаффы снимаются базовым развеиванием (Manta, Eul's, Lotus Orb, Satanic, Greaves):",
+      ih_dispel_none: "Минимум развеиваемых дебаффов — делайте упор на выживаемость или мобильность.",
+      ih_sig_title: "📚 Особые взаимодействия и фишки героя",
+      ih_sig_empty: "Выше собрана полная матрица контры из VPK; база особых взаимодействий постоянно пополняется.",
+      lore_title: "📜 Официальная история героя (Лор)",
+      cos_title: (n) => `👑 Галерея скинов (${n} редких предметов)`,
+      cos_all: "Все", cos_arcana: "Arcana / Persona", cos_immortal: "Immortal", cos_high: "Legendary / Mythical",
+      r_arcana: "Arcana", r_persona: "Persona", r_immortal: "Immortal", r_ancient: "Ancient", r_legendary: "Legendary", r_mythical: "Mythical",
+      cos_mods: "Меняет способность",
+      steam_market: "🛒 Торговая площадка Steam",
       lab_f_bkb: "🛡️ Сквозь БКБ", lab_f_strong: "✨ Сильное разв.", lab_f_basic: "✨ Базовое разв.",
       lab_f_undisp: "🔒 Не развеив.", lab_f_brk: "🗡️ Истощение", lab_f_lnk: "🔮 Линка",
       lab_f_lotus: "🪷 Лотос", lab_f_pure: "💎 Чистый урон", lab_f_innate: "🌟 Врождённая",
@@ -226,30 +347,30 @@
   const state = {
     lang: "zh",
     core: null,
+    meta: null,
+    cosmetics: null,
+    interactions: null,
     locCache: {},
     heroMap: new Map(),
     abMap: new Map(),
     itemMap: new Map(),
+    itemByKey: new Map(),
     heroBkbCount: new Map(),
     tab: "heroes",
     heroSlug: null,
+    heroSub: "skills", // skills | meta | interactions | cosmetics
     heroLvl: 18,
+    cosFilter: "all",
     // Heroes filter
-    hSearch: "",
-    hAttr: "all",
-    hAtk: "all",
-    hSort: "name",
+    hSearch: "", hAttr: "all", hAtk: "all", hSort: "name",
+    // Meta table filter
+    mSearch: "", mAttr: "all", mSort: "wr",
     // Lab filter
-    lSearch: "",
-    lFlags: new Set(["bkb"]),
-    lLimit: 48,
+    lSearch: "", lFlags: new Set(["bkb"]), lLimit: 48,
     // Items filter
-    iSearch: "",
-    iCat: "all",
+    iSearch: "", iCat: "all",
     // Compare
-    cmpA: "axe",
-    cmpB: "antimage",
-    cmpLvl: 18,
+    cmpA: "axe", cmpB: "antimage", cmpLvl: 18,
   };
 
   function detectLang() {
@@ -293,11 +414,24 @@
 
   async function ensureLoc(lang) {
     if (state.locCache[lang]) return state.locCache[lang];
-    const r = await fetch(`data/loc_${lang}.json?v=489`);
+    const r = await fetch(`data/loc_${lang}.json?v=${VER}`);
     if (!r.ok) throw new Error(`loc_${lang} HTTP ${r.status}`);
     const data = await r.json();
     state.locCache[lang] = data;
     return data;
+  }
+
+  async function ensureExtraData(kind) {
+    if (kind === "meta" && !state.meta) {
+      const r = await fetch(`data/meta_live.json?v=${VER}`);
+      if (r.ok) state.meta = await r.json();
+    } else if (kind === "cosmetics" && !state.cosmetics) {
+      const r = await fetch(`data/cosmetics_core.json?v=${VER}`);
+      if (r.ok) state.cosmetics = await r.json();
+    } else if (kind === "interactions" && !state.interactions) {
+      const r = await fetch(`data/hero_interactions.json?v=${VER}`);
+      if (r.ok) state.interactions = await r.json();
+    }
   }
 
   function applyStaticI18n() {
@@ -310,7 +444,6 @@
     document.querySelectorAll(".cx-lang-btn").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.lang === state.lang);
     });
-    // Back hub link preserves language
     const hubHref = state.lang === "en" ? "../en/" : state.lang === "ru" ? "../ru/" : "../";
     const backEl = document.getElementById("cx-back-hub");
     if (backEl) backEl.setAttribute("href", hubHref);
@@ -369,6 +502,25 @@
     return `<div class="cx-badges">${out.join("")}</div>`;
   }
 
+  function itemNameByKey(k) {
+    const it = state.itemByKey.get(k);
+    return it ? nameOf(it) : k.replace(/_/g, " ");
+  }
+
+  function heroChipHtml(slug) {
+    const h = state.heroMap.get(slug);
+    if (!h) return "";
+    return `<button type="button" class="cx-mini-entity" data-open-hero="${esc(slug)}"><img src="${esc(h.img)}" alt="" loading="lazy">${esc(nameOf(h))}</button>`;
+  }
+
+  function itemChipHtml(itemKey) {
+    return `<span class="cx-mini-entity item-chip" data-jump-item="${esc(itemKey)}"><img src="${CDN_ITEMS}/${esc(itemKey)}.png" alt="" loading="lazy" onerror="this.style.display='none'">${esc(itemNameByKey(itemKey))}</span>`;
+  }
+
+  function abChipHtml(ab) {
+    return `<span class="cx-mini-entity"><img src="${esc(ab.icon)}" alt="" loading="lazy" onerror="this.style.opacity=0.25">${esc(nameOf(ab))}</span>`;
+  }
+
   function renderHeroesView() {
     const q = state.hSearch.trim().toLowerCase();
     let list = state.core.heroes.filter((h) => {
@@ -381,7 +533,6 @@
         h.ru.toLowerCase().includes(q) ||
         h.slug.includes(q)
       ) return true;
-      // Also match any of the hero's ability names!
       return h.abilities.some((aid) => {
         const ab = state.abMap.get(aid);
         return ab && (ab.zh.toLowerCase().includes(q) || ab.en.toLowerCase().includes(q) || ab.ru.toLowerCase().includes(q));
@@ -449,13 +600,96 @@
     `;
   }
 
-  function renderHeroDossier(slug) {
-    const h = state.heroMap.get(slug);
-    if (!h) return renderHeroesView();
-    const loc = state.locCache[state.lang] || { ab: {}, ta: {} };
-    const st = calcHeroStats(h, state.heroLvl);
-    const s = h.stats;
+  function renderMetaTableView() {
+    if (!state.meta) {
+      ensureExtraData("meta").then(() => render());
+      return `<div class="cx-loading"><div class="cx-spinner"></div><span>${esc(t("meta_syncing"))}</span></div>`;
+    }
+    const q = state.mSearch.trim().toLowerCase();
+    let rows = state.core.heroes.map((h) => {
+      const m = (state.meta.heroes && state.meta.heroes[h.slug]) || {};
+      return { h, m, wr: m.hi_wr ?? h.wr ?? 50, picks: m.hi_picks ?? h.picks ?? 0, pro: (m.pro_pick || 0) + (m.pro_ban || 0) };
+    }).filter(({ h }) => {
+      if (state.mAttr !== "all" && h.attr !== state.mAttr) return false;
+      if (!q) return true;
+      return `${h.zh} ${h.en} ${h.ru} ${h.roles.join(" ")}`.toLowerCase().includes(q);
+    });
 
+    rows.sort((a, b) => {
+      if (state.mSort === "picks") return b.picks - a.picks;
+      if (state.mSort === "pro") return b.pro - a.pro;
+      return b.wr - a.wr;
+    });
+
+    const tbody = rows.map(({ h, m, wr, picks, pro }, i) => {
+      const coreItems = ((m.builds && m.builds.mid) || []).slice(0, 4);
+      const worst = (m.worst && m.worst[0]) || null;
+      const wHero = worst ? state.heroMap.get(worst.s) : null;
+      const wrColor = wr >= 52 ? "var(--ok)" : wr < 48 ? "#fb7185" : "#fff";
+      return `
+        <tr data-open-hero-meta="${esc(h.slug)}">
+          <td style="color:var(--text-dim);font-weight:700">${i + 1}</td>
+          <td>
+            <div class="cx-meta-hero-cell">
+              <img src="${esc(h.img)}" alt="" loading="lazy">
+              <div>
+                <div>${esc(nameOf(h))}</div>
+                <span style="font-size:11px;color:var(--text-dim);font-weight:500">${t(h.attr)} · ${t(h.atk.toLowerCase())}</span>
+              </div>
+            </div>
+          </td>
+          <td style="font-weight:800;color:${wrColor}">${wr.toFixed(1)}%</td>
+          <td>${picks.toLocaleString()}</td>
+          <td>${pro > 0 ? pro.toLocaleString() : "—"}</td>
+          <td>
+            <div class="cx-meta-items-cell">
+              ${coreItems.map((ci) => `<img src="${CDN_ITEMS}/${esc(ci.k)}.png" alt="${esc(itemNameByKey(ci.k))}" title="${esc(itemNameByKey(ci.k))}" loading="lazy" onerror="this.style.display='none'">`).join("")}
+            </div>
+          </td>
+          <td>
+            ${wHero ? `<span style="color:#fda4af;font-weight:700">${esc(nameOf(wHero))} (${worst.adv > 0 ? "+" : ""}${worst.adv}%)</span>` : "—"}
+          </td>
+        </tr>`;
+    }).join("");
+
+    return `
+      <div class="cx-toolbar">
+        <div class="cx-search-wrap">
+          <span class="cx-search-ico">🔍</span>
+          <input type="search" id="m-search" class="cx-search-input" value="${esc(state.mSearch)}" placeholder="${esc(t("search_meta"))}">
+        </div>
+        <div class="cx-pill-group">
+          ${["all", "str", "agi", "int", "uni"].map((a) => `
+            <button type="button" class="cx-pill attr-${a} ${state.mAttr === a ? "is-active" : ""}" data-mattr="${a}">${t(a)}</button>
+          `).join("")}
+        </div>
+        <select id="m-sort" class="cx-select">
+          <option value="wr" ${state.mSort === "wr" ? "selected" : ""}>${t("sort_wr")}</option>
+          <option value="picks" ${state.mSort === "picks" ? "selected" : ""}>${t("sort_picks")}</option>
+          <option value="pro" ${state.mSort === "pro" ? "selected" : ""}>${t("sort_pro")}</option>
+        </select>
+        <span class="cx-count-tag">${state.meta.updated_at ? esc(t("meta_updated", state.meta.updated_at)) : ""}</span>
+      </div>
+      <div class="cx-meta-table-wrap">
+        <table class="cx-meta-table">
+          <thead>
+            <tr>
+              <th>${t("th_rank")}</th>
+              <th>${t("th_hero")}</th>
+              <th>${t("th_hiwr")}</th>
+              <th>${t("th_picks")}</th>
+              <th>${t("th_pro")}</th>
+              <th>${t("th_core")}</th>
+              <th>${t("th_counter")}</th>
+            </tr>
+          </thead>
+          <tbody>${tbody}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderDossierSkillsTab(h, loc) {
     const abCards = h.abilities.map((aid) => {
       const ab = state.abMap.get(aid);
       if (!ab) return "";
@@ -503,7 +737,6 @@
         </article>`;
     }).join("");
 
-    // Talents paired [0,1]=Lv10, [2,3]=Lv15, [4,5]=Lv20, [6,7]=Lv25 (display Lv25 top -> Lv10 bottom)
     const tRows = [];
     const lvls = [25, 20, 15, 10];
     for (let i = 0; i < 4; i++) {
@@ -518,6 +751,229 @@
           <div class="cx-talent-cell">${esc((loc.ta && loc.ta[rightId]) || rightId || "—")}</div>
         </div>`);
     }
+
+    return `
+      <h3 class="cx-sec-title" style="margin-top:4px">${t("sec_abilities")}</h3>
+      <div class="cx-ab-list">${abCards}</div>
+      ${tRows.length ? `<h3 class="cx-sec-title">${t("sec_talents")}</h3><div class="cx-talent-tree">${tRows.join("")}</div>` : ""}
+    `;
+  }
+
+  function renderDossierMetaTab(h) {
+    if (!state.meta) {
+      ensureExtraData("meta").then(() => render());
+      return `<div class="cx-loading"><div class="cx-spinner"></div><span>${esc(t("meta_syncing"))}</span></div>`;
+    }
+    const hm = (state.meta.heroes && state.meta.heroes[h.slug]) || null;
+    if (!hm) return `<div class="cx-loading">${esc(t("empty"))}</div>`;
+
+    const phases = [
+      ["start", "ph_start"],
+      ["early", "ph_early"],
+      ["mid", "ph_mid"],
+      ["late", "ph_late"],
+    ];
+    const buildCards = phases.map(([pk, tk]) => {
+      const arr = (hm.builds && hm.builds[pk]) || [];
+      return `
+        <div class="cx-phase-card">
+          <h4 class="cx-phase-title">${t(tk)}</h4>
+          <div class="cx-build-list">
+            ${arr.map((it) => `
+              <div class="cx-build-row">
+                <img src="${CDN_ITEMS}/${esc(it.k)}.png" alt="" loading="lazy" onerror="this.style.opacity=0.2">
+                <div class="cx-build-info">
+                  <div class="cx-build-name">${esc(itemNameByKey(it.k))}</div>
+                  <div class="cx-bar-track"><div class="cx-bar-fill" style="width:${Math.max(8, it.p)}%"></div></div>
+                </div>
+                <span class="cx-build-cnt">${it.c.toLocaleString()}</span>
+              </div>`).join("") || `<span style="font-size:12px;color:var(--text-dim)">—</span>`}
+          </div>
+        </div>`;
+    }).join("");
+
+    const renderMuList = (arr, isBest) => (arr || []).map((m) => {
+      const opp = state.heroMap.get(m.s);
+      if (!opp) return "";
+      const sign = m.adv > 0 ? "+" : "";
+      return `
+        <div class="cx-mu-row" data-open-hero="${esc(opp.slug)}">
+          <img src="${esc(opp.img)}" alt="" loading="lazy">
+          <div class="cx-mu-name">${esc(nameOf(opp))}<small>${t("games_n", m.g)}</small></div>
+          <div class="cx-mu-stat">
+            <span class="cx-mu-adv ${isBest ? "pos" : "neg"}">${sign}${m.adv.toFixed(1)}%</span>
+            <span class="cx-mu-wr">WR ${m.wr.toFixed(1)}%</span>
+          </div>
+        </div>`;
+    }).join("");
+
+    return `
+      <h3 class="cx-sec-title" style="margin-top:4px">${t("sec_builds")}</h3>
+      <div class="cx-build-phases">${buildCards}</div>
+      <h3 class="cx-sec-title">${t("sec_matchups")}</h3>
+      <div class="cx-mu-grid">
+        <div class="cx-mu-card">
+          <h4 class="cx-phase-title" style="color:var(--ok)">${t("mu_best")}</h4>
+          <div class="cx-mu-list">${renderMuList(hm.best, true)}</div>
+        </div>
+        <div class="cx-mu-card">
+          <h4 class="cx-phase-title" style="color:#fb7185">${t("mu_worst")}</h4>
+          <div class="cx-mu-list">${renderMuList(hm.worst, false)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDossierInteractionsTab(h) {
+    if (!state.interactions) {
+      ensureExtraData("interactions").then(() => render());
+      return `<div class="cx-loading"><div class="cx-spinner"></div><span>${esc(t("loading"))}</span></div>`;
+    }
+    const abs = h.abilities.map((id) => state.abMap.get(id)).filter(Boolean);
+    const threats = abs.filter((a) => a.bkb === "yes" || a.dmg === "pure" || a.dispel === "no");
+    const breakables = abs.filter((a) => a.breakable === "yes");
+    const targeted = abs.filter((a) => a.linkens === "yes" || a.lotus === "yes");
+    const strongDisp = abs.filter((a) => a.dispel === "strong");
+    const basicDisp = abs.filter((a) => a.dispel === "basic");
+
+    // Bidirectional curated interactions: direct entries + cross-referenced entries mentioning this hero in `vs`!
+    const direct = (state.interactions && state.interactions[h.slug]) || [];
+    const cross = [];
+    for (const [otherSlug, list] of Object.entries(state.interactions || {})) {
+      if (otherSlug === h.slug) continue;
+      for (const entry of list) {
+        if ((entry.vs || []).includes(h.slug)) {
+          cross.push({ ...entry, vs: [otherSlug, ...(entry.vs || []).filter((x) => x !== h.slug)] });
+        }
+      }
+    }
+    const allSig = [...direct, ...cross];
+
+    return `
+      <div class="cx-inter-grid">
+        <div class="cx-inter-box">
+          <h4>${t("ih_threats_title")}</h4>
+          <p class="cx-inter-sub">${threats.length ? t("ih_threats_desc") : t("ih_no_threats")}</p>
+          ${threats.length ? `<div class="cx-chip-list">${threats.map((a) => abChipHtml(a)).join("")}</div>` : ""}
+        </div>
+
+        <div class="cx-inter-box">
+          <h4>${t("ih_break_title")}</h4>
+          <p class="cx-inter-sub">${breakables.length ? t("ih_break_yes", breakables.length) : t("ih_break_no")}</p>
+          ${breakables.length ? `
+            <div class="cx-chip-list">${breakables.map((a) => abChipHtml(a)).join("")}</div>
+            <div class="cx-chip-list">${itemChipHtml("silver_edge")}${heroChipHtml("viper")}${heroChipHtml("shadow_demon")}${heroChipHtml("hoodwink")}</div>
+          ` : ""}
+        </div>
+
+        <div class="cx-inter-box">
+          <h4>${t("ih_linken_title")}</h4>
+          <p class="cx-inter-sub">${targeted.length ? t("ih_linken_yes", targeted.length) : t("ih_linken_no")}</p>
+          ${targeted.length ? `
+            <div class="cx-chip-list">${targeted.map((a) => abChipHtml(a)).join("")}</div>
+            <div class="cx-chip-list">${itemChipHtml("sphere")}${itemChipHtml("lotus_orb")}${heroChipHtml("antimage")}</div>
+          ` : ""}
+        </div>
+
+        <div class="cx-inter-box">
+          <h4>${t("ih_dispel_title")}</h4>
+          ${strongDisp.length ? `
+            <p class="cx-inter-sub">${t("ih_dispel_strong")}</p>
+            <div class="cx-chip-list">${strongDisp.map((a) => abChipHtml(a)).join("")}</div>
+            <div class="cx-chip-list">${heroChipHtml("abaddon")}${heroChipHtml("oracle")}${heroChipHtml("legion_commander")}${itemChipHtml("black_king_bar")}</div>
+          ` : basicDisp.length ? `
+            <p class="cx-inter-sub">${t("ih_dispel_basic")}</p>
+            <div class="cx-chip-list">${basicDisp.map((a) => abChipHtml(a)).join("")}</div>
+            <div class="cx-chip-list">${itemChipHtml("manta")}${itemChipHtml("cyclone")}${itemChipHtml("lotus_orb")}${itemChipHtml("satanic")}</div>
+          ` : `<p class="cx-inter-sub">${t("ih_dispel_none")}</p>`}
+        </div>
+      </div>
+
+      <h3 class="cx-sec-title">${t("ih_sig_title")}</h3>
+      ${allSig.length ? `
+        <div class="cx-sig-list">
+          ${allSig.map((e) => `
+            <div class="cx-sig-card">
+              <p class="cx-sig-text">${esc(e[state.lang] || e.en)}</p>
+              <div class="cx-chip-list">${(e.vs || []).filter((s) => state.heroMap.has(s)).map((s) => heroChipHtml(s)).join("")}</div>
+            </div>`).join("")}
+        </div>
+      ` : `<div class="cx-inter-box"><p class="cx-inter-sub">${t("ih_sig_empty")}</p></div>`}
+    `;
+  }
+
+  function renderDossierCosmeticsTab(h, loc) {
+    if (!state.cosmetics) {
+      ensureExtraData("cosmetics").then(() => render());
+      return `<div class="cx-loading"><div class="cx-spinner"></div><span>${esc(t("loading"))}</span></div>`;
+    }
+    const lore = (loc.lore && loc.lore[h.slug]) || "";
+    const allCos = state.cosmetics[h.slug] || [];
+    const filtered = allCos.filter((c) => {
+      if (state.cosFilter === "arcana") return c.r === "arcana" || c.r === "persona" || c.r === "ancient";
+      if (state.cosFilter === "immortal") return c.r === "immortal";
+      if (state.cosFilter === "high") return c.r === "legendary" || c.r === "mythical";
+      return true;
+    });
+
+    const cards = filtered.map((c) => {
+      const locN = (loc.cos && loc.cos[c.id]) || c.en;
+      const mUrl = `https://steamcommunity.com/market/search?appid=570&q=${encodeURIComponent(c.en)}`;
+      const modsHtml = (c.ab && c.ab.length) ? `
+        <div class="cx-chip-list" style="margin-top:2px">
+          ${c.ab.map((aid) => {
+            const ab = state.abMap.get(aid);
+            return ab ? `<span class="cx-mini-entity" style="cursor:default;font-size:11px"><img src="${esc(ab.icon)}" alt="" style="width:18px;height:18px" loading="lazy">${esc(nameOf(ab))}</span>` : "";
+          }).join("")}
+        </div>` : "";
+      return `
+        <article class="cx-cos-card r-${esc(c.r)}">
+          <div class="cx-cos-top">
+            <div>
+              <div class="cx-cos-name">${esc(locN)}</div>
+              ${locN !== c.en ? `<div class="cx-cos-en">${esc(c.en)}</div>` : ""}
+            </div>
+            <span class="cx-rarity-tag ${esc(c.r)}">${t("r_" + c.r)}</span>
+          </div>
+          ${modsHtml}
+          <div class="cx-cos-foot">
+            <span>${esc(c.slot)}${c.d ? " · " + esc(c.d) : ""}</span>
+            <a href="${esc(mUrl)}" target="_blank" rel="noopener" class="cx-market-link">${t("steam_market")}</a>
+          </div>
+        </article>`;
+    }).join("");
+
+    return `
+      ${lore ? `
+        <section class="cx-lore-card">
+          <h3 class="cx-sec-title" style="margin:0">${t("lore_title")}</h3>
+          <p class="cx-lore-text">${esc(lore)}</p>
+        </section>` : ""}
+
+      <div class="cx-toolbar">
+        <strong style="color:var(--gold-bright);font-size:14px">${t("cos_title", allCos.length)}</strong>
+        <div class="cx-pill-group" style="margin-left:auto">
+          ${[["all", "cos_all"], ["arcana", "cos_arcana"], ["immortal", "cos_immortal"], ["high", "cos_high"]].map(([ck, tk]) => `
+            <button type="button" class="cx-pill ${state.cosFilter === ck ? "is-active" : ""}" data-cosf="${ck}">${t(tk)}</button>
+          `).join("")}
+        </div>
+      </div>
+      ${filtered.length ? `<div class="cx-cos-grid">${cards}</div>` : `<div class="cx-loading">${esc(t("empty"))}</div>`}
+    `;
+  }
+
+  function renderHeroDossier(slug) {
+    const h = state.heroMap.get(slug);
+    if (!h) return renderHeroesView();
+    const loc = state.locCache[state.lang] || { ab: {}, ta: {}, lore: {}, cos: {} };
+    const st = calcHeroStats(h, state.heroLvl);
+    const s = h.stats;
+
+    let subHtml = "";
+    if (state.heroSub === "meta") subHtml = renderDossierMetaTab(h);
+    else if (state.heroSub === "interactions") subHtml = renderDossierInteractionsTab(h);
+    else if (state.heroSub === "cosmetics") subHtml = renderDossierCosmeticsTab(h, loc);
+    else subHtml = renderDossierSkillsTab(h, loc);
 
     return `
       <div class="cx-dossier-top">
@@ -590,10 +1046,13 @@
         </div>
       </section>
 
-      <h3 class="cx-sec-title">${t("sec_abilities")}</h3>
-      <div class="cx-ab-list">${abCards}</div>
+      <div class="cx-subtabs" role="tablist">
+        ${[["skills", "sub_skills"], ["meta", "sub_meta"], ["interactions", "sub_inter"], ["cosmetics", "sub_cos"]].map(([sk, tk]) => `
+          <button type="button" class="cx-subtab ${state.heroSub === sk ? "is-active" : ""}" data-hsub="${sk}" role="tab">${t(tk)}</button>
+        `).join("")}
+      </div>
 
-      ${tRows.length ? `<h3 class="cx-sec-title">${t("sec_talents")}</h3><div class="cx-talent-tree">${tRows.join("")}</div>` : ""}
+      ${subHtml}
     `;
   }
 
@@ -630,18 +1089,10 @@
     });
 
     const flagDefs = [
-      ["bkb", "lab_f_bkb"],
-      ["strong", "lab_f_strong"],
-      ["basic", "lab_f_basic"],
-      ["undisp", "lab_f_undisp"],
-      ["brk", "lab_f_brk"],
-      ["lnk", "lab_f_lnk"],
-      ["lotus", "lab_f_lotus"],
-      ["pure", "lab_f_pure"],
-      ["innate", "lab_f_innate"],
-      ["scep", "lab_f_scep"],
-      ["shard", "lab_f_shard"],
-      ["chan", "lab_f_chan"],
+      ["bkb", "lab_f_bkb"], ["strong", "lab_f_strong"], ["basic", "lab_f_basic"],
+      ["undisp", "lab_f_undisp"], ["brk", "lab_f_brk"], ["lnk", "lab_f_lnk"],
+      ["lotus", "lab_f_lotus"], ["pure", "lab_f_pure"], ["innate", "lab_f_innate"],
+      ["scep", "lab_f_scep"], ["shard", "lab_f_shard"], ["chan", "lab_f_chan"],
     ];
 
     const slice = matched.slice(0, state.lLimit);
@@ -719,7 +1170,7 @@
         const cObj = state.itemMap.get(cid);
         const ck = cid.replace(/^item_/, "");
         const cn = cObj ? nameOf(cObj) : ck;
-        return `<span class="cx-recipe-chip"><img src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${esc(ck)}.png" alt="" loading="lazy">${esc(cn)}</span>`;
+        return `<span class="cx-recipe-chip"><img src="${CDN_ITEMS}/${esc(ck)}.png" alt="" loading="lazy">${esc(cn)}</span>`;
       });
       if (it.rcost > 0) comps.push(`<span class="cx-recipe-chip">📜 ${t("recipe")} ${it.rcost}g</span>`);
 
@@ -833,11 +1284,9 @@
     if (!state.core) return;
     applyStaticI18n();
 
-    // Update nav active states
     document.querySelectorAll(".cx-nav-btn").forEach((b) => {
       b.classList.toggle("is-active", b.dataset.tab === state.tab);
     });
-    // Compact hero banner when inside a hero dossier
     const banner = document.getElementById("cx-hero-banner");
     if (banner) banner.style.display = (state.tab === "heroes" && state.heroSlug) ? "none" : "";
 
@@ -845,6 +1294,8 @@
     if (!view) return;
     if (state.tab === "heroes") {
       view.innerHTML = state.heroSlug ? renderHeroDossier(state.heroSlug) : renderHeroesView();
+    } else if (state.tab === "meta") {
+      view.innerHTML = renderMetaTableView();
     } else if (state.tab === "lab") {
       view.innerHTML = renderLabView();
     } else if (state.tab === "items") {
@@ -857,7 +1308,9 @@
 
   function syncHash() {
     let h = "#heroes";
-    if (state.tab === "heroes" && state.heroSlug) h = `#hero/${state.heroSlug}`;
+    if (state.tab === "heroes" && state.heroSlug) {
+      h = state.heroSub === "skills" ? `#hero/${state.heroSlug}` : `#hero/${state.heroSlug}/${state.heroSub}`;
+    } else if (state.tab === "meta") h = "#meta";
     else if (state.tab === "lab") {
       const f = Array.from(state.lFlags).join(",");
       h = f ? `#lab/${f}` : "#lab";
@@ -873,12 +1326,14 @@
     if (head === "hero" && parts[1] && state.heroMap.has(parts[1])) {
       state.tab = "heroes";
       state.heroSlug = parts[1];
+      state.heroSub = ["skills", "meta", "interactions", "cosmetics"].includes(parts[2]) ? parts[2] : "skills";
+    } else if (head === "meta") {
+      state.tab = "meta";
+      state.heroSlug = null;
     } else if (head === "lab") {
       state.tab = "lab";
       state.heroSlug = null;
-      if (parts[1]) {
-        state.lFlags = new Set(parts[1].split(",").filter(Boolean));
-      }
+      if (parts[1]) state.lFlags = new Set(parts[1].split(",").filter(Boolean));
     } else if (head === "items") {
       state.tab = "items";
       state.heroSlug = null;
@@ -902,6 +1357,8 @@
       const open = () => {
         state.tab = "heroes";
         state.heroSlug = el.dataset.openHero;
+        state.heroSub = "skills";
+        state.cosFilter = "all";
         syncHash();
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -909,6 +1366,42 @@
       el.addEventListener("click", open);
       el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
     });
+
+    // Open Hero directly on Meta/Builds tab from Meta Table
+    view.querySelectorAll("[data-open-hero-meta]").forEach((el) => {
+      el.addEventListener("click", () => {
+        state.tab = "heroes";
+        state.heroSlug = el.dataset.openHeroMeta;
+        state.heroSub = "meta";
+        syncHash();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    // Jump to item in Items tab
+    view.querySelectorAll("[data-jump-item]").forEach((el) => {
+      el.addEventListener("click", () => {
+        state.tab = "items";
+        state.heroSlug = null;
+        state.iCat = "all";
+        state.iSearch = itemNameByKey(el.dataset.jumpItem);
+        syncHash();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    // Dossier Sub-tabs
+    view.querySelectorAll("[data-hsub]").forEach((b) => b.addEventListener("click", () => {
+      state.heroSub = b.dataset.hsub;
+      syncHash();
+      render();
+    }));
+    view.querySelectorAll("[data-cosf]").forEach((b) => b.addEventListener("click", () => {
+      state.cosFilter = b.dataset.cosf;
+      render();
+    }));
 
     // Heroes filters
     const hs = document.getElementById("h-search");
@@ -924,7 +1417,20 @@
     const hsort = document.getElementById("h-sort");
     if (hsort) hsort.addEventListener("change", () => { state.hSort = hsort.value; render(); });
 
-    // Dossier events
+    // Meta table filters
+    const ms = document.getElementById("m-search");
+    if (ms) ms.addEventListener("input", () => {
+      const pos = ms.selectionStart;
+      state.mSearch = ms.value;
+      render();
+      const el = document.getElementById("m-search");
+      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+    });
+    view.querySelectorAll("[data-mattr]").forEach((b) => b.addEventListener("click", () => { state.mAttr = b.dataset.mattr; render(); }));
+    const msort = document.getElementById("m-sort");
+    if (msort) msort.addEventListener("change", () => { state.mSort = msort.value; render(); });
+
+    // Dossier header actions
     const dBack = document.getElementById("dossier-back");
     if (dBack) dBack.addEventListener("click", () => { state.heroSlug = null; syncHash(); render(); });
     const dCopy = document.getElementById("dossier-copy");
@@ -1007,7 +1513,6 @@
     state.lang = detectLang();
     applyStaticI18n();
 
-    // Header navigation bindings
     document.querySelectorAll(".cx-nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.tab = btn.dataset.tab;
@@ -1038,7 +1543,7 @@
 
     try {
       const [coreRes, locData] = await Promise.all([
-        fetch("data/codex_core.json?v=489").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+        fetch(`data/codex_core.json?v=${VER}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
         ensureLoc(state.lang),
       ]);
       state.core = coreRes;
@@ -1049,7 +1554,10 @@
         state.abMap.set(a.id, a);
         if (a.bkb === "yes") state.heroBkbCount.set(a.hero, (state.heroBkbCount.get(a.hero) || 0) + 1);
       }
-      for (const it of coreRes.items) state.itemMap.set(it.id, it);
+      for (const it of coreRes.items) {
+        state.itemMap.set(it.id, it);
+        state.itemByKey.set(it.k, it);
+      }
 
       const kH = document.getElementById("kpi-heroes");
       const kA = document.getElementById("kpi-abilities");

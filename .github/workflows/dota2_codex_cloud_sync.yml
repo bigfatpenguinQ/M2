@@ -1,0 +1,90 @@
+name: Dota 2 Codex Cloud Auto-Sync (Valve Patch VPK + OpenDota Meta)
+
+on:
+  schedule:
+    # Auto-refresh Valve patch VPK (via SteamDB) & OpenDota current-patch builds/matchups daily at 04:20 UTC
+    - cron: '20 4 * * *'
+  workflow_dispatch:
+    inputs:
+      sync_vpk:
+        description: 'Sync latest Valve patch abilities/heroes/items/cosmetics from SteamDB GameTracking-Dota2'
+        required: false
+        default: 'true'
+        type: string
+      force_meta:
+        description: 'Force refresh all 128 heroes matchups & builds from OpenDota'
+        required: false
+        default: 'true'
+        type: string
+
+concurrency:
+  group: dota2-codex-cloud-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync-dota2-codex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Sparse-checkout latest Valve patch data from SteamDB GameTracking-Dota2
+        if: inputs.sync_vpk != 'false'
+        run: |
+          git clone --depth=1 --filter=blob:none --sparse https://github.com/SteamDatabase/GameTracking-Dota2.git /tmp/gt_dota2
+          cd /tmp/gt_dota2
+          git sparse-checkout set \
+            game/dota/pak01_dir/scripts/npc \
+            game/dota/pak01_dir/scripts/items/items_game.txt \
+            game/dota/pak01_dir/resource/localization/dota_schinese.txt \
+            game/dota/pak01_dir/resource/localization/dota_english.txt \
+            game/dota/pak01_dir/resource/localization/dota_russian.txt \
+            game/dota/pak01_dir/resource/localization/abilities_schinese.txt \
+            game/dota/pak01_dir/resource/localization/abilities_english.txt \
+            game/dota/pak01_dir/resource/localization/abilities_russian.txt \
+            game/dota/pak01_dir/resource/localization/richpresence_schinese.txt \
+            game/dota/pak01_dir/resource/localization/richpresence_english.txt \
+            game/dota/pak01_dir/resource/localization/richpresence_russian.txt \
+            game/dota/pak01_dir/resource/localization/hero_lore_schinese.txt \
+            game/dota/pak01_dir/resource/localization/hero_lore_english.txt \
+            game/dota/pak01_dir/resource/localization/hero_lore_russian.txt \
+            game/dota/pak01_dir/resource/localization/items_schinese.txt \
+            game/dota/pak01_dir/resource/localization/items_english.txt \
+            game/dota/pak01_dir/resource/localization/items_russian.txt
+
+      - name: Extract latest Valve patch mechanics, cosmetics & lore in cloud
+        if: inputs.sync_vpk != 'false'
+        run: |
+          python3 tools/extract_dota2_codex.py --dir /tmp/gt_dota2/game/dota/pak01_dir
+          python3 tools/extract_dota2_cosmetics_lore.py --dir /tmp/gt_dota2/game/dota/pak01_dir
+
+      - name: Sync current-patch 128-hero Meta, Builds & Matchups (OpenDota Cloud)
+        env:
+          OPENDOTA_API_KEY: ${{ secrets.OPENDOTA_API_KEY }}
+        run: |
+          if [ "${{ inputs.force_meta }}" = "true" ] || [ "${{ github.event_name }}" = "schedule" ]; then
+            python3 tools/sync_dota2_meta.py --force
+          else
+            python3 tools/sync_dota2_meta.py
+          fi
+
+      - name: Commit & push updated codex data if changed
+        run: |
+          git config user.name "dota2midway-bot"
+          git config user.email "contact@dota2midway.site"
+          git add dota2/data/
+          if git diff --cached --quiet; then
+            echo "No codex data changes."
+          else
+            git commit -m "chore(dota2): cloud auto-sync Valve patch VPK + 128-hero live meta"
+            git push
+          fi
