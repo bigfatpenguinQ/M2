@@ -1,0 +1,61 @@
+# dota2midway.site — Dota 2 Midway of Madness (Dark Carnival) Hub
+
+> Free 5-language (ZH / EN / RU / ES / TH) data hub, .dem replay leaderboard, and interactive calculator suite for Dota 2's Midway of Madness (Dark Carnival Act 2) mode. Built from Valve VPK/vdata & libserver.dylib mechanics + 140,000+ verified .dem replays.
+
+## Interactive Calculators & Simulators
+- [All 10 Tools Hub](https://dota2midway.site/tools/)
+- [Melee Damage Block Calculator (Diff 1–999)](https://dota2midway.site/tools/block/): Exact formula `10 + (HeroLv - 1) * (Diff + 1)`, Eldritch +14/+4 scaling, all 9 Bosses, unblockable magic mobs, Hits-to-Die.
+- [Backstage Shop Reroll Simulator](https://dota2midway.site/tools/shop/): 1:1 engine simulation — 12× upgrade weight, 12 real shop rounds, Active Item Augment odds (10% on standalone 2× scroll, 0% on component augments).
+- [Rubick Exchange Calculator](https://dota2midway.site/tools/rubick/): Exact Antique & Holy Gem drop probabilities for all 31 heroes.
+- [Stage 10 24-Box Auto-Tracker](https://dota2midway.site/tools/shuffle/): Local browser CV solver locking all 7 shuffle waves in 0.2s.
+- [3-in-1 Achievement Screenshot Scanner](https://dota2midway.site/tools/souvenirs/): Scans 184 Souvenirs, 22 Antiques, and 31 Heroes Diff 5 clears from 1 screenshot.
+- [Armor Reduction, CDR, EHP & Boss Kill Calculator](https://dota2midway.site/tools/armor/): Negative armor damage curves and Diff-N Boss kill lines.
+- [31-Hero Squad Roulette Wheel](https://dota2midway.site/tools/wheel/): Random 4-player squad generator with synergy checks.
+
+## Leaderboards, Meta & Encyclopedia
+- [Live Meta & Hero Winrate Tier List](https://dota2midway.site/meta/)
+- [Global Diff 1–109+ & Secret Boss Aghanim Leaderboard](https://dota2midway.site/leaderboard/)
+- [580+ Liquipedia Pros & Streamers Leaderboard](https://dota2midway.site/pro/)
+- [6-Slot Gear & Gem Socket Builder](https://dota2midway.site/builder/)
+- [4-Player Squad Comp & Shop Pool Synergy](https://dota2midway.site/comp/)
+- [All 9 Bosses & 36 Creeps Mechanics](https://dota2midway.site/boss/)
+- [80-Point Cogwheel Upgrade Tree Planner](https://dota2midway.site/upgrades/)
+- [184 Souvenirs, 22 Antiques & 84 Gems Encyclopedia](https://dota2midway.site/catalog/)
+- [Co-op LFG Hall](https://dota2midway.site/lfg/)
+- [Live Valve Hotfix & Patch Monitor](https://dota2midway.site/updates/)
+
+## All 31 Playable Hero Guides
+- [Timbersaw (伐木机) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/shredder/)
+- [Keeper of the Light (光之守卫) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/keeper_of_the_light/)
+- [Legion Commander (军团指挥官) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/legion_commander/)
+- [Kez (凯) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/kez/)
+- [Venomancer (剧毒术士) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/venomancer/)
+- [Arc Warden (天穹守望者) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/arc_warden/)
+- [Techies (工程师) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/techies/)
+- [Troll Warlord (巨魔战将) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/troll_warlord/)
+- [Dazzle (戴泽) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/dazzle/)
+- [Axe (斧王) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/axe/)
+- [Kunkka (昆卡) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/kunkka/)
+- [Largo (朗戈) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/largo/)
+- [Hoodwink (森海飞霞) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/hoodwink/)
+- [Crystal Maiden (水晶室女) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/crystal_maiden/)
+- [Ursa (熊战士) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/ursa/)
+- [Sniper (狙击手) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/sniper/)
+- [Mars (玛尔斯) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/mars/)
+- [Marci (玛西) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/marci/)
+- [Muerta (琼英碧灵) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/muerta/)
+- [Snapfire (电炎绝手) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/snapfire/)
+- [Gyrocopter (矮人直升机) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/gyrocopter/)
+- [Dawnbreaker (破晓辰星) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/dawnbreaker/)
+- [Invoker (祈求者) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/invoker/)
+- [Oracle (神谕者) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/oracle/)
+- [Mirana (米拉娜) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/mirana/)
+- [Lina (莉娜) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/lina/)
+- [Void Spirit (虚无之灵) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/void_spirit/)
+- [Spirit Breaker (裂魂人) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/spirit_breaker/)
+- [Bex & Bogg (贝格至友) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/bex/)
+- [Windranger (风行者) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/windrunner/)
+- [Dark Seer (黑暗贤者) — Midway of Madness Build Guide & 80-Pt Cogwheel](https://dota2midway.site/heroes/dark_seer/)
+
+## Contact
+- Official Contact / Partnerships / Bug Reports: contact@dota2midway.site

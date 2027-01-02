@@ -20,11 +20,11 @@
   };
 
   const PAGE_TITLES = {
-    zh: '迷乱奇境 · Dota 2 Midway of Madness 暗黑马戏团全百科与实时战绩数据站',
-    en: 'Midway of Madness · Dota 2 Dark Carnival Wiki, Meta Stats & Live .dem Replay Hub',
-    ru: 'Midway of Madness · База знаний Dota 2, мета, билды и разбор реплеев .dem',
-    es: 'Midway of Madness · Wiki Dota 2, Meta en Vivo, Builds y Análisis de Replays .dem',
-    th: 'Midway of Madness · วิกิ Dota 2 เมต้าเรียลไทม์ จัดทีม และวิเคราะห์รีเพลย์ .dem',
+    zh: 'dota2midway · Dota 2 迷乱奇境 / Midway of Madness 数据站 — 难109+排行榜、10大计算器与31英雄攻略',
+    en: 'dota2midway · Dota 2 Midway of Madness Diff 109+ Ranks, 10 Calculators & 31 Hero Guides',
+    ru: 'dota2midway · Dota 2 Ярмарка безумия (Midway of Madness) — Топ Сложн. 109+, 10 калькуляторов и 31 гайд',
+    es: 'dota2midway · Dota 2 Midway of Madness — Ranking Dif. 109+, 10 Calculadoras y 31 Guías de Héroes',
+    th: 'dota2midway · Dota 2 Midway of Madness — อันดับระดับ 109+, 10 เครื่องมือคำนวณ และไกด์ครบ 31 ฮีโร่',
   };
 
   // Core always-loaded exact UI chrome dictionary (ALWAYS overrides pack.ui so nav stays concise & accurate)
@@ -1658,7 +1658,12 @@
     });
     const meta = LANG_META[lang] || LANG_META.zh;
     document.documentElement.lang = meta.htmlLang;
-    document.title = PAGE_TITLES[lang] || PAGE_TITLES.zh;
+    const curRoute = window.DC && window.DC.state && window.DC.state.route;
+    if (curRoute && curRoute !== 'home' && typeof window.DC._updatePageSEO === 'function') {
+      window.DC._updatePageSEO({ route: curRoute, params: window.DC.state.params || {} });
+    } else if (!window.location.pathname || window.location.pathname === '/' || window.location.pathname === '/index.html') {
+      document.title = PAGE_TITLES[lang] || PAGE_TITLES.zh;
+    }
     document.body.dataset.lang = lang;
     // Swap brand logo cleanly between Chinese and English/International version
     const logoSrc = lang === 'zh' ? 'art/brand/logo_cn.webp' : 'art/brand/logo_en.webp';

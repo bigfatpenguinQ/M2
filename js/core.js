@@ -1933,6 +1933,19 @@
       return { route: 'home', params };
     },
 
+    resolveInitialRoute() {
+      const h = String(window.location.hash || '').trim();
+      if (h && h !== '#' && h !== '#/') return h;
+      const p = String(window.location.pathname || '/').replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+      if (p && p !== '' && p !== '/') {
+        const sp = new URLSearchParams(window.location.search || '');
+        sp.delete('lang');
+        const qs = sp.toString();
+        return `#${p}${qs ? `?${qs}` : ''}`;
+      }
+      return h || '#/';
+    },
+
     navigate(hash, opts = {}) {
       DC.closeModals();
       DC.closeMobileDrawer();
@@ -1943,11 +1956,98 @@
         target = target.startsWith('/') ? `#${target}` : `#/${target}`;
       }
 
+      const p = String(window.location.pathname || '/');
+      if (p !== '/' && p !== '/index.html') {
+        try {
+          window.history.pushState(null, '', `/${target}`);
+        } catch {
+          window.location.hash = target;
+          return;
+        }
+        DC._applyRoute(target, opts);
+        return;
+      }
+
       if (window.location.hash !== target) {
         window.location.hash = target;
       } else {
         DC._applyRoute(target, opts);
       }
+    },
+
+    _updatePageSEO(parsed) {
+      try {
+        const lang = (DC.state && DC.state.lang) || 'zh';
+        const r = (parsed && parsed.route) || 'home';
+        const params = (parsed && parsed.params) || {};
+        let title = '';
+        if (r === 'heroes' && params.slug && DC.heroBySlug && DC.heroBySlug[params.slug]) {
+          const h = DC.heroBySlug[params.slug];
+          title = lang === 'zh'
+            ? `${h.cn} (${h.en}) 迷乱奇境攻略、80点齿轮加点与出装 — dota2midway`
+            : lang === 'ru'
+              ? `${h.en} — Гайд, билд и шестерёнки (Ярмарка безумия) | dota2midway`
+              : `${h.en} Build Guide, 80-Pt Cogwheel & Souvenirs — Midway of Madness | dota2midway`;
+        } else if (r === 'tools') {
+          const st = String(params.subtab || '').toLowerCase();
+          const toolTitles = {
+            block: {
+              zh: '近战格挡计算器 (难1–999 邪异/Boss零伤线) — dota2midway',
+              en: 'Melee Damage Block Calculator (Diff 1–999) — Midway of Madness | dota2midway',
+              ru: 'Калькулятор блока урона (Сложн. 1–999) — Ярмарка безумия | dota2midway',
+            },
+            shop: {
+              zh: '后台商店刷新模拟器 (主动强化概率/12×权重) — dota2midway',
+              en: 'Backstage Shop Reroll Simulator (Active Item Odds) — Midway of Madness | dota2midway',
+              ru: 'Симулятор магазина и рероллов — Ярмарка безумия | dota2midway',
+            },
+            rubick: {
+              zh: '拉比克兑换计算器 (全31英雄古董与神圣宝石概率) — dota2midway',
+              en: 'Rubick Exchange Calculator (All 31 Heroes & Antiques) — Midway of Madness | dota2midway',
+              ru: 'Калькулятор обмена Рубика — Ярмарка безумия | dota2midway',
+            },
+            shuffle: {
+              zh: '第10关 24箱开箱追踪器 (0.2秒自动解算) — dota2midway',
+              en: 'Stage 10 24-Box Auto-Tracker (0.2s CV Solver) — Midway of Madness | dota2midway',
+              ru: 'Трекер 24 сундуков 10-го этапа (0.2с) — Ярмарка безумия | dota2midway',
+            },
+            souvenirs: {
+              zh: '3合1成就截图识别 (184纪念品/22古董/31英雄) — dota2midway',
+              en: '3-in-1 Souvenir & Achievement Screenshot Scanner — Midway of Madness | dota2midway',
+              ru: 'Сканер сувениров и достижений по скриншоту — Ярмарка безумия | dota2midway',
+            },
+            armor: {
+              zh: '减甲增伤 / CDR / EHP / 难N Boss斩杀计算器 — dota2midway',
+              en: 'Armor Reduction, CDR, EHP & Boss Kill Calculator — Midway of Madness | dota2midway',
+              ru: 'Калькулятор брони, КД, EHP и боссов — Ярмарка безумия | dota2midway',
+            },
+            wheel: {
+              zh: '31英雄命运转盘 & 4人阵容体检 — dota2midway',
+              en: '31-Hero Squad Roulette Wheel — Midway of Madness | dota2midway',
+              ru: 'Рулетка 31 героя и синергия отряда — Ярмарка безумия | dota2midway',
+            },
+          };
+          const pick = toolTitles[st];
+          if (pick) title = pick[lang] || pick.en;
+          else title = lang === 'zh' ? '迷乱奇境 10 大实用小工具与计算器 — dota2midway' : lang === 'ru' ? '10 инструментов и калькуляторов — Ярмарка безумия | dota2midway' : '10 Midway of Madness Calculators & Simulators — dota2midway';
+        } else {
+          const map = {
+            meta: { zh: '实时大数据与分难度英雄胜率榜 — dota2midway', en: 'Live Meta & Diff 1–109+ Hero Tier List — Midway of Madness | dota2midway', ru: 'Мета и тир-лист героев (Сложн. 1–109+) — dota2midway' },
+            heroes: { zh: '全 31 英雄攻略、80点齿轮加点与出装 — dota2midway', en: 'All 31 Heroes Build Guides & 80-Pt Cogwheel — Midway of Madness | dota2midway', ru: 'Гайды на всех 31 героев — Ярмарка безумия | dota2midway' },
+            leaderboard: { zh: '全球难109+排行榜与阿哈利姆隐藏关榜 — dota2midway', en: 'Global Diff 1–109+ & Secret Boss Aghanim Leaderboard — dota2midway', ru: 'Мировой топ Сложн. 1–109+ и Аганим — dota2midway' },
+            pro: { zh: '580+ 职业选手与主播排行榜 — dota2midway', en: '580+ Liquipedia Pros & Streamers Leaderboard — Midway of Madness | dota2midway', ru: 'Топ 580+ про-игроков и стримеров — dota2midway' },
+            builder: { zh: '6格装备与宝石孔位构筑台 — dota2midway', en: '6-Slot Gear & Gem Socket Builder — Midway of Madness | dota2midway', ru: 'Конструктор сборок и самоцветов — dota2midway' },
+            comp: { zh: '4人阵容配阵器与商店池联动 — dota2midway', en: '4-Player Squad Comp & Shop Pool Synergy — Midway of Madness | dota2midway', ru: 'Подбор отряда из 4 героев и синергия магазина — dota2midway' },
+            boss: { zh: '全9大Boss与36种小怪机制图鉴 — dota2midway', en: 'All 9 Bosses & 36 Creeps Mechanics & Scaling — Midway of Madness | dota2midway', ru: 'Все 9 боссов и 36 крипов — механики и скейлинг | dota2midway' },
+            upgrades: { zh: '80点齿轮树星盘加点模拟器 — dota2midway', en: '80-Point Cogwheel Upgrade Tree Planner — Midway of Madness | dota2midway', ru: 'Дерево улучшений (80 очков шестерён) — dota2midway' },
+            catalog: { zh: '184纪念品 / 22古董 / 84宝石全图鉴百科 — dota2midway', en: '184 Souvenirs, 22 Antiques & 84 Gems Encyclopedia — dota2midway', ru: 'Энциклопедия: 184 сувенира, 22 антика и 84 самоцвета — dota2midway' },
+            lfg: { zh: '开黑名片大厅 — 找同难度队友 — dota2midway', en: 'Co-op LFG Hall — Find Midway of Madness Teammates | dota2midway', ru: 'Поиск отряда (LFG) — Ярмарка безумия | dota2midway' },
+            updates: { zh: 'Valve 实时热修与底层更新监控 — dota2midway', en: 'Live Valve Hotfix & Patch Diff Monitor — Midway of Madness | dota2midway', ru: 'Мониторинг хотфиксов и патчей Valve — dota2midway' },
+          };
+          if (map[r]) title = map[r][lang] || map[r].en;
+        }
+        if (title) document.title = title;
+      } catch {}
     },
 
     _applyRoute(rawHash, opts = {}) {
@@ -1989,6 +2089,7 @@
       });
 
       DC._renderActiveView();
+      DC._updatePageSEO(parsed);
       DC._pingAnalytics(parsed.route);
 
       if (!opts.noScroll) {
@@ -3300,9 +3401,12 @@
         }
       });
 
-      // Hash Router Listener
+      // Hash & Clean-URL Popstate Router Listeners
       window.addEventListener('hashchange', () => {
-        DC._applyRoute(window.location.hash);
+        DC._applyRoute(DC.resolveInitialRoute());
+      });
+      window.addEventListener('popstate', () => {
+        DC._applyRoute(DC.resolveInitialRoute(), { noScroll: true });
       });
 
       // Feedback Modal Category Pills & Submit
@@ -3543,8 +3647,8 @@
         DC.bootReady = true;
         window.dispatchEvent(new CustomEvent('dc:catalog-ready', { detail: catalog }));
 
-        // Render initial route immediately
-        DC._applyRoute(window.location.hash || '#/', { noScroll: true });
+        // Render initial route immediately (supports both #/... and clean SEO pathnames like /tools/block/ or /heroes/arc_warden/)
+        DC._applyRoute(DC.resolveInitialRoute(), { noScroll: true });
 
         // Hydrate live meta & updates in background
         DC._fetchLiveFeeds();
