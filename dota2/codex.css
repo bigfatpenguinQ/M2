@@ -433,6 +433,64 @@ button, input, select { font-family: inherit; color: inherit; }
 .cx-calc-row input[type="range"] { flex: 1 1 140px; accent-color: var(--gold); }
 .cx-calc-out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
+/* Interactive Armory Wardrobe (#hero/<slug>/cosmetics) */
+.cx-wd-panel { border-radius: 16px; background: linear-gradient(155deg, rgba(28,20,48,0.96), rgba(13,9,23,0.98)); border: 1px solid var(--border-strong); padding: 16px 18px; margin-bottom: 18px; box-shadow: var(--shadow); }
+.cx-wd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.cx-wd-head h3 { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--gold-bright); display: flex; align-items: center; gap: 7px; }
+.cx-wd-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.cx-wd-stage { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+.cx-wd-left { display: flex; flex-direction: column; gap: 12px; }
+.cx-wd-preview { position: relative; border-radius: 13px; overflow: hidden; border: 1px solid var(--border); background: radial-gradient(circle at 50% 35%, rgba(228,184,99,0.16), rgba(9,6,16,0.96)); min-height: 205px; display: flex; flex-direction: column; }
+.cx-wd-portrait-box { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #090610; }
+.cx-wd-portrait-box img.cx-wd-hero-img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s; }
+.cx-wd-minimap { position: absolute; top: 8px; left: 8px; width: 38px; height: 38px; border-radius: 50%; background: rgba(10,7,18,0.88); border: 2px solid var(--gold); padding: 3px; object-fit: contain; box-shadow: 0 4px 12px rgba(0,0,0,0.6); }
+.cx-wd-portrait-badge { position: absolute; top: 8px; right: 8px; font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16,42,24,0.9); color: #86efac; border: 1px solid rgba(74,222,128,0.55); }
+.cx-wd-fx-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 11px; background: rgba(9,6,16,0.75); border-top: 1px solid rgba(255,255,255,0.07); }
+.cx-wd-fx-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 7px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); }
+.cx-wd-fx-pill.active { background: rgba(228,184,99,0.14); border-color: rgba(228,184,99,0.45); color: var(--gold-bright); }
+
+.cx-wd-skillbar-wrap { border-radius: 12px; background: rgba(10,7,18,0.72); border: 1px solid rgba(255,255,255,0.08); padding: 10px 12px; }
+.cx-wd-sublabel { font-size: 11.5px; font-weight: 800; color: var(--text-dim); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.cx-wd-skillbar { display: flex; gap: 8px; flex-wrap: wrap; }
+.cx-wd-ab { position: relative; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; background: transparent; border: 0; padding: 0; color: inherit; }
+.cx-wd-ab-img { width: 54px; height: 54px; border-radius: 10px; object-fit: cover; border: 2px solid rgba(255,255,255,0.15); transition: all 0.16s; background: #0b0714; }
+.cx-wd-ab.is-mod .cx-wd-ab-img { border-color: #ade55c; box-shadow: 0 0 12px rgba(173,229,92,0.42); }
+.cx-wd-ab.is-sel .cx-wd-ab-img { transform: scale(1.06); border-color: var(--gold-bright); }
+.cx-wd-ab-tag { position: absolute; top: -5px; right: -2px; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 999px; background: #1a3312; color: #d9f99d; border: 1px solid #ade55c; }
+.cx-wd-ab-name { font-size: 10px; color: var(--text-muted); text-align: center; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.cx-wd-compare { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(24,18,40,0.88); border: 1px solid rgba(173,229,92,0.35); display: flex; flex-direction: column; gap: 8px; }
+.cx-wd-cmp-row { display: flex; align-items: center; gap: 10px; }
+.cx-wd-cmp-box { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--text-dim); }
+.cx-wd-cmp-box img { width: 52px; height: 52px; border-radius: 9px; border: 1px solid var(--border); object-fit: cover; }
+.cx-wd-cmp-box.new img { border: 2px solid #ade55c; box-shadow: 0 0 12px rgba(173,229,92,0.35); }
+.cx-wd-inv-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.cx-wd-inv-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(228,184,99,0.35); font-size: 11px; color: #fff; }
+.cx-wd-inv-chip img { width: 32px; height: 23px; border-radius: 4px; object-fit: cover; }
+
+.cx-wd-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 9px; }
+.cx-wd-slot { border-radius: 11px; padding: 9px 10px; background: rgba(11,8,20,0.72); border: 1px dashed rgba(255,255,255,0.14); display: flex; flex-direction: column; gap: 7px; transition: all 0.15s; cursor: pointer; }
+.cx-wd-slot:hover { border-color: var(--border-strong); background: rgba(24,18,40,0.8); }
+.cx-wd-slot.is-equipped { border-style: solid; border-color: rgba(228,184,99,0.55); background: linear-gradient(155deg, rgba(36,25,58,0.88), rgba(14,10,24,0.94)); }
+.cx-wd-slot.is-active-slot { box-shadow: 0 0 0 2px rgba(228,184,99,0.45); border-color: var(--gold-bright); }
+.cx-wd-slot-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; color: var(--text-dim); }
+.cx-wd-slot-item { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cx-wd-slot-item img { width: 52px; height: 35px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
+.cx-wd-slot-item-name { font-size: 12px; font-weight: 700; color: #fff; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cx-wd-slot-rm { width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.1); color: #fff; font-size: 12px; cursor: pointer; display: grid; place-items: center; flex-shrink: 0; }
+.cx-wd-slot-rm:hover { background: rgba(244,63,94,0.65); }
+.cx-wd-styles { display: flex; flex-wrap: wrap; gap: 4px; }
+.cx-wd-style-btn { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.04); color: var(--text-muted); cursor: pointer; }
+.cx-wd-style-btn.is-active { background: rgba(173,229,92,0.2); border-color: #ade55c; color: #d9f99d; }
+
+.cx-cos-card.is-equipped { box-shadow: 0 0 0 2px #ade55c; }
+.cx-cos-fx-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.cx-cos-fx-tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); }
+.cx-cos-fx-tag.hi { background: rgba(173,229,92,0.14); border-color: rgba(173,229,92,0.4); color: #d9f99d; }
+.cx-equip-btn { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 7px; border: 1px solid rgba(228,184,99,0.5); background: rgba(228,184,99,0.16); color: var(--gold-bright); cursor: pointer; transition: all 0.14s; white-space: nowrap; }
+.cx-equip-btn:hover { background: rgba(228,184,99,0.32); }
+.cx-equip-btn.is-on { background: rgba(173,229,92,0.22); border-color: #ade55c; color: #d9f99d; }
+
 /* Footer & Toast */
 .cx-footer { border-top: 1px solid var(--border); padding: 18px; background: rgba(10,7,18,0.85); margin-top: 32px; }
 .cx-footer-inner { max-width: 1360px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-dim); }
@@ -454,6 +512,8 @@ button, input, select { font-family: inherit; color: inherit; }
   .cx-mech-grid { grid-template-columns: 1fr; }
   .cx-mu-grid { grid-template-columns: 1fr; }
   .cx-cos-grid { grid-template-columns: 1fr; }
+  .cx-wd-stage { grid-template-columns: 1fr; }
+  .cx-wd-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cx-subtab { flex: 1 1 44%; font-size: 12px; padding: 8px 10px; }
   .cx-talent-row { grid-template-columns: 1fr 44px 1fr; }
   .cx-talent-cell { font-size: 11.5px; padding: 8px; }

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const VER = "496";
+  const VER = "497";
   const CDN_ITEMS = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items";
 
   const RAW_COMPONENTS = new Set([
@@ -176,6 +176,20 @@
       cos_parts: (n) => `🎁 含 ${n} 件部件`,
       cos_mods: "改变技能特效",
       steam_market: "🛒 Steam 市场查价",
+      // Interactive Armory Wardrobe
+      wd_title: "✨ 武装库互动试穿台（自由穿搭 · 实时技能图标 & 款式 & 特效）",
+      wd_auto: "👑 一键穿至宝/不朽", wd_rand: "🎲 随机混搭", wd_reset: "🔄 恢复原版", wd_share: "🔗 分享穿搭",
+      wd_skillbar: "🎮 实时技能栏（点任意被改图标查看原版 vs 皮肤版对比）",
+      wd_inv_title: "🎒 专属装备图标替换",
+      wd_mod_badge: "改图标", wd_orig_lbl: "原版图标", wd_new_lbl: "饰品图标",
+      wd_portrait_mod: "✨ 专属头像/小地图",
+      wd_fx_p: (n) => `✨ 技能粒子 ×${n}`, wd_fx_a: (n) => `🌟 周身特效 ×${n}`,
+      wd_fx_s: (n) => `🔊 专属音效 ×${n}`, wd_fx_m: (n) => `🎬 专属动作 ×${n}`, wd_fx_e: (n) => `👾 改模型 ×${n}`,
+      wd_fx_none: "当前为原版外观，点击下方任意饰品或右上角「一键穿至宝/不朽」立即体验换装",
+      wd_slot_empty: "点击下方饰品试穿", wd_slot_filter: (s) => `当前仅显示槽位：${s}（点此清除）`,
+      wd_equip: "👔 试穿", wd_equipped: "✓ 已穿戴",
+      wd_tag_ic: (n) => `🖼️ 改${n}图标`, wd_tag_st: (n) => `🎨 ${n}款式`, wd_tag_fx: (n) => `✨ 特效×${n}`, wd_tag_snd: "🔊 改音效",
+      wd_by_item: "来自已穿戴：", wd_style_lbl: "款式",
       // Lab
       lab_f_bkb: "🛡️ 穿 BKB", lab_f_strong: "✨ 仅强驱散", lab_f_basic: "✨ 弱驱散可解",
       lab_f_undisp: "🔒 不可驱散", lab_f_brk: "🗡️ 大隐刀可破", lab_f_lnk: "🔮 触发林肯",
@@ -367,6 +381,19 @@
       cos_parts: (n) => `🎁 ${n} Parts`,
       cos_mods: "Modifies Ability",
       steam_market: "🛒 Steam Market",
+      wd_title: "✨ Interactive Armory Wardrobe (Mix & Match · Live Skill Icons & Styles)",
+      wd_auto: "👑 Auto-Equip Arcana/Immortal", wd_rand: "🎲 Randomize", wd_reset: "🔄 Default", wd_share: "🔗 Share Outfit",
+      wd_skillbar: "🎮 Live Ability Bar (Click any modified icon for Before vs After)",
+      wd_inv_title: "🎒 Custom Item Icons",
+      wd_mod_badge: "Custom", wd_orig_lbl: "Default", wd_new_lbl: "Equipped",
+      wd_portrait_mod: "✨ Custom Portrait/Minimap",
+      wd_fx_p: (n) => `✨ Spell FX ×${n}`, wd_fx_a: (n) => `🌟 Ambient ×${n}`,
+      wd_fx_s: (n) => `🔊 Custom Sound ×${n}`, wd_fx_m: (n) => `🎬 Custom Anim ×${n}`, wd_fx_e: (n) => `👾 Custom Model ×${n}`,
+      wd_fx_none: "Wearing default hero look — equip any item below or click Auto-Equip Arcana/Immortal.",
+      wd_slot_empty: "Click an item below", wd_slot_filter: (s) => `Filtering slot: ${s} (click to clear)`,
+      wd_equip: "👔 Equip", wd_equipped: "✓ Equipped",
+      wd_tag_ic: (n) => `🖼️ ${n} Icon${n > 1 ? "s" : ""}`, wd_tag_st: (n) => `🎨 ${n} Styles`, wd_tag_fx: (n) => `✨ FX×${n}`, wd_tag_snd: "🔊 Sound",
+      wd_by_item: "Modified by: ", wd_style_lbl: "Style",
       lab_f_bkb: "🛡️ Pierces BKB", lab_f_strong: "✨ Strong Dispel", lab_f_basic: "✨ Basic Dispel",
       lab_f_undisp: "🔒 Undispellable", lab_f_brk: "🗡️ Breakable", lab_f_lnk: "🔮 Linken's",
       lab_f_lotus: "🪷 Lotus", lab_f_pure: "💎 Pure DMG", lab_f_innate: "🌟 Innate",
@@ -555,6 +582,19 @@
       cos_parts: (n) => `🎁 ${n} частей`,
       cos_mods: "Меняет способность",
       steam_market: "🛒 Торговая площадка Steam",
+      wd_title: "✨ Интерактивная примерочная (Слоты · Иконки умений · Стили · Эффекты)",
+      wd_auto: "👑 Надеть Аркану/Иммортал", wd_rand: "🎲 Случайный сет", wd_reset: "🔄 Сбросить", wd_share: "🔗 Поделиться",
+      wd_skillbar: "🎮 Панель способностей (нажмите на изменённую иконку для сравнения)",
+      wd_inv_title: "🎒 Кастомные иконки предметов",
+      wd_mod_badge: "Скин", wd_orig_lbl: "Обычная", wd_new_lbl: "Скин",
+      wd_portrait_mod: "✨ Портрет/Миникарта",
+      wd_fx_p: (n) => `✨ Эффекты ×${n}`, wd_fx_a: (n) => `🌟 Аура ×${n}`,
+      wd_fx_s: (n) => `🔊 Звуки ×${n}`, wd_fx_m: (n) => `🎬 Анимации ×${n}`, wd_fx_e: (n) => `👾 Модели ×${n}`,
+      wd_fx_none: "Базовый облик героя — примерьте предметы ниже или нажмите «Надеть Аркану/Иммортал».",
+      wd_slot_empty: "Выберите предмет ниже", wd_slot_filter: (s) => `Фильтр слота: ${s} (сбросить)`,
+      wd_equip: "👔 Примерить", wd_equipped: "✓ Надето",
+      wd_tag_ic: (n) => `🖼️ ${n} икон.`, wd_tag_st: (n) => `🎨 ${n} стил.`, wd_tag_fx: (n) => `✨ FX×${n}`, wd_tag_snd: "🔊 Звук",
+      wd_by_item: "Изменяет предмет: ", wd_style_lbl: "Стиль",
       lab_f_bkb: "🛡️ Сквозь БКБ", lab_f_strong: "✨ Сильное разв.", lab_f_basic: "✨ Базовое разв.",
       lab_f_undisp: "🔒 Не развеив.", lab_f_brk: "🗡️ Истощение", lab_f_lnk: "🔮 Линка",
       lab_f_lotus: "🪷 Лотос", lab_f_pure: "💎 Чистый урон", lab_f_innate: "🌟 Врождённая",
@@ -656,6 +696,10 @@
     heroBonusStats: true,
     cosFilter: "all",
     cosSearch: "",
+    wdEquipped: {},
+    wdSlotFilter: "all",
+    wdSelAb: null,
+    wdPendingEq: null,
     // Heroes filter
     hSearch: "", hAttr: "all", hAtk: "all", hSort: "name",
     // Meta table filter
@@ -1389,10 +1433,278 @@
     `;
   }
 
+  function getHeroWardrobe(slug) {
+    if (!state.wdEquipped[slug]) state.wdEquipped[slug] = {};
+    return state.wdEquipped[slug];
+  }
+
+  function applyPendingWardrobeEq(slug, allCos) {
+    if (!state.wdPendingEq || state.wdPendingEq.slug !== slug) return;
+    const eq = {};
+    const byId = new Map(allCos.map((c) => [c.id, c]));
+    for (const tok of state.wdPendingEq.items) {
+      const [id, st] = tok.split("@");
+      const c = byId.get(id);
+      if (c) eq[c.slot] = { id: c.id, style: st || "0" };
+    }
+    state.wdEquipped[slug] = eq;
+    state.wdPendingEq = null;
+  }
+
+  function cosImgForStyle(c, styleKey) {
+    if (c.st && c.st.length) {
+      const hit = c.st.find((s) => s.k === String(styleKey));
+      if (hit && hit.img) return hit.img;
+    }
+    return c.img;
+  }
+
+  function styleNameOf(c, sObj, loc) {
+    const locStr = loc.sty && loc.sty[`${c.id}:${sObj.k}`];
+    if (locStr) return locStr;
+    if (/^Style \d+$/i.test(sObj.en)) return `${t("wd_style_lbl")} ${sObj.en.replace(/^Style /i, "")}`;
+    return sObj.en;
+  }
+
+  function pickStyleMapVal(mapObj, styleKey) {
+    if (!mapObj) return null;
+    return mapObj[String(styleKey)] || mapObj["*"] || mapObj["0"] || Object.values(mapObj)[0] || null;
+  }
+
+  function resolveWardrobeEffects(h, allCos) {
+    const eq = getHeroWardrobe(h.slug);
+    const byId = new Map(allCos.map((c) => [c.id, c]));
+    // Apply bundle first, then specific single slots override bundle (just like Dota 2 Armory!)
+    const ordered = Object.entries(eq)
+      .map(([slot, entry]) => ({ slot, entry, cos: byId.get(entry.id) }))
+      .filter((x) => x.cos)
+      .sort((a, b) => (a.slot === "bundle" ? 0 : 1) - (b.slot === "bundle" ? 0 : 1));
+
+    let heroPortrait = null;
+    let minimapIcon = null;
+    const abOverrides = {};
+    const invOverrides = [];
+    const fxTotals = { p: 0, a: 0, s: 0, m: 0, e: 0 };
+
+    for (const { entry, cos } of ordered) {
+      const sk = entry.style || "0";
+      if (cos.hic) {
+        const hp = pickStyleMapVal(cos.hic, sk);
+        if (hp) heroPortrait = hp;
+      }
+      if (cos.mic) {
+        const mp = pickStyleMapVal(cos.mic, sk);
+        if (mp) minimapIcon = mp;
+      }
+      if (cos.aic) {
+        for (const [aid, smap] of Object.entries(cos.aic)) {
+          const ic = pickStyleMapVal(smap, sk);
+          if (ic) abOverrides[aid] = { img: ic, cos, style: sk };
+        }
+      }
+      if (cos.iic) {
+        for (const iv of cos.iic) {
+          if (!invOverrides.some((x) => x.a === iv.a)) invOverrides.push({ ...iv, cos });
+        }
+      }
+      if (cos.fx) {
+        fxTotals.p += cos.fx.p || 0;
+        fxTotals.a += cos.fx.a || 0;
+        fxTotals.s += cos.fx.s || 0;
+        fxTotals.m += cos.fx.m || 0;
+        fxTotals.e += cos.fx.e || 0;
+      }
+    }
+    return { ordered, heroPortrait, minimapIcon, abOverrides, invOverrides, fxTotals };
+  }
+
+  function autoEquipHeroBest(h, allCos) {
+    const eq = {};
+    const singles = allCos.filter((c) => c.slot !== "bundle" && c.slot !== "taunt");
+    const bundles = allCos.filter((c) => c.slot === "bundle");
+    // Equip top Arcana/Immortal/Persona single items per unique slot first
+    for (const c of singles) {
+      if (!eq[c.slot] && (c.r === "arcana" || c.r === "persona" || c.r === "immortal" || c.r === "ancient" || c.aic)) {
+        eq[c.slot] = { id: c.id, style: "0" };
+      }
+    }
+    // If few slots filled, also put on top bundle as base set!
+    if (Object.keys(eq).length < 2 && bundles.length) {
+      eq.bundle = { id: bundles[0].id, style: "0" };
+    }
+    // Also equip a taunt if available
+    const taunt = allCos.find((c) => c.slot === "taunt");
+    if (taunt) eq.taunt = { id: taunt.id, style: "0" };
+    state.wdEquipped[h.slug] = eq;
+    // Auto-select first modified ability so the user sees the Before/After comparison immediately!
+    const eff = resolveWardrobeEffects(h, allCos);
+    const modIds = Object.keys(eff.abOverrides);
+    state.wdSelAb = modIds.length ? modIds[0] : null;
+  }
+
+  function renderWardrobePanel(h, allCos, loc) {
+    applyPendingWardrobeEq(h.slug, allCos);
+    const eq = getHeroWardrobe(h.slug);
+    const eff = resolveWardrobeEffects(h, allCos);
+    const byId = new Map(allCos.map((c) => [c.id, c]));
+
+    // Determine all slots available for this hero (priority order)
+    const slotOrder = ["bundle", "hero_base", "persona", "head", "weapon", "offhand_weapon", "back", "arms", "shoulder", "armor", "belt", "legs", "neck", "tail", "mount", "misc", "wearable", "ability1", "ability2", "ability3", "ability4", "summon", "shapeshift", "taunt"];
+    const presentSlots = Array.from(new Set(allCos.map((c) => c.slot)))
+      .sort((a, b) => (slotOrder.indexOf(a) === -1 ? 99 : slotOrder.indexOf(a)) - (slotOrder.indexOf(b) === -1 ? 99 : slotOrder.indexOf(b)));
+
+    const fxPills = [];
+    if (eff.fxTotals.p) fxPills.push(`<span class="cx-wd-fx-pill active">${t("wd_fx_p", eff.fxTotals.p)}</span>`);
+    if (eff.fxTotals.a) fxPills.push(`<span class="cx-wd-fx-pill active">${t("wd_fx_a", eff.fxTotals.a)}</span>`);
+    if (eff.fxTotals.s) fxPills.push(`<span class="cx-wd-fx-pill active">${t("wd_fx_s", eff.fxTotals.s)}</span>`);
+    if (eff.fxTotals.m) fxPills.push(`<span class="cx-wd-fx-pill active">${t("wd_fx_m", eff.fxTotals.m)}</span>`);
+    if (eff.fxTotals.e) fxPills.push(`<span class="cx-wd-fx-pill active">${t("wd_fx_e", eff.fxTotals.e)}</span>`);
+
+    const heroAbs = h.abilities.map((id) => state.abMap.get(id)).filter(Boolean);
+    const modAbIds = Object.keys(eff.abOverrides);
+    const selAbId = (state.wdSelAb && eff.abOverrides[state.wdSelAb]) ? state.wdSelAb : (modAbIds[0] || null);
+    const selAb = selAbId ? state.abMap.get(selAbId) : null;
+    const selOv = selAbId ? eff.abOverrides[selAbId] : null;
+
+    const skillBarHtml = heroAbs.map((ab) => {
+      const ov = eff.abOverrides[ab.id];
+      const iconSrc = ov ? `${ov.img}?v=${VER}` : ab.icon;
+      return `
+        <button type="button" class="cx-wd-ab ${ov ? "is-mod" : ""} ${selAbId === ab.id ? "is-sel" : ""}" data-wd-ab="${esc(ab.id)}" title="${esc(nameOf(ab))}">
+          ${ov ? `<span class="cx-wd-ab-tag">${t("wd_mod_badge")}</span>` : ""}
+          <img src="${esc(iconSrc)}" alt="${esc(nameOf(ab))}" class="cx-wd-ab-img" onerror="this.style.opacity=0.25">
+          <span class="cx-wd-ab-name">${esc(nameOf(ab))}</span>
+        </button>`;
+    }).join("");
+
+    const compareBoxHtml = (selAb && selOv) ? `
+      <div class="cx-wd-compare">
+        <div class="cx-wd-cmp-row">
+          <div class="cx-wd-cmp-box">
+            <img src="${esc(selAb.icon)}" alt="">
+            <span>${t("wd_orig_lbl")}</span>
+          </div>
+          <span style="font-size:18px;color:var(--gold-bright);font-weight:800">→</span>
+          <div class="cx-wd-cmp-box new">
+            <img src="${esc(selOv.img)}?v=${VER}" alt="">
+            <span style="color:#d9f99d">${t("wd_new_lbl")}</span>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:800;color:#fff">${esc(nameOf(selAb))}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">
+              ${t("wd_by_item")}<strong style="color:var(--gold-bright)">${esc((loc.cos && loc.cos[selOv.cos.id]) || selOv.cos.en)}</strong>
+            </div>
+          </div>
+        </div>
+      </div>` : "";
+
+    const invHtml = eff.invOverrides.length ? `
+      <div class="cx-wd-skillbar-wrap">
+        <div class="cx-wd-sublabel"><span>${t("wd_inv_title")} (${eff.invOverrides.length})</span></div>
+        <div class="cx-wd-inv-row">
+          ${eff.invOverrides.map((iv) => {
+            const cleanKey = iv.a.replace(/^item_/, "");
+            return `<span class="cx-wd-inv-chip">
+              <img src="${esc(itemIconByKey(cleanKey))}" alt="" style="opacity:0.65" onerror="this.style.display='none'">
+              <span style="color:var(--gold)">→</span>
+              <img src="${esc(iv.img)}?v=${VER}" alt="">
+              <span>${esc(itemNameByKey(cleanKey))}</span>
+            </span>`;
+          }).join("")}
+        </div>
+      </div>` : "";
+
+    const slotsHtml = presentSlots.map((slot) => {
+      const entry = eq[slot];
+      const cos = entry ? byId.get(entry.id) : null;
+      const isActiveFilter = state.wdSlotFilter === slot;
+      const cntInSlot = allCos.filter((c) => c.slot === slot).length;
+      if (cos) {
+        const locN = (loc.cos && loc.cos[cos.id]) || cos.en;
+        const imgSrc = cosImgForStyle(cos, entry.style);
+        const stylesHtml = (cos.st && cos.st.length >= 2) ? `
+          <div class="cx-wd-styles">
+            ${cos.st.map((sObj) => `
+              <button type="button" class="cx-wd-style-btn ${String(entry.style) === String(sObj.k) ? "is-active" : ""}" data-wd-style="${esc(slot)}:${esc(sObj.k)}">${esc(styleNameOf(cos, sObj, loc))}</button>
+            `).join("")}
+          </div>` : "";
+        return `
+          <div class="cx-wd-slot is-equipped ${isActiveFilter ? "is-active-slot" : ""}" data-wd-slot="${esc(slot)}">
+            <div class="cx-wd-slot-top">
+              <span>${esc(slotLabel(slot))} (${cntInSlot})</span>
+              <button type="button" class="cx-wd-slot-rm" data-wd-unequip="${esc(slot)}" aria-label="Remove">×</button>
+            </div>
+            <div class="cx-wd-slot-item">
+              <img src="${esc(imgSrc)}?v=${VER}" alt="${esc(locN)}">
+              <div class="cx-wd-slot-item-name">${esc(locN)}</div>
+            </div>
+            ${stylesHtml}
+          </div>`;
+      }
+      return `
+        <div class="cx-wd-slot ${isActiveFilter ? "is-active-slot" : ""}" data-wd-slot="${esc(slot)}">
+          <div class="cx-wd-slot-top">
+            <span>${esc(slotLabel(slot))}</span>
+            <span>${cntInSlot}</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:2px">+ ${t("wd_slot_empty")}</div>
+        </div>`;
+    }).join("");
+
+    return `
+      <section class="cx-wd-panel" id="cx-wardrobe">
+        <div class="cx-wd-head">
+          <h3>${t("wd_title")}</h3>
+          <div class="cx-wd-actions">
+            <button type="button" class="cx-btn primary" id="wd-auto-best">${t("wd_auto")}</button>
+            <button type="button" class="cx-btn" id="wd-rand">${t("wd_rand")}</button>
+            <button type="button" class="cx-btn" id="wd-reset">${t("wd_reset")}</button>
+            <button type="button" class="cx-btn" id="wd-share">${t("wd_share")}</button>
+          </div>
+        </div>
+
+        <div class="cx-wd-stage">
+          <div class="cx-wd-left">
+            <div class="cx-wd-preview">
+              <div class="cx-wd-portrait-box">
+                <img src="${esc(eff.heroPortrait ? eff.heroPortrait + "?v=" + VER : h.img)}" alt="${esc(nameOf(h))}" class="cx-wd-hero-img">
+                ${eff.minimapIcon ? `<img src="${esc(eff.minimapIcon)}?v=${VER}" alt="Minimap" class="cx-wd-minimap">` : ""}
+                ${(eff.heroPortrait || eff.minimapIcon) ? `<span class="cx-wd-portrait-badge">${t("wd_portrait_mod")}</span>` : ""}
+              </div>
+              <div class="cx-wd-fx-bar">
+                ${fxPills.length ? fxPills.join("") : `<span style="font-size:11px;color:var(--text-dim)">${esc(t("wd_fx_none"))}</span>`}
+              </div>
+            </div>
+
+            <div class="cx-wd-skillbar-wrap">
+              <div class="cx-wd-sublabel">
+                <span>${t("wd_skillbar")}</span>
+                ${modAbIds.length ? `<span style="color:#d9f99d">${modAbIds.length}/${heroAbs.length}</span>` : ""}
+              </div>
+              <div class="cx-wd-skillbar">${skillBarHtml}</div>
+              ${compareBoxHtml}
+            </div>
+            ${invHtml}
+          </div>
+
+          <div>
+            ${state.wdSlotFilter !== "all" ? `
+              <div style="margin-bottom:8px">
+                <button type="button" class="cx-pill is-active" id="wd-clear-slot">${esc(t("wd_slot_filter", slotLabel(state.wdSlotFilter)))}</button>
+              </div>` : ""}
+            <div class="cx-wd-slots">${slotsHtml}</div>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
   function buildCosmeticsGridHtml(h, loc) {
     const allCos = (state.cosmetics && state.cosmetics[h.slug]) || [];
+    const eq = getHeroWardrobe(h.slug);
     const q = state.cosSearch.trim().toLowerCase();
     const filtered = allCos.filter((c) => {
+      if (state.wdSlotFilter !== "all" && c.slot !== state.wdSlotFilter) return false;
       if (state.cosFilter === "arcana" && c.r !== "arcana" && c.r !== "persona" && c.r !== "ancient") return false;
       if (state.cosFilter === "immortal" && c.r !== "immortal") return false;
       if (state.cosFilter === "bundle" && c.slot !== "bundle") return false;
@@ -1407,18 +1719,31 @@
     const cards = filtered.map((c) => {
       const locN = (loc.cos && loc.cos[c.id]) || c.en;
       const mUrl = `https://steamcommunity.com/market/search?appid=570&q=${encodeURIComponent(c.en)}`;
+      const isEq = !!(eq[c.slot] && eq[c.slot].id === c.id);
+      const curSt = isEq ? (eq[c.slot].style || "0") : "0";
+      const thumbImg = cosImgForStyle(c, curSt);
+
+      const fxTags = [];
+      const icCnt = c.aic ? Object.keys(c.aic).length : 0;
+      if (icCnt) fxTags.push(`<span class="cx-cos-fx-tag hi">${t("wd_tag_ic", icCnt)}</span>`);
+      if (c.st && c.st.length >= 2) fxTags.push(`<span class="cx-cos-fx-tag hi">${t("wd_tag_st", c.st.length)}</span>`);
+      const pTot = ((c.fx && c.fx.p) || 0) + ((c.fx && c.fx.a) || 0);
+      if (pTot) fxTags.push(`<span class="cx-cos-fx-tag">${t("wd_tag_fx", pTot)}</span>`);
+      if (c.fx && c.fx.s) fxTags.push(`<span class="cx-cos-fx-tag">${t("wd_tag_snd")}</span>`);
+
       const modsHtml = (c.ab && c.ab.length) ? `
         <div class="cx-chip-list" style="margin-top:2px">
           ${c.ab.map((aid) => {
             const ab = state.abMap.get(aid);
-            return ab ? `<span class="cx-mini-entity" style="cursor:default;font-size:11px"><img src="${esc(ab.icon)}" alt="" style="width:18px;height:18px" loading="lazy">${esc(nameOf(ab))}</span>` : "";
+            const customIc = c.aic && c.aic[aid] ? pickStyleMapVal(c.aic[aid], curSt) : null;
+            return ab ? `<span class="cx-mini-entity" style="cursor:default;font-size:11px"><img src="${esc(customIc ? customIc + "?v=" + VER : ab.icon)}" alt="" style="width:18px;height:18px" loading="lazy">${esc(nameOf(ab))}</span>` : "";
           }).join("")}
         </div>` : "";
       const partsHtml = c.pc ? `<div class="cx-parts-line">${t("cos_parts", c.pc)}${(c.ps && c.ps.length) ? " · " + c.ps.map((s) => esc(slotLabel(s))).join(" / ") : ""}</div>` : "";
       return `
-        <article class="cx-cos-card r-${esc(c.r)}">
+        <article class="cx-cos-card r-${esc(c.r)} ${isEq ? "is-equipped" : ""}">
           <div class="cx-cos-thumb">
-            <img src="${esc(c.img)}?v=${VER}" alt="${esc(locN)}" loading="lazy" width="180" height="120">
+            <img src="${esc(thumbImg)}?v=${VER}" alt="${esc(locN)}" loading="lazy" width="180" height="120">
             ${c.ex ? `<span class="cx-excl-tag">${t("cos_excl_badge")}</span>` : ""}
             <span class="cx-rarity-tag ${esc(c.r)}">${t("r_" + c.r)}</span>
           </div>
@@ -1427,11 +1752,15 @@
               <div class="cx-cos-name">${esc(locN)}</div>
               ${locN !== c.en ? `<div class="cx-cos-en">${esc(c.en)}</div>` : ""}
             </div>
+            ${fxTags.length ? `<div class="cx-cos-fx-tags">${fxTags.join("")}</div>` : ""}
             ${partsHtml}
             ${modsHtml}
             <div class="cx-cos-foot">
               <span>${esc(slotLabel(c.slot))}${c.d ? " · " + esc(c.d) : ""}</span>
-              <a href="${esc(mUrl)}" target="_blank" rel="noopener" class="cx-market-link">${t("steam_market")}</a>
+              <div style="display:flex;gap:5px;align-items:center">
+                <button type="button" class="cx-equip-btn ${isEq ? "is-on" : ""}" data-wd-toggle="${esc(c.id)}">${isEq ? t("wd_equipped") : t("wd_equip")}</button>
+                <a href="${esc(mUrl)}" target="_blank" rel="noopener" class="cx-market-link" title="${esc(t("steam_market"))}">🛒</a>
+              </div>
             </div>
           </div>
         </article>`;
@@ -1455,12 +1784,15 @@
     const cntEx = allCos.filter((c) => !!c.ex).length;
     const cntTnt = allCos.filter((c) => c.slot === "taunt").length;
     const cntSng = allCos.filter((c) => c.slot !== "bundle" && c.slot !== "taunt").length;
+    const wardrobeHtml = allCos.length ? renderWardrobePanel(h, allCos, loc) : "";
     const res = buildCosmeticsGridHtml(h, loc);
 
     return `
       <div class="cx-source-bar">
         <span class="cx-source-pill">${esc(t("src_vpk", state.core.generated_at || ""))}</span>
       </div>
+
+      ${wardrobeHtml}
 
       <div class="cx-toolbar">
         <strong style="color:var(--gold-bright);font-size:14px">${t("cos_title", allCos.length)}</strong>
@@ -2274,7 +2606,13 @@
   function syncHash(push = false) {
     let h = "#heroes";
     if (state.tab === "heroes" && state.heroSlug) {
-      h = state.heroSub === "skills" ? `#hero/${state.heroSlug}` : `#hero/${state.heroSlug}/${state.heroSub}`;
+      if (state.heroSub === "cosmetics") {
+        const eq = state.wdEquipped[state.heroSlug] || {};
+        const eqStr = Object.values(eq).map((e) => `${e.id}@${e.style || "0"}`).join(",");
+        h = eqStr ? `#hero/${state.heroSlug}/cosmetics/eq:${eqStr}` : `#hero/${state.heroSlug}/cosmetics`;
+      } else {
+        h = state.heroSub === "skills" ? `#hero/${state.heroSlug}` : `#hero/${state.heroSlug}/${state.heroSub}`;
+      }
     } else if (state.tab === "draft") {
       const rp = state.draftRad.length ? `/r:${state.draftRad.join(",")}` : "";
       const dp = state.draftDire.length ? `/d:${state.draftDire.join(",")}` : "";
@@ -2300,6 +2638,10 @@
       state.tab = "heroes";
       state.heroSlug = parts[1];
       state.heroSub = ["skills", "meta", "interactions", "cosmetics"].includes(parts[2]) ? parts[2] : "skills";
+      const eqPart = parts.find((p) => p.startsWith("eq:"));
+      if (eqPart) {
+        state.wdPendingEq = { slug: parts[1], items: eqPart.slice(3).split(",").filter(Boolean) };
+      }
     } else if (head === "draft") {
       state.tab = "draft";
       state.heroSlug = null;
@@ -2342,6 +2684,8 @@
         state.heroSub = "skills";
         state.cosFilter = "all";
         state.cosSearch = "";
+        state.wdSlotFilter = "all";
+        state.wdSelAb = null;
         syncHash(true);
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2459,6 +2803,29 @@
       syncHash(false);
       render();
     }));
+    const bindCosEquipButtons = (rootEl) => {
+      if (!rootEl) return;
+      rootEl.querySelectorAll("[data-wd-toggle]").forEach((btn) => btn.addEventListener("click", () => {
+        const h = state.heroMap.get(state.heroSlug);
+        const allCos = (state.cosmetics && h && state.cosmetics[h.slug]) || [];
+        const c = allCos.find((x) => x.id === btn.dataset.wdToggle);
+        if (!c || !h) return;
+        const eq = getHeroWardrobe(h.slug);
+        if (eq[c.slot] && eq[c.slot].id === c.id) {
+          delete eq[c.slot];
+        } else {
+          eq[c.slot] = { id: c.id, style: "0" };
+          if (c.aic) {
+            const firstAb = Object.keys(c.aic)[0];
+            if (firstAb) state.wdSelAb = firstAb;
+          }
+        }
+        syncHash(false);
+        render();
+      }));
+    };
+    bindCosEquipButtons(view);
+
     view.querySelectorAll("[data-cosf]").forEach((b) => b.addEventListener("click", () => {
       state.cosFilter = b.dataset.cosf;
       render();
@@ -2467,8 +2834,78 @@
       state.cosSearch = v;
       const h = state.heroMap.get(state.heroSlug);
       const el = document.getElementById("cx-cos-results");
-      if (h && el) el.innerHTML = buildCosmeticsGridHtml(h, state.locCache[state.lang] || { cos: {} }).html;
+      if (h && el) {
+        el.innerHTML = buildCosmeticsGridHtml(h, state.locCache[state.lang] || { cos: {}, sty: {} }).html;
+        bindCosEquipButtons(el);
+      }
     });
+
+    // Wardrobe Controls
+    const wdAuto = document.getElementById("wd-auto-best");
+    if (wdAuto) wdAuto.addEventListener("click", () => {
+      const h = state.heroMap.get(state.heroSlug);
+      const allCos = (state.cosmetics && h && state.cosmetics[h.slug]) || [];
+      if (h && allCos.length) { autoEquipHeroBest(h, allCos); syncHash(false); render(); }
+    });
+    const wdRand = document.getElementById("wd-rand");
+    if (wdRand) wdRand.addEventListener("click", () => {
+      const h = state.heroMap.get(state.heroSlug);
+      const allCos = (state.cosmetics && h && state.cosmetics[h.slug]) || [];
+      if (!h || !allCos.length) return;
+      const bySlot = {};
+      for (const c of allCos) {
+        if (c.slot === "bundle") continue;
+        (bySlot[c.slot] = bySlot[c.slot] || []).push(c);
+      }
+      const eq = {};
+      for (const [sl, arr] of Object.entries(bySlot)) {
+        const pick = arr[Math.floor(Math.random() * arr.length)];
+        const st = (pick.st && pick.st.length) ? pick.st[Math.floor(Math.random() * pick.st.length)].k : "0";
+        eq[sl] = { id: pick.id, style: st };
+      }
+      if (!Object.keys(eq).length && allCos.length) {
+        const pick = allCos[Math.floor(Math.random() * allCos.length)];
+        eq[pick.slot] = { id: pick.id, style: "0" };
+      }
+      state.wdEquipped[h.slug] = eq;
+      syncHash(false);
+      render();
+    });
+    const wdReset = document.getElementById("wd-reset");
+    if (wdReset) wdReset.addEventListener("click", () => {
+      if (state.heroSlug) { state.wdEquipped[state.heroSlug] = {}; state.wdSelAb = null; state.wdSlotFilter = "all"; syncHash(false); render(); }
+    });
+    const wdShare = document.getElementById("wd-share");
+    if (wdShare) wdShare.addEventListener("click", () => {
+      syncHash(false);
+      navigator.clipboard?.writeText(location.href).catch(() => {});
+      toast(t("copied"));
+    });
+    const wdClearSlot = document.getElementById("wd-clear-slot");
+    if (wdClearSlot) wdClearSlot.addEventListener("click", () => { state.wdSlotFilter = "all"; render(); });
+    view.querySelectorAll("[data-wd-slot]").forEach((el) => el.addEventListener("click", (e) => {
+      if (e.target.closest("[data-wd-unequip]") || e.target.closest("[data-wd-style]")) return;
+      const sl = el.dataset.wdSlot;
+      state.wdSlotFilter = state.wdSlotFilter === sl ? "all" : sl;
+      render();
+    }));
+    view.querySelectorAll("[data-wd-unequip]").forEach((btn) => btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const eq = getHeroWardrobe(state.heroSlug);
+      delete eq[btn.dataset.wdUnequip];
+      syncHash(false);
+      render();
+    }));
+    view.querySelectorAll("[data-wd-style]").forEach((btn) => btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const [sl, sk] = btn.dataset.wdStyle.split(":");
+      const eq = getHeroWardrobe(state.heroSlug);
+      if (eq[sl]) { eq[sl].style = sk; syncHash(false); render(); }
+    }));
+    view.querySelectorAll("[data-wd-ab]").forEach((btn) => btn.addEventListener("click", () => {
+      state.wdSelAb = btn.dataset.wdAb;
+      render();
+    }));
     const bonusCb = document.getElementById("bonus-stats-cb");
     if (bonusCb) bonusCb.addEventListener("change", () => {
       state.heroBonusStats = bonusCb.checked;
