@@ -1,8 +1,49 @@
 (() => {
   "use strict";
 
-  const VER = "492";
+  const VER = "493";
   const CDN_ITEMS = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items";
+
+  const ROLE_I18N = {
+    Carry: { zh: "核心", en: "Carry", ru: "Керри" },
+    Support: { zh: "辅助", en: "Support", ru: "Саппорт" },
+    Nuker: { zh: "爆发", en: "Nuker", ru: "Нюкер" },
+    Disabler: { zh: "控制", en: "Disabler", ru: "Дизейблер" },
+    Jungler: { zh: "打野", en: "Jungler", ru: "Лесник" },
+    Durable: { zh: "耐久", en: "Durable", ru: "Стойкость" },
+    Escape: { zh: "逃生", en: "Escape", ru: "Побег" },
+    Pusher: { zh: "推进", en: "Pusher", ru: "Пушер" },
+    Initiator: { zh: "先手", en: "Initiator", ru: "Инициатор" },
+  };
+
+  const SLOT_I18N = {
+    bundle: { zh: "套装捆绑包", en: "Bundle", ru: "Набор" },
+    weapon: { zh: "武器", en: "Weapon", ru: "Оружие" },
+    offhand_weapon: { zh: "副手武器", en: "Off-Hand", ru: "Вторая рука" },
+    head: { zh: "头部", en: "Head", ru: "Голова" },
+    arms: { zh: "手臂", en: "Arms", ru: "Руки" },
+    back: { zh: "背部", en: "Back", ru: "Спина" },
+    shoulder: { zh: "肩部", en: "Shoulder", ru: "Плечи" },
+    armor: { zh: "护甲", en: "Armor", ru: "Броня" },
+    belt: { zh: "腰带", en: "Belt", ru: "Пояс" },
+    legs: { zh: "腿部", en: "Legs", ru: "Ноги" },
+    neck: { zh: "颈部", en: "Neck", ru: "Шея" },
+    tail: { zh: "尾部", en: "Tail", ru: "Хвост" },
+    mount: { zh: "坐骑", en: "Mount", ru: "Питомец/Скакун" },
+    misc: { zh: "杂项", en: "Misc", ru: "Разное" },
+    persona: { zh: "英雄身心", en: "Persona", ru: "Личность" },
+    taunt: { zh: "嘲讽动作", en: "Taunt", ru: "Насмешка" },
+    wearable: { zh: "饰品部件", en: "Wearable", ru: "Предмет" },
+    ability1: { zh: "技能槽位 1", en: "Ability Slot 1", ru: "Слот умения 1" },
+    ability2: { zh: "技能槽位 2", en: "Ability Slot 2", ru: "Слот умения 2" },
+    ability3: { zh: "技能槽位 3", en: "Ability Slot 3", ru: "Слот умения 3" },
+    ability4: { zh: "终极技能槽", en: "Ultimate Slot", ru: "Слот ульты" },
+    shapeshift: { zh: "变身形态", en: "Shapeshift", ru: "Облик" },
+    summon: { zh: "召唤单位", en: "Summon", ru: "Призыв" },
+    ambient_effects: { zh: "特效槽位", en: "Ambient FX", ru: "Эффект" },
+    hero_base: { zh: "基础模型", en: "Hero Base", ru: "Основа" },
+    gloves: { zh: "手套", en: "Gloves", ru: "Перчатки" },
+  };
 
   const I18N = {
     zh: {
@@ -52,7 +93,7 @@
       lvl_calc: "等级动态属性演算",
       stat_hp: "生命值 (HP)", stat_mana: "魔法值 (MP)", stat_dmg: "攻击力", stat_arm: "护甲 / 物理减伤",
       stat_ehp: "物理等效血量", stat_aps: "每秒攻击 / BAT", stat_ap: "攻击前摇", stat_ms: "移动速度",
-      stat_turn: "转身速率", stat_rng: "攻击距离 / 弹道", stat_vis: "白天 / 夜晚视野", stat_hpr: "基础生命恢复 / 魔抗",
+      stat_turn: "转身速率", stat_rng: "攻击距离 / 弹道", stat_vis: "白天 / 夜晚视野", stat_hpr: "生命恢复 / 魔抗",
       sec_abilities: "⚔️ 全技能 6 维交互矩阵 & Valve 官方注释",
       sec_talents: "🌳 天赋树 (Lv 10 / 15 / 20 / 25)",
       cd: "冷却", mc: "耗蓝", cr: "施法距离", cp: "施法前摇",
@@ -74,6 +115,9 @@
       games_n: (n) => `${n} 局`,
       meta_syncing: "正在加载当前版本实时出装与克制数据…",
       meta_updated: (d) => `云端同步：${d}`,
+      src_vpk: (d) => `📦 英雄数值 / 技能交互 / 2,040 件饰品图鉴 / 传记：直读 Valve 客户端 pak01_dir.vpk（同步于 ${d}）`,
+      src_meta: (d) => `📊 胜率 / 4 阶段出装 / 对局克制：OpenDota 公开 API 近期实统计（超凡+冠绝高分局 & 全分段；克制优势经贝叶斯 K=50 平滑，过滤小样本噪音 · ${d}）`,
+      all_wr_lbl: "全分段", hi_wr_lbl: "超凡+冠绝",
       // Meta table
       th_rank: "#", th_hero: "英雄", th_hiwr: "高分局胜率", th_picks: "高分样本", th_pro: "职业 BP", th_core: "核心出装", th_counter: "最大克星",
       // Hero Interaction Handbook
@@ -167,7 +211,7 @@
       lvl_calc: "Dynamic Level Stat Calculator",
       stat_hp: "Max HP", stat_mana: "Max Mana", stat_dmg: "Attack Damage", stat_arm: "Armor / Phys Red.",
       stat_ehp: "Physical EHP", stat_aps: "Attacks/s · BAT", stat_ap: "Attack Point", stat_ms: "Move Speed",
-      stat_turn: "Turn Rate", stat_rng: "Range / Projectile", stat_vis: "Day / Night Vision", stat_hpr: "Base HP Regen / MR",
+      stat_turn: "Turn Rate", stat_rng: "Range / Projectile", stat_vis: "Day / Night Vision", stat_hpr: "HP Regen / MR",
       sec_abilities: "⚔️ Abilities 6-Axis Interaction Matrix & Valve Notes",
       sec_talents: "🌳 Talent Tree (Lv 10 / 15 / 20 / 25)",
       cd: "CD", mc: "Mana", cr: "Cast Range", cp: "Cast Point",
@@ -188,6 +232,9 @@
       games_n: (n) => `${n} games`,
       meta_syncing: "Loading live current-patch builds & matchups…",
       meta_updated: (d) => `Cloud Sync: ${d}`,
+      src_vpk: (d) => `📦 Hero Stats / Abilities / 2,040 Cosmetics Art / Lore: Extracted directly from Valve pak01_dir.vpk (synced ${d})`,
+      src_meta: (d) => `📊 Winrates / 4-Phase Builds / Matchups: Live OpenDota Public API (Divine+Immortal & All-Bracket; Matchup advantage smoothed via Empirical Bayes K=50 · ${d})`,
+      all_wr_lbl: "All Pubs", hi_wr_lbl: "Divine+Immortal",
       th_rank: "#", th_hero: "Hero", th_hiwr: "High-MMR WR", th_picks: "Picks", th_pro: "Pro P+B", th_core: "Core Items", th_counter: "Hardest Counter",
       ih_threats_title: "⚡ Signature Kit Threats",
       ih_threats_desc: "High-priority piercing or undispellable mechanics opponents must plan around:",
@@ -298,6 +345,9 @@
       games_n: (n) => `${n} игр`,
       meta_syncing: "Загрузка актуальных сборок и матчапов…",
       meta_updated: (d) => `Обновлено: ${d}`,
+      src_vpk: (d) => `📦 Статы / Способности / 2 040 скинов с иконками / Лор: напрямую из клиента Valve pak01_dir.vpk (${d})`,
+      src_meta: (d) => `📊 Винрейты / Сборки / Матчапы: OpenDota API (Divine+Immortal и все рейтинги; матчапы сглажены по Байесу K=50 · ${d})`,
+      all_wr_lbl: "Все игры", hi_wr_lbl: "Divine+Immortal",
       th_rank: "#", th_hero: "Герой", th_hiwr: "Винрейт", th_picks: "Игры", th_pro: "Про P+B", th_core: "Основные предметы", th_counter: "Главный контр",
       ih_threats_title: "⚡ Ключевые угрозы героя",
       ih_threats_desc: "Способности сквозь БКБ, чистый урон или неразвеиваемые эффекты, к которым нужно готовиться:",
@@ -469,7 +519,8 @@
     const dmax = Math.round(s.amax + mainBonus);
     const ias = 100 + agi;
     const aps = (ias / 100) / Math.max(0.5, s.bat);
-    return { str, agi, intel, hp, mana, armor, physRed, ehp, dmin, dmax, aps };
+    const hpRegen = Math.max(0.1, s.hpr + str * 0.1);
+    return { str, agi, intel, hp, mana, armor, physRed, ehp, dmin, dmax, aps, hpRegen };
   }
 
   function renderAbilityBadges(ab) {
@@ -507,6 +558,24 @@
     return it ? nameOf(it) : k.replace(/_/g, " ");
   }
 
+  function itemIconByKey(k) {
+    const it = state.itemByKey.get(k);
+    return (it && it.icon) ? it.icon : `${CDN_ITEMS}/${k}.png`;
+  }
+
+  function roleLabel(role) {
+    const e = ROLE_I18N[role];
+    return e ? (e[state.lang] || e.en) : role;
+  }
+
+  function slotLabel(slot) {
+    const s = String(slot || "wearable").toLowerCase();
+    const e = SLOT_I18N[s];
+    if (e) return e[state.lang] || e.en;
+    if (s.startsWith("ability")) return (SLOT_I18N.ability1[state.lang] || "Ability").replace("1", s.replace("ability", ""));
+    return SLOT_I18N.wearable[state.lang] || s;
+  }
+
   function heroChipHtml(slug) {
     const h = state.heroMap.get(slug);
     if (!h) return "";
@@ -514,7 +583,7 @@
   }
 
   function itemChipHtml(itemKey) {
-    return `<span class="cx-mini-entity item-chip" data-jump-item="${esc(itemKey)}"><img src="${CDN_ITEMS}/${esc(itemKey)}.png" alt="" loading="lazy" onerror="this.style.display='none'">${esc(itemNameByKey(itemKey))}</span>`;
+    return `<span class="cx-mini-entity item-chip" data-jump-item="${esc(itemKey)}"><img src="${esc(itemIconByKey(itemKey))}" alt="" loading="lazy" onerror="this.style.display='none'">${esc(itemNameByKey(itemKey))}</span>`;
   }
 
   function abChipHtml(ab) {
@@ -574,6 +643,9 @@
     }).join("");
 
     return `
+      <div class="cx-source-bar">
+        <span class="cx-source-pill">${esc(t("src_meta", state.meta.updated_at || ""))}</span>
+      </div>
       <div class="cx-toolbar">
         <div class="cx-search-wrap">
           <span class="cx-search-ico">🔍</span>
@@ -643,7 +715,7 @@
           <td>${pro > 0 ? pro.toLocaleString() : "—"}</td>
           <td>
             <div class="cx-meta-items-cell">
-              ${coreItems.map((ci) => `<img src="${CDN_ITEMS}/${esc(ci.k)}.png" alt="${esc(itemNameByKey(ci.k))}" title="${esc(itemNameByKey(ci.k))}" loading="lazy" onerror="this.style.display='none'">`).join("")}
+              ${coreItems.map((ci) => `<img src="${esc(itemIconByKey(ci.k))}" alt="${esc(itemNameByKey(ci.k))}" title="${esc(itemNameByKey(ci.k))}" loading="lazy" onerror="this.style.display='none'">`).join("")}
             </div>
           </td>
           <td>
@@ -653,6 +725,9 @@
     }).join("");
 
     return `
+      <div class="cx-source-bar">
+        <span class="cx-source-pill">${esc(t("src_meta", state.meta.updated_at || ""))}</span>
+      </div>
       <div class="cx-toolbar">
         <div class="cx-search-wrap">
           <span class="cx-search-ico">🔍</span>
@@ -781,7 +856,7 @@
           <div class="cx-build-list">
             ${arr.map((it) => `
               <div class="cx-build-row">
-                <img src="${CDN_ITEMS}/${esc(it.k)}.png" alt="" loading="lazy" onerror="this.style.opacity=0.2">
+                <img src="${esc(itemIconByKey(it.k))}" alt="" loading="lazy" onerror="this.style.opacity=0.2">
                 <div class="cx-build-info">
                   <div class="cx-build-name">${esc(itemNameByKey(it.k))}</div>
                   <div class="cx-bar-track"><div class="cx-bar-fill" style="width:${Math.max(8, it.p)}%"></div></div>
@@ -808,6 +883,10 @@
     }).join("");
 
     return `
+      <div class="cx-source-bar">
+        <span class="cx-source-pill">${esc(t("src_meta", state.meta.updated_at || ""))}</span>
+        <span class="cx-source-pill"><strong>${t("hi_wr_lbl")}:</strong> ${(hm.hi_wr ?? 50).toFixed(1)}% (${(hm.hi_picks || 0).toLocaleString()} ${t("games_n", "").trim()}) · <strong>${t("all_wr_lbl")}:</strong> ${(hm.all_wr ?? 50).toFixed(1)}% (${(hm.all_picks || 0).toLocaleString()})</span>
+      </div>
       <h3 class="cx-sec-title" style="margin-top:4px">${t("sec_builds")}</h3>
       <div class="cx-build-phases">${buildCards}</div>
       <h3 class="cx-sec-title">${t("sec_matchups")}</h3>
@@ -916,6 +995,10 @@
       return true;
     });
 
+    const cntArc = allCos.filter((c) => c.r === "arcana" || c.r === "persona" || c.r === "ancient").length;
+    const cntImm = allCos.filter((c) => c.r === "immortal").length;
+    const cntHi = allCos.filter((c) => c.r === "legendary" || c.r === "mythical").length;
+
     const cards = filtered.map((c) => {
       const locN = (loc.cos && loc.cos[c.id]) || c.en;
       const mUrl = `https://steamcommunity.com/market/search?appid=570&q=${encodeURIComponent(c.en)}`;
@@ -928,37 +1011,44 @@
         </div>` : "";
       return `
         <article class="cx-cos-card r-${esc(c.r)}">
-          <div class="cx-cos-top">
+          <div class="cx-cos-thumb">
+            <img src="${esc(c.img)}?v=${VER}" alt="${esc(locN)}" loading="lazy" width="192" height="128">
+            <span class="cx-rarity-tag ${esc(c.r)}">${t("r_" + c.r)}</span>
+          </div>
+          <div class="cx-cos-body">
             <div>
               <div class="cx-cos-name">${esc(locN)}</div>
               ${locN !== c.en ? `<div class="cx-cos-en">${esc(c.en)}</div>` : ""}
             </div>
-            <span class="cx-rarity-tag ${esc(c.r)}">${t("r_" + c.r)}</span>
-          </div>
-          ${modsHtml}
-          <div class="cx-cos-foot">
-            <span>${esc(c.slot)}${c.d ? " · " + esc(c.d) : ""}</span>
-            <a href="${esc(mUrl)}" target="_blank" rel="noopener" class="cx-market-link">${t("steam_market")}</a>
+            ${modsHtml}
+            <div class="cx-cos-foot">
+              <span>${esc(slotLabel(c.slot))}${c.d ? " · " + esc(c.d) : ""}</span>
+              <a href="${esc(mUrl)}" target="_blank" rel="noopener" class="cx-market-link">${t("steam_market")}</a>
+            </div>
           </div>
         </article>`;
     }).join("");
 
     return `
-      ${lore ? `
-        <section class="cx-lore-card">
-          <h3 class="cx-sec-title" style="margin:0">${t("lore_title")}</h3>
-          <p class="cx-lore-text">${esc(lore)}</p>
-        </section>` : ""}
+      <div class="cx-source-bar">
+        <span class="cx-source-pill">${esc(t("src_vpk", state.core.generated_at || ""))}</span>
+      </div>
 
       <div class="cx-toolbar">
         <strong style="color:var(--gold-bright);font-size:14px">${t("cos_title", allCos.length)}</strong>
         <div class="cx-pill-group" style="margin-left:auto">
-          ${[["all", "cos_all"], ["arcana", "cos_arcana"], ["immortal", "cos_immortal"], ["high", "cos_high"]].map(([ck, tk]) => `
-            <button type="button" class="cx-pill ${state.cosFilter === ck ? "is-active" : ""}" data-cosf="${ck}">${t(tk)}</button>
+          ${[["all", "cos_all", allCos.length], ["arcana", "cos_arcana", cntArc], ["immortal", "cos_immortal", cntImm], ["high", "cos_high", cntHi]].map(([ck, tk, n]) => `
+            <button type="button" class="cx-pill ${state.cosFilter === ck ? "is-active" : ""}" data-cosf="${ck}">${t(tk)} (${n})</button>
           `).join("")}
         </div>
       </div>
       ${filtered.length ? `<div class="cx-cos-grid">${cards}</div>` : `<div class="cx-loading">${esc(t("empty"))}</div>`}
+
+      ${lore ? `
+        <section class="cx-lore-card" style="margin-top:20px">
+          <h3 class="cx-sec-title" style="margin:0">${t("lore_title")}</h3>
+          <p class="cx-lore-text">${esc(lore)}</p>
+        </section>` : ""}
     `;
   }
 
@@ -1017,7 +1107,7 @@
             </div>
           </div>
           <div class="cx-role-tags">
-            ${h.roles.map((r) => `<span class="cx-role-tag">${esc(r)}</span>`).join("")}
+            ${h.roles.map((r) => `<span class="cx-role-tag">${esc(roleLabel(r))}</span>`).join("")}
           </div>
 
           <div class="cx-lvl-panel">
@@ -1038,9 +1128,9 @@
               <div class="cx-stat-cell"><span>${t("stat_ap")}</span><strong>${s.ap}s</strong></div>
               <div class="cx-stat-cell"><span>${t("stat_ms")}</span><strong>${s.ms}</strong></div>
               <div class="cx-stat-cell"><span>${t("stat_turn")}</span><strong>${s.turn}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_rng")}</span><strong>${s.rng}${s.proj ? " / " + s.proj : ""}</strong></div>
+              <div class="cx-stat-cell"><span>${t("stat_rng")}</span><strong>${s.rng}${h.atk === "Ranged" && s.proj ? " / " + s.proj : " · " + t(h.atk.toLowerCase())}</strong></div>
               <div class="cx-stat-cell"><span>${t("stat_vis")}</span><strong>${s.day} / ${s.night}</strong></div>
-              <div class="cx-stat-cell"><span>${t("stat_hpr")}</span><strong>+${s.hpr} · ${s.mr}%</strong></div>
+              <div class="cx-stat-cell"><span>${t("stat_hpr")}</span><strong>+${st.hpRegen.toFixed(1)}/s · ${s.mr}%</strong></div>
             </div>
           </div>
         </div>
@@ -1170,7 +1260,7 @@
         const cObj = state.itemMap.get(cid);
         const ck = cid.replace(/^item_/, "");
         const cn = cObj ? nameOf(cObj) : ck;
-        return `<span class="cx-recipe-chip"><img src="${CDN_ITEMS}/${esc(ck)}.png" alt="" loading="lazy">${esc(cn)}</span>`;
+        return `<span class="cx-recipe-chip"><img src="${esc(itemIconByKey(ck))}" alt="" loading="lazy">${esc(cn)}</span>`;
       });
       if (it.rcost > 0) comps.push(`<span class="cx-recipe-chip">📜 ${t("recipe")} ${it.rcost}g</span>`);
 
@@ -1196,6 +1286,9 @@
     }).join("");
 
     return `
+      <div class="cx-source-bar">
+        <span class="cx-source-pill">${esc(t("src_meta", state.meta.updated_at || ""))}</span>
+      </div>
       <div class="cx-toolbar">
         <div class="cx-search-wrap">
           <span class="cx-search-ico">🔍</span>

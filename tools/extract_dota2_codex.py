@@ -285,7 +285,15 @@ def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any
         dispel = "none"
 
     # 3. Breakable (Silver Edge / Viper / Shadow Demon)
-    if is_breakable_raw == "1" or "is disabled by break" in notes_blob or "disabled by break" in notes_blob:
+    # Note: Valve occasionally sets IsBreakable=1 on active abilities that have a passive component (e.g. Counterspell, Borrowed Time).
+    is_passive_beh = ("DOTA_ABILITY_BEHAVIOR_PASSIVE" in beh) or ("DOTA_ABILITY_BEHAVIOR_AURA" in beh) or ("DOTA_ABILITY_BEHAVIOR_AUTOCAST" in beh) or ("DOTA_ABILITY_BEHAVIOR_TOGGLE" in beh)
+    passive_active_whitelist = {
+        "abaddon_borrowed_time", "antimage_counterspell", "bounty_hunter_jinada", "kunkka_tidebringer",
+        "mars_bulwark", "medusa_split_shot", "mirana_celestial_quiver", "muerta_gunslinger",
+        "omniknight_hammer_of_purity", "obsidian_destroyer_objurgation", "chen_divine_favor",
+    }
+    ab_id_hint = str(ab.get("_ab_id") or "")
+    if (is_breakable_raw == "1" and (is_passive_beh or ab_id_hint in passive_active_whitelist)) or "is disabled by break" in notes_blob or "disabled by break" in notes_blob:
         breakable = "yes"
     elif "not disabled by break" in notes_blob or "cannot be broken" in notes_blob:
         breakable = "no"
@@ -574,6 +582,11 @@ def main() -> None:
                 if _tv and _top_k.lower() not in flat_map:
                     flat_map[_top_k.lower()] = _tv
 
+            # Skip internal/sub-abilities with no description at all (e.g. *_end toggles)
+            desc_en_check = clean_html_desc(locs["en"].get(f"dota_tooltip_ability_{ab_low}_description", ""), flat_map)
+            if not desc_en_check and not is_innate:
+                continue
+
             # Extract Valve interaction notes (_Note0.._Note5) in EN for flag inference, and store per lang
             notes_by_lang = {}
             for lc in ("zh", "en", "ru"):
@@ -584,7 +597,9 @@ def main() -> None:
                         ns.append(clean_html_desc(nt, flat_map))
                 notes_by_lang[lc] = ns
 
-            inter = infer_interactions(ab_vdf, notes_by_lang["en"])
+            ab_vdf_hint = dict(ab_vdf)
+            ab_vdf_hint["_ab_id"] = ab_name
+            inter = infer_interactions(ab_vdf_hint, notes_by_lang["en"])
             has_scep = str(ab_vdf.get("HasScepterUpgrade", "0")) == "1" or is_scep_grant or bool(locs["en"].get(f"dota_tooltip_ability_{ab_low}_scepter_description"))
             has_shard = str(ab_vdf.get("HasShardUpgrade", "0")) == "1" or is_shard_grant or bool(locs["en"].get(f"dota_tooltip_ability_{ab_low}_shard_description"))
             is_ult = str(ab_vdf.get("AbilityType") or "") == "ABILITY_TYPE_ULTIMATE"
@@ -593,21 +608,26 @@ def main() -> None:
             mc = norm_val_entry(ab_vdf.get("AbilityManaCost"))
             cr = norm_val_entry(ab_vdf.get("AbilityCastRange"))
             cp = norm_val_entry(ab_vdf.get("AbilityCastPoint"))
-            # Check AbilityValues overrides if top-level empty
             if not cd and "abilitycooldown" in flat_map: cd = flat_map["abilitycooldown"]
             if not mc and "abilitymanacost" in flat_map: mc = flat_map["abilitymanacost"]
             if not cr and "abilitycastrange" in flat_map: cr = flat_map["abilitycastrange"]
             if not cp and "abilitycastpoint" in flat_map: cp = flat_map["abilitycastpoint"]
-            # Clean redundant identical cast points like "0.3 0.3 0.3 0.3" -> "0.3"
-            for _var_name in ("cd", "mc", "cr", "cp"):
-                _v = locals()[_var_name]
-                if _v and " " in _v:
-                    _parts = _v.split()
-                    if len(set(_parts)) == 1:
-                        if _var_name == "cd": cd = _parts[0]
-                        elif _var_name == "mc": mc = _parts[0]
-                        elif _var_name == "cr": cr = _parts[0]
-                        elif _var_name == "cp": cp = _parts[0]
+
+            def clean_stat_str(s: str) -> str:
+                if not s: return ""
+                parts = [p for p in s.split() if p]
+                if not parts: return ""
+                if len(set(parts)) == 1:
+                    s = parts[0]
+                if s in ("0", "0.0", "0.00", "-1"):
+                    return ""
+                return s
+
+            cd = clean_stat_str(cd)
+            mc = clean_stat_str(mc)
+            cr = clean_stat_str(cr)
+            cp = clean_stat_str(cp)
+            tex_name = str(ab_vdf.get("AbilityTextureName") or ab_name).strip()
 
             # Filter AbilityValues to exclude duplicate abilitycooldown/abilitymanacost/abilitycastrange/abilitycastpoint
             vals = [v for v in vals if v["k"].lower() not in ("abilitycooldown", "abilitymanacost", "abilitycastrange", "abilitycastpoint", "abilitycharges", "abilitychargerestoretime")]
@@ -620,7 +640,8 @@ def main() -> None:
                 "id": ab_name,
                 "hero": slug,
                 "zh": ab_zh, "en": ab_en, "ru": ab_ru,
-                "icon": f"{CDN_BASE}/abilities/{ab_name}.png",
+                "icon": f"{CDN_BASE}/abilities/{tex_name}.png",
+                "tex": tex_name,
                 "ult": is_ult,
                 "innate": is_innate,
                 "scep": has_scep,
@@ -728,7 +749,7 @@ def main() -> None:
         ru_n = locs["ru"].get(f"dota_tooltip_ability_{ilow}") or en_n
         cost = int(iv.get("ItemCost") or 0)
         ntier = neutral_tier_map.get(ik, 0)
-        if cost == 0 and ntier == 0:
+        if cost == 0 and ntier == 0 and ik not in ("item_ward_observer", "item_ward_dispenser", "item_aegis", "item_cheese", "item_refresher_shard"):
             continue
 
         vals, flat_map = extract_ability_values(iv)

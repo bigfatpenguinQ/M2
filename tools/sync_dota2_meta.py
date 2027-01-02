@@ -107,58 +107,70 @@ def main() -> None:
     meta_by_slug = {r["slug"]: r for r in meta_rows}
 
     total = len(heroes)
-    print(f"2/3 Syncing live matchups & itemPopularity for {total} heroes (delay={delay}s)...", flush=True)
+    matchups_only = "--matchups-only" in sys.argv
+    print(f"2/3 Syncing live matchups & itemPopularity for {total} heroes (delay={delay}s, matchups_only={matchups_only})...", flush=True)
     for idx, h in enumerate(heroes, 1):
         hid = h["id"]
         slug = h["slug"]
         prev = heroes_meta.get(slug)
-        # Skip if already fetched today unless --force
-        if "--force" not in sys.argv and prev and prev.get("builds") and prev.get("best"):
+        if "--force" not in sys.argv and not matchups_only and prev and prev.get("builds") and prev.get("best"):
             continue
 
         m_raw = fetch_json(f"/heroes/{hid}/matchups") or []
         time.sleep(delay)
-        ip_raw = fetch_json(f"/heroes/{hid}/itemPopularity") or {}
-        time.sleep(delay)
+        if matchups_only and prev and prev.get("builds"):
+            ip_raw = None
+        else:
+            ip_raw = fetch_json(f"/heroes/{hid}/itemPopularity") or {}
+            time.sleep(delay)
 
-        # Process matchups: compute winrate & advantage vs opponent baseline
+        # Process matchups with Empirical Bayes shrinkage (K=50) to eliminate noisy small-sample spikes!
         my_base = base_wr_by_id.get(hid, 50.0)
+        K_SMOOTH = 50.0
         scored = []
-        for m in m_raw:
-            opp_id = int(m.get("hero_id") or 0)
-            opp_slug = id_to_slug.get(opp_id)
-            gp = int(m.get("games_played") or 0)
-            wins = int(m.get("wins") or 0)
-            if not opp_slug or gp < 20:
-                continue
-            wr = 100.0 * wins / gp
-            opp_base = base_wr_by_id.get(opp_id, 50.0)
-            expected = my_base + (50.0 - opp_base)
-            adv = round(wr - expected, 2)
-            scored.append({"s": opp_slug, "g": gp, "wr": round(wr, 1), "adv": adv})
+        for min_g in (40, 20):
+            scored = []
+            for m in m_raw:
+                opp_id = int(m.get("hero_id") or 0)
+                opp_slug = id_to_slug.get(opp_id)
+                gp = int(m.get("games_played") or 0)
+                wins = int(m.get("wins") or 0)
+                if not opp_slug or gp < min_g:
+                    continue
+                raw_wr = 100.0 * wins / gp
+                opp_base = base_wr_by_id.get(opp_id, 50.0)
+                expected = max(35.0, min(65.0, my_base + (50.0 - opp_base)))
+                # Empirical Bayes smoothed winrate shrinks small-sample outliers toward expected baseline
+                smooth_wr = 100.0 * (wins + K_SMOOTH * (expected / 100.0)) / (gp + K_SMOOTH)
+                adv = round(smooth_wr - expected, 2)
+                scored.append({"s": opp_slug, "g": gp, "wr": round(raw_wr, 1), "adv": adv})
+            if len(scored) >= 16:
+                break
 
         best = sorted(scored, key=lambda x: x["adv"], reverse=True)[:8]
         worst = sorted(scored, key=lambda x: x["adv"])[:8]
 
-        # Process itemPopularity (top 6 per phase, skipping recipes/consumable junk duplicates)
-        builds = {}
-        for phase_k, short_k in (
-            ("start_game_items", "start"),
-            ("early_game_items", "early"),
-            ("mid_game_items", "mid"),
-            ("late_game_items", "late"),
-        ):
-            raw_map = ip_raw.get(phase_k) or {}
-            pairs = []
-            for iid_s, cnt in raw_map.items():
-                ik = item_ids_map.get(str(iid_s))
-                if not ik or ik.startswith("recipe_"):
-                    continue
-                pairs.append((ik, int(cnt)))
-            pairs.sort(key=lambda x: x[1], reverse=True)
-            top = pairs[:7]
-            max_c = top[0][1] if top else 1
-            builds[short_k] = [{"k": k, "c": c, "p": round(100 * c / max(1, max_c))} for k, c in top]
+        if ip_raw is None and prev and prev.get("builds"):
+            builds = prev["builds"]
+        else:
+            builds = {}
+            for phase_k, short_k in (
+                ("start_game_items", "start"),
+                ("early_game_items", "early"),
+                ("mid_game_items", "mid"),
+                ("late_game_items", "late"),
+            ):
+                raw_map = (ip_raw or {}).get(phase_k) or {}
+                pairs = []
+                for iid_s, cnt in raw_map.items():
+                    ik = item_ids_map.get(str(iid_s))
+                    if not ik or ik.startswith("recipe_"):
+                        continue
+                    pairs.append((ik, int(cnt)))
+                pairs.sort(key=lambda x: x[1], reverse=True)
+                top = pairs[:7]
+                max_c = top[0][1] if top else 1
+                builds[short_k] = [{"k": k, "c": c, "p": round(100 * c / max(1, max_c))} for k, c in top]
 
         r = meta_by_slug.get(slug, {})
         heroes_meta[slug] = {
