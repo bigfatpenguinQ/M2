@@ -733,6 +733,8 @@
     try {
       const m = window.location.hash.match(/[?&]lang=([a-z]{2})/i) || window.location.search.match(/[?&]lang=([a-z]{2})/i);
       if (m && SUPPORTED.includes(m[1].toLowerCase())) return m[1].toLowerCase();
+      const pm = String(window.location.pathname || '').match(/^\/(en|ru|es|th)(?:\/|$)/i);
+      if (pm && SUPPORTED.includes(pm[1].toLowerCase())) return pm[1].toLowerCase();
     } catch {}
     try {
       const saved = localStorage.getItem('dc_lang');

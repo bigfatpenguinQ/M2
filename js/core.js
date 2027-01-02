@@ -1936,7 +1936,8 @@
     resolveInitialRoute() {
       const h = String(window.location.hash || '').trim();
       if (h && h !== '#' && h !== '#/') return h;
-      const p = String(window.location.pathname || '/').replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+      let p = String(window.location.pathname || '/').replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+      p = p.replace(/^\/(en|ru|es|th)(?=\/|$)/i, '');
       if (p && p !== '' && p !== '/') {
         const sp = new URLSearchParams(window.location.search || '');
         sp.delete('lang');

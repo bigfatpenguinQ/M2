@@ -6,24 +6,24 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Melee Damage Block Calculator (Diff 1–999) · 近战格挡计算器 — Dota 2 Midway of Madness | dota2midway</title>
-  <meta name="description" content="Calculate exact 100% guaranteed innate melee damage block 10 + (Lv-1)*(Diff+1) for Diff 1–999 in Dota 2 Midway of Madness. Includes Eldritch +14/+4 scaling, all 9 Bosses, Deadly +25% affix, unblockable magic mobs, and hits-to-die HP calculator.">
-  <meta name="keywords" content="Midway of Madness melee block calculator,Dota 2 Midway block formula,近战格挡计算器,迷乱奇境格挡公式,邪异怪攻击力,калькулятор блока урона Dota 2">
+  <title>近战格挡计算器 (难1–999 邪异/Boss零伤线) — Dota 2 迷乱奇境 | dota2midway</title>
+  <meta name="description" content="基于 libserver.dylib 实证公式 10 + (英雄等级-1)×(难度+1)，精确计算难 1–999 近战英雄零伤格挡阈值、邪异小怪(+14级)/精英(+4级)、全 9 大 Boss、致命(+25%)词缀、不可格挡魔伤怪与可扛几下血量线。">
+  <meta name="keywords" content="近战格挡计算器,迷乱奇境格挡公式,邪异怪攻击力,Midway of Madness block calculator">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="google-site-verification" content="OVLBcxLe8B2Dzrji5pCT9-D9LTBRZhpYiHZd2DU18c4" />
   <meta name="msvalidate.01" content="7B4F47CCDB8D242BE35B6305B69DAFB2" />
   <meta name="yandex-verification" content="2c52383f4836a1a7" />
   <link rel="canonical" href="https://dota2midway.site/tools/block/">
-  <link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/block/?lang=zh">
-  <link rel="alternate" hreflang="en" href="https://dota2midway.site/tools/block/?lang=en">
-  <link rel="alternate" hreflang="ru" href="https://dota2midway.site/tools/block/?lang=ru">
+  <link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/block/">
+  <link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/block/">
+  <link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/block/">
   <link rel="alternate" hreflang="es" href="https://dota2midway.site/tools/block/?lang=es">
   <link rel="alternate" hreflang="th" href="https://dota2midway.site/tools/block/?lang=th">
-  <link rel="alternate" hreflang="x-default" href="https://dota2midway.site/tools/block/">
+  <link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/block/">
   <meta name="theme-color" content="#0b0712">
   <meta property="og:site_name" content="dota2midway · Dark Carnival Hub">
-  <meta property="og:title" content="Melee Damage Block Calculator (Diff 1–999) · 近战格挡计算器 — Dota 2 Midway of Madness | dota2midway">
-  <meta property="og:description" content="Calculate exact 100% guaranteed innate melee damage block 10 + (Lv-1)*(Diff+1) for Diff 1–999 in Dota 2 Midway of Madness. Includes Eldritch +14/+4 scaling, all 9 Bosses, Deadly +25% affix, unblockable magic mobs, and hits-to-die HP calculator.">
+  <meta property="og:title" content="近战格挡计算器 (难1–999 邪异/Boss零伤线) — Dota 2 迷乱奇境 | dota2midway">
+  <meta property="og:description" content="基于 libserver.dylib 实证公式 10 + (英雄等级-1)×(难度+1)，精确计算难 1–999 近战英雄零伤格挡阈值、邪异小怪(+14级)/精英(+4级)、全 9 大 Boss、致命(+25%)词缀、不可格挡魔伤怪与可扛几下血量线。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dota2midway.site/tools/block/">
   <meta property="og:image" content="https://dota2midway.site/art/brand/og_cover.jpg">
@@ -33,8 +33,8 @@
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:locale:alternate" content="ru_RU">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Melee Damage Block Calculator (Diff 1–999) · 近战格挡计算器 — Dota 2 Midway of Madness | dota2midway">
-  <meta name="twitter:description" content="Calculate exact 100% guaranteed innate melee damage block 10 + (Lv-1)*(Diff+1) for Diff 1–999 in Dota 2 Midway of Madness. Includes Eldritch +14/+4 scaling, all 9 Bosses, Deadly +25% affix, unblockable magic mobs, and hits-to-die HP calculator.">
+  <meta name="twitter:title" content="近战格挡计算器 (难1–999 邪异/Boss零伤线) — Dota 2 迷乱奇境 | dota2midway">
+  <meta name="twitter:description" content="基于 libserver.dylib 实证公式 10 + (英雄等级-1)×(难度+1)，精确计算难 1–999 近战英雄零伤格挡阈值、邪异小怪(+14级)/精英(+4级)、全 9 大 Boss、致命(+25%)词缀、不可格挡魔伤怪与可扛几下血量线。">
   <meta name="twitter:image" content="https://dota2midway.site/art/brand/og_cover.jpg">
   <script type="application/ld+json">
 {
@@ -42,18 +42,12 @@
   "@graph": [
     {
       "@type": "WebApplication",
-      "name": "Melee Damage Block Calculator (Diff 1–999) · 近战格挡计算器 — Dota 2 Midway of Madness | dota2midway",
-      "headline": "Dota 2 Midway of Madness — Melee Damage Block Calculator (Diff 1–999)",
+      "name": "近战格挡计算器 (难1–999 邪异/Boss零伤线) — Dota 2 迷乱奇境 | dota2midway",
+      "headline": "迷乱奇境近战格挡计算器（难 1–999 · 邪异/Boss 零伤阈值）",
       "url": "https://dota2midway.site/tools/block/",
-      "description": "Calculate exact 100% guaranteed innate melee damage block 10 + (Lv-1)*(Diff+1) for Diff 1–999 in Dota 2 Midway of Madness. Includes Eldritch +14/+4 scaling, all 9 Bosses, Deadly +25% affix, unblockable magic mobs, and hits-to-die HP calculator.",
+      "description": "基于 libserver.dylib 实证公式 10 + (英雄等级-1)×(难度+1)，精确计算难 1–999 近战英雄零伤格挡阈值、邪异小怪(+14级)/精英(+4级)、全 9 大 Boss、致命(+25%)词缀、不可格挡魔伤怪与可扛几下血量线。",
       "image": "https://dota2midway.site/art/brand/og_cover.jpg",
-      "inLanguage": [
-        "zh-CN",
-        "en",
-        "ru",
-        "es",
-        "th"
-      ],
+      "inLanguage": "zh-CN",
       "applicationCategory": "GameApplication",
       "operatingSystem": "Web",
       "offers": {
@@ -80,7 +74,7 @@
         {
           "@type": "ListItem",
           "position": 3,
-          "name": "Dota 2 Midway of Madness — Melee Damage Block Calculator (Diff 1–999)",
+          "name": "迷乱奇境近战格挡计算器（难 1–999 · 邪异/Boss 零伤阈值）",
           "item": "https://dota2midway.site/tools/block/"
         }
       ]
@@ -336,14 +330,14 @@
     <section id="view-tools" class="app-view active" data-view="tools">
       <div class="boot-skeleton theater-frame seo-prerender-shell" style="text-align:left;max-width:960px;margin:0 auto">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-          <img src="art/brand/emblem_act2.webp" alt="Dota 2 Midway of Madness — Melee Damage Block Calculator (Diff 1–999)" width="52" height="52" style="border-radius:10px;object-fit:cover">
+          <img src="art/brand/emblem_act2.webp" alt="迷乱奇境近战格挡计算器（难 1–999 · 邪异/Boss 零伤阈值）" width="52" height="52" style="border-radius:10px;object-fit:cover">
           <div>
-            <h1 class="display-title boot-title" style="margin:0;font-size:22px">Dota 2 Midway of Madness — Melee Damage Block Calculator (Diff 1–999)</h1>
-            <p class="boot-sub" style="margin:4px 0 0">Verified from Valve&#x27;s libserver.dylib: melee heroes gain 100% guaranteed pre-armor physical damage block equal to 10 + (Hero Level - 1) × (Difficulty + 1). Takes MAX with Vanguard/Crimson Guard rather than stacking.</p>
+            <h1 class="display-title boot-title" style="margin:0;font-size:22px">迷乱奇境近战格挡计算器（难 1–999 · 邪异/Boss 零伤阈值）</h1>
+            <p class="boot-sub" style="margin:4px 0 0">实证底层机制：近战英雄 100% 触发固定物理格挡 10 + (Lv-1)×(Diff+1)，护甲前结算，与先锋盾/赤红甲取最大值不叠加。</p>
           </div>
         </div>
-        <ul style="margin:12px 0 14px 18px;line-height:1.65;color:#d6cde8;font-size:13.5px"><li><strong>Formula:</strong> Innate Melee Block = 10 + (Hero Level - 1) × (Difficulty + 1), evaluated before armor.</li><li><strong>Eldritch Scaling:</strong> Eldritch trash creeps gain +14 levels (+4 + 10) while Eldritch heavies/casters gain +4 levels of full DamageGain.</li><li><strong>Unblockable Mobs:</strong> Crowdworker magic bolts and magic-type attacks bypass physical damage block; tune Hero Magic Resist &amp; Max HP to see exact hits to die.</li><li><strong>All 9 Bosses &amp; Custom Diff:</strong> Supports Diff 1 to 999 direct input, Deadly (+25% outgoing damage) toggle, and armor/DR sliders.</li></ul>
-        <nav aria-label="Related guides and tools" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"><a href="/tools/armor/" class="btn-ghost btn-xs" style="margin:3px">Armor Reduction &amp; EHP Calculator</a><a href="/boss/" class="btn-ghost btn-xs" style="margin:3px">All 9 Bosses &amp; 36 Creeps Mechanics</a><a href="/tools/shop/" class="btn-ghost btn-xs" style="margin:3px">Backstage Shop Reroll Simulator</a><a href="/leaderboard/" class="btn-ghost btn-xs" style="margin:3px">Global Diff 1–109+ Leaderboard</a></nav>
+        <ul style="margin:12px 0 14px 18px;line-height:1.65;color:#d6cde8;font-size:13.5px"><li><strong>精确公式:</strong> 自带近战格挡 = 10 + (英雄等级 - 1) × (难度 + 1)，100% 概率护甲前减免。</li><li><strong>邪异怪等级缩放:</strong> 邪异普通小怪获得 +14 级完整攻击成长，邪异重装/法系怪获得 +4 级攻击成长。</li><li><strong>不可格挡魔伤与血量估算:</strong> 标出无视物理格挡的魔法弹幕怪（如 Crowdworker），支持直接输入血量与魔抗查看被几下打死。</li></ul>
+        <nav aria-label="Related guides and tools" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"><a href="/tools/armor/" class="btn-ghost btn-xs" style="margin:3px">减甲与 EHP 计算器</a><a href="/boss/" class="btn-ghost btn-xs" style="margin:3px">全 9 大 Boss 与 36 小怪图鉴</a><a href="/tools/shop/" class="btn-ghost btn-xs" style="margin:3px">商店刷新模拟器</a></nav>
       </div>
     </section>
     <section id="view-boss" class="app-view" data-view="boss"></section>
@@ -703,8 +697,8 @@
   <div id="dc-toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Core, 5-Language i18n & 7 Modular Views -->
-  <script defer src="js/core.js?v=486"></script>
-  <script defer src="js/i18n.js?v=486"></script>
+  <script defer src="js/core.js?v=487"></script>
+  <script defer src="js/i18n.js?v=487"></script>
   <script defer src="js/views_home_meta.js?v=481"></script>
   <script defer src="js/views_heroes_comp.js?v=479"></script>
   <script defer src="js/views_builder.js?v=417"></script>

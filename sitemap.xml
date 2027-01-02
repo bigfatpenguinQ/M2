@@ -1,309 +1,1533 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://dota2midway.site/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/tools/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/tools/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/tools/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/tools/block/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/block/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/block/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/block/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/block/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/tools/block/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/block/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/block/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/block/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/block/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/tools/block/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/block/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/block/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/block/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/block/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/tools/shop/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/shop/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/shop/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/shop/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/shop/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/tools/shop/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/shop/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/shop/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/shop/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/shop/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/tools/shop/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/shop/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/shop/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/shop/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/shop/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/tools/rubick/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/rubick/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/rubick/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/rubick/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/rubick/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/tools/rubick/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/rubick/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/rubick/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/rubick/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/rubick/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/tools/rubick/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/rubick/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/rubick/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/rubick/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/rubick/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/tools/shuffle/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/shuffle/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/shuffle/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/shuffle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/shuffle/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/tools/shuffle/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/shuffle/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/shuffle/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/shuffle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/shuffle/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/tools/shuffle/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/shuffle/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/shuffle/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/shuffle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/shuffle/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/tools/souvenirs/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/souvenirs/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/souvenirs/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/souvenirs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/souvenirs/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/tools/souvenirs/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/souvenirs/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/souvenirs/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/souvenirs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/souvenirs/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/tools/souvenirs/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/souvenirs/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/souvenirs/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/souvenirs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/souvenirs/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/tools/armor/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/armor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/armor/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/armor/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/armor/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/tools/armor/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/armor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/armor/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/armor/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/armor/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/tools/armor/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/armor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/armor/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/armor/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/armor/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/tools/wheel/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/wheel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/wheel/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/wheel/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/wheel/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/tools/wheel/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/wheel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/wheel/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/wheel/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/wheel/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/tools/wheel/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/tools/wheel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/tools/wheel/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/tools/wheel/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/tools/wheel/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/meta/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/meta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/meta/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/meta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/meta/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/meta/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/meta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/meta/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/meta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/meta/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/meta/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/meta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/meta/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/meta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/meta/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/leaderboard/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/leaderboard/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/leaderboard/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/leaderboard/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/leaderboard/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/leaderboard/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/leaderboard/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/leaderboard/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/leaderboard/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/leaderboard/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/leaderboard/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/leaderboard/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/leaderboard/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/leaderboard/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/leaderboard/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/pro/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/pro/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/pro/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/pro/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/pro/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/pro/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/pro/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/pro/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/pro/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/pro/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/pro/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/pro/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/pro/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/pro/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/pro/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/builder/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/builder/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/builder/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/builder/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/builder/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/builder/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/builder/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/builder/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/builder/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/builder/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/builder/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/builder/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/builder/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/builder/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/builder/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/comp/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/comp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/comp/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/comp/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/comp/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/comp/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/comp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/comp/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/comp/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/comp/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/comp/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/comp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/comp/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/comp/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/comp/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/boss/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/boss/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/boss/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/boss/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/boss/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/boss/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/boss/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/boss/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/boss/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/boss/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/boss/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/boss/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/boss/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/boss/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/boss/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/upgrades/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/upgrades/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/upgrades/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/upgrades/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/upgrades/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/upgrades/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/upgrades/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/upgrades/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/upgrades/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/upgrades/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/upgrades/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/upgrades/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/upgrades/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/upgrades/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/upgrades/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/catalog/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/catalog/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/catalog/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/catalog/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/catalog/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/catalog/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/catalog/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/catalog/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/catalog/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/catalog/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/catalog/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/catalog/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/catalog/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/catalog/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/catalog/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/lfg/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/lfg/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/lfg/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/lfg/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/lfg/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/lfg/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/lfg/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/lfg/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/lfg/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/lfg/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/lfg/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/lfg/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/lfg/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/lfg/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/lfg/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/updates/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/updates/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/updates/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/updates/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/updates/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/updates/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/updates/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/updates/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/updates/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/updates/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/updates/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/updates/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/updates/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/updates/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/updates/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/shredder/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/shredder/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/shredder/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/shredder/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/shredder/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/shredder/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/shredder/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/shredder/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/shredder/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/shredder/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/shredder/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/shredder/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/shredder/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/shredder/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/shredder/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/keeper_of_the_light/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/keeper_of_the_light/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/keeper_of_the_light/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/keeper_of_the_light/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/keeper_of_the_light/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/keeper_of_the_light/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/keeper_of_the_light/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/keeper_of_the_light/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/keeper_of_the_light/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/keeper_of_the_light/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/keeper_of_the_light/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/keeper_of_the_light/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/keeper_of_the_light/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/keeper_of_the_light/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/keeper_of_the_light/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/legion_commander/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/legion_commander/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/legion_commander/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/legion_commander/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/legion_commander/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/legion_commander/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/legion_commander/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/legion_commander/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/legion_commander/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/legion_commander/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/legion_commander/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/legion_commander/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/legion_commander/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/legion_commander/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/legion_commander/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/kez/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/kez/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/kez/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/kez/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/kez/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/kez/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/kez/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/kez/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/kez/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/kez/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/kez/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/kez/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/kez/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/kez/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/kez/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/venomancer/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/venomancer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/venomancer/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/venomancer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/venomancer/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/venomancer/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/venomancer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/venomancer/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/venomancer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/venomancer/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/venomancer/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/venomancer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/venomancer/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/venomancer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/venomancer/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/arc_warden/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/arc_warden/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/arc_warden/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/arc_warden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/arc_warden/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/arc_warden/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/arc_warden/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/arc_warden/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/arc_warden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/arc_warden/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/arc_warden/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/arc_warden/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/arc_warden/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/arc_warden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/arc_warden/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/techies/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/techies/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/techies/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/techies/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/techies/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/techies/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/techies/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/techies/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/techies/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/techies/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/techies/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/techies/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/techies/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/techies/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/techies/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/troll_warlord/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/troll_warlord/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/troll_warlord/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/troll_warlord/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/troll_warlord/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/troll_warlord/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/troll_warlord/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/troll_warlord/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/troll_warlord/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/troll_warlord/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/troll_warlord/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/troll_warlord/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/troll_warlord/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/troll_warlord/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/troll_warlord/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/dazzle/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/dazzle/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/dazzle/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/dazzle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/dazzle/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/dazzle/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/dazzle/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/dazzle/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/dazzle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/dazzle/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/dazzle/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/dazzle/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/dazzle/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/dazzle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/dazzle/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/axe/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/axe/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/axe/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/axe/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/axe/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/axe/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/axe/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/axe/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/axe/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/axe/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/axe/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/axe/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/axe/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/axe/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/axe/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/kunkka/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/kunkka/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/kunkka/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/kunkka/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/kunkka/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/kunkka/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/kunkka/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/kunkka/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/kunkka/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/kunkka/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/kunkka/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/kunkka/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/kunkka/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/kunkka/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/kunkka/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/largo/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/largo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/largo/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/largo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/largo/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/largo/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/largo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/largo/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/largo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/largo/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/largo/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/largo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/largo/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/largo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/largo/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/hoodwink/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/hoodwink/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/hoodwink/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/hoodwink/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/hoodwink/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/hoodwink/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/hoodwink/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/hoodwink/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/hoodwink/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/hoodwink/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/hoodwink/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/hoodwink/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/hoodwink/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/hoodwink/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/hoodwink/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/crystal_maiden/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/crystal_maiden/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/crystal_maiden/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/crystal_maiden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/crystal_maiden/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/crystal_maiden/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/crystal_maiden/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/crystal_maiden/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/crystal_maiden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/crystal_maiden/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/crystal_maiden/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/crystal_maiden/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/crystal_maiden/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/crystal_maiden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/crystal_maiden/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/ursa/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/ursa/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/ursa/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/ursa/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/ursa/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/ursa/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/ursa/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/ursa/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/ursa/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/ursa/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/ursa/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/ursa/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/ursa/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/ursa/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/ursa/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/sniper/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/sniper/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/sniper/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/sniper/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/sniper/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/sniper/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/sniper/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/sniper/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/sniper/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/sniper/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/sniper/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/sniper/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/sniper/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/sniper/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/sniper/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/mars/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/mars/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/mars/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/mars/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/mars/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/mars/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/mars/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/mars/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/mars/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/mars/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/mars/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/mars/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/mars/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/mars/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/mars/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/marci/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/marci/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/marci/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/marci/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/marci/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/marci/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/marci/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/marci/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/marci/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/marci/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/marci/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/marci/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/marci/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/marci/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/marci/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/muerta/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/muerta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/muerta/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/muerta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/muerta/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/muerta/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/muerta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/muerta/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/muerta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/muerta/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/muerta/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/muerta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/muerta/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/muerta/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/muerta/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/snapfire/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/snapfire/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/snapfire/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/snapfire/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/snapfire/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/snapfire/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/snapfire/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/snapfire/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/snapfire/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/snapfire/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/snapfire/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/snapfire/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/snapfire/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/snapfire/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/snapfire/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/gyrocopter/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/gyrocopter/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/gyrocopter/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/gyrocopter/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/gyrocopter/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/gyrocopter/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/gyrocopter/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/gyrocopter/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/gyrocopter/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/gyrocopter/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/gyrocopter/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/gyrocopter/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/gyrocopter/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/gyrocopter/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/gyrocopter/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/dawnbreaker/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/dawnbreaker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/dawnbreaker/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/dawnbreaker/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/dawnbreaker/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/dawnbreaker/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/dawnbreaker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/dawnbreaker/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/dawnbreaker/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/dawnbreaker/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/dawnbreaker/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/dawnbreaker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/dawnbreaker/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/dawnbreaker/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/dawnbreaker/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/invoker/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/invoker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/invoker/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/invoker/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/invoker/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/invoker/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/invoker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/invoker/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/invoker/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/invoker/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/invoker/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/invoker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/invoker/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/invoker/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/invoker/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/oracle/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/oracle/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/oracle/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/oracle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/oracle/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/oracle/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/oracle/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/oracle/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/oracle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/oracle/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/oracle/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/oracle/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/oracle/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/oracle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/oracle/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/mirana/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/mirana/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/mirana/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/mirana/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/mirana/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/mirana/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/mirana/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/mirana/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/mirana/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/mirana/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/mirana/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/mirana/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/mirana/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/mirana/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/mirana/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/lina/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/lina/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/lina/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/lina/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/lina/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/lina/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/lina/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/lina/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/lina/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/lina/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/lina/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/lina/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/lina/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/lina/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/lina/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/void_spirit/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/void_spirit/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/void_spirit/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/void_spirit/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/void_spirit/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/void_spirit/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/void_spirit/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/void_spirit/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/void_spirit/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/void_spirit/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/void_spirit/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/void_spirit/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/void_spirit/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/void_spirit/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/void_spirit/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/spirit_breaker/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/spirit_breaker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/spirit_breaker/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/spirit_breaker/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/spirit_breaker/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/spirit_breaker/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/spirit_breaker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/spirit_breaker/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/spirit_breaker/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/spirit_breaker/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/spirit_breaker/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/spirit_breaker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/spirit_breaker/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/spirit_breaker/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/spirit_breaker/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/bex/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/bex/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/bex/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/bex/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/bex/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/bex/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/bex/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/bex/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/bex/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/bex/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/bex/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/bex/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/bex/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/bex/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/bex/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/windrunner/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/windrunner/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/windrunner/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/windrunner/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/windrunner/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/windrunner/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/windrunner/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/windrunner/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/windrunner/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/windrunner/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/windrunner/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/windrunner/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/windrunner/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/windrunner/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/windrunner/"/>
   </url>
   <url>
     <loc>https://dota2midway.site/heroes/dark_seer/</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/dark_seer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/dark_seer/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/dark_seer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/dark_seer/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/en/heroes/dark_seer/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/dark_seer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/dark_seer/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/dark_seer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/dark_seer/"/>
+  </url>
+  <url>
+    <loc>https://dota2midway.site/ru/heroes/dark_seer/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://dota2midway.site/heroes/dark_seer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dota2midway.site/en/heroes/dark_seer/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dota2midway.site/ru/heroes/dark_seer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dota2midway.site/en/heroes/dark_seer/"/>
   </url>
 </urlset>
