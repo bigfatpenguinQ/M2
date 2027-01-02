@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const VER = "497";
+  const VER = "498";
   const CDN_ITEMS = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items";
 
   const RAW_COMPONENTS = new Set([
@@ -190,6 +190,9 @@
       wd_equip: "👔 试穿", wd_equipped: "✓ 已穿戴",
       wd_tag_ic: (n) => `🖼️ 改${n}图标`, wd_tag_st: (n) => `🎨 ${n}款式`, wd_tag_fx: (n) => `✨ 特效×${n}`, wd_tag_snd: "🔊 改音效",
       wd_by_item: "来自已穿戴：", wd_style_lbl: "款式",
+      wd_3d_mode: "🧊 3D 试穿", wd_2d_mode: "🖼️ 2D 头像", wd_3d_loading: "正在载入 Valve 3D 骨骼与饰品模型…",
+      wd_3d_spin: "🔄 自动旋转", wd_3d_drag: "拖拽 360° 旋转 · 滚轮缩放", wd_tag_3d: "🧊 3D可穿",
+      wd_fx_video: "🎬 Dota 2 实机技能演示", wd_promo_video: "🎬 官方至宝/身心实机展示", wd_filter_3d: "🧊 3D可试穿",
       // Lab
       lab_f_bkb: "🛡️ 穿 BKB", lab_f_strong: "✨ 仅强驱散", lab_f_basic: "✨ 弱驱散可解",
       lab_f_undisp: "🔒 不可驱散", lab_f_brk: "🗡️ 大隐刀可破", lab_f_lnk: "🔮 触发林肯",
@@ -394,6 +397,9 @@
       wd_equip: "👔 Equip", wd_equipped: "✓ Equipped",
       wd_tag_ic: (n) => `🖼️ ${n} Icon${n > 1 ? "s" : ""}`, wd_tag_st: (n) => `🎨 ${n} Styles`, wd_tag_fx: (n) => `✨ FX×${n}`, wd_tag_snd: "🔊 Sound",
       wd_by_item: "Modified by: ", wd_style_lbl: "Style",
+      wd_3d_mode: "🧊 3D View", wd_2d_mode: "🖼️ 2D Portrait", wd_3d_loading: "Loading Valve 3D skeleton & cosmetics…",
+      wd_3d_spin: "🔄 Auto-Spin", wd_3d_drag: "Drag 360° · Scroll zoom", wd_tag_3d: "🧊 3D",
+      wd_fx_video: "🎬 Live In-Game Ability Demo", wd_promo_video: "🎬 Official Arcana/Persona Showcase", wd_filter_3d: "🧊 3D Try-On",
       lab_f_bkb: "🛡️ Pierces BKB", lab_f_strong: "✨ Strong Dispel", lab_f_basic: "✨ Basic Dispel",
       lab_f_undisp: "🔒 Undispellable", lab_f_brk: "🗡️ Breakable", lab_f_lnk: "🔮 Linken's",
       lab_f_lotus: "🪷 Lotus", lab_f_pure: "💎 Pure DMG", lab_f_innate: "🌟 Innate",
@@ -595,6 +601,9 @@
       wd_equip: "👔 Примерить", wd_equipped: "✓ Надето",
       wd_tag_ic: (n) => `🖼️ ${n} икон.`, wd_tag_st: (n) => `🎨 ${n} стил.`, wd_tag_fx: (n) => `✨ FX×${n}`, wd_tag_snd: "🔊 Звук",
       wd_by_item: "Изменяет предмет: ", wd_style_lbl: "Стиль",
+      wd_3d_mode: "🧊 3D Модель", wd_2d_mode: "🖼️ 2D Портрет", wd_3d_loading: "Загрузка 3D-модели и скинов Valve…",
+      wd_3d_spin: "🔄 Вращение", wd_3d_drag: "Вращайте 360° · Колёсико зум", wd_tag_3d: "🧊 3D",
+      wd_fx_video: "🎬 Видео умения в игре", wd_promo_video: "🎬 Официальный обзор Арканы/Личности", wd_filter_3d: "🧊 3D Примерка",
       lab_f_bkb: "🛡️ Сквозь БКБ", lab_f_strong: "✨ Сильное разв.", lab_f_basic: "✨ Базовое разв.",
       lab_f_undisp: "🔒 Не развеив.", lab_f_brk: "🗡️ Истощение", lab_f_lnk: "🔮 Линка",
       lab_f_lotus: "🪷 Лотос", lab_f_pure: "💎 Чистый урон", lab_f_innate: "🌟 Врождённая",
@@ -682,6 +691,8 @@
     matrix: null,
     matrixIdx: new Map(),
     cosmetics: null,
+    wardrobe3d: null,
+    fxClips: null,
     interactions: null,
     locCache: {},
     heroMap: new Map(),
@@ -700,6 +711,9 @@
     wdSlotFilter: "all",
     wdSelAb: null,
     wdPendingEq: null,
+    wdViewMode: "3d", // 3d | 2d
+    wd3dInstance: null,
+    wd3dKey: "",
     // Heroes filter
     hSearch: "", hAttr: "all", hAtk: "all", hSort: "name",
     // Meta table filter
@@ -779,8 +793,14 @@
         (state.matrix.slugs || []).forEach((s, i) => state.matrixIdx.set(s, i));
       }
     } else if (kind === "cosmetics" && !state.cosmetics) {
-      const r = await fetch(`data/cosmetics_core.json?v=${VER}`);
-      if (r.ok) state.cosmetics = await r.json();
+      const [cRes, w3Res, fxRes] = await Promise.all([
+        fetch(`data/cosmetics_core.json?v=${VER}`),
+        fetch(`data/wardrobe_3d.json?v=${VER}`).catch(() => null),
+        fetch(`data/wardrobe_fx_clips.json?v=${VER}`).catch(() => null),
+      ]);
+      if (cRes.ok) state.cosmetics = await cRes.json();
+      if (w3Res && w3Res.ok) state.wardrobe3d = await w3Res.json();
+      if (fxRes && fxRes.ok) state.fxClips = await fxRes.json();
     } else if (kind === "interactions" && !state.interactions) {
       const r = await fetch(`data/hero_interactions.json?v=${VER}`);
       if (r.ok) state.interactions = await r.json();
@@ -1562,7 +1582,7 @@
 
     const heroAbs = h.abilities.map((id) => state.abMap.get(id)).filter(Boolean);
     const modAbIds = Object.keys(eff.abOverrides);
-    const selAbId = (state.wdSelAb && eff.abOverrides[state.wdSelAb]) ? state.wdSelAb : (modAbIds[0] || null);
+    const selAbId = (state.wdSelAb && heroAbs.some((a) => a.id === state.wdSelAb)) ? state.wdSelAb : (modAbIds[0] || null);
     const selAb = selAbId ? state.abMap.get(selAbId) : null;
     const selOv = selAbId ? eff.abOverrides[selAbId] : null;
 
@@ -1577,26 +1597,54 @@
         </button>`;
     }).join("");
 
-    const compareBoxHtml = (selAb && selOv) ? `
+    const customClip = (selAb && selOv && state.fxClips)
+      ? (state.fxClips[`${selOv.cos.id}:${selAb.id}`] || state.fxClips[`${h.slug}:${selAb.id}`] || null)
+      : null;
+    const cdnAbVideo = (selAb && !selAb.innate)
+      ? `https://cdn.cloudflare.steamstatic.com/apps/dota2/videos/dota_react/abilities/${h.slug}/${selAb.id}.webm`
+      : null;
+    const fxVideoSrc = customClip ? `${customClip}?v=${VER}` : cdnAbVideo;
+
+    const equippedPersona = eff.ordered.some((x) => x.cos.r === "persona");
+    const equippedArcana = eff.ordered.some((x) => x.cos.r === "arcana");
+    const showcaseClip = state.fxClips
+      ? ((equippedPersona && state.fxClips[`${h.slug}:persona`]) || (equippedArcana && state.fxClips[`${h.slug}:arcana`]) || state.fxClips[`${h.slug}:arcana`] || state.fxClips[`${h.slug}:persona`] || null)
+      : null;
+
+    const compareBoxHtml = selAb ? `
       <div class="cx-wd-compare">
-        <div class="cx-wd-cmp-row">
-          <div class="cx-wd-cmp-box">
-            <img src="${esc(selAb.icon)}" alt="">
-            <span>${t("wd_orig_lbl")}</span>
-          </div>
-          <span style="font-size:18px;color:var(--gold-bright);font-weight:800">→</span>
-          <div class="cx-wd-cmp-box new">
-            <img src="${esc(selOv.img)}?v=${VER}" alt="">
-            <span style="color:#d9f99d">${t("wd_new_lbl")}</span>
-          </div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:800;color:#fff">${esc(nameOf(selAb))}</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">
-              ${t("wd_by_item")}<strong style="color:var(--gold-bright)">${esc((loc.cos && loc.cos[selOv.cos.id]) || selOv.cos.en)}</strong>
+        ${selOv ? `
+          <div class="cx-wd-cmp-row">
+            <div class="cx-wd-cmp-box">
+              <img src="${esc(selAb.icon)}" alt="">
+              <span>${t("wd_orig_lbl")}</span>
             </div>
-          </div>
-        </div>
-      </div>` : "";
+            <span style="font-size:18px;color:var(--gold-bright);font-weight:800">→</span>
+            <div class="cx-wd-cmp-box new">
+              <img src="${esc(selOv.img)}?v=${VER}" alt="">
+              <span style="color:#d9f99d">${t("wd_new_lbl")}</span>
+            </div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;font-weight:800;color:#fff">${esc(nameOf(selAb))}</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:2px">
+                ${t("wd_by_item")}<strong style="color:var(--gold-bright)">${esc((loc.cos && loc.cos[selOv.cos.id]) || selOv.cos.en)}</strong>
+              </div>
+            </div>
+          </div>` : `
+          <div style="display:flex;align-items:center;gap:10px">
+            <img src="${esc(selAb.icon)}" alt="" style="width:40px;height:40px;border-radius:8px;border:1px solid var(--border)">
+            <div style="font-size:13px;font-weight:800;color:#fff">${esc(nameOf(selAb))}</div>
+          </div>`}
+        ${fxVideoSrc ? `
+          <div class="cx-wd-video-box">
+            <video src="${esc(fxVideoSrc)}" autoplay loop muted playsinline onerror="this.parentElement.style.display='none'"></video>
+            <span class="cx-wd-video-cap">${t("wd_fx_video")}</span>
+          </div>` : ""}
+      </div>` : (showcaseClip ? `
+      <div class="cx-wd-video-box" style="margin-top:8px">
+        <video src="${esc(showcaseClip)}?v=${VER}" autoplay loop muted playsinline onerror="this.parentElement.style.display='none'"></video>
+        <span class="cx-wd-video-cap">${t("wd_promo_video")}</span>
+      </div>` : "");
 
     const invHtml = eff.invOverrides.length ? `
       <div class="cx-wd-skillbar-wrap">
@@ -1651,6 +1699,32 @@
         </div>`;
     }).join("");
 
+    const has3d = !!(state.wardrobe3d && state.wardrobe3d.heroes && state.wardrobe3d.heroes[h.slug]);
+    const use3d = has3d && state.wdViewMode === "3d";
+    const previewStageHtml = use3d ? `
+      <div class="cx-wd-3d-wrap" title="${esc(t("wd_3d_drag"))}">
+        <div class="cx-wd-3d-canvas" id="wd-3d-canvas"></div>
+        <div class="cx-wd-3d-status" id="wd-3d-status">${esc(t("wd_3d_loading"))}</div>
+        ${eff.minimapIcon ? `<img src="${esc(eff.minimapIcon)}?v=${VER}" alt="Minimap" class="cx-wd-minimap" style="z-index:4">` : ""}
+        <div class="cx-wd-mode-toggle">
+          <button type="button" class="cx-wd-3d-pill is-active" data-wd-mode="3d">${t("wd_3d_mode")}</button>
+          <button type="button" class="cx-wd-3d-pill" data-wd-mode="2d">${t("wd_2d_mode")}</button>
+        </div>
+        <div class="cx-wd-3d-bar">
+          <div class="cx-wd-3d-pills" id="wd-3d-anims"></div>
+          <button type="button" class="cx-wd-3d-pill is-active" id="wd-3d-spin">${t("wd_3d_spin")}</button>
+        </div>
+      </div>` : `
+      <div class="cx-wd-portrait-box">
+        <img src="${esc(eff.heroPortrait ? eff.heroPortrait + "?v=" + VER : h.img)}" alt="${esc(nameOf(h))}" class="cx-wd-hero-img">
+        ${eff.minimapIcon ? `<img src="${esc(eff.minimapIcon)}?v=${VER}" alt="Minimap" class="cx-wd-minimap">` : ""}
+        ${has3d ? `
+          <div class="cx-wd-mode-toggle">
+            <button type="button" class="cx-wd-3d-pill" data-wd-mode="3d">${t("wd_3d_mode")}</button>
+            <button type="button" class="cx-wd-3d-pill is-active" data-wd-mode="2d">${t("wd_2d_mode")}</button>
+          </div>` : ((eff.heroPortrait || eff.minimapIcon) ? `<span class="cx-wd-portrait-badge">${t("wd_portrait_mod")}</span>` : "")}
+      </div>`;
+
     return `
       <section class="cx-wd-panel" id="cx-wardrobe">
         <div class="cx-wd-head">
@@ -1666,11 +1740,7 @@
         <div class="cx-wd-stage">
           <div class="cx-wd-left">
             <div class="cx-wd-preview">
-              <div class="cx-wd-portrait-box">
-                <img src="${esc(eff.heroPortrait ? eff.heroPortrait + "?v=" + VER : h.img)}" alt="${esc(nameOf(h))}" class="cx-wd-hero-img">
-                ${eff.minimapIcon ? `<img src="${esc(eff.minimapIcon)}?v=${VER}" alt="Minimap" class="cx-wd-minimap">` : ""}
-                ${(eff.heroPortrait || eff.minimapIcon) ? `<span class="cx-wd-portrait-badge">${t("wd_portrait_mod")}</span>` : ""}
-              </div>
+              ${previewStageHtml}
               <div class="cx-wd-fx-bar">
                 ${fxPills.length ? fxPills.join("") : `<span style="font-size:11px;color:var(--text-dim)">${esc(t("wd_fx_none"))}</span>`}
               </div>
@@ -1703,8 +1773,10 @@
     const allCos = (state.cosmetics && state.cosmetics[h.slug]) || [];
     const eq = getHeroWardrobe(h.slug);
     const q = state.cosSearch.trim().toLowerCase();
+    const h3dGrid = state.wardrobe3d && state.wardrobe3d.heroes && state.wardrobe3d.heroes[h.slug];
     const filtered = allCos.filter((c) => {
       if (state.wdSlotFilter !== "all" && c.slot !== state.wdSlotFilter) return false;
+      if (state.cosFilter === "3d" && !(h3dGrid && h3dGrid.items && h3dGrid.items[c.id])) return false;
       if (state.cosFilter === "arcana" && c.r !== "arcana" && c.r !== "persona" && c.r !== "ancient") return false;
       if (state.cosFilter === "immortal" && c.r !== "immortal") return false;
       if (state.cosFilter === "bundle" && c.slot !== "bundle") return false;
@@ -1724,6 +1796,8 @@
       const thumbImg = cosImgForStyle(c, curSt);
 
       const fxTags = [];
+      const h3d = state.wardrobe3d && state.wardrobe3d.heroes && state.wardrobe3d.heroes[h.slug];
+      if (h3d && h3d.items && h3d.items[c.id]) fxTags.push(`<span class="cx-cos-fx-tag hi">${t("wd_tag_3d")}</span>`);
       const icCnt = c.aic ? Object.keys(c.aic).length : 0;
       if (icCnt) fxTags.push(`<span class="cx-cos-fx-tag hi">${t("wd_tag_ic", icCnt)}</span>`);
       if (c.st && c.st.length >= 2) fxTags.push(`<span class="cx-cos-fx-tag hi">${t("wd_tag_st", c.st.length)}</span>`);
@@ -1778,6 +1852,8 @@
     }
     const lore = (loc.lore && loc.lore[h.slug]) || "";
     const allCos = state.cosmetics[h.slug] || [];
+    const h3dTab = state.wardrobe3d && state.wardrobe3d.heroes && state.wardrobe3d.heroes[h.slug];
+    const cnt3d = h3dTab && h3dTab.items ? allCos.filter((c) => !!h3dTab.items[c.id]).length : 0;
     const cntArc = allCos.filter((c) => c.r === "arcana" || c.r === "persona" || c.r === "ancient").length;
     const cntImm = allCos.filter((c) => c.r === "immortal").length;
     const cntBun = allCos.filter((c) => c.slot === "bundle").length;
@@ -1803,6 +1879,7 @@
         <div class="cx-pill-group" style="width:100%">
           ${[
             ["all", "cos_all", allCos.length],
+            ["3d", "wd_filter_3d", cnt3d],
             ["arcana", "cos_arcana", cntArc],
             ["immortal", "cos_immortal", cntImm],
             ["bundle", "cos_bundle", cntBun],
@@ -2573,8 +2650,74 @@
     `;
   }
 
+  function disposeWardrobe3D() {
+    if (state.wd3dInstance) {
+      try { state.wd3dInstance.dispose(); } catch {}
+      state.wd3dInstance = null;
+      state.wd3dKey = "";
+    }
+  }
+
+  async function mountWardrobe3D() {
+    const canvasWrap = document.getElementById("wd-3d-canvas");
+    if (!canvasWrap || state.tab !== "heroes" || state.heroSub !== "cosmetics" || !state.heroSlug) {
+      disposeWardrobe3D();
+      return;
+    }
+    const hero3d = state.wardrobe3d && state.wardrobe3d.heroes && state.wardrobe3d.heroes[state.heroSlug];
+    if (!hero3d || state.wdViewMode !== "3d") {
+      disposeWardrobe3D();
+      return;
+    }
+    const eq = getHeroWardrobe(state.heroSlug);
+    const orderedIds = Object.entries(eq)
+      .sort((a, b) => (a[0] === "bundle" ? 0 : 1) - (b[0] === "bundle" ? 0 : 1))
+      .map(([, e]) => e.id);
+
+    const statusEl = document.getElementById("wd-3d-status");
+    const animsEl = document.getElementById("wd-3d-anims");
+    const spinBtn = document.getElementById("wd-3d-spin");
+
+    disposeWardrobe3D();
+    try {
+      const mod = await import(`./viewer3d.js?v=${VER}`);
+      if (!document.body.contains(canvasWrap)) return;
+      const viewer = new mod.DotaWardrobe3D(canvasWrap, {
+        onStatus: (st, msg) => {
+          if (!statusEl) return;
+          if (st === "ready") statusEl.style.display = "none";
+          else if (st === "error") { statusEl.style.display = "grid"; statusEl.textContent = `3D: ${msg || "Load failed"}`; }
+          else { statusEl.style.display = "grid"; statusEl.textContent = t("wd_3d_loading"); }
+        },
+        onAnimsReady: (names, activeName) => {
+          if (!animsEl) return;
+          const shown = names.slice(0, 5);
+          animsEl.innerHTML = shown.map((n) => `
+            <button type="button" class="cx-wd-3d-pill ${n === activeName ? "is-active" : ""}" data-wd-anim="${esc(n)}">${esc(n.replace(/_anim$/i, "").replace(/_/g, " "))}</button>
+          `).join("");
+          animsEl.querySelectorAll("[data-wd-anim]").forEach((b) => b.addEventListener("click", () => {
+            viewer.playAnimation(b.dataset.wdAnim);
+            animsEl.querySelectorAll("[data-wd-anim]").forEach((x) => x.classList.toggle("is-active", x === b));
+          }));
+        },
+      });
+      state.wd3dInstance = viewer;
+      if (spinBtn) {
+        spinBtn.addEventListener("click", () => {
+          const next = !viewer.autoRotate;
+          viewer.setAutoRotate(next);
+          spinBtn.classList.toggle("is-active", next);
+        });
+      }
+      await viewer.loadOutfit(hero3d, orderedIds, VER);
+    } catch (err) {
+      if (statusEl) { statusEl.style.display = "grid"; statusEl.textContent = `3D: ${err?.message || err}`; }
+    }
+  }
+
   function render() {
     if (!state.core) return;
+    disposeWardrobe3D();
     applyStaticI18n();
 
     document.querySelectorAll(".cx-nav-btn").forEach((b) => {
@@ -2906,6 +3049,13 @@
       state.wdSelAb = btn.dataset.wdAb;
       render();
     }));
+    view.querySelectorAll("[data-wd-mode]").forEach((btn) => btn.addEventListener("click", () => {
+      state.wdViewMode = btn.dataset.wdMode;
+      render();
+    }));
+    if (document.getElementById("wd-3d-canvas")) {
+      mountWardrobe3D();
+    }
     const bonusCb = document.getElementById("bonus-stats-cb");
     if (bonusCb) bonusCb.addEventListener("change", () => {
       state.heroBonusStats = bonusCb.checked;

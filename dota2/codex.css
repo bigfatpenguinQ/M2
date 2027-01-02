@@ -442,6 +442,19 @@ button, input, select { font-family: inherit; color: inherit; }
 .cx-wd-left { display: flex; flex-direction: column; gap: 12px; }
 .cx-wd-preview { position: relative; border-radius: 13px; overflow: hidden; border: 1px solid var(--border); background: radial-gradient(circle at 50% 35%, rgba(228,184,99,0.16), rgba(9,6,16,0.96)); min-height: 205px; display: flex; flex-direction: column; }
 .cx-wd-portrait-box { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #090610; }
+.cx-wd-3d-wrap { position: relative; width: 100%; height: 320px; background: radial-gradient(circle at 50% 40%, rgba(72,48,118,0.42), rgba(9,6,16,0.98)); overflow: hidden; cursor: grab; }
+.cx-wd-3d-wrap:active { cursor: grabbing; }
+.cx-wd-3d-canvas { width: 100%; height: 100%; }
+.cx-wd-3d-bar { position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; pointer-events: none; z-index: 3; }
+.cx-wd-3d-bar > * { pointer-events: auto; }
+.cx-wd-3d-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.cx-wd-3d-pill { font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.18); background: rgba(10,7,18,0.82); color: var(--text-muted); cursor: pointer; backdrop-filter: blur(6px); }
+.cx-wd-3d-pill.is-active { border-color: var(--gold); color: var(--gold-bright); background: rgba(228,184,99,0.2); }
+.cx-wd-3d-status { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--gold-bright); background: rgba(9,6,16,0.65); pointer-events: none; z-index: 2; }
+.cx-wd-mode-toggle { position: absolute; top: 8px; right: 8px; z-index: 4; display: flex; gap: 4px; }
+.cx-wd-video-box { margin-top: 8px; border-radius: 9px; overflow: hidden; border: 1px solid rgba(228,184,99,0.45); background: #000; position: relative; }
+.cx-wd-video-box video { width: 100%; display: block; max-height: 210px; object-fit: cover; }
+.cx-wd-video-cap { position: absolute; top: 6px; left: 8px; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(10,7,18,0.82); color: #fde68a; border: 1px solid rgba(228,184,99,0.45); }
 .cx-wd-portrait-box img.cx-wd-hero-img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s; }
 .cx-wd-minimap { position: absolute; top: 8px; left: 8px; width: 38px; height: 38px; border-radius: 50%; background: rgba(10,7,18,0.88); border: 2px solid var(--gold); padding: 3px; object-fit: contain; box-shadow: 0 4px 12px rgba(0,0,0,0.6); }
 .cx-wd-portrait-badge { position: absolute; top: 8px; right: 8px; font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16,42,24,0.9); color: #86efac; border: 1px solid rgba(74,222,128,0.55); }
