@@ -2902,6 +2902,34 @@
       DC.toast(ok ? T[0] : T[1], ok ? 'success' : 'warn');
     },
 
+    buildCleanShareUrl(routePath, queryObj) {
+      const lang = (DC.state && DC.state.lang) || 'zh';
+      const cleanPath = String(routePath || '/').startsWith('/') ? String(routePath || '/') : `/${routePath}`;
+      const prefix = (lang === 'en' || lang === 'ru') ? `/${lang}` : '';
+      const sp = new URLSearchParams();
+      if (queryObj && typeof queryObj === 'object') {
+        Object.entries(queryObj).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== '') sp.set(k, String(v));
+        });
+      }
+      const qs = sp.toString();
+      const origin = (window.location.origin && /^https?:/i.test(window.location.origin) && !/127\.0\.0\.1|localhost/.test(window.location.origin))
+        ? window.location.origin
+        : 'https://dota2midway.site';
+      return `${origin}${prefix}${cleanPath}${qs ? `?${qs}` : ''}`;
+    },
+
+    async copyCleanShareUrl(routePath, queryObj) {
+      const url = DC.buildCleanShareUrl(routePath, queryObj);
+      const ok = await DC.copyText(url);
+      const lang = (DC.state && DC.state.lang) || 'zh';
+      const msg = ok
+        ? ({ zh: '✅ 专属分享链接已复制！发给队友点开即还原当前参数', en: '✅ Shareable link copied! Anyone opening it sees your exact setup.', ru: '✅ Ссылка скопирована! Откроется с вашими точными настройками.' }[lang] || '✅ Shareable link copied!')
+        : url;
+      DC.toast(msg, ok ? 'success' : 'warn');
+      return url;
+    },
+
     async copyText(text) {
       const str = String(text || '').trim();
       if (!str) return false;

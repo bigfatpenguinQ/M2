@@ -1931,15 +1931,17 @@
           <div class="flex-wrap">
             ${renderDifficultyBadge(currentRun)}
             ${currentRun.radiantWin === false ? '<span class="tag-pill" style="background:rgba(244,63,94,.16);color:#fda4af;border-color:rgba(244,63,94,.4)">败局复盘</span>' : ''}
+            ${sq.length >= 1 && sq.length < 4 && currentRun.radiantWin !== false ? `<span class="tag-pill" style="background:rgba(244,63,94,.18);color:#fda4af;border-color:rgba(244,63,94,.48);font-weight:800">🔥 ${sq.length === 1 ? '单刷 SOLO' : (sq.length === 2 ? '双人 DUO' : '三人 TRIO')}</span>` : ''}
             ${renderBossBadge(currentRun.boss)}
             ${currentRun.isCurated ? '<span class="tag-pill text-amber">★ 世界纪录基准</span>' : (demHasDmg ? '<span class="gem-badge-stat">💎 .dem 全4人伤害已核验</span>' : (currentRun.parsed ? '<span class="gem-badge-stat">已深度解析 ✅</span>' : '<span class="gem-badge-none">基础实况记录</span>'))}
             ${currentRun.date ? `<span class="text-muted" style="font-size:12px">${DC.esc(currentRun.date)}</span>` : ''}
           </div>
           <div class="flex-wrap">
+            <button type="button" class="btn-gold btn-xs" id="rr-flex-card-btn">📸 4人通关海报</button>
             ${!currentRun.isCurated && midClean ? `
               <button type="button" class="btn-ghost btn-xs" id="rr-share-btn">🔗 复制战报链接</button>
               <a href="https://www.opendota.com/matches/${DC.esc(midClean)}" target="_blank" rel="noopener" class="btn-ghost btn-xs">OpenDota ↗</a>
-              <button type="button" class="btn-gold btn-xs" id="rr-refresh-btn">${demHasDmg ? '🔄 刷新数据' : '🔬 .dem 深度解包'}</button>
+              <button type="button" class="btn-ghost btn-xs" id="rr-refresh-btn">${demHasDmg ? '🔄 刷新数据' : '🔬 .dem 深度解包'}</button>
             ` : ''}
           </div>
         </div>
@@ -2230,12 +2232,25 @@
         });
       }
 
+      const flexBtn = bodyEl.querySelector('#rr-flex-card-btn');
+      if (flexBtn) {
+        flexBtn.addEventListener('click', () => {
+          if (window.MidwayShareCards && typeof window.MidwayShareCards.openSquadClearCard === 'function') {
+            window.MidwayShareCards.openSquadClearCard(currentRun, demBuildState);
+          } else {
+            DC.toast('海报模块加载中，请稍候重试', 'warn');
+          }
+        });
+      }
+
       const shareBtn = bodyEl.querySelector('#rr-share-btn');
       if (shareBtn) {
         shareBtn.addEventListener('click', () => {
           const mid = String(currentRun.match_id || currentRun.matchId || '').replace(/\D/g, '');
           if (!mid) return;
-          const shareUrl = `${window.location.origin}/#/leaderboard?match=${mid}`;
+          const shareUrl = typeof DC.buildCleanShareUrl === 'function'
+            ? DC.buildCleanShareUrl('/leaderboard/', { match: mid })
+            : `${window.location.origin}/#/leaderboard?match=${mid}`;
           DC.copyText(shareUrl).then((ok) => {
             DC.toast(ok ? `🔗 已复制战报分享链接：${shareUrl}` : shareUrl, ok ? 'success' : 'info', 3600);
           });
@@ -2469,8 +2484,17 @@
     else if (topPct <= 25.0) { tierName = '🥉 疯魔入门 · 前 25%'; color = '#34d399'; }
     const fmtTop = topPct < 0.1 ? topPct.toFixed(3) : (topPct < 1 ? topPct.toFixed(2) : topPct.toFixed(1));
     const fmtBeat = beatPct >= 99.9 ? beatPct.toFixed(3) : (beatPct >= 99 ? beatPct.toFixed(2) : beatPct.toFixed(1));
-    return { diff: d, players: cnt, total, topPct, beatPct, fmtTop, fmtBeat, tierName, color };
+    let nextMilestone = null;
+    if (Array.isArray(pp.cutoffs) && pp.cutoffs.length) {
+      const sortedCuts = pp.cutoffs.slice().sort((a, b) => Number(a.diff || 0) - Number(b.diff || 0));
+      const nxt = sortedCuts.find((c) => Number(c.diff || 0) > d);
+      if (nxt) {
+        nextMilestone = { diff: Number(nxt.diff), gap: Number(nxt.diff) - d, label: nxt.label || `前 ${nxt.pct}%` };
+      }
+    }
+    return { diff: d, players: cnt, total, topPct, beatPct, fmtTop, fmtBeat, tierName, color, nextMilestone };
   }
+  if (window.DC) DC.evalDifficultyPercentile = evalDifficultyPercentile;
 
   function renderCalcResultHtml(rawDiff) {
     const calcRes = rawDiff ? evalDifficultyPercentile(rawDiff) : null;
@@ -3185,6 +3209,24 @@
       <!-- 2-Row Prominent Difficulty Classification Filter Bar -->
       ${renderDifficultyFilterBar(totalGlobal)}
 
+      <!-- Tier Speedrun Quick Strip -->
+      <div class="velvet-card" style="padding:10px 13px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span style="font-size:12.5px;font-weight:800;color:var(--gold-bright)">⚡ 分档速通挑战榜：</span>
+        <div class="flex-wrap" style="gap:6px">
+          ${[
+            ['5', '', '⚡ 难5速通'],
+            ['10', '', '⚡ 难10速通'],
+            ['20', '', '⚡ 难20速通'],
+            ['50', '', '⚡ 难50速通'],
+            ['100', '', '👑 难100速通'],
+            ['', 'aghanim', '🔮 阿哈利姆速通'],
+          ].map(([d, b, lbl]) => {
+            const isOn = lbState.sort === 'speed' && ((d && String(lbState.diffExact) === d) || (b && lbState.boss === b && !lbState.diffExact));
+            return `<button type="button" class="pill-tab${isOn ? ' is-active' : ''}" data-lb-speedrun="${d}|${b}" style="font-size:12px;padding:4px 10px">${lbl}</button>`;
+          }).join('')}
+        </div>
+      </div>
+
       <!-- Server-Side Sort Tabs & Filter Bar -->
       <div class="sub-tabs" style="margin-bottom:12px">
         ${[
@@ -3284,6 +3326,7 @@
                         <span class="tabular">#${DC.esc(r.match_id)}</span>
                         <button type="button" class="btn-ghost btn-xs" style="padding:1px 6px;font-size:11px" data-lb-copy="${DC.esc(r.match_id)}" title="一键复制录像编号 ${DC.esc(r.match_id)}">📋 复制</button>
                         ${r.has_build ? '<span class="tag-pill" style="font-size:10.5px;padding:0 6px;color:#e9d5ff;border-color:rgba(192,132,252,0.5);background:rgba(124,58,237,0.2)">💎 含宝石</span>' : ''}
+                        ${Array.isArray(r.squad) && r.squad.length >= 1 && r.squad.length < 4 ? `<span class="tag-pill" style="font-size:10.5px;padding:0 6px;color:#fda4af;border-color:rgba(244,63,94,0.5);background:rgba(244,63,94,0.16);font-weight:800">🔥 ${r.squad.length === 1 ? 'SOLO' : (r.squad.length === 2 ? 'DUO' : 'TRIO')}</span>` : ''}
                         ${proBadgesHtml}
                         <span class="text-dim" style="font-weight:500" data-no-i18n>· ${DC.esc(authorClean)}</span>
                       </div>
@@ -3468,6 +3511,18 @@
           fetchLeaderboardRuns();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+        return;
+      }
+
+      const srBtn = target.closest('[data-lb-speedrun]');
+      if (srBtn) {
+        const [d, b] = String(srBtn.getAttribute('data-lb-speedrun') || '|').split('|');
+        lbState.sort = 'speed';
+        lbState.diffBucket = 'all';
+        lbState.diffExact = d || '';
+        lbState.boss = b || '';
+        lbState.page = 1;
+        fetchLeaderboardRuns();
         return;
       }
 
@@ -4578,7 +4633,10 @@
                 ${(() => {
                   const pctInfo = st.maxVerifiedDiff > 0 ? evalDifficultyPercentile(st.maxVerifiedDiff) : null;
                   if (!pctInfo) return '';
-                  return `<span class="pl-pct-badge tabular" style="border-color:${pctInfo.color}66;color:${pctInfo.color}" title="基于全库 ${DC.fmtNum(pctInfo.total)} 位独立录像实证通关玩家统计">🏅 ${pctInfo.tierName} · 超越 ${pctInfo.fmtBeat}% 玩家</span>`;
+                  const nxtHtml = pctInfo.nextMilestone
+                    ? `<span class="tag-pill" style="font-size:11px;color:#fde68a;border-color:rgba(250,204,21,0.38);background:rgba(250,204,21,0.1)" title="通关难 ${pctInfo.nextMilestone.diff} 即可晋级">🎯 距${pctInfo.nextMilestone.label}还差 ${pctInfo.nextMilestone.gap} 难</span>`
+                    : '';
+                  return `<span class="pl-pct-badge tabular" style="border-color:${pctInfo.color}66;color:${pctInfo.color}" title="基于全库 ${DC.fmtNum(pctInfo.total)} 位独立录像实证通关玩家统计">🏅 ${pctInfo.tierName} · 超越 ${pctInfo.fmtBeat}% 玩家</span>${nxtHtml}`;
                 })()}
                 ${st.maxAnyVerifiedDiff > st.maxVerifiedDiff ? `<span class="tag-pill text-cyan" title="Cloudflare D1 录像实证已挑战难度">🔥 实证最高冲层：难 ${st.maxAnyVerifiedDiff}</span>` : ''}
               </div>

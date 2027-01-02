@@ -3687,3 +3687,66 @@ html:not([lang="zh-CN"]) .sponsor-qr-img {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---------- Mobile-First Polish (390px–640px Social Click Optimization) ---------- */
+html, body {
+  overflow-x: clip;
+}
+@media (max-width: 640px) {
+  .app-main {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  .section-head,
+  .we-head-bar,
+  .tl-souv-bar {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 10px;
+  }
+  .section-title {
+    font-size: 20px !important;
+    line-height: 1.28;
+  }
+  .tl-row-5,
+  .tl-tabs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+  .tl-arm-controls,
+  .tl-arm-ctrl-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .tl-arm-kpis,
+  .rr-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .rr-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .table-wrap,
+  .tl-arm-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .footer-contact-bar {
+    padding: 12px;
+  }
+  .footer-contact-actions {
+    width: 100%;
+  }
+  .footer-contact-actions .fc-contact-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .pl-profile-head {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 12px;
+  }
+  .pl-kpi-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}

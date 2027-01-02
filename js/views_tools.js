@@ -2658,6 +2658,7 @@
         </div>
         <div class="flex-row" style="gap:8px;flex-wrap:wrap">
           <span class="tag-pill text-gold" style="font-size:12.5px"><strong class="tabular">${DC.esc(progText)}</strong> (${pct}%)</span>
+          <button type="button" class="btn-gold btn-xs" id="tl-souv-flex-card">${L('📸 生成成就海报图', '📸 Share Progress Card')}</button>
           <button type="button" class="btn-ghost btn-xs" id="tl-copy-souv-prog">${L('📋 复制当前成就进度', '📋 Copy Progress')}</button>
         </div>
       </div>
@@ -3521,6 +3522,7 @@
             'Powered by verified <code>libserver.dylib</code> mechanics: Midway melee heroes have <strong>100% guaranteed</strong> damage block <code>10 + (HeroLv−1) × (Diff+1)</code> applied BEFORE armor — see exactly when you take 0 damage from normal creeps, Eldritch/Elite mobs (+14/+4 Lv), and bosses.'
           )}</p>
         </div>
+        <button type="button" class="btn-ghost btn-xs" id="tl-blk-share" style="flex-shrink:0">🔗 ${L('复制当前配置链接', 'Copy Share Link')}</button>
       </div>
 
       <div class="tl-arm-ctrl-box">
@@ -4491,7 +4493,10 @@
               'Powered by the official Dota 2 armor formula <code>1 − 0.06A / (1 + 0.06|A|)</code>: drag sliders or click item presets to inspect positive-armor shredding, negative-armor diminishing returns & the 2.00× cap.'
             )}</p>
           </div>
-          <span class="tag-pill text-gold" style="font-size:12px">${L('0甲峰值 +6.0%/甲 · 负甲上限 2.00×', 'Peak at 0 Armor (+6.0%/pt) · Cap 2.00×')}</span>
+          <div class="flex-row" style="gap:8px;flex-wrap:wrap">
+            <span class="tag-pill text-gold" style="font-size:12px">${L('0甲峰值 +6.0%/甲 · 负甲上限 2.00×', 'Peak at 0 Armor (+6.0%/pt) · Cap 2.00×')}</span>
+            <button type="button" class="btn-ghost btn-xs" id="tl-arm-share">🔗 ${L('复制配置链接', 'Copy Share Link')}</button>
+          </div>
         </div>
 
         <div class="tl-arm-controls">
@@ -5805,6 +5810,43 @@
         updateArmorChartDOM();
         return;
       }
+      if (target.closest('#tl-arm-share')) {
+        if (typeof DC.copyCleanShareUrl === 'function') {
+          DC.copyCleanShareUrl('/tools/armor/', { base: toolsState.armorBase, minus: toolsState.armorMinus });
+        }
+        return;
+      }
+      if (target.closest('#tl-blk-share')) {
+        if (typeof DC.copyCleanShareUrl === 'function') {
+          DC.copyCleanShareUrl('/tools/block/', {
+            diff: toolsState.blockDiff,
+            lv: toolsState.blockHeroLv,
+            hp: toolsState.blockHeroHp,
+            mr: toolsState.blockHeroMr,
+            armor: toolsState.blockArmor,
+            form: toolsState.blockForm,
+            stage: toolsState.blockStage,
+            deadly: toolsState.blockDeadly ? 1 : 0,
+          });
+        }
+        return;
+      }
+      if (target.closest('#tl-souv-flex-card')) {
+        if (window.MidwayShareCards && typeof window.MidwayShareCards.openAchievementFlexCard === 'function') {
+          const allRelics = ((DC.entriesByCategory && DC.entriesByCategory.relic) || []).slice();
+          const allAntiques = ((DC.entriesByCategory && DC.entriesByCategory.antique) || []).slice();
+          const allHeroes = ((DC.data && Array.isArray(DC.data.heroes) ? DC.data.heroes : [])).slice();
+          window.MidwayShareCards.openAchievementFlexCard({
+            souvSet: toolsState.souvCollected,
+            antSet: toolsState.antCollected,
+            heroSet: toolsState.heroPkCollected,
+            allRelics,
+            allAntiques,
+            allHeroes,
+          });
+        }
+        return;
+      }
 
       // 3-in-1 Achievement checklist, screenshot scanner & hero recommender controls
       const achModeBtn = target.closest('[data-tl-achmode]');
@@ -6137,6 +6179,23 @@
     } else if (sub === 'combat' || sub === 'calc' || sub === 'block' || sub === 'cdr' || sub === 'ehp' || sub === 'kill') {
       toolsState.subtab = 'armor';
       if (sub === 'block' || sub === 'cdr' || sub === 'ehp' || sub === 'kill') toolsState.calcSubMode = sub;
+    }
+    // Hydrate shareable deep-link query params for calculators
+    if (params) {
+      if (params.diff !== undefined) toolsState.blockDiff = Math.max(1, Math.min(999, parseInt(params.diff, 10) || toolsState.blockDiff));
+      if (params.lv !== undefined) toolsState.blockHeroLv = Math.max(1, Math.min(30, parseInt(params.lv, 10) || toolsState.blockHeroLv));
+      if (params.hp !== undefined) toolsState.blockHeroHp = Math.max(500, Math.min(200000, parseInt(params.hp, 10) || toolsState.blockHeroHp));
+      if (params.mr !== undefined) toolsState.blockHeroMr = Math.max(0, Math.min(95, parseInt(params.mr, 10) || toolsState.blockHeroMr));
+      if (params.armor !== undefined) toolsState.blockArmor = Math.max(-30, Math.min(150, parseInt(params.armor, 10) || toolsState.blockArmor));
+      if (params.form && ['normal', 'eldritch', 'both'].includes(String(params.form))) toolsState.blockForm = String(params.form);
+      if (params.stage !== undefined) toolsState.blockStage = String(params.stage);
+      if (params.deadly !== undefined) toolsState.blockDeadly = String(params.deadly) === '1';
+      if (params.base !== undefined) toolsState.armorBase = Math.max(0, Math.min(150, parseInt(params.base, 10) || toolsState.armorBase));
+      if (params.minus !== undefined) toolsState.armorMinus = Math.max(0, Math.min(80, parseInt(params.minus, 10) || toolsState.armorMinus));
+      if (params.hero && DC.heroBySlug && DC.heroBySlug[params.hero]) toolsState.rubickHero = String(params.hero);
+      if (params.item) toolsState.rubickItem = String(params.item);
+      if (params.luck !== undefined) toolsState.rubickLuck = Math.max(0, Math.min(36, parseInt(params.luck, 10) || 0));
+      if (params.gem !== undefined) toolsState.rubickGemGold = Math.max(0, Math.min(5000, parseInt(params.gem, 10) || 0));
     }
     renderToolsDOM();
   }

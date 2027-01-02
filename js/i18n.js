@@ -224,6 +224,20 @@
 
   // High-priority multi-character inline phrases (always applied before regexes)
   const INLINE_PHRASES = [
+    ['⚡ 分档速通挑战榜：', '⚡ Tier Speedruns:', '⚡ Спидраны по сложностям:', '⚡ Speedruns por nivel:', '⚡ แข่งสปีดรันตามระดับ:'],
+    ['⚡ 难5速通', '⚡ Diff 5 Speed', '⚡ Сл.5 Спидран', '⚡ Dif.5 Rápido', '⚡ สปีด 5'],
+    ['⚡ 难10速通', '⚡ Diff 10 Speed', '⚡ Сл.10 Спидран', '⚡ Dif.10 Rápido', '⚡ สปีด 10'],
+    ['⚡ 难20速通', '⚡ Diff 20 Speed', '⚡ Сл.20 Спидран', '⚡ Dif.20 Rápido', '⚡ สปีด 20'],
+    ['⚡ 难50速通', '⚡ Diff 50 Speed', '⚡ Сл.50 Спидран', '⚡ Dif.50 Rápido', '⚡ สปีด 50'],
+    ['👑 难100速通', '👑 Diff 100 Speed', '👑 Сл.100 Спидран', '👑 Dif.100 Rápido', '👑 สปีด 100'],
+    ['🔮 阿哈利姆速通', '🔮 Aghanim Speed', '🔮 Аганим Спидран', '🔮 Aghanim Rápido', '🔮 สปีดอากานิม'],
+    ['📸 4人通关海报', '📸 Squad Clear Card', '📸 Постер прохождения', '📸 Tarjeta de Victoria', '📸 การ์ดชัยชนะทีม'],
+    ['📸 导出 80 点海报', '📸 Export 80-Pt Card', '📸 Карточка 80 шестерён', '📸 Exportar Tarjeta 80 pts', '📸 สร้างการ์ด 80 แต้ม'],
+    ['🔗 复制加点链接', '🔗 Copy Build Link', '🔗 Ссылка на билд', '🔗 Copiar enlace', '🔗 คัดลอกลิงก์บิลด์'],
+    ['进构筑台 →', 'Open Builder →', 'В конструктор →', 'Abrir Builder →', 'เปิดบิลเดอร์ →'],
+    ['单刷 SOLO', 'SOLO CLEAR', 'СОЛО ПРОХОЖДЕНИЕ', 'SOLO', 'โซโล่'],
+    ['双人 DUO', 'DUO CLEAR', 'ДУО ПРОХОЖДЕНИЕ', 'DUO', 'ดูโอ้'],
+    ['三人 TRIO', 'TRIO CLEAR', 'ТРИО ПРОХОЖДЕНИЕ', 'TRIO', 'ทริโอ้'],
     ['Bug 反馈 · 数据纠错 · 功能建议 · 商务合作 / 广告投放（中/EN/RU 均直达站长）', 'Bug reports · Data fixes · Feature ideas · Sponsorships & Ads (EN/RU/CN welcome)', 'Баги · Исправления · Идеи · Реклама и сотрудничество (RU/EN/CN)', 'Reportes de bugs · Correcciones · Sugerencias · Publicidad y patrocinios', 'แจ้งบั๊ก · แก้ไขข้อมูล · เสนอฟีเจอร์ · ติดต่อโฆษณาและสปอนเซอร์'],
     ['官方联系邮箱（Bug 截图 / 商务合作 / 广告投放）', 'Official Contact Email (Bug screenshots / Sponsorships / Ads)', 'Официальная почта (Скриншоты багов / Реклама / Партнёрство)', 'Correo oficial (Capturas de bugs / Patrocinios / Publicidad)', 'อีเมลติดต่อทางการ (ส่งภาพบั๊ก / โฆษณา / สปอนเซอร์)'],
     ['详细内容（可附对局 ID、工具名或具体复现步骤）', 'Details (include Match ID, tool name, or repro steps if applicable)', 'Подробности (укажите ID матча, инструмент или шаги воспроизведения)', 'Detalles (incluye ID de partida, herramienta o pasos)', 'รายละเอียด (แนบ Match ID ชื่อเครื่องมือ หรือวิธีทำให้เกิดซ้ำได้)'],

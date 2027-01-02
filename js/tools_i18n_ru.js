@@ -396,6 +396,8 @@
     'Melee smash uses PerformAttack (blockable)': 'Ближний удар через PerformAttack (блокируется)',
     'Swing uses PerformAttack (blockable)': 'Замах через PerformAttack (блокируется)',
     'Strike uses PerformAttack (blockable)': 'Удар через PerformAttack (блокируется)',
+    '📸 Share Progress Card': '📸 Карточка прогресса',
+    'Copy Share Link': 'Скопировать ссылку',
 
     // 4b. CDR & BAT Calculator
     '⚡ Multiplicative CDR & Hero BAT Attack-Speed Threshold Calculator': '⚡ Мультипликативное снижение КД (CDR) и пороги скорости атаки (BAT)',

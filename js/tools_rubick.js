@@ -642,6 +642,7 @@
               '100% disassembled from Valve\'s <code>libserver.dylib</code> 63-row Rubick trade table: pick any hero & item to see exact per-item Antique, Augment (incl. T6 Divine), Souvenir & Shop Item odds — with 10s full-price & gem-padding rules!'
             )}</p>
           </div>
+          <button type="button" class="btn-ghost btn-xs" id="tl-rbk-share" style="flex-shrink:0">🔗 ${L('复制兑换链接', 'Copy Share Link')}</button>
         </div>
 
         <!-- Step 1: Hero Picker -->
@@ -913,6 +914,17 @@
     if (target.closest('#tl-rbk-sim-clear')) {
       state.rubickSimHistory = [];
       onRerender();
+      return true;
+    }
+    if (target.closest('#tl-rbk-share')) {
+      if (typeof DC.copyCleanShareUrl === 'function') {
+        DC.copyCleanShareUrl('/tools/rubick/', {
+          hero: state.rubickHero,
+          item: state.rubickItem,
+          luck: state.rubickLuck,
+          gem: state.rubickGemGold,
+        });
+      }
       return true;
     }
     return false;

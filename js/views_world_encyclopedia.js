@@ -4680,11 +4680,44 @@
       }).join('');
   }
 
-  function renderUpgradesView(container) {
+  function encodeCogBuild(nodes, activeSet) {
+    let hi = 0;
+    let lo = 0;
+    nodes.slice(0, 64).forEach((n, idx) => {
+      if (!activeSet.has(n.id)) return;
+      if (idx < 32) lo |= (1 << idx);
+      else hi |= (1 << (idx - 32));
+    });
+    return ((hi >>> 0).toString(16).padStart(8, '0') + (lo >>> 0).toString(16).padStart(8, '0'));
+  }
+
+  function decodeCogBuild(nodes, hex) {
+    const clean = String(hex || '').replace(/[^0-9a-f]/gi, '');
+    if (clean.length !== 16) return null;
+    const hi = parseInt(clean.slice(0, 8), 16) >>> 0;
+    const lo = parseInt(clean.slice(8, 16), 16) >>> 0;
+    const out = [];
+    nodes.slice(0, 64).forEach((n, idx) => {
+      const bit = idx < 32 ? ((lo >>> idx) & 1) : ((hi >>> (idx - 32)) & 1);
+      if (bit) out.push(n.id);
+    });
+    return out;
+  }
+
+  function renderUpgradesView(container, params) {
     const graph = DC.data && DC.data.blessings_graph;
     if (!graph || !Array.isArray(graph.nodes)) {
       container.innerHTML = '<div class="empty-state">齿轮树数据未就绪</div>';
       return;
+    }
+
+    if (params && params.b && !cogState._loadedShareCode) {
+      const decoded = decodeCogBuild(graph.nodes, params.b);
+      if (decoded && decoded.length) {
+        cogState._loadedShareCode = params.b;
+        DC.state.cogNodes = decoded;
+        DC.saveState();
+      }
     }
 
     if (!cogState.userToggledMode && typeof window !== 'undefined') {
@@ -4710,7 +4743,11 @@
           <h1 class="section-title">永久齿轮星座树（64 节点 · 8 大分支）</h1>
           <p class="section-sub">点击任意节点自动补全前置并同步保存至「构筑台」；再次点击自动取消其后续子节点。</p>
         </div>
-        <a href="#/builder" class="btn-gold btn-sm">带着这套齿轮树进构筑台 →</a>
+        <div class="flex-wrap" style="gap:8px">
+          <button type="button" class="btn-gold btn-sm" id="cog-export-card-btn">📸 导出 80 点海报</button>
+          <button type="button" class="btn-ghost btn-sm" id="cog-copy-link-btn">🔗 复制加点链接</button>
+          <a href="#/builder" class="btn-ghost btn-sm">进构筑台 →</a>
+        </div>
       </div>
 
       <div class="theater-frame cog-telemetry">
@@ -4797,6 +4834,29 @@
           cogState.viewMode = modeBtn.getAttribute('data-cog-mode');
           cogState.userToggledMode = true;
           renderUpgradesView(container);
+          return;
+        }
+
+        if (e.target.closest('#cog-copy-link-btn')) {
+          const valid = new Set(g.nodes.map((n) => n.id));
+          const act = new Set((DC.state.cogNodes || []).filter((id) => valid.has(id)));
+          const code = encodeCogBuild(g.nodes, act);
+          if (typeof DC.copyCleanShareUrl === 'function') {
+            DC.copyCleanShareUrl('/upgrades/', { b: code });
+          }
+          return;
+        }
+
+        if (e.target.closest('#cog-export-card-btn')) {
+          const valid = new Set(g.nodes.map((n) => n.id));
+          const act = new Set((DC.state.cogNodes || []).filter((id) => valid.has(id)));
+          const spent = g.nodes.reduce((sum, n) => sum + (act.has(n.id) ? Number(n.cost || 0) : 0), 0);
+          const bns = aggregateCogBonuses(g.nodes, act);
+          const code = encodeCogBuild(g.nodes, act);
+          const url = typeof DC.buildCleanShareUrl === 'function' ? DC.buildCleanShareUrl('/upgrades/', { b: code }) : '';
+          if (window.MidwayShareCards && typeof window.MidwayShareCards.openCogwheelFlexCard === 'function') {
+            window.MidwayShareCards.openCogwheelFlexCard({ graph: g, activeSet: act, pointsSpent: spent, bonuses: bns, shareUrl: url });
+          }
           return;
         }
 
