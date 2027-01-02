@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const VER = "494";
+  const VER = "495";
   const CDN_ITEMS = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items";
 
   const RAW_COMPONENTS = new Set([
@@ -105,12 +105,22 @@
       sub_cos: "👑 皮肤饰品 & 传记",
       // Stats & Abilities
       lvl_calc: "等级动态属性演算",
+      bonus_stats: "含黄点 (+2×7)",
       stat_hp: "生命值 (HP)", stat_mana: "魔法值 (MP)", stat_dmg: "攻击力", stat_arm: "护甲 / 物理减伤",
-      stat_ehp: "物理等效血量", stat_aps: "每秒攻击 / BAT", stat_ap: "攻击前摇", stat_ms: "移动速度",
-      stat_turn: "转身速率", stat_rng: "攻击距离 / 弹道", stat_vis: "白天 / 夜晚视野", stat_hpr: "生命恢复 / 魔抗",
-      sec_abilities: "⚔️ 全技能 6 维交互矩阵 & Valve 官方注释",
+      stat_ehp: "物理等效血量", stat_aps: "攻速 / BAT (BAS)", stat_ap: "攻击前摇", stat_ms: "移动速度",
+      stat_turn: "转身速率", stat_rng: "攻击距离 / 弹道", stat_vis: "白天 / 夜晚视野", stat_hpr: "回血 / 回蓝 / 魔抗",
+      stat_hull: "碰撞体积 / 索敌 / 腿",
+      hull_small: "8 (小体积)", hull_std: "24 (标准)", legs_u: "腿",
+      sec_abilities: "⚔️ 全技能深层引擎解剖 & Valve 官方注释",
       sec_talents: "🌳 天赋树 (Lv 10 / 15 / 20 / 25)",
-      cd: "冷却", mc: "耗蓝", cr: "施法距离", cp: "施法前摇",
+      cd: "冷却", mc: "耗蓝", cr: "施法距离", cp: "施法前摇", chg: "充能",
+      v_aoe: "🔵 吃血精石 AOE", v_amp_y: "⚡ 吃技能增强", v_amp_n: "🚫 不吃技强", v_tal: "🌳 天赋", v_scep: "📘 A杖", v_shard: "💎 魔晶", v_lv: "📈 每级",
+      eng_lbl: "🔬 引擎判定",
+      e_root_dis: "🔒 缠绕时禁用", e_ign_bs: "⚡ 无视后摇", e_ign_turn: "💨 无视转身", e_imm: "⚡ 瞬发不打断", e_no_cc: "🎯 不打断持续施法",
+      e_bldg: "🏰 对建筑/塔有效", e_invul: "✨ 对无敌有效", e_no_anc: "🚫 不作用远古野", e_no_illu: "🚫 不作用幻象", e_dead: "💀 对阵亡目标有效",
+      matrix_title: "🔬 全技能底层引擎交互矩阵（一表看穿全部机制）",
+      m_ab: "技能", m_bkb: "穿 BKB", m_disp: "驱散/对象", m_brk: "大隐刀破", m_lnk: "林肯/莲花", m_root: "缠绕禁用", m_aoe: "血精石AOE", m_amp: "技能增强", m_dmg: "伤害类型",
+      yes_s: "✓ 是", no_s: "—", buff_s: "增益", debuff_s: "减益",
       bkb_yes: "🛡️ 穿 BKB", bkb_no: "🛡️ 不穿 BKB", bkb_ally: "🛡️ 穿友军 BKB",
       disp_strong: "✨ 仅强驱散", disp_basic: "✨ 弱驱散可解", disp_no: "🔒 不可驱散",
       brk_yes: "🗡️ 大隐刀可破", brk_no: "🗡️ 不可破被动",
@@ -129,7 +139,7 @@
       games_n: (n) => `${n} 局`,
       meta_syncing: "正在加载当前版本实时出装与克制数据…",
       meta_updated: (d) => `云端同步：${d}`,
-      src_vpk: (d) => `📦 英雄数值 / 技能交互 / 2,040 件饰品图鉴 / 传记：直读 Valve 客户端 pak01_dir.vpk（同步于 ${d}）`,
+      src_vpk: (d) => `📦 英雄底层参数 / 745 技能引擎解剖 / 3,803 件完整饰品库 / 传记：直读 Valve 客户端 pak01_dir.vpk（同步于 ${d}）`,
       src_meta: (d) => `📊 胜率 / 4 阶段出装 / 对局克制：OpenDota 公开 API 近期实统计（超凡+冠绝高分局 & 全分段；克制优势经贝叶斯 K=50 平滑，过滤小样本噪音 · ${d}）`,
       all_wr_lbl: "全分段", hi_wr_lbl: "超凡+冠绝",
       // Meta table
@@ -153,9 +163,12 @@
       ih_sig_empty: "已为你完整解析上方 6 维引擎机制针对方案；更多本英雄冷门实战交互持续扩充中。",
       // Lore & Cosmetics
       lore_title: "📜 官方英雄背景故事（Lore）",
-      cos_title: (n) => `👑 皮肤与饰品图鉴（收录高稀有度 ${n} 件）`,
-      cos_all: "全部", cos_arcana: "至宝 / 身心", cos_immortal: "不朽", cos_high: "传说 / 神话",
-      r_arcana: "至宝 Arcana", r_persona: "身心 Persona", r_immortal: "不朽 Immortal", r_ancient: "远古 Ancient", r_legendary: "传说", r_mythical: "神话",
+      cos_title: (n) => `👑 全量皮肤与饰品档案（完整收录 ${n} 项 · 含套装与全稀有度）`,
+      cos_search: "搜索饰品/套装名（中文或英文）…",
+      cos_all: "全部", cos_arcana: "至宝 / 身心", cos_immortal: "不朽", cos_bundle: "完整套装", cos_excl: "🔒 绝版限定", cos_taunt: "嘲讽", cos_single: "独立单件",
+      r_arcana: "至宝 Arcana", r_persona: "身心 Persona", r_immortal: "不朽 Immortal", r_ancient: "远古 Ancient", r_legendary: "传说", r_mythical: "神话", r_rare: "稀有", r_uncommon: "罕见", r_common: "普通", r_seasonal: "赛季限定",
+      cos_excl_badge: "🔒 绝版 / 不可交易",
+      cos_parts: (n) => `🎁 含 ${n} 件部件`,
       cos_mods: "改变技能特效",
       steam_market: "🛒 Steam 市场查价",
       // Lab
@@ -163,6 +176,7 @@
       lab_f_undisp: "🔒 不可驱散", lab_f_brk: "🗡️ 大隐刀可破", lab_f_lnk: "🔮 触发林肯",
       lab_f_lotus: "🪷 莲花反弹", lab_f_pure: "💎 纯粹伤害", lab_f_innate: "🌟 先天技能",
       lab_f_scep: "📘 A 杖升级", lab_f_shard: "💎 魔晶升级", lab_f_chan: "🎯 持续施法",
+      lab_f_aoe: "🔵 吃血精石 AOE", lab_f_root: "🔒 缠绕时禁用", lab_f_bldg: "🏰 可打建筑/塔",
       lab_reset: "重置筛选",
       presets: [
         { label: "⚡ 穿 BKB + 纯粹伤害", f: ["bkb", "pure"] },
@@ -224,12 +238,22 @@
       sub_inter: "🧪 Interactions & Counters",
       sub_cos: "👑 Cosmetics & Lore",
       lvl_calc: "Dynamic Level Stat Calculator",
+      bonus_stats: "+2×7 Bonus Stats",
       stat_hp: "Max HP", stat_mana: "Max Mana", stat_dmg: "Attack Damage", stat_arm: "Armor / Phys Red.",
-      stat_ehp: "Physical EHP", stat_aps: "Attacks/s · BAT", stat_ap: "Attack Point", stat_ms: "Move Speed",
-      stat_turn: "Turn Rate", stat_rng: "Range / Projectile", stat_vis: "Day / Night Vision", stat_hpr: "HP Regen / MR",
-      sec_abilities: "⚔️ Abilities 6-Axis Interaction Matrix & Valve Notes",
+      stat_ehp: "Physical EHP", stat_aps: "APS / BAT (BAS)", stat_ap: "Attack Point", stat_ms: "Move Speed",
+      stat_turn: "Turn Rate", stat_rng: "Range / Projectile", stat_vis: "Day / Night Vision", stat_hpr: "HP/MP Regen · MR",
+      stat_hull: "Hull / Acq / Legs",
+      hull_small: "8 (Small)", hull_std: "24 (Hero)", legs_u: "legs",
+      sec_abilities: "⚔️ Deep Engine Ability Dissection & Valve Notes",
       sec_talents: "🌳 Talent Tree (Lv 10 / 15 / 20 / 25)",
-      cd: "CD", mc: "Mana", cr: "Cast Range", cp: "Cast Point",
+      cd: "CD", mc: "Mana", cr: "Cast Range", cp: "Cast Point", chg: "Charges",
+      v_aoe: "🔵 AoE+", v_amp_y: "⚡ Spell Amp", v_amp_n: "🚫 No Amp", v_tal: "🌳 Talent", v_scep: "📘 Scepter", v_shard: "💎 Shard", v_lv: "📈 /Lv",
+      eng_lbl: "🔬 Engine Flags",
+      e_root_dis: "🔒 Root Disables", e_ign_bs: "⚡ Ignores Backswing", e_ign_turn: "💨 No Turn Needed", e_imm: "⚡ Instant Cast", e_no_cc: "🎯 Doesn't Cancel Channel",
+      e_bldg: "🏰 Affects Buildings", e_invul: "✨ Hits Invulnerable", e_no_anc: "🚫 No Ancients", e_no_illu: "🚫 No Illusions", e_dead: "💀 Targets Dead",
+      matrix_title: "🔬 Complete Hero Engine Mechanics Matrix",
+      m_ab: "Ability", m_bkb: "BKB", m_disp: "Dispel", m_brk: "Break", m_lnk: "Linken/Lotus", m_root: "Root Block", m_aoe: "AoE+", m_amp: "Spell Amp", m_dmg: "Damage",
+      yes_s: "✓ Yes", no_s: "—", buff_s: "Buff", debuff_s: "Debuff",
       bkb_yes: "🛡️ Pierces BKB", bkb_no: "🛡️ Blocked by BKB", bkb_ally: "🛡️ Pierces Ally BKB",
       disp_strong: "✨ Strong Dispel Only", disp_basic: "✨ Basic Dispel", disp_no: "🔒 Undispellable",
       brk_yes: "🗡️ Breakable", brk_no: "🗡️ Unbreakable",
@@ -247,7 +271,7 @@
       games_n: (n) => `${n} games`,
       meta_syncing: "Loading live current-patch builds & matchups…",
       meta_updated: (d) => `Cloud Sync: ${d}`,
-      src_vpk: (d) => `📦 Hero Stats / Abilities / 2,040 Cosmetics Art / Lore: Extracted directly from Valve pak01_dir.vpk (synced ${d})`,
+      src_vpk: (d) => `📦 Deep Engine Stats / 745 Abilities Dissection / Complete 3,803 Cosmetics Archive / Lore: Direct Valve pak01_dir.vpk (${d})`,
       src_meta: (d) => `📊 Winrates / 4-Phase Builds / Matchups: Live OpenDota Public API (Divine+Immortal & All-Bracket; Matchup advantage smoothed via Empirical Bayes K=50 · ${d})`,
       all_wr_lbl: "All Pubs", hi_wr_lbl: "Divine+Immortal",
       th_rank: "#", th_hero: "Hero", th_hiwr: "High-MMR WR", th_picks: "Picks", th_pro: "Pro P+B", th_core: "Core Items", th_counter: "Hardest Counter",
@@ -268,15 +292,19 @@
       ih_sig_title: "📚 Deep Hero-vs-Hero Interactions & Trivia",
       ih_sig_empty: "Full engine-derived counter matrix shown above; additional hero-specific edge cases are continuously expanded.",
       lore_title: "📜 Official Hero Lore",
-      cos_title: (n) => `👑 Cosmetics Gallery (${n} Curated High-Rarity Items)`,
-      cos_all: "All", cos_arcana: "Arcana / Persona", cos_immortal: "Immortal", cos_high: "Legendary / Mythical",
-      r_arcana: "Arcana", r_persona: "Persona", r_immortal: "Immortal", r_ancient: "Ancient", r_legendary: "Legendary", r_mythical: "Mythical",
+      cos_title: (n) => `👑 Complete Cosmetics Archive (${n} Sets, Immortals, Arcanas & Singles)`,
+      cos_search: "Search cosmetics or sets…",
+      cos_all: "All", cos_arcana: "Arcana / Persona", cos_immortal: "Immortal", cos_bundle: "Full Sets", cos_excl: "🔒 Exclusive", cos_taunt: "Taunts", cos_single: "Singles",
+      r_arcana: "Arcana", r_persona: "Persona", r_immortal: "Immortal", r_ancient: "Ancient", r_legendary: "Legendary", r_mythical: "Mythical", r_rare: "Rare", r_uncommon: "Uncommon", r_common: "Common", r_seasonal: "Seasonal",
+      cos_excl_badge: "🔒 Exclusive / Untradable",
+      cos_parts: (n) => `🎁 ${n} Parts`,
       cos_mods: "Modifies Ability",
       steam_market: "🛒 Steam Market",
       lab_f_bkb: "🛡️ Pierces BKB", lab_f_strong: "✨ Strong Dispel", lab_f_basic: "✨ Basic Dispel",
       lab_f_undisp: "🔒 Undispellable", lab_f_brk: "🗡️ Breakable", lab_f_lnk: "🔮 Linken's",
       lab_f_lotus: "🪷 Lotus", lab_f_pure: "💎 Pure DMG", lab_f_innate: "🌟 Innate",
       lab_f_scep: "📘 Scepter", lab_f_shard: "💎 Shard", lab_f_chan: "🎯 Channelled",
+      lab_f_aoe: "🔵 AoE+ Scaling", lab_f_root: "🔒 Root Disables", lab_f_bldg: "🏰 Hits Buildings",
       lab_reset: "Reset Filters",
       presets: [
         { label: "⚡ BKB-Piercing + Pure DMG", f: ["bkb", "pure"] },
@@ -338,12 +366,22 @@
       sub_inter: "🧪 Взаимодействия и контра",
       sub_cos: "👑 Скины и Лор",
       lvl_calc: "Калькулятор статов по уровню",
+      bonus_stats: "+2×7 Бонус статы",
       stat_hp: "Макс. здоровье", stat_mana: "Макс. мана", stat_dmg: "Урон с руки", stat_arm: "Броня / Физ. блок",
-      stat_ehp: "Физ. EHP", stat_aps: "Атак/с · BAT", stat_ap: "Анимация атаки", stat_ms: "Скорость передв.",
-      stat_turn: "Скорость поворота", stat_rng: "Дальность / Снаряд", stat_vis: "Обзор день / ночь", stat_hpr: "Реген ХП / Сопр. магии",
-      sec_abilities: "⚔️ Матрица взаимодействий способностей и заметки Valve",
+      stat_ehp: "Физ. EHP", stat_aps: "Атак/с · BAT (BAS)", stat_ap: "Анимация атаки", stat_ms: "Скорость передв.",
+      stat_turn: "Скорость поворота", stat_rng: "Дальность / Снаряд", stat_vis: "Обзор день / ночь", stat_hpr: "Реген ХП/МП · Сопр.",
+      stat_hull: "Хитбокс / Агр / Ноги",
+      hull_small: "8 (Малый)", hull_std: "24 (Обычный)", legs_u: "ног",
+      sec_abilities: "⚔️ Глубокий разбор способностей из VPK и заметки Valve",
       sec_talents: "🌳 Древо талантов (Ур. 10 / 15 / 20 / 25)",
-      cd: "КД", mc: "Мана", cr: "Дальность", cp: "Каст-поинт",
+      cd: "КД", mc: "Мана", cr: "Дальность", cp: "Каст-поинт", chg: "Заряды",
+      v_aoe: "🔵 AoE+", v_amp_y: "⚡ Усил. закл.", v_amp_n: "🚫 Без усил.", v_tal: "🌳 Талант", v_scep: "📘 Аганим", v_shard: "💎 Осколок", v_lv: "📈 /Ур",
+      eng_lbl: "🔬 Флаги движка",
+      e_root_dis: "🔒 Блок в рутах", e_ign_bs: "⚡ Без бэксвинга", e_ign_turn: "💨 Без поворота", e_imm: "⚡ Мгновенный каст", e_no_cc: "🎯 Не сбивает канал",
+      e_bldg: "🏰 По строениям", e_invul: "✨ По неуязвимым", e_no_anc: "🚫 Не на древних", e_no_illu: "🚫 Не на иллюзии", e_dead: "💀 На мёртвых",
+      matrix_title: "🔬 Полная матрица механик способностей героя",
+      m_ab: "Способность", m_bkb: "БКБ", m_disp: "Развеив.", m_brk: "Истощ.", m_lnk: "Линка/Лотос", m_root: "Руты", m_aoe: "AoE+", m_amp: "Усил.", m_dmg: "Урон",
+      yes_s: "✓ Да", no_s: "—", buff_s: "Бафф", debuff_s: "Дебафф",
       bkb_yes: "🛡️ Сквозь БКБ", bkb_no: "🛡️ Блок БКБ", bkb_ally: "🛡️ На союзника в БКБ",
       disp_strong: "✨ Сильное разв.", disp_basic: "✨ Базовое разв.", disp_no: "🔒 Не развеивается",
       brk_yes: "🗡️ Откл. истощением", brk_no: "🗡️ Не откл. истощ.",
@@ -361,7 +399,7 @@
       games_n: (n) => `${n} игр`,
       meta_syncing: "Загрузка актуальных сборок и матчапов…",
       meta_updated: (d) => `Обновлено: ${d}`,
-      src_vpk: (d) => `📦 Статы / Способности / 2 040 скинов с иконками / Лор: напрямую из клиента Valve pak01_dir.vpk (${d})`,
+      src_vpk: (d) => `📦 Глубокие статы / 745 способностей / Полный архив 3 803 скинов / Лор: напрямую из Valve pak01_dir.vpk (${d})`,
       src_meta: (d) => `📊 Винрейты / Сборки / Матчапы: OpenDota API (Divine+Immortal и все рейтинги; матчапы сглажены по Байесу K=50 · ${d})`,
       all_wr_lbl: "Все игры", hi_wr_lbl: "Divine+Immortal",
       th_rank: "#", th_hero: "Герой", th_hiwr: "Винрейт", th_picks: "Игры", th_pro: "Про P+B", th_core: "Основные предметы", th_counter: "Главный контр",
@@ -382,15 +420,19 @@
       ih_sig_title: "📚 Особые взаимодействия и фишки героя",
       ih_sig_empty: "Выше собрана полная матрица контры из VPK; база особых взаимодействий постоянно пополняется.",
       lore_title: "📜 Официальная история героя (Лор)",
-      cos_title: (n) => `👑 Галерея скинов (${n} редких предметов)`,
-      cos_all: "Все", cos_arcana: "Arcana / Persona", cos_immortal: "Immortal", cos_high: "Legendary / Mythical",
-      r_arcana: "Arcana", r_persona: "Persona", r_immortal: "Immortal", r_ancient: "Ancient", r_legendary: "Legendary", r_mythical: "Mythical",
+      cos_title: (n) => `👑 Полный архив скинов (${n} наборов и предметов всех редкостей)`,
+      cos_search: "Поиск скинов и наборов…",
+      cos_all: "Все", cos_arcana: "Arcana / Persona", cos_immortal: "Immortal", cos_bundle: "Наборы", cos_excl: "🔒 Эксклюзив", cos_taunt: "Насмешки", cos_single: "Отдельные",
+      r_arcana: "Arcana", r_persona: "Persona", r_immortal: "Immortal", r_ancient: "Ancient", r_legendary: "Legendary", r_mythical: "Mythical", r_rare: "Rare", r_uncommon: "Uncommon", r_common: "Common", r_seasonal: "Seasonal",
+      cos_excl_badge: "🔒 Нельзя передать",
+      cos_parts: (n) => `🎁 ${n} частей`,
       cos_mods: "Меняет способность",
       steam_market: "🛒 Торговая площадка Steam",
       lab_f_bkb: "🛡️ Сквозь БКБ", lab_f_strong: "✨ Сильное разв.", lab_f_basic: "✨ Базовое разв.",
       lab_f_undisp: "🔒 Не развеив.", lab_f_brk: "🗡️ Истощение", lab_f_lnk: "🔮 Линка",
       lab_f_lotus: "🪷 Лотос", lab_f_pure: "💎 Чистый урон", lab_f_innate: "🌟 Врождённая",
       lab_f_scep: "📘 Аганим", lab_f_shard: "💎 Осколок", lab_f_chan: "🎯 Прерываемая",
+      lab_f_aoe: "🔵 Бонус AoE+", lab_f_root: "🔒 Блок в рутах", lab_f_bldg: "🏰 По строениям",
       lab_reset: "Сбросить",
       presets: [
         { label: "⚡ Сквозь БКБ + Чистый урон", f: ["bkb", "pure"] },
@@ -427,7 +469,9 @@
     heroSlug: null,
     heroSub: "skills", // skills | meta | interactions | cosmetics
     heroLvl: 18,
+    heroBonusStats: true,
     cosFilter: "all",
+    cosSearch: "",
     // Heroes filter
     hSearch: "", hAttr: "all", hAtk: "all", hSort: "name",
     // Meta table filter
@@ -516,12 +560,15 @@
     if (backEl) backEl.setAttribute("href", hubHref);
   }
 
-  function calcHeroStats(h, lvl) {
+  const BONUS_STAT_LEVELS = [17, 19, 21, 22, 23, 24, 26];
+
+  function calcHeroStats(h, lvl, includeBonus = state.heroBonusStats) {
     const s = h.stats;
     const d = Math.max(0, lvl - 1);
-    const str = s.str + s.str_g * d;
-    const agi = s.agi + s.agi_g * d;
-    const intel = s.int + s.int_g * d;
+    const bonusPts = includeBonus ? BONUS_STAT_LEVELS.filter((lv) => lvl >= lv).length * 2 : 0;
+    const str = s.str + s.str_g * d + bonusPts;
+    const agi = s.agi + s.agi_g * d + bonusPts;
+    const intel = s.int + s.int_g * d + bonusPts;
     const hp = Math.round(120 + str * 22);
     const mana = Math.round((s.smana ?? 75) + intel * 12);
     const armor = s.arm + agi / 6;
@@ -537,27 +584,30 @@
     const ias = (s.bas ?? 100) + agi;
     const aps = (ias / 100) / Math.max(0.5, s.bat);
     const hpRegen = Math.max(0.1, s.hpr + str * 0.1);
+    const mpRegen = Math.max(0, (s.mpr ?? 0) + intel * 0.05);
     const baseMr = (s.mr ?? 25) / 100;
     const mrTotal = (1 - (1 - baseMr) * (1 - intel * 0.001)) * 100;
-    return { str, agi, intel, hp, mana, armor, physRed, ehp, dmin, dmax, aps, hpRegen, mrTotal };
+    return { str, agi, intel, hp, mana, armor, physRed, ehp, dmin, dmax, aps, hpRegen, mpRegen, mrTotal, bonusPts };
   }
 
   function renderHeroStatGridInner(h, lvl) {
     const st = calcHeroStats(h, lvl);
     const s = h.stats;
+    const hullTxt = (s.hull === 8) ? t("hull_small") : t("hull_std");
     return `
       <div class="cx-stat-cell"><span>${t("stat_hp")}</span><strong class="green">${st.hp.toLocaleString()}</strong></div>
       <div class="cx-stat-cell"><span>${t("stat_mana")}</span><strong class="blue">${st.mana.toLocaleString()}</strong></div>
       <div class="cx-stat-cell"><span>${t("stat_dmg")}</span><strong class="gold">${st.dmin}–${st.dmax}</strong></div>
       <div class="cx-stat-cell"><span>${t("stat_arm")}</span><strong>${st.armor.toFixed(1)} (${(st.physRed * 100).toFixed(1)}%)</strong></div>
       <div class="cx-stat-cell"><span>${t("stat_ehp")}</span><strong>${st.ehp.toLocaleString()}</strong></div>
-      <div class="cx-stat-cell"><span>${t("stat_aps")}</span><strong>${st.aps.toFixed(2)}/s · ${s.bat}</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_aps")}</span><strong>${st.aps.toFixed(2)}/s · ${s.bat} (${s.bas ?? 100})</strong></div>
       <div class="cx-stat-cell"><span>${t("stat_ap")}</span><strong>${s.ap}s</strong></div>
       <div class="cx-stat-cell"><span>${t("stat_ms")}</span><strong>${s.ms}</strong></div>
       <div class="cx-stat-cell"><span>${t("stat_turn")}</span><strong>${s.turn}</strong></div>
       <div class="cx-stat-cell"><span>${t("stat_rng")}</span><strong>${s.rng}${h.atk === "Ranged" && s.proj ? " / " + s.proj : " · " + t(h.atk.toLowerCase())}</strong></div>
       <div class="cx-stat-cell"><span>${t("stat_vis")}</span><strong>${s.day} / ${s.night}</strong></div>
-      <div class="cx-stat-cell"><span>${t("stat_hpr")}</span><strong>+${st.hpRegen.toFixed(1)}/s · ${st.mrTotal.toFixed(1)}%</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_hpr")}</span><strong>+${st.hpRegen.toFixed(1)} · +${st.mpRegen.toFixed(1)} · ${st.mrTotal.toFixed(1)}%</strong></div>
+      <div class="cx-stat-cell"><span>${t("stat_hull")}</span><strong>${hullTxt} · ${s.acq ?? 600} · ${s.legs ?? 2}${t("legs_u")}</strong></div>
     `;
   }
 
@@ -824,22 +874,57 @@
     `;
   }
 
+  function renderEngineFlagsStrip(ab) {
+    const e = ab.eng || {};
+    const pills = [];
+    if (e.aoe_inc) pills.push(`<span class="cx-eng-pill info">${t("v_aoe")}</span>`);
+    if (e.amp === 1) pills.push(`<span class="cx-eng-pill good">${t("v_amp_y")}</span>`);
+    else if (e.amp === 0) pills.push(`<span class="cx-eng-pill">${t("v_amp_n")}</span>`);
+    if (e.root_dis) pills.push(`<span class="cx-eng-pill warn">${t("e_root_dis")}</span>`);
+    if (e.imm) pills.push(`<span class="cx-eng-pill good">${t("e_imm")}</span>`);
+    if (e.ign_bs) pills.push(`<span class="cx-eng-pill">${t("e_ign_bs")}</span>`);
+    if (e.ign_turn) pills.push(`<span class="cx-eng-pill good">${t("e_ign_turn")}</span>`);
+    if (e.no_cc) pills.push(`<span class="cx-eng-pill">${t("e_no_cc")}</span>`);
+    if (e.bldg) pills.push(`<span class="cx-eng-pill info">${t("e_bldg")}</span>`);
+    if (e.invul) pills.push(`<span class="cx-eng-pill info">${t("e_invul")}</span>`);
+    if (e.no_anc) pills.push(`<span class="cx-eng-pill warn">${t("e_no_anc")}</span>`);
+    if (e.no_illu) pills.push(`<span class="cx-eng-pill">${t("e_no_illu")}</span>`);
+    if (e.dead) pills.push(`<span class="cx-eng-pill">${t("e_dead")}</span>`);
+    if (!pills.length) return "";
+    return `<div class="cx-eng-strip"><span class="cx-eng-lbl">${t("eng_lbl")}</span>${pills.join("")}</div>`;
+  }
+
   function renderDossierSkillsTab(h, loc) {
+    const fmtMod = (mods) => (mods || []).map((m) => `<span class="cx-vtag ${m.src}" style="margin-left:4px">${t("v_" + m.src)} ${esc(m.v)}</span>`).join("");
     const abCards = h.abilities.map((aid) => {
       const ab = state.abMap.get(aid);
       if (!ab) return "";
       const l = loc.ab[aid] || {};
+      const e = ab.eng || {};
       const meta = [];
-      if (ab.cd) meta.push(`<span>⏱️ ${t("cd")}: <strong>${esc(ab.cd.replace(/\s+/g, " / "))}</strong></span>`);
+      if (ab.cd) meta.push(`<span>⏱️ ${t("cd")}: <strong>${esc(ab.cd.replace(/\s+/g, " / "))}</strong>${fmtMod(e.cd_m)}</span>`);
       if (ab.mc) meta.push(`<span>💧 ${t("mc")}: <strong>${esc(ab.mc.replace(/\s+/g, " / "))}</strong></span>`);
-      if (ab.cr && ab.cr !== "0") meta.push(`<span>🎯 ${t("cr")}: <strong>${esc(ab.cr.replace(/\s+/g, " / "))}</strong></span>`);
+      if (ab.cr && ab.cr !== "0") meta.push(`<span>🎯 ${t("cr")}: <strong>${esc(ab.cr.replace(/\s+/g, " / "))}</strong>${fmtMod(e.cr_m)}</span>`);
       if (ab.cp) meta.push(`<span>⚡ ${t("cp")}: <strong>${esc(ab.cp)}s</strong></span>`);
+      if (e.chg) meta.push(`<span>🔋 ${t("chg")}: <strong>×${esc(e.chg)}${e.chgt ? " (" + esc(e.chgt.replace(/\s+/g, "/")) + "s)" : ""}</strong></span>`);
 
-      const valsHtml = (ab.vals || []).length ? `
+      const shownVals = (ab.vals || []).filter((vr) => !(vr.v === "0" && !vr.tal && !vr.scep && !vr.shard && !vr.lv));
+      const valsHtml = shownVals.length ? `
         <div class="cx-val-grid">
-          ${ab.vals.map((vr) => {
+          ${shownVals.map((vr) => {
             const label = (l.vl && l.vl[vr.k]) || vr.k.replace(/_/g, " ");
-            return `<div class="cx-val-item"><span class="cx-val-k" title="${esc(vr.k)}">${esc(label)}</span><span class="cx-val-v">${esc(vr.v.replace(/\s+/g, " / "))}</span></div>`;
+            const vtags = [];
+            if (vr.aoe) vtags.push(`<span class="cx-vtag aoe">${t("v_aoe")}</span>`);
+            if (vr.amp === 1) vtags.push(`<span class="cx-vtag amp-y">${t("v_amp_y")}</span>`);
+            else if (vr.amp === 0) vtags.push(`<span class="cx-vtag amp-n">${t("v_amp_n")}</span>`);
+            if (vr.lv) vtags.push(`<span class="cx-vtag lv">${t("v_lv")} ${esc(vr.lv)}</span>`);
+            if (vr.tal) vtags.push(`<span class="cx-vtag tal">${t("v_tal")} ${esc(vr.tal)}</span>`);
+            if (vr.scep) vtags.push(`<span class="cx-vtag scep">${t("v_scep")} ${esc(vr.scep)}</span>`);
+            if (vr.shard) vtags.push(`<span class="cx-vtag shard">${t("v_shard")} ${esc(vr.shard)}</span>`);
+            return `<div class="cx-val-item">
+              <div class="cx-val-top"><span class="cx-val-k" title="${esc(vr.k)}">${esc(label)}</span><span class="cx-val-v">${esc(vr.v.replace(/\s+/g, " / "))}</span></div>
+              ${vtags.length ? `<div class="cx-val-tags">${vtags.join("")}</div>` : ""}
+            </div>`;
           }).join("")}
         </div>` : "";
 
@@ -866,6 +951,7 @@
           </div>
           ${l.d ? `<p class="cx-ab-desc">${esc(l.d)}</p>` : ""}
           ${valsHtml}
+          ${renderEngineFlagsStrip(ab)}
           ${scepHtml}
           ${shardHtml}
           ${notesHtml}
@@ -990,7 +1076,48 @@
     }
     const allSig = [...direct, ...cross];
 
+    const matrixRows = abs.map((ab) => {
+      const e = ab.eng || {};
+      const bkbCell = ab.bkb === "yes" ? `<span class="cx-m-gold">${t("yes_s")}</span>` : ab.bkb === "allies_yes" ? `<span class="cx-m-yes">${t("bkb_ally")}</span>` : `<span class="cx-m-no">${t("no_s")}</span>`;
+      let dispCell = `<span class="cx-m-no">${t("no_s")}</span>`;
+      const tgtLbl = ab.dispel_target === "buff" ? ` (${t("buff_s")})` : ab.dispel_target === "debuff" ? ` (${t("debuff_s")})` : "";
+      if (ab.dispel === "strong") dispCell = `<span class="cx-m-warn">${t("disp_strong")}${tgtLbl}</span>`;
+      else if (ab.dispel === "basic") dispCell = `<span class="cx-m-yes">${t("disp_basic")}${tgtLbl}</span>`;
+      else if (ab.dispel === "no") dispCell = `<span style="color:#d8b4fe;font-weight:700">${t("disp_no")}</span>`;
+      const brkCell = ab.breakable === "yes" ? `<span class="cx-m-warn">${t("yes_s")}</span>` : `<span class="cx-m-no">${t("no_s")}</span>`;
+      const lnkCell = (ab.linkens === "yes" || ab.lotus === "yes") ? `<span style="color:#93c5fd;font-weight:700">${ab.linkens === "yes" ? "🔮" : ""}${ab.lotus === "yes" ? "🪷" : ""}</span>` : `<span class="cx-m-no">${t("no_s")}</span>`;
+      const rootCell = e.root_dis ? `<span class="cx-m-warn">${t("yes_s")}</span>` : `<span class="cx-m-no">${t("no_s")}</span>`;
+      const aoeCell = e.aoe_inc ? `<span style="color:#7dd3fc;font-weight:800">${t("yes_s")}</span>` : `<span class="cx-m-no">${t("no_s")}</span>`;
+      const ampCell = e.amp === 1 ? `<span class="cx-m-yes">${t("yes_s")}</span>` : e.amp === 0 ? `<span class="cx-m-no">✗</span>` : `<span class="cx-m-no">${t("no_s")}</span>`;
+      const dmgCell = ab.dmg !== "none" ? `<span class="cx-badge dmg-${ab.dmg}" style="padding:1px 7px;font-size:10.5px">${t("dmg_" + ab.dmg)}</span>` : `<span class="cx-m-no">${t("no_s")}</span>`;
+      return `
+        <tr>
+          <td><div style="display:flex;align-items:center;gap:8px;font-weight:700;color:#fff"><img src="${esc(ab.icon)}" alt="" style="width:28px;height:28px;border-radius:6px;object-fit:cover">${esc(nameOf(ab))}</div></td>
+          <td>${bkbCell}</td>
+          <td>${dispCell}</td>
+          <td>${brkCell}</td>
+          <td>${lnkCell}</td>
+          <td>${rootCell}</td>
+          <td>${aoeCell}</td>
+          <td>${ampCell}</td>
+          <td>${dmgCell}</td>
+        </tr>`;
+    }).join("");
+
     return `
+      <h3 class="cx-sec-title" style="margin-top:4px">${t("matrix_title")}</h3>
+      <div class="cx-matrix-wrap">
+        <table class="cx-matrix-table">
+          <thead>
+            <tr>
+              <th>${t("m_ab")}</th><th>${t("m_bkb")}</th><th>${t("m_disp")}</th><th>${t("m_brk")}</th>
+              <th>${t("m_lnk")}</th><th>${t("m_root")}</th><th>${t("m_aoe")}</th><th>${t("m_amp")}</th><th>${t("m_dmg")}</th>
+            </tr>
+          </thead>
+          <tbody>${matrixRows}</tbody>
+        </table>
+      </div>
+
       <div class="cx-inter-grid">
         <div class="cx-inter-box">
           <h4>${t("ih_threats_title")}</h4>
@@ -1050,23 +1177,20 @@
     `;
   }
 
-  function renderDossierCosmeticsTab(h, loc) {
-    if (!state.cosmetics) {
-      ensureExtraData("cosmetics").then(() => render());
-      return `<div class="cx-loading"><div class="cx-spinner"></div><span>${esc(t("loading"))}</span></div>`;
-    }
-    const lore = (loc.lore && loc.lore[h.slug]) || "";
-    const allCos = state.cosmetics[h.slug] || [];
+  function buildCosmeticsGridHtml(h, loc) {
+    const allCos = (state.cosmetics && state.cosmetics[h.slug]) || [];
+    const q = state.cosSearch.trim().toLowerCase();
     const filtered = allCos.filter((c) => {
-      if (state.cosFilter === "arcana") return c.r === "arcana" || c.r === "persona" || c.r === "ancient";
-      if (state.cosFilter === "immortal") return c.r === "immortal";
-      if (state.cosFilter === "high") return c.r === "legendary" || c.r === "mythical";
-      return true;
+      if (state.cosFilter === "arcana" && c.r !== "arcana" && c.r !== "persona" && c.r !== "ancient") return false;
+      if (state.cosFilter === "immortal" && c.r !== "immortal") return false;
+      if (state.cosFilter === "bundle" && c.slot !== "bundle") return false;
+      if (state.cosFilter === "excl" && !c.ex) return false;
+      if (state.cosFilter === "taunt" && c.slot !== "taunt") return false;
+      if (state.cosFilter === "single" && (c.slot === "bundle" || c.slot === "taunt")) return false;
+      if (!q) return true;
+      const locN = (loc.cos && loc.cos[c.id]) || c.en;
+      return `${locN} ${c.en} ${slotLabel(c.slot)}`.toLowerCase().includes(q);
     });
-
-    const cntArc = allCos.filter((c) => c.r === "arcana" || c.r === "persona" || c.r === "ancient").length;
-    const cntImm = allCos.filter((c) => c.r === "immortal").length;
-    const cntHi = allCos.filter((c) => c.r === "legendary" || c.r === "mythical").length;
 
     const cards = filtered.map((c) => {
       const locN = (loc.cos && loc.cos[c.id]) || c.en;
@@ -1078,10 +1202,12 @@
             return ab ? `<span class="cx-mini-entity" style="cursor:default;font-size:11px"><img src="${esc(ab.icon)}" alt="" style="width:18px;height:18px" loading="lazy">${esc(nameOf(ab))}</span>` : "";
           }).join("")}
         </div>` : "";
+      const partsHtml = c.pc ? `<div class="cx-parts-line">${t("cos_parts", c.pc)}${(c.ps && c.ps.length) ? " · " + c.ps.map((s) => esc(slotLabel(s))).join(" / ") : ""}</div>` : "";
       return `
         <article class="cx-cos-card r-${esc(c.r)}">
           <div class="cx-cos-thumb">
-            <img src="${esc(c.img)}?v=${VER}" alt="${esc(locN)}" loading="lazy" width="192" height="128">
+            <img src="${esc(c.img)}?v=${VER}" alt="${esc(locN)}" loading="lazy" width="180" height="120">
+            ${c.ex ? `<span class="cx-excl-tag">${t("cos_excl_badge")}</span>` : ""}
             <span class="cx-rarity-tag ${esc(c.r)}">${t("r_" + c.r)}</span>
           </div>
           <div class="cx-cos-body">
@@ -1089,6 +1215,7 @@
               <div class="cx-cos-name">${esc(locN)}</div>
               ${locN !== c.en ? `<div class="cx-cos-en">${esc(c.en)}</div>` : ""}
             </div>
+            ${partsHtml}
             ${modsHtml}
             <div class="cx-cos-foot">
               <span>${esc(slotLabel(c.slot))}${c.d ? " · " + esc(c.d) : ""}</span>
@@ -1097,6 +1224,26 @@
           </div>
         </article>`;
     }).join("");
+    return {
+      count: filtered.length,
+      html: filtered.length ? `<div class="cx-cos-grid">${cards}</div>` : `<div class="cx-loading">${esc(t("empty"))}</div>`,
+    };
+  }
+
+  function renderDossierCosmeticsTab(h, loc) {
+    if (!state.cosmetics) {
+      ensureExtraData("cosmetics").then(() => render());
+      return `<div class="cx-loading"><div class="cx-spinner"></div><span>${esc(t("loading"))}</span></div>`;
+    }
+    const lore = (loc.lore && loc.lore[h.slug]) || "";
+    const allCos = state.cosmetics[h.slug] || [];
+    const cntArc = allCos.filter((c) => c.r === "arcana" || c.r === "persona" || c.r === "ancient").length;
+    const cntImm = allCos.filter((c) => c.r === "immortal").length;
+    const cntBun = allCos.filter((c) => c.slot === "bundle").length;
+    const cntEx = allCos.filter((c) => !!c.ex).length;
+    const cntTnt = allCos.filter((c) => c.slot === "taunt").length;
+    const cntSng = allCos.filter((c) => c.slot !== "bundle" && c.slot !== "taunt").length;
+    const res = buildCosmeticsGridHtml(h, loc);
 
     return `
       <div class="cx-source-bar">
@@ -1105,13 +1252,25 @@
 
       <div class="cx-toolbar">
         <strong style="color:var(--gold-bright);font-size:14px">${t("cos_title", allCos.length)}</strong>
-        <div class="cx-pill-group" style="margin-left:auto">
-          ${[["all", "cos_all", allCos.length], ["arcana", "cos_arcana", cntArc], ["immortal", "cos_immortal", cntImm], ["high", "cos_high", cntHi]].map(([ck, tk, n]) => `
+        <div class="cx-search-wrap" style="max-width:260px">
+          <span class="cx-search-ico">🔍</span>
+          <input type="search" id="cos-search" class="cx-search-input" value="${esc(state.cosSearch)}" placeholder="${esc(t("cos_search"))}">
+        </div>
+        <div class="cx-pill-group" style="width:100%">
+          ${[
+            ["all", "cos_all", allCos.length],
+            ["arcana", "cos_arcana", cntArc],
+            ["immortal", "cos_immortal", cntImm],
+            ["bundle", "cos_bundle", cntBun],
+            ["excl", "cos_excl", cntEx],
+            ["taunt", "cos_taunt", cntTnt],
+            ["single", "cos_single", cntSng],
+          ].filter(([, , n], idx) => idx === 0 || n > 0).map(([ck, tk, n]) => `
             <button type="button" class="cx-pill ${state.cosFilter === ck ? "is-active" : ""}" data-cosf="${ck}">${t(tk)} (${n})</button>
           `).join("")}
         </div>
       </div>
-      ${filtered.length ? `<div class="cx-cos-grid">${cards}</div>` : `<div class="cx-loading">${esc(t("empty"))}</div>`}
+      <div id="cx-cos-results">${res.html}</div>
 
       ${lore ? `
         <section class="cx-lore-card" style="margin-top:20px">
@@ -1186,6 +1345,7 @@
               <div class="cx-lvl-presets">
                 ${[1, 6, 12, 18, 25, 30].map((lv) => `<button type="button" class="${state.heroLvl === lv ? "is-active" : ""}" data-set-lvl="${lv}">${lv}</button>`).join("")}
               </div>
+              <label class="cx-bonus-toggle"><input type="checkbox" id="bonus-stats-cb" ${state.heroBonusStats ? "checked" : ""}><span>${t("bonus_stats")}</span></label>
             </div>
             <div class="cx-stat-grid" id="dossier-stat-grid">
               ${renderHeroStatGridInner(h, state.heroLvl)}
@@ -1217,6 +1377,9 @@
     if (flag === "scep") return !!ab.scep;
     if (flag === "shard") return !!ab.shard;
     if (flag === "chan") return (ab.beh || []).includes("channelled");
+    if (flag === "aoe_inc") return !!(ab.eng && ab.eng.aoe_inc);
+    if (flag === "root_dis") return !!(ab.eng && ab.eng.root_dis);
+    if (flag === "bldg") return !!(ab.eng && ab.eng.bldg);
     return true;
   }
 
@@ -1277,6 +1440,7 @@
       ["undisp", "lab_f_undisp"], ["brk", "lab_f_brk"], ["lnk", "lab_f_lnk"],
       ["lotus", "lab_f_lotus"], ["pure", "lab_f_pure"], ["innate", "lab_f_innate"],
       ["scep", "lab_f_scep"], ["shard", "lab_f_shard"], ["chan", "lab_f_chan"],
+      ["aoe_inc", "lab_f_aoe"], ["root_dis", "lab_f_root"], ["bldg", "lab_f_bldg"],
     ];
     const presets = (I18N[state.lang] || I18N.en).presets;
     const res = buildLabResults();
@@ -1533,6 +1697,7 @@
         state.heroSlug = el.dataset.openHero;
         state.heroSub = "skills";
         state.cosFilter = "all";
+        state.cosSearch = "";
         syncHash(true);
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1641,6 +1806,17 @@
       state.cosFilter = b.dataset.cosf;
       render();
     }));
+    bindSearchImeSafe(document.getElementById("cos-search"), (v) => {
+      state.cosSearch = v;
+      const h = state.heroMap.get(state.heroSlug);
+      const el = document.getElementById("cx-cos-results");
+      if (h && el) el.innerHTML = buildCosmeticsGridHtml(h, state.locCache[state.lang] || { cos: {} }).html;
+    });
+    const bonusCb = document.getElementById("bonus-stats-cb");
+    if (bonusCb) bonusCb.addEventListener("change", () => {
+      state.heroBonusStats = bonusCb.checked;
+      updateHeroLvlInPlace(state.heroLvl);
+    });
 
     // Heroes filters (IME-safe: never destroys search <input>!)
     bindSearchImeSafe(document.getElementById("h-search"), (v) => { state.hSearch = v; updateResultsOnly(); });

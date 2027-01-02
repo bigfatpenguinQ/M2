@@ -222,14 +222,15 @@ def norm_val_entry(val: Any) -> str:
     return str(val or "").strip()
 
 
-def extract_ability_values(ab_dict: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, str], dict[str, str], dict[str, str]]:
+def extract_ability_values(ab_dict: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, str], dict[str, str], dict[str, str], dict[str, Any]]:
     av = ab_dict.get("AbilityValues")
     if not isinstance(av, dict):
-        return [], {}, {}, {}
+        return [], {}, {}, {}, {}
     rows = []
     flat_map: dict[str, str] = {}
     scep_map: dict[str, str] = {}
     shard_map: dict[str, str] = {}
+    meta_mods: dict[str, Any] = {"aoe_inc": False, "amp_yes": False, "amp_no": False, "cd_mod": [], "cr_mod": [], "mc_mod": []}
     for k, v in av.items():
         if k.startswith("LinkedSpecialBonus"):
             continue
@@ -238,16 +239,33 @@ def extract_ability_values(ab_dict: dict[str, Any]) -> tuple[list[dict[str, Any]
             base = str(v.get("value", "")).strip()
             scep = str(v.get("special_bonus_scepter", "")).strip()
             shard = str(v.get("special_bonus_shard", "")).strip()
-            facet_notes = {fk: str(fv).strip() for fk, fv in v.items() if fk.startswith("special_bonus_facet_")}
+            lv_up = str(v.get("hero_levelup", "")).strip()
+            aoe_inc = str(v.get("affected_by_aoe_increase", "0")).strip() == "1"
+            calc_amp = str(v.get("CalculateSpellDamageTooltip", "")).strip()
+            tal_mods = [str(fv.get("value", fv) if isinstance(fv, dict) else fv).strip() for fk, fv in v.items() if fk.startswith("special_bonus_unique_")]
+            tal_mod = tal_mods[0] if tal_mods else ""
+            if aoe_inc:
+                meta_mods["aoe_inc"] = True
+            if calc_amp == "1":
+                meta_mods["amp_yes"] = True
+            elif calc_amp == "0":
+                meta_mods["amp_no"] = True
+            # Track CD / CastRange / ManaCost inline talent/scepter/shard modifiers!
+            for stat_key, bucket in (("abilitycooldown", "cd_mod"), ("abilitycastrange", "cr_mod"), ("abilitymanacost", "mc_mod")):
+                if kl == stat_key:
+                    if tal_mod: meta_mods[bucket].append({"src": "tal", "v": tal_mod})
+                    if scep: meta_mods[bucket].append({"src": "scep", "v": scep})
+                    if shard: meta_mods[bucket].append({"src": "shard", "v": shard})
             if base:
                 flat_map[kl] = base
-                row = {"k": k, "v": base}
-                if scep:
-                    row["scep"] = scep
-                if shard:
-                    row["shard"] = shard
-                if facet_notes:
-                    row["facets"] = facet_notes
+                row: dict[str, Any] = {"k": k, "v": base}
+                if scep: row["scep"] = scep
+                if shard: row["shard"] = shard
+                if tal_mod: row["tal"] = tal_mod
+                if lv_up: row["lv"] = lv_up
+                if aoe_inc: row["aoe"] = True
+                if calc_amp == "1": row["amp"] = 1
+                elif calc_amp == "0": row["amp"] = 0
                 rows.append(row)
             if scep:
                 sc_clean = scep.lstrip("+=-xX")
@@ -262,7 +280,7 @@ def extract_ability_values(ab_dict: dict[str, Any]) -> tuple[list[dict[str, Any]
             if sv:
                 flat_map[kl] = sv
                 rows.append({"k": k, "v": sv})
-    return rows[:14], flat_map, scep_map, shard_map
+    return rows[:18], flat_map, scep_map, shard_map, meta_mods
 
 
 def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any]:
@@ -356,7 +374,7 @@ def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any
     else:
         dmg_type = "none"
 
-    # 6. Behavior tags
+    # 6. Deep engine behavior & targeting flags (straight from Valve VPK!)
     btags = []
     if "DOTA_ABILITY_BEHAVIOR_PASSIVE" in beh: btags.append("passive")
     if "DOTA_ABILITY_BEHAVIOR_UNIT_TARGET" in beh: btags.append("unit_target")
@@ -368,7 +386,20 @@ def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any
     if "DOTA_ABILITY_BEHAVIOR_AURA" in beh: btags.append("aura")
     if "DOTA_ABILITY_BEHAVIOR_AUTOCAST" in beh: btags.append("autocast")
 
-    # 3. Breakable (Silver Edge / Viper / Shadow Demon)
+    tgt_type = str(ab.get("AbilityUnitTargetType") or "")
+    tgt_flags = str(ab.get("AbilityUnitTargetFlags") or "")
+    eng: dict[str, Any] = {}
+    if "DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES" in beh: eng["root_dis"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING" in beh: eng["ign_bs"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_IGNORE_TURN" in beh: eng["ign_turn"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_IMMEDIATE" in beh: eng["imm"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_DONT_CANCEL_CHANNEL" in beh: eng["no_cc"] = 1
+    if "DOTA_UNIT_TARGET_BUILDING" in tgt_type: eng["bldg"] = 1
+    if "DOTA_UNIT_TARGET_FLAG_INVULNERABLE" in tgt_flags: eng["invul"] = 1
+    if "DOTA_UNIT_TARGET_FLAG_NOT_ANCIENTS" in tgt_flags: eng["no_anc"] = 1
+    if "DOTA_UNIT_TARGET_FLAG_NOT_ILLUSIONS" in tgt_flags: eng["no_illu"] = 1
+    if "DOTA_UNIT_TARGET_FLAG_DEAD" in tgt_flags: eng["dead"] = 1
+
     return {
         "bkb": bkb,
         "dispel": dispel,
@@ -378,6 +409,7 @@ def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any
         "lotus": lotus,
         "dmg": dmg_type,
         "beh": btags,
+        "eng": eng,
     }
 
 
@@ -568,7 +600,7 @@ def main() -> None:
                 # Also extract from shared special_bonus_* definition in npc_abilities.txt
                 t_def = all_abilities_vdf.get(ab_name)
                 if isinstance(t_def, dict):
-                    _, t_flat, _, _ = extract_ability_values(t_def)
+                    _, t_flat, _, _, _ = extract_ability_values(t_def)
                     for tk2, tv2 in t_flat.items():
                         t_vmap.setdefault(tk2, tv2)
                         t_vmap.setdefault(f"bonus_{tk2}", tv2)
@@ -603,7 +635,7 @@ def main() -> None:
                 continue
 
             ab_low = ab_name.lower()
-            vals, flat_map, scep_map, shard_map = extract_ability_values(ab_vdf)
+            vals, flat_map, scep_map, shard_map, meta_mods = extract_ability_values(ab_vdf)
             for _top_k in ("AbilityDuration", "AbilityChannelTime", "AbilityCastRange", "AbilityCastPoint", "AbilityCooldown", "AbilityManaCost", "AbilityCharges", "AbilityChargeRestoreTime", "AbilityDamage"):
                 _tv = norm_val_entry(ab_vdf.get(_top_k))
                 if _tv and _top_k.lower() not in flat_map:
@@ -656,9 +688,20 @@ def main() -> None:
             mc = clean_stat_str(mc)
             cr = clean_stat_str(cr)
             cp = clean_stat_str(cp)
+            chg = clean_stat_str(norm_val_entry(ab_vdf.get("AbilityCharges")) or flat_map.get("abilitycharges", ""))
+            chgt = clean_stat_str(norm_val_entry(ab_vdf.get("AbilityChargeRestoreTime")) or flat_map.get("abilitychargerestoretime", ""))
             tex_name = str(ab_vdf.get("AbilityTextureName") or ab_name).strip()
 
-            # Filter AbilityValues to exclude duplicate abilitycooldown/abilitymanacost/abilitycastrange/abilitycastpoint
+            # Enrich eng dict with AOE/SpellAmp/Charges/Stat-Mod metadata
+            if meta_mods.get("aoe_inc"): inter["eng"]["aoe_inc"] = 1
+            if meta_mods.get("amp_yes"): inter["eng"]["amp"] = 1
+            elif meta_mods.get("amp_no"): inter["eng"]["amp"] = 0
+            if chg: inter["eng"]["chg"] = chg
+            if chgt: inter["eng"]["chgt"] = chgt
+            if meta_mods.get("cd_mod"): inter["eng"]["cd_m"] = meta_mods["cd_mod"]
+            if meta_mods.get("cr_mod"): inter["eng"]["cr_m"] = meta_mods["cr_mod"]
+
+            # Filter AbilityValues to exclude duplicate top-level keys (keep up to 16 full values!)
             vals = [v for v in vals if v["k"].lower() not in ("abilitycooldown", "abilitymanacost", "abilitycastrange", "abilitycastpoint", "abilitycharges", "abilitychargerestoretime")]
 
             ab_en = locs["en"].get(f"dota_tooltip_ability_{ab_low}") or ab_name.replace("_", " ").title()
@@ -679,7 +722,7 @@ def main() -> None:
                 "shard_new": is_shard_grant,
                 "cd": cd, "mc": mc, "cr": cr, "cp": cp,
                 **inter,
-                "vals": vals[:10],
+                "vals": vals[:16],
             }
             hero_abs.append(ab_name)
             abilities_out.append(ab_rec)
@@ -689,7 +732,7 @@ def main() -> None:
                 scep_txt = clean_html_desc(locs[lc].get(f"dota_tooltip_ability_{ab_low}_scepter_description", ""), full_scep_map)
                 shard_txt = clean_html_desc(locs[lc].get(f"dota_tooltip_ability_{ab_low}_shard_description", ""), full_shard_map)
                 vlabels = {}
-                for vr in vals[:10]:
+                for vr in vals[:16]:
                     vk = vr["k"]
                     lbl = locs[lc].get(f"dota_tooltip_ability_{ab_low}_{vk.lower()}")
                     if lbl:
@@ -736,7 +779,11 @@ def main() -> None:
                 "day": int(float(hval(hd, "VisionDaytimeRange", 1800))),
                 "night": int(float(hval(hd, "VisionNighttimeRange", 800))),
                 "hpr": float(hval(hd, "StatusHealthRegen", 0.25)),
+                "mpr": float(hval(hd, "StatusManaRegen", 0.0)),
                 "smana": int(float(hval(hd, "StatusMana", 75))),
+                "hull": 8 if "SMALL" in str(hval(hd, "BoundsHullName", "DOTA_HULL_SIZE_HERO")) else 24,
+                "acq": int(float(hval(hd, "AttackAcquisitionRange", 600))),
+                "legs": int(float(hval(hd, "Legs", 2))),
             },
             "facets": facets,
             "abilities": hero_abs,
@@ -783,7 +830,7 @@ def main() -> None:
         if cost == 0 and ntier == 0 and ik not in ("item_ward_observer", "item_ward_dispenser", "item_aegis", "item_cheese", "item_refresher_shard"):
             continue
 
-        vals, flat_map, _, _ = extract_ability_values(iv)
+        vals, flat_map, _, _, _ = extract_ability_values(iv)
         inter = infer_interactions(iv, [])
         cd = norm_val_entry(iv.get("AbilityCooldown"))
         mc = norm_val_entry(iv.get("AbilityManaCost"))
