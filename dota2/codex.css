@@ -379,6 +379,60 @@ button, input, select { font-family: inherit; color: inherit; }
 .cx-meta-items-cell { display: flex; gap: 4px; align-items: center; }
 .cx-meta-items-cell img { width: 30px; height: 22px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.12); object-fit: cover; }
 
+/* Draft 5v5 Winrate & Counter Picker (#draft) */
+.cx-draft-bar { border-radius: 16px; background: linear-gradient(145deg, rgba(28,20,46,0.94), rgba(14,10,24,0.98)); border: 1px solid var(--border); padding: 16px 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.cx-winbar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.cx-team-rad { color: #4ade80; font-weight: 800; font-size: 16px; }
+.cx-team-dire { color: #fb7185; font-weight: 800; font-size: 16px; }
+.cx-winbar-track { height: 14px; border-radius: 999px; background: rgba(244,63,94,0.35); overflow: hidden; display: flex; border: 1px solid rgba(255,255,255,0.12); }
+.cx-winbar-rad { height: 100%; background: linear-gradient(90deg, #16a34a, #4ade80); transition: width 0.25s ease; }
+.cx-winbar-dire { height: 100%; background: linear-gradient(90deg, #f43f5e, #be123c); flex: 1; }
+.cx-draft-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.cx-team-box { border-radius: 13px; padding: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(10,7,18,0.55); cursor: pointer; transition: border-color 0.16s; }
+.cx-team-box.rad.is-target { border-color: rgba(74, 222, 128, 0.7); box-shadow: 0 0 0 1px rgba(74,222,128,0.28); }
+.cx-team-box.dire.is-target { border-color: rgba(251, 113, 133, 0.7); box-shadow: 0 0 0 1px rgba(251,113,133,0.28); }
+.cx-team-box-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12.5px; font-weight: 800; }
+.cx-slots-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.cx-slot { aspect-ratio: 16/11; border-radius: 9px; border: 1px dashed rgba(255,255,255,0.16); background: rgba(255,255,255,0.02); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; cursor: pointer; font-size: 11px; color: var(--text-dim); }
+.cx-slot.filled { border-style: solid; border-color: var(--border-strong); }
+.cx-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cx-slot-name { position: absolute; bottom: 0; left: 0; right: 0; padding: 2px 4px; font-size: 10px; font-weight: 700; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,0.88)); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-slot-rm { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.75); color: #fff; font-size: 10px; cursor: pointer; display: grid; place-items: center; }
+.cx-draft-pairs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.cx-pair-chip { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); font-variant-numeric: tabular-nums; }
+.cx-pair-chip.pos { color: #86efac; border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.08); }
+.cx-pair-chip.neg { color: #fda4af; border-color: rgba(251,113,133,0.35); background: rgba(251,113,133,0.08); }
+
+.cx-draft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.cx-pick-card { border-radius: 12px; background: var(--bg-1); border: 1px solid var(--border); padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; transition: border-color 0.14s; }
+.cx-pick-card:hover { border-color: var(--border-strong); }
+.cx-pick-top { display: flex; align-items: center; gap: 10px; }
+.cx-pick-top img { width: 58px; height: 33px; border-radius: 6px; object-fit: cover; flex-shrink: 0; cursor: pointer; }
+.cx-pick-score { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; margin-left: auto; }
+.cx-pick-score.pos { color: var(--ok); }
+.cx-pick-score.neg { color: #fb7185; }
+.cx-pick-actions { display: flex; gap: 6px; margin-top: auto; }
+.cx-pick-actions button { flex: 1; padding: 5px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent; transition: all 0.14s; }
+.cx-pick-rad { background: rgba(34,197,94,0.14); border-color: rgba(34,197,94,0.4) !important; color: #86efac; }
+.cx-pick-rad:hover { background: rgba(34,197,94,0.28); }
+.cx-pick-dire { background: rgba(244,63,94,0.14); border-color: rgba(244,63,94,0.4) !important; color: #fda4af; }
+.cx-pick-dire:hover { background: rgba(244,63,94,0.28); }
+
+.cx-draft-audit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+.cx-audit-card { border-radius: 12px; background: var(--bg-1); border: 1px solid var(--border); padding: 12px 14px; }
+.cx-audit-card h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--gold-bright); }
+.cx-audit-nums { display: flex; justify-content: space-between; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cx-audit-tip { margin: 6px 0 0; font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+
+/* Engine Formulas & Mechanics Reference (#mechanics) */
+.cx-mech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.cx-mech-card { border-radius: 15px; background: var(--bg-1); border: 1px solid var(--border); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.cx-mech-card h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--gold-bright); }
+.cx-formula-pill { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 7px 10px; border-radius: 8px; background: rgba(10,7,18,0.75); border: 1px solid rgba(228,184,99,0.25); color: #fde68a; overflow-x: auto; }
+.cx-calc-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-muted); }
+.cx-calc-row input[type="range"] { flex: 1 1 140px; accent-color: var(--gold); }
+.cx-calc-out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
 /* Footer & Toast */
 .cx-footer { border-top: 1px solid var(--border); padding: 18px; background: rgba(10,7,18,0.85); margin-top: 32px; }
 .cx-footer-inner { max-width: 1360px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-dim); }
@@ -395,6 +449,9 @@ button, input, select { font-family: inherit; color: inherit; }
   .cx-item-grid { grid-template-columns: 1fr; }
   .cx-hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .cx-cmp-pickers { grid-template-columns: 1fr; }
+  .cx-draft-teams { grid-template-columns: 1fr; }
+  .cx-draft-audit { grid-template-columns: 1fr; }
+  .cx-mech-grid { grid-template-columns: 1fr; }
   .cx-mu-grid { grid-template-columns: 1fr; }
   .cx-cos-grid { grid-template-columns: 1fr; }
   .cx-subtab { flex: 1 1 44%; font-size: 12px; padding: 8px 10px; }

@@ -319,8 +319,17 @@ def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any
     is_no_dmg = not dmg or "DAMAGE_TYPE_NONE" in dmg
     is_no_target = "DOTA_ABILITY_BEHAVIOR_NO_TARGET" in beh
     is_aoe_or_enemy = ("DOTA_UNIT_TARGET_TEAM_ENEMY" in target_team_str) or ("DOTA_ABILITY_BEHAVIOR_AOE" in beh) or ("DOTA_ABILITY_BEHAVIOR_POINT" in beh)
+    ab_id_hint = str(ab.get("_ab_id") or "")
+    self_buff_overrides = {
+        "axe_culling_blade", "clinkz_strafe", "pangolier_shield_crash",
+        "void_spirit_resonant_pulse", "spirit_breaker_planar_pocket", "zuus_lightning_hands",
+        "antimage_counterspell", "ember_spirit_flame_guard", "dark_seer_surge",
+        "bloodseeker_bloodrage", "necrolyte_sadist", "ursa_overpower", "troll_warlord_battle_trance",
+    }
     if dispel in ("basic", "strong"):
-        if is_ally_only or "SPELL_IMMUNITY_ALLIES_YES" in imm or (is_no_target and is_no_dmg and "SPELL_IMMUNITY_ENEMIES" not in imm):
+        if ab_id_hint in self_buff_overrides:
+            dispel_target = "buff"
+        elif is_ally_only or "SPELL_IMMUNITY_ALLIES_YES" in imm or (is_no_target and is_no_dmg and "SPELL_IMMUNITY_ENEMIES" not in imm):
             dispel_target = "buff"
         elif is_no_target and not is_aoe_or_enemy and "SPELL_IMMUNITY_ENEMIES" not in imm:
             dispel_target = "buff"
@@ -393,12 +402,25 @@ def infer_interactions(ab: dict[str, Any], notes_en: list[str]) -> dict[str, Any
     if "DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING" in beh: eng["ign_bs"] = 1
     if "DOTA_ABILITY_BEHAVIOR_IGNORE_TURN" in beh: eng["ign_turn"] = 1
     if "DOTA_ABILITY_BEHAVIOR_IMMEDIATE" in beh: eng["imm"] = 1
-    if "DOTA_ABILITY_BEHAVIOR_DONT_CANCEL_CHANNEL" in beh: eng["no_cc"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_DONT_CANCEL_CHANNEL" in beh or "DOTA_ABILITY_BEHAVIOR_IGNORE_CHANNEL" in beh: eng["no_cc"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_DONT_CANCEL_MOVEMENT" in beh: eng["no_cm"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_IGNORE_SILENCE" in beh: eng["ign_sil"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_UNRESTRICTED" in beh or "DOTA_ABILITY_BEHAVIOR_IGNORE_PSEUDO_QUEUE" in beh: eng["unrest"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_DONT_PROC_OTHER_ABILITIES" in beh: eng["no_proc"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_IGNORE_INVISIBLE" in beh: eng["ign_inv"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_ALT_CASTABLE" in beh: eng["alt_cast"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_VECTOR_TARGETING" in beh: eng["vec"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_AFFECTED_BY_MUTE" in beh: eng["mute_dis"] = 1
+    if "DOTA_ABILITY_BEHAVIOR_CAN_SELF_CAST" in beh: eng["self_cast"] = 1
     if "DOTA_UNIT_TARGET_BUILDING" in tgt_type: eng["bldg"] = 1
+    if "DOTA_UNIT_TARGET_TREE" in tgt_type: eng["tree"] = 1
     if "DOTA_UNIT_TARGET_FLAG_INVULNERABLE" in tgt_flags: eng["invul"] = 1
     if "DOTA_UNIT_TARGET_FLAG_NOT_ANCIENTS" in tgt_flags: eng["no_anc"] = 1
+    if "DOTA_UNIT_TARGET_FLAG_NOT_CREEP_HERO" in tgt_flags: eng["no_ch"] = 1
     if "DOTA_UNIT_TARGET_FLAG_NOT_ILLUSIONS" in tgt_flags: eng["no_illu"] = 1
     if "DOTA_UNIT_TARGET_FLAG_DEAD" in tgt_flags: eng["dead"] = 1
+    if "DOTA_UNIT_TARGET_FLAG_NO_INVIS" in tgt_flags: eng["no_invis_t"] = 1
+    if "DOTA_UNIT_TARGET_FLAG_NOT_ATTACK_IMMUNE" in tgt_flags: eng["no_eth"] = 1
 
     return {
         "bkb": bkb,

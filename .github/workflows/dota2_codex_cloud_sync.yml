@@ -67,14 +67,16 @@ jobs:
           python3 tools/extract_dota2_codex.py --dir /tmp/gt_dota2/game/dota/pak01_dir
           python3 tools/extract_dota2_cosmetics_lore.py --dir /tmp/gt_dota2/game/dota/pak01_dir
 
-      - name: Sync current-patch 128-hero Meta, Builds & Matchups (OpenDota Cloud)
+      - name: Sync current-patch 128-hero Meta, Builds, Matchups & 128x128 Draft Matrix (OpenDota Cloud)
         env:
           OPENDOTA_API_KEY: ${{ secrets.OPENDOTA_API_KEY }}
         run: |
           if [ "${{ inputs.force_meta }}" = "true" ] || [ "${{ github.event_name }}" = "schedule" ]; then
             python3 tools/sync_dota2_meta.py --force
+            python3 tools/build_matchup_matrix.py --force
           else
             python3 tools/sync_dota2_meta.py
+            python3 tools/build_matchup_matrix.py
           fi
 
       - name: Commit & push updated codex data if changed

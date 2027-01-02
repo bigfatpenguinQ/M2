@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const VER = "495";
+  const VER = "496";
   const CDN_ITEMS = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items";
 
   const RAW_COMPONENTS = new Set([
@@ -67,8 +67,10 @@
       back_midway: "← 迷乱奇境主站",
       back_midway_short: "返回迷乱奇境主站",
       nav_heroes: "全 128 英雄",
+      nav_draft: "BP 阵容胜率",
       nav_meta: "版本 Meta 榜",
       nav_lab: "交互实验室",
+      nav_mechanics: "底层公式",
       nav_items: "装备图鉴",
       nav_compare: "英雄对比",
       kicker: "VALVE PAK01_DIR.VPK LIVE MECHANICS + META",
@@ -117,7 +119,10 @@
       v_aoe: "🔵 吃血精石 AOE", v_amp_y: "⚡ 吃技能增强", v_amp_n: "🚫 不吃技强", v_tal: "🌳 天赋", v_scep: "📘 A杖", v_shard: "💎 魔晶", v_lv: "📈 每级",
       eng_lbl: "🔬 引擎判定",
       e_root_dis: "🔒 缠绕时禁用", e_ign_bs: "⚡ 无视后摇", e_ign_turn: "💨 无视转身", e_imm: "⚡ 瞬发不打断", e_no_cc: "🎯 不打断持续施法",
-      e_bldg: "🏰 对建筑/塔有效", e_invul: "✨ 对无敌有效", e_no_anc: "🚫 不作用远古野", e_no_illu: "🚫 不作用幻象", e_dead: "💀 对阵亡目标有效",
+      e_ign_sil: "🔓 无视沉默", e_unrest: "⚡ 眩晕时可放", e_no_proc: "🛡️ 不触发魔棒/被动", e_ign_inv: "👁️ 隐身施法不显形",
+      e_alt_cast: "🔄 Alt 切换模式", e_vec: "↗️ 矢量施法", e_mute_dis: "🔇 锁闭时禁用", e_self_cast: "🔁 可双击自施",
+      e_bldg: "🏰 对建筑/塔有效", e_tree: "🌲 可选定树木", e_invul: "✨ 对无敌有效", e_no_anc: "🚫 不作用远古野", e_no_ch: "🐻 不作用英雄级单位", e_no_cm: "🏃 移动施法不停顿",
+      e_no_illu: "🚫 不作用幻象", e_dead: "💀 对阵亡目标有效", e_no_invis_t: "👁️‍🗨️ 不作用隐身目标", e_no_eth: "👻 不作用虚无目标",
       matrix_title: "🔬 全技能底层引擎交互矩阵（一表看穿全部机制）",
       m_ab: "技能", m_bkb: "穿 BKB", m_disp: "驱散/对象", m_brk: "大隐刀破", m_lnk: "林肯/莲花", m_root: "缠绕禁用", m_aoe: "血精石AOE", m_amp: "技能增强", m_dmg: "伤害类型",
       yes_s: "✓ 是", no_s: "—", buff_s: "增益", debuff_s: "减益",
@@ -177,6 +182,63 @@
       lab_f_lotus: "🪷 莲花反弹", lab_f_pure: "💎 纯粹伤害", lab_f_innate: "🌟 先天技能",
       lab_f_scep: "📘 A 杖升级", lab_f_shard: "💎 魔晶升级", lab_f_chan: "🎯 持续施法",
       lab_f_aoe: "🔵 吃血精石 AOE", lab_f_root: "🔒 缠绕时禁用", lab_f_bldg: "🏰 可打建筑/塔",
+      lab_f_unrest: "⚡ 眩晕时可放", lab_f_ign_sil: "🔓 无视沉默", lab_f_vec: "↗️ 矢量施法", lab_f_no_proc: "🛡️ 不触发魔棒",
+      // Draft 5v5 Calculator
+      draft_rad: "🌿 天辉 Radiant", draft_dire: "🔥 夜魇 Dire",
+      draft_pick_for: "当前选人目标", draft_empty_slot: "空位",
+      draft_demo: "⚡ 载入经典 5v5", draft_swap: "⇄ 互换阵营", draft_clear: "🗑️ 清空",
+      draft_search: "搜索候选英雄（中文 / 英文，如 斧王、敌法、Axe）…",
+      draft_base_delta: "英雄基础胜率差", draft_mu_delta: "阵容克制净优势",
+      draft_pairs_title: "关键单点克制（影响最大的对位）",
+      draft_rec_title: (side, n) => n > 0 ? `🎯 为【${side}】推荐的最佳克制选人（按对敌方总克制分排序）` : `🎯 点击英雄加入【${side}】（按当前版本胜率排序）`,
+      draft_add_rad: "+ 天辉", draft_add_dire: "+ 夜魇",
+      draft_vs_prefix: "对", draft_full_toast: "该阵营已满 5 人，点击头像右上角 × 可移除。",
+      draft_audit_title: "🔬 双方阵容 VPK 底层机制审计（独有引擎维度对比）",
+      da_bkb: "🛡️ 穿 BKB 技能", da_pure: "💎 纯粹伤害", da_brk: "🗡️ 可被大隐刀破除被动",
+      da_strong: "✨ 仅强驱散硬控", da_lnk: "🔮 林肯/莲花高价值指向", da_root_bldg: "🔒 缠绕禁用 / 🏰 拆塔",
+      da_tip_bkb: (r, d) => r > d ? "天辉拥有更多穿 BKB 硬控/输出，夜魇核心不能完全依赖 BKB 硬顶。" : d > r ? "夜魇穿 BKB 穿透能力更强，天辉核心需提前准备林肯/吹风/站位。" : "双方 BKB 穿透手段相当，团战拉扯决定胜负。",
+      da_tip_pure: (r, d) => r > d ? "天辉纯粹伤害更足，高护甲/高魔抗前排在天辉面前收益下降，建议撑纯血量。" : d > r ? "夜魇纯粹伤害更强，天辉前排优先堆生命值而非纯堆护甲/魔抗。" : "双方纯粹伤害输出均衡。",
+      da_tip_brk: (rList, dList) => {
+        const parts = [];
+        if (dList.length) parts.push(`天辉推荐出大隐刀针对：${dList.join("、")}`);
+        if (rList.length) parts.push(`夜魇推荐出大隐刀针对：${rList.join("、")}`);
+        return parts.length ? parts.join("；") : "双方均无高优先级可破坏被动，一般无需强出白银之锋。";
+      },
+      da_tip_strong: (r, d) => r > d ? "天辉强驱散级硬控更多，夜魇团战需重点防先手或补黑皇杖/强驱散救人。" : d > r ? "夜魇强驱散硬控更多，天辉建议尽早 BKB 或辅助补微光/盘子。" : "双方高优先级硬控数量接近。",
+      da_tip_lnk: (r, d) => r > d ? "天辉单体指向技能密集，夜魇核心出林肯/莲花回报极高。" : d > r ? "夜魇指向点控较多，天辉核心出林肯/莲花能极大提升容错。" : "双方指向性技能数量相近。",
+      da_tip_rb: (rr, dr, rb, db) => `缠绕禁用位移：天辉 ${rr} vs 夜魇 ${dr} · 可打建筑技能：天辉 ${rb} vs 夜魇 ${db}。`,
+      src_matrix: (d) => `🎯 128×128 完整英雄克制矩阵：OpenDota 全量对位实时统计 + 经验贝叶斯 K=50 平滑去噪（同步于 ${d}）· 机制审计直读 Valve VPK`,
+      // Mechanics & Formulas
+      mech_h2: "📖 Dota 2 Valve C++ 底层公式演算器 & 核心机制速查",
+      mech_lead: "所有公式均直接核对自 Valve 官方客户端底层逻辑与 7.33+ 新版减益免疫机制，拖动滑块实时演算，点击标签一键反查全 745 技能。",
+      mc_armor_t: "🛡️ 护甲与物理等效血量 (Armor & Physical EHP)",
+      mc_armor_lbl: "护甲值 (Armor)", mc_hp_lbl: "最大生命值 (HP)",
+      mc_phys_red: "物理减伤 / 增伤", mc_ehp_out: "物理等效血量", mc_per_arm: "每 +1 正护甲收益",
+      mc_mr_t: "🔮 魔抗乘法叠算 · 智力魔抗 · 7.33+ BKB",
+      mc_int_lbl: "英雄智力 (INT)", mc_mr_extra: "装备/技能魔抗", mc_mr_bkb: "开启 BKB（7.33+ 减益免疫 +60% 魔抗）",
+      mc_mr_tot: "总魔法抗性", mc_mr_mult: "实际受魔伤倍率", mc_mr_ehp: "每 1000 HP 魔法 EHP",
+      mc_as_t: "⚡ 攻速 / BAT / 实际攻击前摇演算器",
+      mc_hero_preset: "载入英雄真实 VPK 参数", mc_agi_lbl: "敏捷 (AGI)", mc_bonus_as: "额外攻速 (Bonus AS)",
+      mc_aps_out: "每秒攻击 (APS)", mc_int_out: "攻击间隔", mc_ap_out: "实际攻击前摇",
+      mc_rules_h3: "🔬 核心底层判定规则与一键反查",
+      mc_jump_bkb: "🛡️ 查全 125 个穿 BKB 技能", mc_jump_bkb_pure: "⚡ 穿 BKB + 纯粹伤害",
+      mc_jump_strong: "✨ 查仅强驱散技能", mc_jump_undisp: "🔒 查不可驱散技能",
+      mc_jump_brk: "🗡️ 查全可破被动", mc_jump_unrest: "⚡ 查眩晕时可放技能",
+      mc_jump_root: "🔒 查缠绕禁用技能", mc_jump_noproc: "🛡️ 查不触发魔棒技能",
+      mc_jump_aoe: "🔵 查吃血精石 AOE 技能", mc_jump_bldg: "🏰 查可打建筑/塔技能",
+      mc_jump_heroes: "⚔️ 去全 128 英雄参数表",
+      mc_r1_t: "1. 7.33+ 减益免疫（BKB / Debuff Immunity）真实机制",
+      mc_r1_b: "黑皇杖自 7.33 起不再提供 100% 魔免，而是给予【减益免疫 + 60% 魔法抗性 + 对纯伤与反弹伤免疫】。不穿 BKB 的魔法技能依然可以对 BKB 目标施放但无 debuff 且只造成 40% 伤（若减益持续时间超过 BKB 结束，剩余时间会在 BKB 结束后立刻生效！）；穿 BKB 技能则无视减益免疫直接触发控制与全额纯粹伤害。",
+      mc_r2_t: "2. 驱散层级（弱驱散 / 强驱散 / 不可驱散 / 进攻驱散）",
+      mc_r2_b: "弱驱散（分身斧、吹风、莲花、大鞋、撒旦）可解除绝大多数减速、沉默与持续伤害；强驱散（亚巴顿套、神谕大、军团强攻、全能天恩、海象/潮汐海妖外壳）额外解除绝大多数眩晕；进攻驱散（否决挂件 Nullifier、吹风、暗影恶魔大）专门用于扒掉敌方身上的增益 Buff（如微光、推推、风杖、绿杖、斧王淘汰加速、电魂/死灵法等）。",
+      mc_r3_t: "3. 破坏（Break）与主动附带被动判定",
+      mc_r3_b: "破坏（白银之锋大隐刀、毒龙大、毒狗 A 杖、森海飞霞大）会禁用技能的被动部分，但不会关闭光环的独立判定或不可破坏核心机制（如某些先天技能或带 IsBreakable=0 标记的技能）。本站已严格交叉核对 Valve VPK 的 IsBreakable 与官方 Notes，剔除了 50+ 个纯主动技能的误报。",
+      mc_r4_t: "4. 施法判定链：无视沉默、眩晕可放、缠绕禁用与魔棒触发",
+      mc_r4_b: "Valve 引擎通过独立的 AbilityBehavior 位掩码控制细节：UNRESTRICTED 允许在被眩晕时依然手动施放（如亚巴顿大招、熊战士 A 杖大）；ROOT_DISABLES 标记所有在缠绕（阿托斯/老树/冰女）状态下灰掉无法按出的位移技；DONT_PROC_OTHER_ABILITIES 不会给敌方魔棒充能也不会触发余震/炽魂/反击螺旋类技能响应。",
+      mc_r5_t: "5. 属性公式、碰撞体积（Hull Radius 8 vs 24）与全才 0.45",
+      mc_r5_b: "1 力量 = +22 HP & +0.1 回血；1 敏捷 = +1 攻速 & +1/6 护甲；1 智力 = +12 MP & +0.05 回蓝 & +0.1% 乘法魔抗；全才英雄每点全属性提供 +0.45 攻击力。绝大多数英雄碰撞半径为 24，仅有极少数小体积英雄（如娜迦海妖、猴子、狼人等）为 8，穿兵卡位手感显著更滑溜。Lv 17/19/21/22/23/24/26 共 7 个黄点可提供 +14 全属性。",
+      mc_r6_t: "6. 血精石 AOE 加成、技能增强（Spell Amp）与拆塔判定",
+      mc_r6_b: "并非所有范围技能都吃血精石/格雷普尼尔的 AOE 范围加成——只有 VPK 中显式标记 affected_by_aoe_increase=1 的数值项才生效；同理，CalculateSpellDamageTooltip=0 的技能（如基于最大生命百分比或特定固定伤）不吃技能增强。本站已逐项解析全部 745 个技能的字段并支持一键反查。",
       lab_reset: "重置筛选",
       presets: [
         { label: "⚡ 穿 BKB + 纯粹伤害", f: ["bkb", "pure"] },
@@ -202,8 +264,10 @@
       back_midway: "← Midway Hub",
       back_midway_short: "Back to Midway of Madness Hub",
       nav_heroes: "128 Heroes",
+      nav_draft: "5v5 Draft WR",
       nav_meta: "Live Meta",
       nav_lab: "Interaction Lab",
+      nav_mechanics: "Formulas",
       nav_items: "Items",
       nav_compare: "Compare",
       kicker: "VALVE PAK01_DIR.VPK LIVE MECHANICS + META",
@@ -250,7 +314,10 @@
       v_aoe: "🔵 AoE+", v_amp_y: "⚡ Spell Amp", v_amp_n: "🚫 No Amp", v_tal: "🌳 Talent", v_scep: "📘 Scepter", v_shard: "💎 Shard", v_lv: "📈 /Lv",
       eng_lbl: "🔬 Engine Flags",
       e_root_dis: "🔒 Root Disables", e_ign_bs: "⚡ Ignores Backswing", e_ign_turn: "💨 No Turn Needed", e_imm: "⚡ Instant Cast", e_no_cc: "🎯 Doesn't Cancel Channel",
-      e_bldg: "🏰 Affects Buildings", e_invul: "✨ Hits Invulnerable", e_no_anc: "🚫 No Ancients", e_no_illu: "🚫 No Illusions", e_dead: "💀 Targets Dead",
+      e_ign_sil: "🔓 Ignores Silence", e_unrest: "⚡ Castable Stunned", e_no_proc: "🛡️ No Stick/Proc", e_ign_inv: "👁️ Casts in Invis",
+      e_alt_cast: "🔄 Alt-Cast Mode", e_vec: "↗️ Vector Target", e_mute_dis: "🔇 Mute Disables", e_self_cast: "🔁 Self-Castable",
+      e_bldg: "🏰 Affects Buildings", e_tree: "🌲 Targets Trees", e_invul: "✨ Hits Invulnerable", e_no_anc: "🚫 No Ancients", e_no_ch: "🐻 No Creep-Heroes", e_no_cm: "🏃 Castable Moving",
+      e_no_illu: "🚫 No Illusions", e_dead: "💀 Targets Dead", e_no_invis_t: "👁️‍🗨️ Ignores Invis", e_no_eth: "👻 Ignores Ethereal",
       matrix_title: "🔬 Complete Hero Engine Mechanics Matrix",
       m_ab: "Ability", m_bkb: "BKB", m_disp: "Dispel", m_brk: "Break", m_lnk: "Linken/Lotus", m_root: "Root Block", m_aoe: "AoE+", m_amp: "Spell Amp", m_dmg: "Damage",
       yes_s: "✓ Yes", no_s: "—", buff_s: "Buff", debuff_s: "Debuff",
@@ -305,6 +372,61 @@
       lab_f_lotus: "🪷 Lotus", lab_f_pure: "💎 Pure DMG", lab_f_innate: "🌟 Innate",
       lab_f_scep: "📘 Scepter", lab_f_shard: "💎 Shard", lab_f_chan: "🎯 Channelled",
       lab_f_aoe: "🔵 AoE+ Scaling", lab_f_root: "🔒 Root Disables", lab_f_bldg: "🏰 Hits Buildings",
+      lab_f_unrest: "⚡ Castable Stunned", lab_f_ign_sil: "🔓 Ignores Silence", lab_f_vec: "↗️ Vector Target", lab_f_no_proc: "🛡️ No Stick/Proc",
+      draft_rad: "🌿 Radiant", draft_dire: "🔥 Dire",
+      draft_pick_for: "Picking for", draft_empty_slot: "Empty",
+      draft_demo: "⚡ Load 5v5 Demo", draft_swap: "⇄ Swap Sides", draft_clear: "🗑️ Clear",
+      draft_search: "Search candidate hero (e.g. Axe, Anti-Mage, Invoker)…",
+      draft_base_delta: "Baseline WR Delta", draft_mu_delta: "Counter Matchup Swing",
+      draft_pairs_title: "Most Decisive Pairwise Matchups",
+      draft_rec_title: (side, n) => n > 0 ? `🎯 Best Counter Picks for ${side} (Ranked by Total Matchup Advantage)` : `🎯 Pick Heroes for ${side} (Ranked by Current Patch WR)`,
+      draft_add_rad: "+ Radiant", draft_add_dire: "+ Dire",
+      draft_vs_prefix: "vs", draft_full_toast: "That side already has 5 heroes. Click × on a slot to remove one.",
+      draft_audit_title: "🔬 Exclusive VPK Lineup Mechanics Audit (Radiant vs Dire)",
+      da_bkb: "🛡️ BKB-Piercing Spells", da_pure: "💎 Pure Damage Spells", da_brk: "🗡️ Breakable Passives",
+      da_strong: "✨ Strong-Dispel Disables", da_lnk: "🔮 Linken's / Lotus Targets", da_root_bldg: "🔒 Root-Blocked / 🏰 Tower Hit",
+      da_tip_bkb: (r, d) => r > d ? "Radiant has more BKB-piercing disables/damage — Dire cores cannot rely solely on BKB." : d > r ? "Dire has stronger BKB-piercing tools — Radiant cores need positioning, Linken's, or saves." : "Balanced BKB-piercing pressure across both lineups.",
+      da_tip_pure: (r, d) => r > d ? "Radiant packs more Pure damage — raw HP outperforms pure Armor/MR stacking for Dire." : d > r ? "Dire packs more Pure damage — Radiant frontliners should prioritize raw HP." : "Balanced Pure damage output on both sides.",
+      da_tip_brk: (rList, dList) => {
+        const parts = [];
+        if (dList.length) parts.push(`Radiant Silver Edge value vs: ${dList.join(", ")}`);
+        if (rList.length) parts.push(`Dire Silver Edge value vs: ${rList.join(", ")}`);
+        return parts.length ? parts.join(" · ") : "Neither draft relies heavily on Break-vulnerable passives.";
+      },
+      da_tip_strong: (r, d) => r > d ? "Radiant has more Strong-Dispel-only disables — Dire needs early BKB or Strong Dispel saves." : d > r ? "Dire has more Strong-Dispel-only disables — Radiant needs BKB or defensive saves." : "Even Strong-Dispel disable pressure.",
+      da_tip_lnk: (r, d) => r > d ? "Radiant has dense unit-target spells — high Linken's Sphere / Lotus Orb value for Dire." : d > r ? "Dire has dense unit-target spells — high Linken's Sphere / Lotus Orb value for Radiant." : "Similar unit-target spell density on both teams.",
+      da_tip_rb: (rr, dr, rb, db) => `Root-disabled mobility: Rad ${rr} vs Dire ${dr} · Building-hit spells: Rad ${rb} vs Dire ${db}.`,
+      src_matrix: (d) => `🎯 Complete 128×128 Matchup Matrix: Live OpenDota Head-to-Head + Empirical Bayes K=50 Smoothing (${d}) · Mechanics Audit straight from Valve VPK`,
+      mech_h2: "📖 Dota 2 Valve C++ Engine Formula Calculators & Rules Reference",
+      mech_lead: "Every formula is verified directly against Valve's live engine & 7.33+ Debuff Immunity rules. Drag sliders to calculate live and jump straight into the 745-ability Interaction Lab.",
+      mc_armor_t: "🛡️ Armor & Physical EHP Calculator",
+      mc_armor_lbl: "Armor", mc_hp_lbl: "Max HP",
+      mc_phys_red: "Physical Reduction", mc_ehp_out: "Physical EHP", mc_per_arm: "EHP per +1 Armor",
+      mc_mr_t: "🔮 Magic Resistance Stacking · INT · 7.33+ BKB",
+      mc_int_lbl: "Hero INT", mc_mr_extra: "Item / Skill MR", mc_mr_bkb: "BKB Active (7.33+ Debuff Immunity +60% MR)",
+      mc_mr_tot: "Total Magic Resist", mc_mr_mult: "Magic DMG Taken", mc_mr_ehp: "Magic EHP / 1000 HP",
+      mc_as_t: "⚡ Attack Speed / BAT / Actual Attack Point",
+      mc_hero_preset: "Load Hero VPK Preset", mc_agi_lbl: "Agility (AGI)", mc_bonus_as: "Bonus Attack Speed",
+      mc_aps_out: "Attacks / Sec", mc_int_out: "Attack Interval", mc_ap_out: "Actual Attack Point",
+      mc_rules_h3: "🔬 Verified Valve Engine Rules & One-Click Lab Lookups",
+      mc_jump_bkb: "🛡️ All 125 BKB-Piercing", mc_jump_bkb_pure: "⚡ BKB-Piercing + Pure",
+      mc_jump_strong: "✨ Strong Dispel Only", mc_jump_undisp: "🔒 Undispellable",
+      mc_jump_brk: "🗡️ All Breakable Passives", mc_jump_unrest: "⚡ Castable While Stunned",
+      mc_jump_root: "🔒 Root-Disabled Spells", mc_jump_noproc: "🛡️ No Stick/Proc Spells",
+      mc_jump_aoe: "🔵 AoE+ Scaling Spells", mc_jump_bldg: "🏰 Building-Hit Spells",
+      mc_jump_heroes: "⚔️ Browse All 128 Heroes",
+      mc_r1_t: "1. 7.33+ Debuff Immunity (BKB) Engine Mechanics",
+      mc_r1_b: "Since 7.33, Black King Bar grants Debuff Immunity + 60% Magic Resistance + immunity to Pure & Reflected damage rather than 100% magic immunity. Non-piercing magical spells still deal 40% damage and apply their remaining debuff duration if they outlast BKB; BKB-piercing spells bypass Debuff Immunity for full disable and Pure damage.",
+      mc_r2_t: "2. Dispel Hierarchy (Basic / Strong / Undispellable / Offensive)",
+      mc_r2_b: "Basic Dispels (Manta, Eul's, Lotus Orb, Greaves, Satanic) remove slows, silences, and DoTs; Strong Dispels (Abaddon Shield, Oracle Ult, Legion Press the Attack, Omniknight Repel) also remove most stuns; Offensive Dispels (Nullifier, Eul's, Shadow Demon Purge) strip enemy self/ally buffs like Glimmer, Ghost, Eul's, and Axe Culling Blade haste.",
+      mc_r3_t: "3. Break (Silver Edge) & Hybrid Active-Passive Verification",
+      mc_r3_b: "Break disables passive components (Silver Edge, Viper Ult, Shadow Demon Scepter, Hoodwink Ult), but ignores abilities explicitly flagged unbreakable. This Codex cross-checks Valve VPK IsBreakable flags against AbilityBehavior & official Valve Notes to eliminate 50+ false-positive active abilities.",
+      mc_r4_t: "4. Cast Bitmasks: Unrestricted, Ignore Silence, Root-Disables & No-Proc",
+      mc_r4_b: "Valve's engine controls edge-case cast rules via AbilityBehavior bitmasks: UNRESTRICTED allows casting while stunned (Abaddon Borrowed Time, Ursa Enrage Scepter); ROOT_DISABLES greys out mobility spells while rooted; DONT_PROC_OTHER_ABILITIES prevents Magic Stick charges and reactive passives.",
+      mc_r5_t: "5. Attribute Scaling, Hull Radius (8 vs 24) & Universal 0.45",
+      mc_r5_b: "1 STR = +22 HP & +0.1 HP regen; 1 AGI = +1 AS & +1/6 Armor; 1 INT = +12 Mana, +0.05 Mana regen & +0.1% multiplicative MR; Universal heroes gain +0.45 attack damage per attribute point. Standard hero hull radius is 24, while nimble heroes (Naga Siren, Phantom Lancer, Lycan) use 8. Seven bonus stat nodes at Lv 17/19/21/22/23/24/26 grant +14 all stats.",
+      mc_r6_t: "6. Bloodstone AoE+ Scaling, Spell Amp & Building Targeting",
+      mc_r6_b: "Only values explicitly tagged affected_by_aoe_increase=1 in Valve VPK expand with Bloodstone / Gleipnir AoE bonuses; similarly, CalculateSpellDamageTooltip=0 values ignore Spell Amplification. All 745 abilities are parsed per-value and filterable directly in the Lab.",
       lab_reset: "Reset Filters",
       presets: [
         { label: "⚡ BKB-Piercing + Pure DMG", f: ["bkb", "pure"] },
@@ -330,8 +452,10 @@
       back_midway: "← Ярмарка безумия",
       back_midway_short: "На главную Ярмарки безумия",
       nav_heroes: "128 Героев",
+      nav_draft: "5v5 Драфт WR",
       nav_meta: "Мета патча",
       nav_lab: "Лаборатория",
+      nav_mechanics: "Формулы",
       nav_items: "Предметы",
       nav_compare: "Сравнение",
       kicker: "VALVE PAK01_DIR.VPK LIVE MECHANICS + META",
@@ -378,7 +502,10 @@
       v_aoe: "🔵 AoE+", v_amp_y: "⚡ Усил. закл.", v_amp_n: "🚫 Без усил.", v_tal: "🌳 Талант", v_scep: "📘 Аганим", v_shard: "💎 Осколок", v_lv: "📈 /Ур",
       eng_lbl: "🔬 Флаги движка",
       e_root_dis: "🔒 Блок в рутах", e_ign_bs: "⚡ Без бэксвинга", e_ign_turn: "💨 Без поворота", e_imm: "⚡ Мгновенный каст", e_no_cc: "🎯 Не сбивает канал",
-      e_bldg: "🏰 По строениям", e_invul: "✨ По неуязвимым", e_no_anc: "🚫 Не на древних", e_no_illu: "🚫 Не на иллюзии", e_dead: "💀 На мёртвых",
+      e_ign_sil: "🔓 Игнор. безмолвие", e_unrest: "⚡ Можно в стане", e_no_proc: "🛡️ Не триггерит стики", e_ign_inv: "👁️ Не снимает инвиз",
+      e_alt_cast: "🔄 Альт-каст", e_vec: "↗️ Векторный каст", e_mute_dis: "🔇 Блок при заглуш.", e_self_cast: "🔁 Каст на себя",
+      e_bldg: "🏰 По строениям", e_tree: "🌲 По деревьям", e_invul: "✨ По неуязвимым", e_no_anc: "🚫 Не на древних", e_no_ch: "🐻 Не на крип-героев", e_no_cm: "🏃 Каст на ходу",
+      e_no_illu: "🚫 Не на иллюзии", e_dead: "💀 На мёртвых", e_no_invis_t: "👁️‍🗨️ Не по невидимым", e_no_eth: "👻 Не по астралу",
       matrix_title: "🔬 Полная матрица механик способностей героя",
       m_ab: "Способность", m_bkb: "БКБ", m_disp: "Развеив.", m_brk: "Истощ.", m_lnk: "Линка/Лотос", m_root: "Руты", m_aoe: "AoE+", m_amp: "Усил.", m_dmg: "Урон",
       yes_s: "✓ Да", no_s: "—", buff_s: "Бафф", debuff_s: "Дебафф",
@@ -433,6 +560,61 @@
       lab_f_lotus: "🪷 Лотос", lab_f_pure: "💎 Чистый урон", lab_f_innate: "🌟 Врождённая",
       lab_f_scep: "📘 Аганим", lab_f_shard: "💎 Осколок", lab_f_chan: "🎯 Прерываемая",
       lab_f_aoe: "🔵 Бонус AoE+", lab_f_root: "🔒 Блок в рутах", lab_f_bldg: "🏰 По строениям",
+      lab_f_unrest: "⚡ Можно в стане", lab_f_ign_sil: "🔓 Игнор. безмолвие", lab_f_vec: "↗️ Векторный каст", lab_f_no_proc: "🛡️ Без стиков",
+      draft_rad: "🌿 Силы Света", draft_dire: "🔥 Силы Тьмы",
+      draft_pick_for: "Выбор для", draft_empty_slot: "Пусто",
+      draft_demo: "⚡ Демо 5v5", draft_swap: "⇄ Поменять стороны", draft_clear: "🗑️ Очистить",
+      draft_search: "Поиск героя (Axe, Anti-Mage, Invoker)…",
+      draft_base_delta: "Разница базового WR", draft_mu_delta: "Перевес по контрпикам",
+      draft_pairs_title: "Решающие матчапы 1 на 1",
+      draft_rec_title: (side, n) => n > 0 ? `🎯 Лучшие контрпики для «${side}» (по суммарному перевесу)` : `🎯 Выберите героев для «${side}» (по винрейту патча)`,
+      draft_add_rad: "+ Свет", draft_add_dire: "+ Тьма",
+      draft_vs_prefix: "против", draft_full_toast: "В команде уже 5 героев. Нажмите × чтобы убрать героя.",
+      draft_audit_title: "🔬 Аудит механик драфта из VPK (Свет vs Тьма)",
+      da_bkb: "🛡️ Сквозь БКБ", da_pure: "💎 Чистый урон", da_brk: "🗡️ Пассивки под истощение",
+      da_strong: "✨ Сильное развеивание", da_lnk: "🔮 Цели Линки/Лотоса", da_root_bldg: "🔒 Руты / 🏰 По башням",
+      da_tip_bkb: (r, d) => r > d ? "У Света больше способностей сквозь БКБ — корам Тьмы нельзя полагаться только на БКБ." : d > r ? "У Тьмы сильнее контроль сквозь БКБ — Свету важны позиционка и сейвы." : "Давление сквозь БКБ сбалансировано.",
+      da_tip_pure: (r, d) => r > d ? "У Света больше чистого урона — Тьме выгоднее наращивать ХП, а не только броню." : d > r ? "У Тьмы больше чистого урона — танкам Света лучше собирать чистое ХП." : "Чистый урон сбалансирован.",
+      da_tip_brk: (rList, dList) => {
+        const parts = [];
+        if (dList.length) parts.push(`Свету полезен Silver Edge против: ${dList.join(", ")}`);
+        if (rList.length) parts.push(`Тьме полезен Silver Edge против: ${rList.join(", ")}`);
+        return parts.length ? parts.join(" · ") : "Критичных пассивок под истощение почти нет.";
+      },
+      da_tip_strong: (r, d) => r > d ? "У Света больше контроля под сильное развеивание — Тьме нужен ранний БКБ или сейв." : d > r ? "У Тьмы больше контроля под сильное развеивание — Свету нужен БКБ или сейвы." : "Уровень тяжёлого контроля примерно равен.",
+      da_tip_lnk: (r, d) => r > d ? "У Света много направленных заклинаний — Тьме отлично зайдут Linken's и Lotus Orb." : d > r ? "У Тьмы много направленных заклинаний — Свету выгодны Linken's и Lotus Orb." : "Количество направленных заклинаний сопоставимо.",
+      da_tip_rb: (rr, dr, rb, db) => `Блок в рутах: Свет ${rr} vs Тьма ${dr} · Урон по строениям: Свет ${rb} vs Тьма ${db}.`,
+      src_matrix: (d) => `🎯 Полная матрица матчапов 128×128: статистика OpenDota + сглаживание по Байесу K=50 (${d}) · Аудит механик из Valve VPK`,
+      mech_h2: "📖 Калькуляторы формул движка Dota 2 и справочник механик",
+      mech_lead: "Все формулы проверены по движку Valve и правилам невосприимчивости к эффектам 7.33+. Двигайте ползунки и переходите в Лабораторию в один клик.",
+      mc_armor_t: "🛡️ Калькулятор брони и физ. EHP",
+      mc_armor_lbl: "Броня (Armor)", mc_hp_lbl: "Макс. ХП",
+      mc_phys_red: "Физ. сопротивление", mc_ehp_out: "Физический EHP", mc_per_arm: "За +1 брони",
+      mc_mr_t: "🔮 Маг. сопротивление · Интеллект · 7.33+ БКБ",
+      mc_int_lbl: "Интеллект (INT)", mc_mr_extra: "Сопр. от предметов", mc_mr_bkb: "Активен БКБ (7.33+ +60% маг. сопр.)",
+      mc_mr_tot: "Итоговое маг. сопр.", mc_mr_mult: "Множитель маг. урона", mc_mr_ehp: "Маг. EHP / 1000 ХП",
+      mc_as_t: "⚡ Скорость атаки / BAT / Анимация атаки",
+      mc_hero_preset: "Загрузить героя из VPK", mc_agi_lbl: "Ловкость (AGI)", mc_bonus_as: "Доп. скорость атаки",
+      mc_aps_out: "Атак в сек (APS)", mc_int_out: "Интервал атак", mc_ap_out: "Реальная анимация",
+      mc_rules_h3: "🔬 Ключевые правила движка и быстрые фильтры",
+      mc_jump_bkb: "🛡️ Все 125 сквозь БКБ", mc_jump_bkb_pure: "⚡ Сквозь БКБ + Чистый",
+      mc_jump_strong: "✨ Сильное развеивание", mc_jump_undisp: "🔒 Не развеивается",
+      mc_jump_brk: "🗡️ Все под истощение", mc_jump_unrest: "⚡ Каст в стане",
+      mc_jump_root: "🔒 Блок в рутах", mc_jump_noproc: "🛡️ Без стиков",
+      mc_jump_aoe: "🔵 Бонус AoE+", mc_jump_bldg: "🏰 По строениям",
+      mc_jump_heroes: "⚔️ Все 128 героев",
+      mc_r1_t: "1. Невосприимчивость к эффектам (7.33+ БКБ)",
+      mc_r1_b: "С патча 7.33 БКБ даёт невосприимчивость к дебаффам + 60% маг. сопротивления + защиту от чистого и отражённого урона. Непробивающие заклинания всё ещё наносят 40% урона, а их остаточный дебафф срабатывает после окончания БКБ.",
+      mc_r2_t: "2. Иерархия развеивания (Базовое / Сильное / Атакующее)",
+      mc_r2_b: "Базовое развеивание (Manta, Eul's, Lotus, Greaves, Satanic) снимает замедления и безмолвие; Сильное (Abaddon, Oracle, Legion, Omniknight) снимает оглушения; Атакующее (Nullifier, Eul's, Shadow Demon) снимает вражеские баффы.",
+      mc_r3_t: "3. Истощение (Silver Edge) и гибридные способности",
+      mc_r3_b: "Истощение отключает пассивные компоненты способностей. Наша база сверяет флаг IsBreakable из VPK с AbilityBehavior и заметками Valve, исключая ложные срабатывания на чистых активках.",
+      mc_r4_t: "4. Битовые маски каста: в стане, в рутах и без стиков",
+      mc_r4_b: "UNRESTRICTED позволяет нажать умение в оглушении (Abaddon Ult); ROOT_DISABLES блокирует мобильность в рутах; DONT_PROC_OTHER_ABILITIES не заряжает Magic Stick и не вызывает триггер-пассивки.",
+      mc_r5_t: "5. Атрибуты, хитбокс (8 против 24) и универсалы 0.45",
+      mc_r5_b: "1 Сила = +22 ХП и +0.1 реген; 1 Ловкость = +1 АС и +1/6 брони; 1 Интеллект = +12 маны и +0.1% маг. сопр.; Универсалы получают +0.45 урона за единицу любого стата. Хитбокс 8 (вместо 24) имеют Naga, PL и Lycan.",
+      mc_r6_t: "6. Бонус AoE+ (Bloodstone), усиление заклинаний и урон по башням",
+      mc_r6_b: "Только параметры с флагом affected_by_aoe_increase=1 в VPK растут от Bloodstone/Gleipnir; параметры с CalculateSpellDamageTooltip=0 не усиливаются от Spell Amp.",
       lab_reset: "Сбросить",
       presets: [
         { label: "⚡ Сквозь БКБ + Чистый урон", f: ["bkb", "pure"] },
@@ -457,6 +639,8 @@
     lang: "zh",
     core: null,
     meta: null,
+    matrix: null,
+    matrixIdx: new Map(),
     cosmetics: null,
     interactions: null,
     locCache: {},
@@ -476,6 +660,13 @@
     hSearch: "", hAttr: "all", hAtk: "all", hSort: "name",
     // Meta table filter
     mSearch: "", mAttr: "all", mSort: "wr",
+    // Draft 5v5 Winrate & Counter Picker
+    draftRad: [], draftDire: [], draftSide: "rad", draftBracket: "hi",
+    draftSearch: "", draftRole: "all", draftAttr: "all",
+    // Engine Formula Calculators (#mechanics)
+    calcArmor: 10, calcHp: 2000,
+    calcMrInt: 80, calcMrExtra: 20, calcMrBkb: false,
+    calcAsHero: "antimage", calcAsAgi: 60, calcAsBonus: 100,
     // Lab filter
     lSearch: "", lFlags: new Set(["bkb"]), lLimit: 48,
     // Items filter
@@ -536,6 +727,13 @@
     if (kind === "meta" && !state.meta) {
       const r = await fetch(`data/meta_live.json?v=${VER}`);
       if (r.ok) state.meta = await r.json();
+    } else if (kind === "matrix" && !state.matrix) {
+      const r = await fetch(`data/matchup_matrix.json?v=${VER}`);
+      if (r.ok) {
+        state.matrix = await r.json();
+        state.matrixIdx.clear();
+        (state.matrix.slugs || []).forEach((s, i) => state.matrixIdx.set(s, i));
+      }
     } else if (kind === "cosmetics" && !state.cosmetics) {
       const r = await fetch(`data/cosmetics_core.json?v=${VER}`);
       if (r.ok) state.cosmetics = await r.json();
@@ -626,8 +824,9 @@
     else if (ab.bkb === "allies_yes") out.push(`<span class="cx-badge bkb-ally">${t("bkb_ally")}</span>`);
     else if (ab.bkb === "no") out.push(`<span class="cx-badge bkb-no">${t("bkb_no")}</span>`);
 
-    if (ab.dispel === "strong") out.push(`<span class="cx-badge disp-strong">${t("disp_strong")}</span>`);
-    else if (ab.dispel === "basic") out.push(`<span class="cx-badge disp-basic">${t("disp_basic")}</span>`);
+    const buffSuffix = ab.dispel_target === "buff" ? ` (${t("buff_s")})` : "";
+    if (ab.dispel === "strong") out.push(`<span class="cx-badge disp-strong">${t("disp_strong")}${buffSuffix}</span>`);
+    else if (ab.dispel === "basic") out.push(`<span class="cx-badge disp-basic">${t("disp_basic")}${buffSuffix}</span>`);
     else if (ab.dispel === "no") out.push(`<span class="cx-badge disp-no">${t("disp_no")}</span>`);
 
     if (ab.breakable === "yes") out.push(`<span class="cx-badge brk-yes">${t("brk_yes")}</span>`);
@@ -880,16 +1079,29 @@
     if (e.aoe_inc) pills.push(`<span class="cx-eng-pill info">${t("v_aoe")}</span>`);
     if (e.amp === 1) pills.push(`<span class="cx-eng-pill good">${t("v_amp_y")}</span>`);
     else if (e.amp === 0) pills.push(`<span class="cx-eng-pill">${t("v_amp_n")}</span>`);
+    if (e.unrest) pills.push(`<span class="cx-eng-pill good">${t("e_unrest")}</span>`);
+    if (e.ign_sil) pills.push(`<span class="cx-eng-pill good">${t("e_ign_sil")}</span>`);
     if (e.root_dis) pills.push(`<span class="cx-eng-pill warn">${t("e_root_dis")}</span>`);
+    if (e.mute_dis) pills.push(`<span class="cx-eng-pill warn">${t("e_mute_dis")}</span>`);
     if (e.imm) pills.push(`<span class="cx-eng-pill good">${t("e_imm")}</span>`);
     if (e.ign_bs) pills.push(`<span class="cx-eng-pill">${t("e_ign_bs")}</span>`);
     if (e.ign_turn) pills.push(`<span class="cx-eng-pill good">${t("e_ign_turn")}</span>`);
     if (e.no_cc) pills.push(`<span class="cx-eng-pill">${t("e_no_cc")}</span>`);
+    if (e.no_cm) pills.push(`<span class="cx-eng-pill good">${t("e_no_cm")}</span>`);
+    if (e.no_proc) pills.push(`<span class="cx-eng-pill info">${t("e_no_proc")}</span>`);
+    if (e.ign_inv) pills.push(`<span class="cx-eng-pill good">${t("e_ign_inv")}</span>`);
+    if (e.alt_cast) pills.push(`<span class="cx-eng-pill info">${t("e_alt_cast")}</span>`);
+    if (e.vec) pills.push(`<span class="cx-eng-pill info">${t("e_vec")}</span>`);
+    if (e.self_cast) pills.push(`<span class="cx-eng-pill">${t("e_self_cast")}</span>`);
     if (e.bldg) pills.push(`<span class="cx-eng-pill info">${t("e_bldg")}</span>`);
+    if (e.tree) pills.push(`<span class="cx-eng-pill">${t("e_tree")}</span>`);
     if (e.invul) pills.push(`<span class="cx-eng-pill info">${t("e_invul")}</span>`);
     if (e.no_anc) pills.push(`<span class="cx-eng-pill warn">${t("e_no_anc")}</span>`);
+    if (e.no_ch) pills.push(`<span class="cx-eng-pill warn">${t("e_no_ch")}</span>`);
     if (e.no_illu) pills.push(`<span class="cx-eng-pill">${t("e_no_illu")}</span>`);
     if (e.dead) pills.push(`<span class="cx-eng-pill">${t("e_dead")}</span>`);
+    if (e.no_invis_t) pills.push(`<span class="cx-eng-pill">${t("e_no_invis_t")}</span>`);
+    if (e.no_eth) pills.push(`<span class="cx-eng-pill">${t("e_no_eth")}</span>`);
     if (!pills.length) return "";
     return `<div class="cx-eng-strip"><span class="cx-eng-lbl">${t("eng_lbl")}</span>${pills.join("")}</div>`;
   }
@@ -939,7 +1151,7 @@
       return `
         <article class="cx-ab-card ${ab.ult ? "is-ult" : ""} ${ab.innate ? "is-innate" : ""}">
           <div class="cx-ab-head">
-            <img src="${esc(ab.icon)}" alt="${esc(nameOf(ab))}" class="cx-ab-icon" loading="lazy" onerror="this.style.opacity=0.25">
+            <img src="${esc(ab.icon)}" alt="${esc(nameOf(ab))}" class="cx-ab-icon" onerror="this.style.opacity=0.25">
             <div class="cx-ab-title-wrap">
               <div class="cx-ab-name-row">
                 <span class="cx-ab-name">${esc(nameOf(ab))}</span>
@@ -1380,6 +1592,10 @@
     if (flag === "aoe_inc") return !!(ab.eng && ab.eng.aoe_inc);
     if (flag === "root_dis") return !!(ab.eng && ab.eng.root_dis);
     if (flag === "bldg") return !!(ab.eng && ab.eng.bldg);
+    if (flag === "unrest") return !!(ab.eng && ab.eng.unrest);
+    if (flag === "ign_sil") return !!(ab.eng && ab.eng.ign_sil);
+    if (flag === "vec") return !!(ab.eng && ab.eng.vec);
+    if (flag === "no_proc") return !!(ab.eng && ab.eng.no_proc);
     return true;
   }
 
@@ -1441,6 +1657,7 @@
       ["lotus", "lab_f_lotus"], ["pure", "lab_f_pure"], ["innate", "lab_f_innate"],
       ["scep", "lab_f_scep"], ["shard", "lab_f_shard"], ["chan", "lab_f_chan"],
       ["aoe_inc", "lab_f_aoe"], ["root_dis", "lab_f_root"], ["bldg", "lab_f_bldg"],
+      ["unrest", "lab_f_unrest"], ["ign_sil", "lab_f_ign_sil"], ["vec", "lab_f_vec"], ["no_proc", "lab_f_no_proc"],
     ];
     const presets = (I18N[state.lang] || I18N.en).presets;
     const res = buildLabResults();
@@ -1618,6 +1835,412 @@
     `;
   }
 
+  /* ==================== #draft (5v5 Winrate & Counter Picker) ==================== */
+  function getMatrixWr(slug) {
+    if (state.matrix && state.matrixIdx.has(slug)) {
+      const idx = state.matrixIdx.get(slug);
+      const arr = state.draftBracket === "hi" ? state.matrix.hi_wr : state.matrix.all_wr;
+      if (arr && typeof arr[idx] === "number") return arr[idx];
+    }
+    const h = state.heroMap.get(slug);
+    return h ? (h.wr || 50) : 50;
+  }
+
+  function pairAdv(a, b) {
+    if (!state.matrix || a === b) return 0;
+    const ia = state.matrixIdx.get(a);
+    const ib = state.matrixIdx.get(b);
+    if (ia === undefined || ib === undefined) return 0;
+    const rowA = state.matrix.adv && state.matrix.adv[a];
+    const rowB = state.matrix.adv && state.matrix.adv[b];
+    const vAB = rowA ? (rowA[ib] || 0) : 0;
+    const vBA = rowB ? (rowB[ia] || 0) : 0;
+    return (vAB - vBA) / 20;
+  }
+
+  function calcDraftWinProb() {
+    const R = state.draftRad;
+    const D = state.draftDire;
+    const radBase = R.reduce((acc, s) => acc + (getMatrixWr(s) - 50) * 0.45, 0);
+    const direBase = D.reduce((acc, s) => acc + (getMatrixWr(s) - 50) * 0.45, 0);
+    const baseDelta = radBase - direBase;
+
+    const pairs = [];
+    let pairSum = 0;
+    for (const r of R) {
+      for (const d of D) {
+        const adv = pairAdv(r, d);
+        pairSum += adv;
+        pairs.push({ r, d, adv });
+      }
+    }
+    const counterDelta = pairSum * 0.22;
+    const radWin = Math.max(15, Math.min(85, 50 + baseDelta + counterDelta));
+    pairs.sort((x, y) => Math.abs(y.adv) - Math.abs(x.adv));
+    return { radWin, direWin: 100 - radWin, baseDelta, counterDelta, topPairs: pairs.slice(0, 8) };
+  }
+
+  function renderDraftAuditHtml() {
+    if (!state.draftRad.length && !state.draftDire.length) return "";
+    const auditTeam = (slugs) => {
+      let bkb = 0, pure = 0, brk = 0, strong = 0, lnk = 0, root = 0, bldg = 0;
+      const brkHeroes = [];
+      for (const s of slugs) {
+        const h = state.heroMap.get(s);
+        if (!h) continue;
+        let hasBrk = false;
+        for (const aid of h.abilities) {
+          const ab = state.abMap.get(aid);
+          if (!ab) continue;
+          if (ab.bkb === "yes") bkb++;
+          if (ab.dmg === "pure") pure++;
+          if (ab.breakable === "yes") { brk++; hasBrk = true; }
+          if (ab.dispel === "strong" && ab.dispel_target !== "buff") strong++;
+          if (ab.linkens === "yes" || ab.lotus === "yes") lnk++;
+          if (ab.eng && ab.eng.root_dis) root++;
+          if (ab.eng && ab.eng.bldg) bldg++;
+        }
+        if (hasBrk) brkHeroes.push(nameOf(h));
+      }
+      return { bkb, pure, brk, strong, lnk, root, bldg, brkHeroes };
+    };
+    const rA = auditTeam(state.draftRad);
+    const dA = auditTeam(state.draftDire);
+    const rowNums = (rv, dv) => `<div class="cx-audit-nums"><span style="color:#4ade80">${rv}</span><span style="font-size:11px;color:var(--text-dim);align-self:center">VS</span><span style="color:#fb7185">${dv}</span></div>`;
+
+    return `
+      <h3 class="cx-sec-title" style="margin-top:14px">${t("draft_audit_title")}</h3>
+      <div class="cx-draft-audit">
+        <div class="cx-audit-card">
+          <h4>${t("da_bkb")}</h4>
+          ${rowNums(rA.bkb, dA.bkb)}
+          <p class="cx-audit-tip">${esc(t("da_tip_bkb", rA.bkb, dA.bkb))}</p>
+        </div>
+        <div class="cx-audit-card">
+          <h4>${t("da_pure")}</h4>
+          ${rowNums(rA.pure, dA.pure)}
+          <p class="cx-audit-tip">${esc(t("da_tip_pure", rA.pure, dA.pure))}</p>
+        </div>
+        <div class="cx-audit-card">
+          <h4>${t("da_brk")}</h4>
+          ${rowNums(rA.brk, dA.brk)}
+          <p class="cx-audit-tip">${esc(t("da_tip_brk", rA.brkHeroes, dA.brkHeroes))}</p>
+        </div>
+        <div class="cx-audit-card">
+          <h4>${t("da_strong")}</h4>
+          ${rowNums(rA.strong, dA.strong)}
+          <p class="cx-audit-tip">${esc(t("da_tip_strong", rA.strong, dA.strong))}</p>
+        </div>
+        <div class="cx-audit-card">
+          <h4>${t("da_lnk")}</h4>
+          ${rowNums(rA.lnk, dA.lnk)}
+          <p class="cx-audit-tip">${esc(t("da_tip_lnk", rA.lnk, dA.lnk))}</p>
+        </div>
+        <div class="cx-audit-card">
+          <h4>${t("da_root_bldg")}</h4>
+          ${rowNums(`${rA.root}/${rA.bldg}`, `${dA.root}/${dA.bldg}`)}
+          <p class="cx-audit-tip">${esc(t("da_tip_rb", rA.root, dA.root, rA.bldg, dA.bldg))}</p>
+        </div>
+      </div>`;
+  }
+
+  function buildDraftResults() {
+    const picked = new Set([...state.draftRad, ...state.draftDire]);
+    const enemies = state.draftSide === "rad" ? state.draftDire : state.draftRad;
+    const q = state.draftSearch.trim().toLowerCase();
+
+    const cands = [];
+    for (const h of state.core.heroes) {
+      if (picked.has(h.slug)) continue;
+      if (state.draftAttr !== "all" && h.attr !== state.draftAttr) continue;
+      if (state.draftRole !== "all" && !(h.roles || []).includes(state.draftRole)) continue;
+      if (q && !`${h.zh} ${h.en} ${h.ru} ${h.slug}`.toLowerCase().includes(q)) continue;
+
+      const baseWr = getMatrixWr(h.slug);
+      const breakdown = enemies.map((eSlug) => ({ eSlug, adv: pairAdv(h.slug, eSlug) }));
+      const muSum = breakdown.reduce((a, b) => a + b.adv, 0);
+      const score = enemies.length ? (muSum + (baseWr - 50) * 0.45) : (baseWr - 50);
+      breakdown.sort((a, b) => Math.abs(b.adv) - Math.abs(a.adv));
+      cands.push({ h, baseWr, muSum, score, breakdown });
+    }
+    cands.sort((a, b) => b.score - a.score);
+
+    const shown = cands.slice(0, 40);
+    const cards = shown.map(({ h, baseWr, score, breakdown }) => {
+      const sign = score >= 0 ? "+" : "";
+      const scCls = score >= 0.3 ? "pos" : score <= -0.3 ? "neg" : "";
+      const chips = breakdown.slice(0, 3).map(({ eSlug, adv }) => {
+        const eh = state.heroMap.get(eSlug);
+        const cls = adv >= 0.4 ? "pos" : adv <= -0.4 ? "neg" : "";
+        return eh ? `<span class="cx-pair-chip ${cls}" style="font-size:10.5px;padding:2px 6px">${t("draft_vs_prefix")} ${esc(nameOf(eh))} ${adv >= 0 ? "+" : ""}${adv.toFixed(1)}%</span>` : "";
+      }).join("");
+      return `
+        <article class="cx-pick-card">
+          <div class="cx-pick-top">
+            <img src="${esc(h.img)}" alt="${esc(nameOf(h))}" loading="lazy" data-open-hero="${esc(h.slug)}">
+            <div style="min-width:0">
+              <div style="font-size:13.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nameOf(h))}</div>
+              <div style="font-size:11px;color:var(--text-dim)">${t(h.attr)} · WR ${baseWr.toFixed(1)}%</div>
+            </div>
+            <span class="cx-pick-score ${scCls}">${enemies.length ? `${sign}${score.toFixed(1)}%` : `${baseWr.toFixed(1)}%`}</span>
+          </div>
+          ${chips ? `<div style="display:flex;flex-wrap:wrap;gap:4px">${chips}</div>` : ""}
+          <div class="cx-pick-actions">
+            <button type="button" class="cx-pick-rad" data-draft-add="rad:${esc(h.slug)}">${t("draft_add_rad")}</button>
+            <button type="button" class="cx-pick-dire" data-draft-add="dire:${esc(h.slug)}">${t("draft_add_dire")}</button>
+          </div>
+        </article>`;
+    }).join("");
+
+    return {
+      countText: t("heroes_shown", shown.length, cands.length),
+      html: shown.length ? `<div class="cx-draft-grid">${cards}</div>` : `<div class="cx-loading">${esc(t("empty"))}</div>`,
+    };
+  }
+
+  function renderDraftView() {
+    if (!state.matrix) {
+      ensureExtraData("matrix").then(() => render());
+      return `<div class="cx-loading"><div class="cx-spinner"></div><span>${esc(t("meta_syncing"))}</span></div>`;
+    }
+    const prob = calcDraftWinProb();
+    const renderSlots = (side, list) => {
+      const cells = [];
+      for (let i = 0; i < 5; i++) {
+        const slug = list[i];
+        const h = slug ? state.heroMap.get(slug) : null;
+        if (h) {
+          cells.push(`
+            <div class="cx-slot filled" title="${esc(nameOf(h))}">
+              <img src="${esc(h.img)}" alt="${esc(nameOf(h))}" data-open-hero="${esc(h.slug)}">
+              <span class="cx-slot-name">${esc(nameOf(h))}</span>
+              <button type="button" class="cx-slot-rm" data-draft-rm="${side}:${esc(slug)}" aria-label="Remove">×</button>
+            </div>`);
+        } else {
+          cells.push(`<div class="cx-slot" data-draft-side="${side}">+${i + 1}</div>`);
+        }
+      }
+      return cells.join("");
+    };
+
+    const sideLabel = state.draftSide === "rad" ? t("draft_rad") : t("draft_dire");
+    const enemyCnt = state.draftSide === "rad" ? state.draftDire.length : state.draftRad.length;
+    const fmtSign = (v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
+    const res = buildDraftResults();
+
+    return `
+      <div class="cx-source-bar">
+        <span class="cx-source-pill">${esc(t("src_matrix", state.matrix.updated_at || ""))}</span>
+      </div>
+
+      <section class="cx-draft-bar">
+        <div class="cx-winbar-head">
+          <span class="cx-team-rad">${t("draft_rad")} · ${prob.radWin.toFixed(1)}%</span>
+          <span style="font-size:12px;color:var(--text-muted);text-align:center">
+            ${t("draft_base_delta")}: <strong>${fmtSign(prob.baseDelta)}</strong> · ${t("draft_mu_delta")}: <strong style="color:${prob.counterDelta >= 0 ? "#4ade80" : "#fb7185"}">${fmtSign(prob.counterDelta)}</strong>
+          </span>
+          <span class="cx-team-dire">${prob.direWin.toFixed(1)}% · ${t("draft_dire")}</span>
+        </div>
+        <div class="cx-winbar-track" role="progressbar" aria-valuenow="${Math.round(prob.radWin)}" aria-valuemin="0" aria-valuemax="100">
+          <div class="cx-winbar-rad" style="width:${prob.radWin.toFixed(1)}%"></div>
+          <div class="cx-winbar-dire"></div>
+        </div>
+
+        <div class="cx-draft-teams">
+          <div class="cx-team-box rad ${state.draftSide === "rad" ? "is-target" : ""}" data-draft-side="rad">
+            <div class="cx-team-box-head">
+              <span style="color:#4ade80">${t("draft_rad")} (${state.draftRad.length}/5)</span>
+              ${state.draftSide === "rad" ? `<span class="cx-badge bkb-yes" style="font-size:10px;padding:1px 7px">✓ ${t("draft_pick_for")}</span>` : ""}
+            </div>
+            <div class="cx-slots-row">${renderSlots("rad", state.draftRad)}</div>
+          </div>
+
+          <div class="cx-team-box dire ${state.draftSide === "dire" ? "is-target" : ""}" data-draft-side="dire">
+            <div class="cx-team-box-head">
+              <span style="color:#fb7185">${t("draft_dire")} (${state.draftDire.length}/5)</span>
+              ${state.draftSide === "dire" ? `<span class="cx-badge disp-strong" style="font-size:10px;padding:1px 7px">✓ ${t("draft_pick_for")}</span>` : ""}
+            </div>
+            <div class="cx-slots-row">${renderSlots("dire", state.draftDire)}</div>
+          </div>
+        </div>
+
+        ${prob.topPairs.length ? `
+          <div style="margin-top:12px;font-size:11.5px;color:var(--text-dim);font-weight:700">${t("draft_pairs_title")}:</div>
+          <div class="cx-draft-pairs">
+            ${prob.topPairs.map(({ r, d, adv }) => {
+              const hr = state.heroMap.get(r), hd = state.heroMap.get(d);
+              const cls = adv >= 0.4 ? "pos" : adv <= -0.4 ? "neg" : "";
+              return `<span class="cx-pair-chip ${cls}">${esc(nameOf(hr))} vs ${esc(nameOf(hd))}: ${adv >= 0 ? "+" : ""}${adv.toFixed(1)}%</span>`;
+            }).join("")}
+          </div>` : ""}
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
+          <div class="cx-pill-group">
+            <button type="button" class="cx-pill ${state.draftBracket === "hi" ? "is-active" : ""}" data-dbracket="hi">${t("hi_wr_lbl")}</button>
+            <button type="button" class="cx-pill ${state.draftBracket === "all" ? "is-active" : ""}" data-dbracket="all">${t("all_wr_lbl")}</button>
+          </div>
+          <button type="button" class="cx-btn primary" id="draft-demo">${t("draft_demo")}</button>
+          <button type="button" class="cx-btn" id="draft-swap">${t("draft_swap")}</button>
+          <button type="button" class="cx-btn" id="draft-clear">${t("draft_clear")}</button>
+          <button type="button" class="cx-btn" id="draft-copy" style="margin-left:auto">${t("copy_link")}</button>
+        </div>
+      </section>
+
+      ${renderDraftAuditHtml()}
+
+      <h3 class="cx-sec-title" style="margin-top:10px">${t("draft_rec_title", sideLabel, enemyCnt)}</h3>
+      <div class="cx-toolbar">
+        <div class="cx-search-wrap">
+          <span class="cx-search-ico">🔍</span>
+          <input type="search" id="d-search" class="cx-search-input" value="${esc(state.draftSearch)}" placeholder="${esc(t("draft_search"))}">
+        </div>
+        <div class="cx-pill-group">
+          ${["all", "str", "agi", "int", "uni"].map((a) => `
+            <button type="button" class="cx-pill attr-${a} ${state.draftAttr === a ? "is-active" : ""}" data-dattr="${a}">${t(a)}</button>
+          `).join("")}
+        </div>
+        <select id="d-role" class="cx-select" aria-label="Role">
+          <option value="all" ${state.draftRole === "all" ? "selected" : ""}>${t("all")}</option>
+          ${["Carry", "Support", "Disabler", "Initiator", "Nuker", "Durable", "Escape", "Pusher"].map((rk) => `
+            <option value="${rk}" ${state.draftRole === rk ? "selected" : ""}>${esc(roleLabel(rk))}</option>
+          `).join("")}
+        </select>
+        <span class="cx-count-tag" id="cx-count-tag">${res.countText}</span>
+      </div>
+      <div id="cx-results">${res.html}</div>
+    `;
+  }
+
+  /* ==================== #mechanics (Live Engine Calculators & Rules) ==================== */
+  function renderArmorCalcOut() {
+    const a = state.calcArmor;
+    const hp = state.calcHp;
+    const red = (0.06 * a) / (1 + 0.06 * Math.abs(a));
+    const ehp = Math.round(hp / Math.max(0.05, 1 - red));
+    const redNext = (0.06 * (a + 1)) / (1 + 0.06 * Math.abs(a + 1));
+    const ehpNext = Math.round(hp / Math.max(0.05, 1 - redNext));
+    const diffEhp = ehpNext - ehp;
+    const perArm = `+${diffEhp.toLocaleString()} EHP (${a >= 0 ? "+6.0% HP" : `+${((ehpNext / Math.max(1, ehp) - 1) * 100).toFixed(1)}%`})`;
+    return `
+      <div class="cx-stat-cell"><span>${t("mc_phys_red")}</span><strong class="${red >= 0 ? "green" : ""}" style="${red < 0 ? "color:#fb7185" : ""}">${(red * 100).toFixed(1)}%</strong></div>
+      <div class="cx-stat-cell"><span>${t("mc_ehp_out")}</span><strong class="gold">${ehp.toLocaleString()}</strong></div>
+      <div class="cx-stat-cell"><span>${t("mc_per_arm")}</span><strong>${perArm}</strong></div>`;
+  }
+
+  function renderMrCalcOut() {
+    const base = 0.25;
+    const intMr = Math.min(0.9, state.calcMrInt * 0.001);
+    const ext = state.calcMrExtra / 100;
+    const bkb = state.calcMrBkb ? 0.60 : 0;
+    const mult = (1 - base) * (1 - intMr) * (1 - ext) * (1 - bkb);
+    const tot = (1 - mult) * 100;
+    const ehp1k = Math.round(1000 / Math.max(0.02, mult));
+    return `
+      <div class="cx-stat-cell"><span>${t("mc_mr_tot")}</span><strong class="blue">${tot.toFixed(1)}%</strong></div>
+      <div class="cx-stat-cell"><span>${t("mc_mr_mult")}</span><strong>×${mult.toFixed(3)}</strong></div>
+      <div class="cx-stat-cell"><span>${t("mc_mr_ehp")}</span><strong class="gold">${ehp1k.toLocaleString()}</strong></div>`;
+  }
+
+  function renderAsCalcOut() {
+    const h = state.heroMap.get(state.calcAsHero) || state.core.heroes[0];
+    const bas = (h && h.stats && h.stats.bas) || 100;
+    const bat = (h && h.stats && h.stats.bat) || 1.7;
+    const ap = (h && h.stats && h.stats.ap) || 0.3;
+    const totAs = Math.max(20, Math.min(700, bas + state.calcAsAgi + state.calcAsBonus));
+    const aps = (totAs / 100) / Math.max(0.5, bat);
+    const interval = 1 / aps;
+    const actualAp = ap / (totAs / 100);
+    return `
+      <div class="cx-stat-cell"><span>${t("mc_aps_out")}</span><strong class="green">${aps.toFixed(2)} / s</strong></div>
+      <div class="cx-stat-cell"><span>${t("mc_int_out")}</span><strong class="gold">${interval.toFixed(2)} s</strong></div>
+      <div class="cx-stat-cell"><span>${t("mc_ap_out")}</span><strong>${actualAp.toFixed(3)} s</strong></div>`;
+  }
+
+  function renderMechanicsView() {
+    const hSel = state.heroMap.get(state.calcAsHero) || state.core.heroes[0];
+    const heroOpts = state.core.heroes.map((h) => `<option value="${esc(h.slug)}" ${h.slug === hSel.slug ? "selected" : ""}>${esc(nameOf(h))} (BAT ${h.stats.bat} · BAS ${h.stats.bas ?? 100} · AP ${h.stats.ap}s)</option>`).join("");
+    const rules = [
+      { t: "mc_r1_t", b: "mc_r1_b", jumps: [["bkb", "mc_jump_bkb"], ["bkb,pure", "mc_jump_bkb_pure"]] },
+      { t: "mc_r2_t", b: "mc_r2_b", jumps: [["strong", "mc_jump_strong"], ["undisp", "mc_jump_undisp"]] },
+      { t: "mc_r3_t", b: "mc_r3_b", jumps: [["brk", "mc_jump_brk"], ["unrest", "mc_jump_unrest"]] },
+      { t: "mc_r4_t", b: "mc_r4_b", jumps: [["root_dis", "mc_jump_root"], ["no_proc", "mc_jump_noproc"]] },
+      { t: "mc_r5_t", b: "mc_r5_b", jumps: [["__heroes", "mc_jump_heroes"]] },
+      { t: "mc_r6_t", b: "mc_r6_b", jumps: [["aoe_inc", "mc_jump_aoe"], ["bldg", "mc_jump_bldg"]] },
+    ];
+
+    return `
+      <div class="cx-source-bar">
+        <span class="cx-source-pill">${esc(t("src_vpk", state.core.generated_at || ""))}</span>
+      </div>
+      <h2 class="cx-sec-title" style="margin-top:4px">${t("mech_h2")}</h2>
+      <p style="margin:0 0 16px;font-size:13px;color:var(--text-muted);line-height:1.6">${esc(t("mech_lead"))}</p>
+
+      <div class="cx-mech-grid">
+        <article class="cx-mech-card">
+          <h3>${t("mc_armor_t")}</h3>
+          <div class="cx-formula-pill">Red = (0.06 × A) / (1 + 0.06 × |A|) · EHP = HP / (1 − Red)</div>
+          <div class="cx-calc-row">
+            <span>${t("mc_armor_lbl")}: <strong id="calc-arm-val" style="color:#fff">${state.calcArmor}</strong></span>
+            <input type="range" id="calc-arm-sl" min="-30" max="80" step="1" value="${state.calcArmor}">
+          </div>
+          <div class="cx-calc-row">
+            <span>${t("mc_hp_lbl")}: <strong id="calc-hp-val" style="color:#fff">${state.calcHp}</strong></span>
+            <input type="range" id="calc-hp-sl" min="500" max="8000" step="100" value="${state.calcHp}">
+          </div>
+          <div class="cx-calc-out" id="calc-arm-out">${renderArmorCalcOut()}</div>
+        </article>
+
+        <article class="cx-mech-card">
+          <h3>${t("mc_mr_t")}</h3>
+          <div class="cx-formula-pill">MR = 1 − 0.75 × (1 − 0.001·INT) × (1 − Item) × (1 − BKB 0.60)</div>
+          <div class="cx-calc-row">
+            <span>${t("mc_int_lbl")}: <strong id="calc-int-val" style="color:#fff">${state.calcMrInt}</strong> (<span id="calc-int-pct">+${(state.calcMrInt * 0.1).toFixed(1)}%</span>)</span>
+            <input type="range" id="calc-int-sl" min="15" max="250" step="1" value="${state.calcMrInt}">
+          </div>
+          <div class="cx-calc-row">
+            <span>${t("mc_mr_extra")}: <strong id="calc-mre-val" style="color:#fff">${state.calcMrExtra}%</strong></span>
+            <input type="range" id="calc-mre-sl" min="0" max="65" step="1" value="${state.calcMrExtra}">
+          </div>
+          <label class="cx-bonus-toggle" style="font-size:12.5px">
+            <input type="checkbox" id="calc-bkb-cb" ${state.calcMrBkb ? "checked" : ""}>
+            <span>${t("mc_mr_bkb")}</span>
+          </label>
+          <div class="cx-calc-out" id="calc-mr-out">${renderMrCalcOut()}</div>
+        </article>
+
+        <article class="cx-mech-card">
+          <h3>${t("mc_as_t")}</h3>
+          <div class="cx-formula-pill">APS = clamp(BAS + AGI + BonusAS, 20, 700) / (100 × BAT)</div>
+          <div class="cx-calc-row">
+            <span>${t("mc_hero_preset")}:</span>
+            <select id="calc-as-hero" class="cx-select" style="flex:1;min-width:180px">${heroOpts}</select>
+          </div>
+          <div class="cx-calc-row">
+            <span>${t("mc_agi_lbl")}: <strong id="calc-agi-val" style="color:#fff">${state.calcAsAgi}</strong></span>
+            <input type="range" id="calc-agi-sl" min="0" max="250" step="1" value="${state.calcAsAgi}">
+          </div>
+          <div class="cx-calc-row">
+            <span>${t("mc_bonus_as")}: <strong id="calc-bas-val" style="color:#fff">${state.calcAsBonus >= 0 ? "+" : ""}${state.calcAsBonus}</strong></span>
+            <input type="range" id="calc-bas-sl" min="-80" max="500" step="5" value="${state.calcAsBonus}">
+          </div>
+          <div class="cx-calc-out" id="calc-as-out">${renderAsCalcOut()}</div>
+        </article>
+      </div>
+
+      <h3 class="cx-sec-title">${t("mc_rules_h3")}</h3>
+      <div class="cx-mech-grid">
+        ${rules.map((r) => `
+          <article class="cx-mech-card">
+            <h3>${t(r.t)}</h3>
+            <p style="margin:0;font-size:13px;color:var(--text-muted);line-height:1.65">${esc(t(r.b))}</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px">
+              ${r.jumps.map(([jf, lk]) => `<button type="button" class="cx-btn primary" data-jump-lab="${esc(jf)}">${t(lk)} →</button>`).join("")}
+            </div>
+          </article>`).join("")}
+      </div>
+    `;
+  }
+
   function render() {
     if (!state.core) return;
     applyStaticI18n();
@@ -1632,10 +2255,14 @@
     if (!view) return;
     if (state.tab === "heroes") {
       view.innerHTML = state.heroSlug ? renderHeroDossier(state.heroSlug) : renderHeroesView();
+    } else if (state.tab === "draft") {
+      view.innerHTML = renderDraftView();
     } else if (state.tab === "meta") {
       view.innerHTML = renderMetaTableView();
     } else if (state.tab === "lab") {
       view.innerHTML = renderLabView();
+    } else if (state.tab === "mechanics") {
+      view.innerHTML = renderMechanicsView();
     } else if (state.tab === "items") {
       view.innerHTML = renderItemsView();
     } else if (state.tab === "compare") {
@@ -1648,11 +2275,16 @@
     let h = "#heroes";
     if (state.tab === "heroes" && state.heroSlug) {
       h = state.heroSub === "skills" ? `#hero/${state.heroSlug}` : `#hero/${state.heroSlug}/${state.heroSub}`;
+    } else if (state.tab === "draft") {
+      const rp = state.draftRad.length ? `/r:${state.draftRad.join(",")}` : "";
+      const dp = state.draftDire.length ? `/d:${state.draftDire.join(",")}` : "";
+      h = `#draft${rp}${dp}`;
     } else if (state.tab === "meta") h = "#meta";
     else if (state.tab === "lab") {
       const f = Array.from(state.lFlags).join(",");
       h = f ? `#lab/${f}` : "#lab";
-    } else if (state.tab === "items") h = "#items";
+    } else if (state.tab === "mechanics") h = "#mechanics";
+    else if (state.tab === "items") h = "#items";
     else if (state.tab === "compare") h = `#compare/${state.cmpA}/${state.cmpB}`;
     if (location.hash !== h) {
       if (push) history.pushState(null, "", h);
@@ -1668,6 +2300,15 @@
       state.tab = "heroes";
       state.heroSlug = parts[1];
       state.heroSub = ["skills", "meta", "interactions", "cosmetics"].includes(parts[2]) ? parts[2] : "skills";
+    } else if (head === "draft") {
+      state.tab = "draft";
+      state.heroSlug = null;
+      const rPart = parts.find((p) => p.startsWith("r:"));
+      const dPart = parts.find((p) => p.startsWith("d:"));
+      if (rPart || dPart) {
+        state.draftRad = rPart ? rPart.slice(2).split(",").filter((s) => state.heroMap.has(s)).slice(0, 5) : [];
+        state.draftDire = dPart ? dPart.slice(2).split(",").filter((s) => state.heroMap.has(s) && !state.draftRad.includes(s)).slice(0, 5) : [];
+      }
     } else if (head === "meta") {
       state.tab = "meta";
       state.heroSlug = null;
@@ -1675,6 +2316,9 @@
       state.tab = "lab";
       state.heroSlug = null;
       if (parts[1]) state.lFlags = new Set(parts[1].split(",").filter(Boolean));
+    } else if (head === "mechanics") {
+      state.tab = "mechanics";
+      state.heroSlug = null;
     } else if (head === "items") {
       state.tab = "items";
       state.heroSlug = null;
@@ -1728,6 +2372,18 @@
     });
     const lMore = container.querySelector("#lab-more");
     if (lMore) lMore.addEventListener("click", () => { state.lLimit += 60; updateResultsOnly(); });
+    container.querySelectorAll("[data-draft-add]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [side, slug] = btn.dataset.draftAdd.split(":");
+        const arr = side === "rad" ? state.draftRad : state.draftDire;
+        const opp = side === "rad" ? state.draftDire : state.draftRad;
+        if (arr.includes(slug) || opp.includes(slug)) return;
+        if (arr.length >= 5) { toast(t("draft_full_toast")); return; }
+        arr.push(slug);
+        syncHash(false);
+        render();
+      });
+    });
   }
 
   function updateResultsOnly() {
@@ -1736,6 +2392,7 @@
     if (!resEl) return;
     let res = null;
     if (state.tab === "heroes" && !state.heroSlug) res = buildHeroesResults();
+    else if (state.tab === "draft" && state.matrix) res = buildDraftResults();
     else if (state.tab === "meta" && state.meta) res = buildMetaResults();
     else if (state.tab === "lab") res = buildLabResults();
     else if (state.tab === "items") res = buildItemsResults();
@@ -1830,6 +2487,116 @@
     view.querySelectorAll("[data-mattr]").forEach((b) => b.addEventListener("click", () => { state.mAttr = b.dataset.mattr; render(); }));
     const msort = document.getElementById("m-sort");
     if (msort) msort.addEventListener("change", () => { state.mSort = msort.value; updateResultsOnly(); });
+
+    // Draft 5v5 events (IME-safe search + slots + controls)
+    bindSearchImeSafe(document.getElementById("d-search"), (v) => { state.draftSearch = v; updateResultsOnly(); });
+    view.querySelectorAll("[data-draft-side]").forEach((el) => el.addEventListener("click", (e) => {
+      if (e.target.closest("[data-draft-rm]") || e.target.closest("[data-open-hero]")) return;
+      state.draftSide = el.dataset.draftSide;
+      render();
+    }));
+    view.querySelectorAll("[data-draft-rm]").forEach((btn) => btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const [side, slug] = btn.dataset.draftRm.split(":");
+      if (side === "rad") state.draftRad = state.draftRad.filter((s) => s !== slug);
+      else state.draftDire = state.draftDire.filter((s) => s !== slug);
+      syncHash(false);
+      render();
+    }));
+    view.querySelectorAll("[data-dbracket]").forEach((b) => b.addEventListener("click", () => { state.draftBracket = b.dataset.dbracket; render(); }));
+    view.querySelectorAll("[data-dattr]").forEach((b) => b.addEventListener("click", () => { state.draftAttr = b.dataset.dattr; render(); }));
+    const dRole = document.getElementById("d-role");
+    if (dRole) dRole.addEventListener("change", () => { state.draftRole = dRole.value; updateResultsOnly(); });
+    const dDemo = document.getElementById("draft-demo");
+    if (dDemo) dDemo.addEventListener("click", () => {
+      state.draftRad = ["axe", "invoker", "juggernaut", "lion", "abaddon"].filter((s) => state.heroMap.has(s));
+      state.draftDire = ["antimage", "dazzle", "pudge", "phantom_assassin", "crystal_maiden"].filter((s) => state.heroMap.has(s));
+      syncHash(false);
+      render();
+    });
+    const dSwap = document.getElementById("draft-swap");
+    if (dSwap) dSwap.addEventListener("click", () => {
+      const tmp = state.draftRad;
+      state.draftRad = state.draftDire;
+      state.draftDire = tmp;
+      syncHash(false);
+      render();
+    });
+    const dClear = document.getElementById("draft-clear");
+    if (dClear) dClear.addEventListener("click", () => {
+      state.draftRad = [];
+      state.draftDire = [];
+      syncHash(false);
+      render();
+    });
+    const draftCopyBtn = document.getElementById("draft-copy");
+    if (draftCopyBtn) draftCopyBtn.addEventListener("click", () => {
+      navigator.clipboard?.writeText(location.href).catch(() => {});
+      toast(t("copied"));
+    });
+
+    // Mechanics 60fps in-place calculators + Lab jumps
+    const armSl = document.getElementById("calc-arm-sl");
+    const hpSl = document.getElementById("calc-hp-sl");
+    const updArm = () => {
+      const av = document.getElementById("calc-arm-val");
+      const hv = document.getElementById("calc-hp-val");
+      const out = document.getElementById("calc-arm-out");
+      if (av) av.textContent = String(state.calcArmor);
+      if (hv) hv.textContent = String(state.calcHp);
+      if (out) out.innerHTML = renderArmorCalcOut();
+    };
+    if (armSl) armSl.addEventListener("input", () => { state.calcArmor = Number(armSl.value); updArm(); });
+    if (hpSl) hpSl.addEventListener("input", () => { state.calcHp = Number(hpSl.value); updArm(); });
+
+    const intSl = document.getElementById("calc-int-sl");
+    const mreSl = document.getElementById("calc-mre-sl");
+    const bkbCb = document.getElementById("calc-bkb-cb");
+    const updMr = () => {
+      const iv = document.getElementById("calc-int-val");
+      const ip = document.getElementById("calc-int-pct");
+      const ev = document.getElementById("calc-mre-val");
+      const out = document.getElementById("calc-mr-out");
+      if (iv) iv.textContent = String(state.calcMrInt);
+      if (ip) ip.textContent = `+${(state.calcMrInt * 0.1).toFixed(1)}%`;
+      if (ev) ev.textContent = `${state.calcMrExtra}%`;
+      if (out) out.innerHTML = renderMrCalcOut();
+    };
+    if (intSl) intSl.addEventListener("input", () => { state.calcMrInt = Number(intSl.value); updMr(); });
+    if (mreSl) mreSl.addEventListener("input", () => { state.calcMrExtra = Number(mreSl.value); updMr(); });
+    if (bkbCb) bkbCb.addEventListener("change", () => { state.calcMrBkb = bkbCb.checked; updMr(); });
+
+    const asHero = document.getElementById("calc-as-hero");
+    const agiSl = document.getElementById("calc-agi-sl");
+    const basSl = document.getElementById("calc-bas-sl");
+    const updAs = () => {
+      const gv = document.getElementById("calc-agi-val");
+      const bv = document.getElementById("calc-bas-val");
+      const out = document.getElementById("calc-as-out");
+      if (gv) gv.textContent = String(state.calcAsAgi);
+      if (bv) bv.textContent = `${state.calcAsBonus >= 0 ? "+" : ""}${state.calcAsBonus}`;
+      if (out) out.innerHTML = renderAsCalcOut();
+    };
+    if (asHero) asHero.addEventListener("change", () => { state.calcAsHero = asHero.value; updAs(); });
+    if (agiSl) agiSl.addEventListener("input", () => { state.calcAsAgi = Number(agiSl.value); updAs(); });
+    if (basSl) basSl.addEventListener("input", () => { state.calcAsBonus = Number(basSl.value); updAs(); });
+
+    view.querySelectorAll("[data-jump-lab]").forEach((btn) => btn.addEventListener("click", () => {
+      const jf = btn.dataset.jumpLab;
+      if (jf === "__heroes") {
+        state.tab = "heroes";
+        state.heroSlug = null;
+      } else {
+        state.tab = "lab";
+        state.heroSlug = null;
+        state.lSearch = "";
+        state.lLimit = 48;
+        state.lFlags = new Set(jf.split(",").filter(Boolean));
+      }
+      syncHash(true);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }));
 
     // Dossier header actions
     const dBack = document.getElementById("dossier-back");
